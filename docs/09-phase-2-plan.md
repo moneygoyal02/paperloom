@@ -1,0 +1,383 @@
+# Phase 2 plan - foundation and the 16 structural tools
+
+Status: revised on 2 December 2026 after the review of `docs/08-local-processing-plan.md` and `docs/07-phase-log.md`. It awaits approval. **Nothing of phase 2 is implemented**: there is no production code of the local engine yet.
+
+This page details phase 2 of `docs/08-local-processing-plan.md` and records the seven clarifications of the review (C1 to C7, listed in section 10 of that plan). Section 5 of the main plan has been brought in line with this page.
+
+## 1. What phase 2 delivers and what it leaves alone
+
+Phase 2 has two steps with a stop between them.
+
+| Step | Content | Ends with |
+| --- | --- | --- |
+| 2a - Foundation and verification | The Rust workspace and its build, the worker pool, the engine client, three representative operations, the loading mechanism, the network restrictions, and a check page that runs on any browser or phone | The evidence of section 9, recorded and reviewed. Step 2b starts only after that |
+| 2b - The 16 tools | The remaining operations, the tool pages re-pointed at the engine, the memory safeguards with thresholds taken from real devices, the network tests for every local tool | The acceptance criteria of section 10 |
+
+Left alone:
+
+- The design, the pages, the navigation, the tool registry, the option forms and the workflow of every tool. The visible changes are listed in section 4.4.
+- The other 30 tools. They keep the server path in development builds exactly as today (C1, section 3.3).
+- The git tag `v1-server` and the archive `paperloom-v1-server.zip`.
+- The rule that nothing new talks to anyone: no analytics, no tracking, no cloud processing, no server-side file handling, no third-party script or font.
+
+## 2. What is known and what is not
+
+Three kinds of statement are kept apart on this page and in the main plan:
+
+- **Prototype**: measured with the throw-away prototype in `local-engine-spike/`. It ran in headless Chrome 139 on one Windows 11 computer (Intel i5-12500H, 16 logical processors) and in Node 22. Nothing else.
+- **Production**: measured on code that ships. For the local engine there is none yet.
+- **Planned**: designed, not built, not measured.
+
+### 2.1 Verified with the prototype
+
+| Finding | Limits of the evidence |
+| --- | --- |
+| Structural work on a 600-page file takes 10 - 30 ms in a Chrome worker (merge, extract, rotate) | One browser, one computer, this project's sample files |
+| The engine starts in 45 ms the first time and 28 ms afterwards | Served from the same computer, so without download time |
+| AES-256 inside WebAssembly reaches 21 MB/s (encrypt) and 52 MB/s (decrypt); the platform's own AES reaches about 400 MB/s | The platform figure was measured in Node, not in a browser worker |
+| The core module is 0.96 MB, 0.30 MB Brotli-compressed | It held merge, extract, rotate, protect, unlock, rewrite and repair, not the 16 tools |
+| Peak memory was 4.6 times the input size; a 384 MB merge needed 1,752 MB and completed | The prototype copies everything. Desktop Chrome only. No run was pushed to failure |
+| Results reached the page without being copied (transferred buffers) | One worker at a time; no pool, no queue |
+| Every output opened in qpdf without warnings and in MuPDF with the right pages and text | For the files that were run |
+| None of 14 damaged, protected and fake sample files crashed the engine; two damaged files were recovered | Small files, run in Node |
+| The PDF library returns an empty document for a protected file opened without its password, and it accepts any password for a file that only has an owner password | Both must be handled by the engine itself (section 3.2) |
+| Word, Excel and PowerPoint: 6 documents converted with the same page and word counts as LibreOffice | Not evidence of quality: see section 11.1 |
+
+### 2.2 Measured on 2 December 2026 while planning
+
+One page was opened in the three Chromium browsers installed on the development computer (31.7 GB of memory, 16 logical processors).
+
+| Browser | `navigator.deviceMemory` | `navigator.hardwareConcurrency` |
+| --- | ---: | ---: |
+| Chrome 139 | 8 | 16 |
+| Edge 159 | 32 | 16 |
+| Brave 158 | 32 | 8 |
+
+The same computer is reported as 8 GB or 32 GB depending on the browser version, and Brave deliberately reports fewer processors than there are. Opened through a plain HTTP network address, as a phone reaches a development server, all three browsers reported no `deviceMemory` at all, and had no `crypto.subtle` and no storage estimate, because the page is then not a secure context. Two consequences: both values are hints, not measurements (sections 5 and 6), and phones have to be tested over HTTPS (section 9.3). The raw values are in `docs/verification/2026-12-02-planning-checks.md`.
+
+### 2.3 Production results
+
+None for the local engine. The results in `docs/05-testing.md` are those of the server-based application after phase 1.
+
+### 2.4 Not verified anywhere yet
+
+Each of these is either checked in step 2a or is an acceptance criterion of step 2b.
+
+- Firefox, Safari and every phone.
+- A pool of workers: queueing, cancelling, replacing a worker, behaviour when memory runs out.
+- Loading modules on demand inside the Next.js application, and a strict Content-Security-Policy on its static export.
+- The browser's own AES inside a worker, and the fall-back when it is missing.
+- A writer that streams its output. The target of twice the input size is a design goal, not a result.
+- The size of a core that holds all 16 tools.
+- Text overlays with embedded fonts, ZIP output, image decoders other than JPEG and PNG, multi-page and fax TIFF, form fields and bookmarks carried through a merge, splitting by bookmarks or size.
+
+## 3. The 16 tools
+
+### 3.1 The list
+
+Options are the ones the registry defines today (`src/lib/tools/registry.ts`); none is added, removed or renamed. "Core" is the structural module. "Images" and "fonts" are fetched only when the job needs them (section 8).
+
+| # | Tool | Input | Options kept | Runs with |
+| --- | --- | --- | --- | --- |
+| 1 | Merge PDF `merge-pdf` | 2 - 100 PDFs, in the order chosen | A bookmark for each file | Core |
+| 2 | Split PDF `split-pdf` | 1 PDF | By ranges (optionally merged into one file), every N pages, each page, by size in MB or KB, by bookmarks | Core; several results as a ZIP built locally |
+| 3 | Remove pages `remove-pages` | 1 PDF | The pages chosen in the page view | Core |
+| 4 | Extract pages `extract-pages` | 1 PDF | The pages chosen; one file or one file per page | Core |
+| 5 | Organize pages `organize-pdf` | 1 - 10 PDFs | Reorder, rotate, delete and insert blank pages across files | Core |
+| 6 | Rotate PDF `rotate-pdf` | 1 - 20 PDFs | Single pages, or all, portrait or landscape pages by an angle | Core |
+| 7 | Add page numbers `add-page-numbers` | 1 - 20 PDFs | Position, margin, text template, first number, page range, cover page, facing pages, font family, size, bold, italic, colour | Core; a font file on demand when the text is not Latin |
+| 8 | Add watermark `add-watermark` | 1 - 20 PDFs | Text or image, font options, scale, position or mosaic, rotation, opacity, over or under the page, page range | Core; images for a watermark that is not a JPEG; a font file on demand |
+| 9 | Crop PDF `crop-pdf` | 1 PDF | Frame drawn on the page, or margins; all pages or the current one | Core. **The automatic mode moves with phase 3** (below) |
+| 10 | Repair PDF `repair-pdf` | 1 PDF | None | Core |
+| 11 | Remove metadata `remove-metadata` | 1 - 20 PDFs | Thumbnails, attachments, JavaScript | Core, including the document details shown before the run |
+| 12 | JPG to PDF `jpg-to-pdf` | 1 - 100 images | Page size, orientation, margin, one PDF or one per image | Core for JPEG (embedded without re-compression, camera orientation respected); images for the other formats |
+| 13 | PNG to PDF `png-to-pdf` | 1 - 100 images (PNG, WebP, GIF, BMP, TIFF) | The same | Core + images |
+| 14 | Protect PDF `protect-pdf` | 1 - 20 PDFs | Password to open, owner password and six permissions, AES-256 or AES-128 | Core; bulk encryption by the browser's own AES where it exists |
+| 15 | Unlock PDF `unlock-pdf` | 1 - 20 PDFs | The password of each file | Core |
+| 16 | Change permissions `change-permissions` | 1 - 20 PDFs | Owner password, seven permissions, keep, set or remove the password to open, AES-256 or AES-128 | Core |
+
+One part of one tool is not in phase 2: **the automatic mode of Crop PDF** needs the bounds of what is drawn on a page, which comes from the render module of phase 3. Until then the frame and margin modes run locally, and the automatic mode keeps the server path in development builds and is absent from the static build. This is the sequence of section 6 of the main plan.
+
+### 3.2 What "works" means for these tools
+
+Behaviour that today's tests check and that the local version has to keep:
+
+- A protected file asks for its password, a wrong password is refused, and a result made from a protected file is protected again with the same password and permissions.
+- A file that only has an owner password opens without one, as today. Where a tool needs the owner password itself, the engine checks it; the library's own answer is not trusted (section 2.1).
+- A file that is not a PDF, or is damaged beyond recovery, gives the same error code and a readable message. A damaged file that can be read is repaired on the way and the result says so.
+- A tool that has nothing to do says so and returns nothing.
+- Several files in one task: every file gets its own correct result, the order is kept, equal names do not overwrite each other, and one unusable file fails the task and is named.
+- A 600-page file, a scanned document, rotated pages and mixed page sizes go through every tool that accepts them.
+- Encrypted input is detected before every operation.
+
+### 3.3 The other 30 tools (C1)
+
+- They keep the server path in development builds, unchanged, with their tests.
+- The registry gets one field per tool that says where it runs. The tool page, the result and the texts are derived from it, so a tool that uses the server can never be shown as local: local tools say that the file stays on the device; server tools carry a visible note that this development build sends the file to its server.
+- The static build contains the local tools only. A build check fails if a server tool is in it.
+- **PDF to Word, PDF to Excel and PDF to PDF/A never become local.** They are marked so in the registry, the build check refuses them in any static build, and they leave the interface in phase 4 as planned. The final local version has 43 tools.
+
+## 4. The foundation
+
+### 4.1 Parts
+
+```
+local-engine/            Rust workspace
+  crates/core            the engine: no browser or file-system code, tested natively
+  crates/wasm            bindings for the browser build of the core
+  crates/images          decoders for PNG, WebP, GIF, BMP, TIFF - a separate module
+  crates/cli             native command-line runner for tests, same job format as today's engine
+public/engine/           built modules under hashed names, with a manifest of sizes and checksums
+src/engine/              client, pool, worker, limits, asset loader (TypeScript)
+```
+
+- The built modules are committed with their checksums, so `npm install` and `npm run dev` work without a Rust toolchain. `npm run build:engine` rebuilds them.
+- The engine client offers what the four seams need: `run(tool, files, options)` with progress and a result of today's shape, `inspect(file, question)`, `cancel()`. `use-uploads.ts`, `use-job.ts`, `result-panel.tsx` and the caller of `/api/inspect` choose between the client and the server path by the tool's field in the registry.
+- Files are checked by their content in the browser, with the rules the server uses today.
+
+### 4.2 Two build targets
+
+| Target | Contains | Used for |
+| --- | --- | --- |
+| Development and server build (`npm run dev`, `npm run build`) | All tools: local ones through the engine, the rest through the server | Daily work until phase 5 |
+| Static build (`npm run build:static`) | Local tools only; no server routes | The browser and phone checks, the network tests, and later the product |
+
+### 4.3 Tests
+
+- **Engine**: Rust unit tests, plus the existing engine tests as a conformance suite. The tests call a runner (`run.run(tool, files, options)`) and inspect the result with MuPDF and qpdf; the runner gets a second implementation that calls the native build of the Rust engine. By a static count, 126 of the 331 existing tests use only these 16 tools (the automatic crop test is the 127th and belongs to phase 3); the exact list is pinned with a marker when step 2b starts (how they were counted: `docs/verification/2026-12-02-planning-checks.md`). What a test asserts is not changed.
+- **Same result everywhere**: for the sample set, the browser build has to produce byte for byte what the native build produces. The check page compares checksums, which makes "works in Safari" a checkable statement instead of an impression.
+- **Browser**: the existing browser checks of these tools run against the local path. The server's inspector is replaced by inspection in the test process. MuPDF and qpdf stay development-only checkers and are never shipped.
+- **Network and privacy**: section 7.3.
+
+### 4.4 What a visitor sees differently
+
+- A file added to a local tool is ready at once; there is no upload bar.
+- A note that the file is processed on the device; on server tools of a development build, the note of section 3.3.
+- The size limit of the device next to the file list, and the warnings of section 6.
+- A Cancel button while a task runs.
+- The result says that it exists in this tab only, instead of "available for 2 hours".
+
+## 5. Worker pool and resource management (C2)
+
+The pool is small on purpose. It is sized for a page that stays responsive and a device that stays cool, not for using every processor.
+
+### 5.1 Rules
+
+| Rule | Detail |
+| --- | --- |
+| No worker per processor | `hardwareConcurrency` is only an upper hint: browsers clamp it and Brave alters it (section 2.2). The cap is the smaller of half the reported processors and a fixed ceiling per device class: 1 on phones, 4 on computers (provisional) |
+| Workers are created when needed | None at page load. The first task creates one. More are added only when the task can use them and the memory budget allows it |
+| By task type | Structural tasks (phase 2) use one worker; a batch on a computer may use two. Page and image work (phase 3) may use up to the cap. A heavy module (Office, text recognition; phase 4) runs alone |
+| Memory decides before speed | A task is admitted only if its estimated peak fits the device budget beside what is already running. Otherwise it waits, runs with fewer workers, or is refused (section 6) |
+| One task per tab at a time | Further requests queue. Short questions from the interface (document details, a password check) go first |
+| Idle workers go away | WebAssembly memory grows and never shrinks; ending the worker is the only way to give it back. A worker is ended after a task that made it grow beyond a threshold, and otherwise after a short idle time. On phones no worker is kept warm |
+| Nothing heavy on the main thread | Workers read the chosen `File` themselves and hand back `Blob`s; the page only sees small messages. Progress messages are throttled |
+
+### 5.2 Cancelling
+
+Cancelling ends the worker. WebAssembly that is running cannot be interrupted by a message, so nothing weaker really stops the work. Queued parts are dropped, partial results are discarded and their addresses revoked, and a new worker is created when the next task needs one. Leaving the page cancels as well.
+
+### 5.3 Replacing a worker
+
+A worker is never reused after an error inside the engine, a watchdog timeout (no sign of life for a set time; the engine reports progress from inside long loops), a cancellation, or a memory failure. The engine instance of such a worker may be in an undefined state.
+
+### 5.4 Memory budgets
+
+- A budget per device class (section 6) for everything the engine holds at once.
+- A limit inside each engine instance: the allocator counts and refuses beyond the task's limit, so a task that needs more than it was granted ends with an "out of memory" result of its own instead of taking what the browser will give. Whether this is done by the allocator or by a capped memory object is decided in step 2a by what works in all three browser engines.
+- Hard limits against hostile files: object count, nesting depth, decompressed size of a stream.
+
+### 5.5 Failing
+
+| Situation | Result |
+| --- | --- |
+| The estimate does not fit the device | Refused before the start, with the reason and the size that would work |
+| The engine reaches its limit, or the browser refuses more memory | The task fails with a clear message; the worker is replaced; the page stays usable. This is the designed path |
+| The engine module cannot be loaded (old browser, offline, blocked) | A message that names the cause; nothing is attempted |
+| The browser or the operating system ends the tab's process | **Cannot be intercepted.** Workers share the process of their page in every current browser, so this takes the page with it |
+
+There is no promise that a memory failure in a worker never affects the tab. What is promised is the designed path above, conservative budgets, and honesty afterwards: before a task starts, the page notes the tool and the input size in session storage and removes the note when the task ends. If the note is still there when the page loads, the last task ended with the page, and the visitor is told so. With approval (section 13), the size that failed is also kept in local storage so that the same device is offered a lower limit next time; that is a size and a date, and no file name.
+
+How each browser actually behaves at the limit is measured in step 2a (section 9.2) and written down, including the cases that end badly.
+
+## 6. Memory safeguards on phones (C3)
+
+- `navigator.deviceMemory` is treated as a coarse, clamped hint that exists in Chromium only, in secure contexts only. It never raises a limit by itself beyond the class it puts the device in.
+- Where it is missing (Safari, Firefox, any page without HTTPS) the conservative class is used: a phone counts as the smallest phone, a computer as a medium one.
+- A phone is recognised from the browser's mobile hint or its user agent; an iPad that presents itself as a Mac is recognised by its touch screen.
+
+Starting values, **provisional and not derived from measurements**:
+
+| Device class | How it is recognised | Budget for the engine | Workers |
+| --- | --- | ---: | ---: |
+| Phone, small or unknown | mobile, `deviceMemory` missing or up to 2 | 256 MB | 1 |
+| Phone, medium | mobile, `deviceMemory` 4 | 384 MB | 1 |
+| Phone, large | mobile, `deviceMemory` 8 or more | 512 MB | 1 |
+| Computer, small | `deviceMemory` up to 2 | 384 MB | 1 |
+| Computer, medium or unknown | `deviceMemory` 4 or missing | 1 GB | 2 |
+| Computer, large | `deviceMemory` 8 or more | 2 GB | 4 |
+
+For every task the engine estimates its peak from the tool and the input sizes, with factors measured in step 2a. Up to half of the budget the task runs; between half and the whole budget the visitor is warned and decides; above it the task is refused. The limit is shown next to the file list and a file that is too large is flagged when it is added.
+
+**These numbers are not final until they have been tried on real devices**: at least one Android phone in Chrome and one iPhone in Safari, more if available (section 9.3). On iPhones practically every browser uses Safari's engine, so the Safari result stands for the others there. The measured values, the devices and the failures replace this table, and the table says which devices it rests on.
+
+## 7. Privacy and network security (C4)
+
+### 7.1 The rule
+
+The static application does not transmit document contents, file names, passwords, certificates or anything derived from a visitor's file. The only requests it makes are GET requests for its own static files.
+
+### 7.2 How it is enforced
+
+No single measure is relied on.
+
+1. **The code has no path that sends data.** One module is allowed to fetch, and it fetches engine and font files of this site by name. A lint rule forbids `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, `WebTransport` and `RTCPeerConnection` everywhere else, and a build check fails when the built files contain an address of another origin.
+2. **A restrictive Content-Security-Policy**, delivered in every page (so that it holds on any host) and as a response header where the host can set one:
+
+   | Directive | Value | Closes |
+   | --- | --- | --- |
+   | `default-src` | `'none'` | everything not named below |
+   | `script-src` | `'self' 'wasm-unsafe-eval'` and the hash of each inline script of the page; no `'unsafe-inline'`, no `'unsafe-eval'` | injected script, which is the precondition of every other leak |
+   | `script-src-attr` | `'none'` | inline event handlers |
+   | `connect-src` | `'self' blob:` | fetch, XHR, WebSocket, EventSource, beacons to other origins |
+   | `img-src`, `font-src`, `media-src` | `'self' blob: data:` for images, `'self'` for fonts, `'none'` for media | requests that carry data in an address |
+   | `style-src` | `'self'`; style attributes allowed | external style sheets |
+   | `worker-src` | `'self' blob:` | foreign workers |
+   | `frame-src`, `child-src`, `object-src` | `'none'` | frames and plug-ins |
+   | `form-action`, `base-uri` | `'none'` | posting a form, redirecting relative addresses |
+   | `frame-ancestors` | `'none'` (header only) | embedding the site |
+   | `webrtc` | `'block'` | nothing today - see below |
+
+   Next.js writes inline scripts into exported pages and cannot give them nonces without a server; its documentation offers `'unsafe-inline'` for that case. This plan does not take that route: a step after the export computes the hash of every inline script and writes the policy for each page. That this works in Chrome, Firefox and Safari is a check of step 2a. If it does not, it is reported; the policy is not quietly weakened.
+3. **What a policy cannot close is closed in the page.** According to current documentation no browser implements the `webrtc` directive, so a WebRTC connection is not stopped by `connect-src`; a navigation to another address carrying data cannot be forbidden either. The static build therefore removes the interfaces it does not use (`RTCPeerConnection`, `WebSocket`, `EventSource`, `sendBeacon`, `WebTransport`, `XMLHttpRequest`) before any other script runs, in the page and in every worker, and limits `fetch` to GET requests for this site's files. This guards against a dependency that misbehaves, not against a changed copy of the site. Newer Chromium versions are reported to accept a `Connection-Allowlist` response header that can also block WebRTC; whether it helps, and on which hosts, is looked at in step 2a and not assumed here.
+4. **Supply chain**: locked dependency versions, `cargo audit` and a licence check in the build, no third-party origin at all, checksums for the engine files, and Next.js build telemetry switched off in the scripts.
+5. **Other headers** where the host allows: `Referrer-Policy: no-referrer`, `X-Content-Type-Options`, a `Permissions-Policy` that denies every device capability the site does not use, `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy`.
+
+### 7.3 Tests that inspect every request
+
+They run against the static build, for every local tool, while the tool is used from adding files to downloading the result.
+
+| Test | What it does |
+| --- | --- |
+| All requests, three records | (a) The browser's own network log for the page, its workers and any service worker; (b) the log of the test's file server; (c) a sink that receives anything addressed to another host. Allowed: GET, same origin, no body, a path from the build's manifest. Everything else fails the test |
+| Markers | Every test file carries unique random strings in its text, its metadata, its name, its password and its certificate. None of them may appear in any address, header or body, plain or encoded |
+| After the files are chosen | No request at all, except an engine module or font that the tool is allowed to load on first use, identified by its hashed name |
+| The test can fail | The same test run on a server tool of the development build has to report the upload. A test that cannot see a leak proves nothing |
+| Closed interfaces | Opening a WebRTC connection, a WebSocket, a beacon, a POST or a form submission from the page fails, and normal use produces no policy violation |
+| Storage | After a task and after closing the page, no browser storage holds a file name or content; only the keys documented in section 5.5 exist |
+
+Chrome gives the most complete record, through its debugging protocol; Firefox gives its record through WebDriver BiDi. For Safari and for phones the record is what the serving host sees plus the policy violations the page counts; that limit is stated with the results. The statement "no tool sends a file" is complete when the last tool is local, in phase 5; in phase 2 it is made for the 16 tools.
+
+## 8. Loading rules
+
+- **Budgets.** Core: 0.30 MB Brotli-compressed as the target, and the build fails above 0.33 MB. The prototype's 0.30 MB did not contain all 16 tools (section 2.1). If the complete core cannot stay within the limit, the overlay writer for page numbers and watermarks becomes a module of its own, loaded by those two tools; the budget is not raised.
+- **Modules of phase 2**: core; images (PNG, WebP, GIF, BMP, TIFF decoders), fetched when such a file is added or used as a watermark; font files for text that is not Latin, fetched when such text is typed. Their sizes are measured in step 2a and then given budgets.
+- **Never earlier than needed**: no engine file is requested when a page loads, none is preloaded or prefetched, and none is part of a shared chunk. A tool page fetches the core when its first task starts.
+- **Checked three ways**: the build check on sizes and on which module a tool can reach; a scan of the exported pages for preload and prefetch hints; and a browser test that lists what each tool fetched on first use and that a second use fetches nothing.
+- Later phases add the render module, the Office module with its fonts, Tesseract and qpdf under the same rules, each with a progress bar for its first download.
+
+## 9. Step 2a - verification before the tools are built (C6)
+
+### 9.1 What is built for it
+
+The foundation of section 4, the pool of section 5, the restrictions of section 7, and three operations chosen to exercise different parts: **Merge** (several files, structure), **Protect** (passwords, the browser's AES and its fall-back), **Images to PDF** (JPEG in the core, another format through the on-demand module). Plus a check page, part of a static build, that runs by itself on any device and produces a report.
+
+### 9.2 What is checked
+
+| Area | Check | Recorded |
+| --- | --- | --- |
+| Engine | The three operations on the sample files; the checksum of each result equals the native build's | Pass or fail per file, time (best and median of several runs), result size |
+| Worker communication | Files handed over as `File`, results as `Blob`; the page stays responsive while a task runs | Longest main-thread stall during a task |
+| Cancelling | Cancel in the middle of a long task | Time until the interface is usable again; that the worker is gone; that the next task works |
+| Replacing a worker | A forced engine error and a worker ended from outside | That the page survives and the next task works |
+| Loading | Which engine files are fetched when a page loads, at the first task, with a non-JPEG image, and at a second task | The list with transferred sizes |
+| The browser's AES | Encrypting and decrypting in a worker; the fall-back without it | Throughput of both |
+| Memory in use | The three operations at three input sizes | Engine memory after each, hence the factor for the estimates |
+| Memory at the limit | Input grown step by step until something gives way, once with the engine's own limit and once without | The last size that worked and what happened then: a clean error, a lost worker with the page alive, or a reloaded tab. The page writes each step down first, so the answer survives a crash |
+| Policy | The pages load, become interactive and change under the policy of section 7.2 | Violations (expected: none) |
+| Download | Saving a result and a ZIP | Works or not, and how; confirmed by hand on phones |
+
+### 9.3 Where it is checked
+
+| Target | Who can run it | Note |
+| --- | --- | --- |
+| Chrome, Edge, Brave on Windows | The development computer | Chrome 139, Edge 159 and Brave 158 are installed |
+| Firefox on Windows | The development computer | Not installed. A portable copy in the working folder is enough; no installation |
+| Safari on an iPhone | **A real iPhone** | Cannot be run or imitated on Windows |
+| Chrome on an Android phone | **A real Android phone** | The same |
+| Safari on a Mac | A Mac, if one is available | Otherwise recorded as not tested |
+| Firefox on Android, an iPad | Optional | |
+
+A WebKit build for Windows exists and could serve as an early warning. It is not Safari and no result from it is recorded as one.
+
+Phones need the check page over HTTPS: without it the browser hides `deviceMemory` and `crypto.subtle` (section 2.2), so a test over a plain network address would not test what ships. The ways to get there are a question for approval (section 13). The check page contains only generated sample files, and a report leaves a device only when its user copies or saves it.
+
+### 9.4 What a report contains
+
+Date; build checksum; browser and version; operating system and version; device model and memory (typed in by the tester, because browsers do not reveal them); what the browser reports (`deviceMemory`, `hardwareConcurrency`, secure context, screen); every test file with its name, size and SHA-256; every measurement of section 9.2. The reports are kept in `docs/verification/` and summarised in `docs/10-phase-2-verification.md`.
+
+### 9.5 When step 2b may start
+
+- The engine, communication, cancelling, replacement, loading, AES and policy checks pass in Chrome and Firefox on a computer, in Safari on an iPhone (and on a Mac if one is available), and in Chrome on an Android phone.
+- The memory checks have been made on those devices and their results are written down, whatever they are. They set the factors and thresholds of section 6 and the memory number of criterion 8 below.
+- Anything that fails is reported with its options before work continues. The plan is corrected first, the tools are built afterwards.
+
+## 10. Acceptance criteria for phase 2
+
+1. **Scope**: the 16 tools of section 3.1 run locally; the other 30 are unchanged on the server path; the static build holds exactly the local tools; the build check refuses PDF to Word, PDF to Excel and PDF/A.
+2. **Function**: the conformance tests of section 4.3 pass against the Rust engine; the browser build equals the native build byte for byte on the sample set; every result passes a strict qpdf check and opens in MuPDF.
+3. **Workflows**: the existing browser checks of these tools pass on the local path at the three screen sizes; each of the 16 tools is run end to end in a browser at least once, including a password prompt, a damaged file, a batch and a ZIP download.
+4. **No transmission**: the tests of section 7.3 pass for all 16 tools, and the control test detects an upload.
+5. **Policy**: the policy of section 7.2 is in the static build; normal use causes no violation; the closed interfaces stay closed.
+6. **Loading**: the budgets of section 8 hold and are enforced by the build; nothing is preloaded.
+7. **Pool**: the rules of section 5 are implemented, with unit tests for queueing, caps, admission and retirement and browser tests for cancelling and replacement.
+8. **Memory**: estimate, warning and refusal work in the interface; the limit is visible; peak engine memory on the sample set stays within the number fixed after step 2a (design goal: twice the input size plus a fixed overhead for tools that work on one document).
+9. **Devices**: the matrix of section 9.3 is completed with the 16 tools and recorded; the thresholds of section 6 are replaced by measured ones, and the table names the devices.
+10. **Nothing else broke**: type check and lint are clean; the HTTP and browser tests of the server path pass for the 30 remaining tools; the development and production servers run.
+11. **Dependencies**: every new one is listed with its purpose, licence and size; audit and licence checks are clean; nothing reports anywhere.
+12. **Texts**: local tools say that files stay on the device; server tools of a development build are marked; the privacy and security pages describe what is true for each.
+13. **Documentation**: architecture, testing, features and the phase log are updated, with production results marked as such.
+14. **Untouched**: the tag `v1-server` and the archive are unchanged, checked by commit and checksum.
+
+## 11. Later phases that this review changes
+
+### 11.1 Office conversions, phase 4 (C5)
+
+Equal page and word counts are a first filter and nothing more; that is all the prototype showed, on 6 documents, and it also showed real defects (date and scientific number formats, banded shading in wrapped table rows, a wrong default paper size, different line breaks).
+
+- **A document set by feature**, for each of Word, Excel and PowerPoint: tables (merged cells, borders, shading, nesting), charts, images (inline, wrapped, cropped), fonts (styles, substitution, missing fonts), headers and footers, page and section breaks, lists and footnotes; for spreadsheets also column widths, number and date formats, print areas, scaling to a page, orientation, several sheets; for presentations layouts, text that shrinks to fit, shapes, backgrounds.
+- **A reference for each document**: today's LibreOffice result, drawn as page images.
+- **Automatic comparison** of each page with its reference: page count and size, a similarity measure of the two images with thresholds fixed before the first run, the same text in the same order, and checks for the feature the document is there for (a header on every page, a chart that is drawn, column positions).
+- **A look by a person** at side-by-side sheets of every feature class before a tool is released.
+- A tool ships only if it passes. A feature class that fails is fixed, or stated as a limit in one sentence on the tool page if the rest is clean, or the tool is held back like PDF to Word.
+
+### 11.2 The three tools that leave (C1)
+
+PDF to Word, PDF to Excel and PDF to PDF/A are removed from the registry, the interface and the server path in phase 4, as planned.
+
+### 11.3 Phases 3 to 5
+
+The pool rules, memory safeguards, loading rules and the tests of section 7.3 apply to every tool that becomes local. Phase 5 repeats the request inspection for all 43 tools on the chosen host.
+
+## 12. Dependencies (C7)
+
+Nothing is added that does not do one of the jobs below, and every addition is recorded with licence and size when it is made.
+
+| For | Planned | Licence |
+| --- | --- | --- |
+| PDF structure, encryption, repair | `lopdf` (used in the prototype) | MIT |
+| Browser bindings | `wasm-bindgen`, `js-sys` (used in the prototype) | MIT / Apache-2.0 |
+| Image decoding in the images module | `image` with only the needed formats | MIT / Apache-2.0 |
+| Fonts for text that is not Latin: reading and subsetting | `ttf-parser`, `subsetter` | MIT / Apache-2.0 |
+| ZIP output | written in the core, or the `zip` crate | MIT |
+| Fonts themselves | Noto Sans; a CJK font on demand | SIL Open Font License |
+| Tests only | the existing puppeteer-core, pytest, MuPDF and qpdf; a portable Firefox | not shipped |
+
+Not added: analytics, error reporting services, tag managers, web fonts from other hosts, a service for uploads or conversion, a database in the browser for files.
+
+## 13. Needed before step 2a can finish
+
+1. **Devices**: which Android phone and which iPhone (model, memory, system version) can be used, and whether a Mac or an iPad is available.
+2. **HTTPS for the phones**, one of: (a) the static host the site will use anyway, which also tests its headers; (b) a temporary tunnel from the development computer, which needs no account but passes through a third party; (c) a local certificate installed on each phone, which involves no third party and more set-up.
+3. **Firefox**: approval to place a portable copy in the working folder for the tests.
+4. **Optional**: keeping the size that failed in local storage (section 5.5), and a WebKit build on Windows as an early warning (section 9.3).

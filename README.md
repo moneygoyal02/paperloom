@@ -2,7 +2,7 @@
 
 An independent online PDF toolkit: 46 tools to organize, optimize, convert, edit and secure PDF files. It is free to use: there are no accounts, no plans and nothing to sign up for.
 
-> **Where the project stands.** Paperloom is being moved to processing in the browser (Rust compiled to WebAssembly, no uploads, a static site): `docs/08-local-processing-plan.md`. Phase 1 of that plan is done - accounts, plans, billing, teams, API keys, the REST API and history are removed. Until phase 5, files are still processed on the server as described below. The version with accounts is the git tag `v1-server`.
+> **Where the project stands.** Paperloom is being moved to processing in the browser (Rust compiled to WebAssembly, no uploads, a static site): `docs/08-local-processing-plan.md`. Phase 1 of that plan is done - accounts, plans, billing, teams, API keys, the REST API and history are removed. Phase 2, the engine's foundation and the first 16 local tools, is planned in `docs/09-phase-2-plan.md` and has not started. Until phase 5, files are still processed on the server as described below. The version with accounts is the git tag `v1-server`.
 
 Every tool processes real files. Nothing is simulated: when a tool cannot do its job (no smaller file possible, missing converter, wrong password) it says so instead of returning the input.
 
@@ -123,6 +123,7 @@ docs/                    analysis, architecture, deployment, testing, features a
 - `docs/06-features-and-limitations.md` — completed features and known limitations
 - `docs/07-phase-log.md` — what each phase produced, and the defects found and fixed along the way
 - `docs/08-local-processing-plan.md` — the approved plan for local processing with the measurements behind it, the scope of version 1 and the status of each phase
+- `docs/09-phase-2-plan.md` — phase 2 in detail: the 16 tools, the worker pool, memory safeguards, network restrictions, the verification step and the acceptance criteria
 
 Screenshots of the interface on desktop, tablet and phone are in `docs/screenshots` (taken by the browser test).
 

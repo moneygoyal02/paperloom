@@ -4,6 +4,15 @@ Status: the plan was approved on 1 December 2026 with the decisions recorded in 
 Phase 1 (accounts out) is done; phases 2 to 5 follow. Sections 1 to 4 are the analysis and the
 measurements the plan rests on; they describe the application as it was before phase 1.
 
+The plan was reviewed on 2 December 2026. The seven clarifications of that review are recorded in
+section 10 and worked out for phase 2 in `docs/09-phase-2-plan.md`, which awaits approval. Phase 2
+has not started.
+
+How to read the figures: everything in section 4 was measured with a throw-away **prototype**, in
+headless Chrome 139 on one Windows computer and in Node. None of it is a result of the production
+engine, which does not exist yet. What is still only **planned** is listed at the end of section
+4.3 and in `docs/09-phase-2-plan.md`, section 2.
+
 ## 1. What was asked
 
 1. Remove login, sign-up, registration and authentication; every feature is usable without an account.
@@ -29,7 +38,8 @@ privacy, security and low resource consumption.
   600-page documents in 28 ms, extracts 300 pages in 10 ms and protects an 8 MB file with AES-256
   in 0.37 s. Today each of these costs 0.46 - 0.76 s on the server before any upload or download.
   Word, Excel and PowerPoint files were converted to PDF by a WebAssembly build in 15 - 350 ms with
-  the same page and word counts as LibreOffice.
+  the same page and word counts as LibreOffice - a first indication, not proof of quality
+  (section 6). These are prototype figures from one browser on one computer.
 - **Three honest limits.** (a) A browser cannot fetch other websites, so *HTML to PDF from a web
   address* cannot be done locally. (b) Some conversions cannot reach today's fidelity or format
   coverage locally: PDF to Word/Excel, legacy `.doc/.xls/.ppt` and OpenDocument input, PDF/A. They
@@ -226,7 +236,11 @@ and covered by a regression set of real documents.
 **Not covered by the prototype**: phones, Safari and Firefox (only Chrome 139 on Windows and Node
 were measured); a large corpus of real-world PDFs (the samples are this project's test files);
 forms, annotations, redaction, signing, OCR and linearization, which are designed below but not
-yet proven in code.
+yet proven in code. Nor did it have a pool of workers, cancelling, the replacement of a worker,
+any run pushed to the memory limit, modules loaded on demand inside the application, a strict
+Content-Security-Policy on a static export, or the browser's own AES inside a worker (that figure
+comes from Node). The visual quality of the Office conversions was judged by eye on a few pages.
+All of this is planned work, and the first part of it is the verification step of phase 2.
 
 ### 4.4 Alternatives that were considered
 
@@ -257,21 +271,37 @@ Browser tab
 
 How it works:
 
-- **Files stay in the tab.** A chosen file is a browser `File`; workers read it directly. Nothing is
-  written to a database, IndexedDB or local storage, and closing the tab discards everything.
-- **Workers, not threads.** Work is split per file, per page range or per image and spread over a
-  pool sized from `navigator.hardwareConcurrency`. This needs no `SharedArrayBuffer`, so no special
-  cross-origin headers, and it works on any host and on phones.
-- **Isolation.** A file that crashes the engine or exhausts memory takes down one worker, never the
-  page. The worker is replaced and the tool reports a clear message. "Cancel" terminates the worker
-  and really stops the work, which the server version could not promise.
+- **Files stay in the tab.** A chosen file is a browser `File`; workers read it directly. No file,
+  file name, password or content is written to a database, IndexedDB or local storage, and closing
+  the tab discards everything.
+- **Workers, not threads.** Work is split per file, per page range or per image. This needs no
+  `SharedArrayBuffer`, so no special cross-origin headers, and it works on any host and on phones.
+- **A small, adaptive pool.** There is not one worker per processor. Workers are created when a
+  task needs them, up to a cap that depends on the device, the kind of task and the memory the
+  task is estimated to need: provisionally one worker on phones and at most four on computers,
+  and a heavy module runs alone. `navigator.hardwareConcurrency` is only an upper hint. A
+  responsive page and low resource use come before using every processor.
+- **Cancelling and replacing.** "Cancel" ends the worker and really stops the work, which the
+  server version could not promise. A worker is never reused after an engine error, a time-out, a
+  cancellation or a memory failure; a new one is created when the next task needs it.
 - **Memory rules.** Streamed output, inputs released as soon as they are consumed, idle workers shut
-  down, and a size estimate before a job starts so that an oversized job is refused with an
-  explanation instead of failing halfway.
-- **Bulk AES through the browser's own implementation**; everything else in WebAssembly.
-- **No upload is technically enforced**, not just promised: the site is served with
-  `connect-src 'self'` in its Content-Security-Policy and the host has no endpoint that accepts data.
-  A browser test asserts that running any tool makes no request that carries file content.
+  down (WebAssembly memory never shrinks, so ending a worker is the only way to give it back), a
+  budget per device, a limit inside each engine instance, and a size estimate before a job starts
+  so that an oversized job is refused with an explanation instead of failing halfway.
+- **Failing.** An engine that reaches its limit ends its task with a clear message, and the page
+  stays usable: that is the designed path. It is not a guarantee. Workers share the process of
+  their page, and when the browser or the operating system ends that process the page goes with
+  it. The page then says so after it has loaded again. How each browser behaves under memory
+  pressure is measured, on computers and on phones, and recorded.
+- **Bulk AES through the browser's own implementation**, with the WebAssembly implementation as the
+  fall-back where a browser does not offer it; everything else in WebAssembly.
+- **Nothing of a file is transmitted, and several things enforce it**: the code has one audited
+  place that fetches the site's own files; a restrictive Content-Security-Policy starts from
+  `default-src 'none'` and covers scripts, connections, images, fonts, frames, workers and forms,
+  not `connect-src` alone; the interfaces a policy cannot close (WebRTC among them) are removed in
+  the page and in workers; and the host has no endpoint that accepts data. Browser tests record
+  every request made while each tool is used and fail on anything but a GET for the site's own
+  files (`docs/09-phase-2-plan.md`, section 7).
 - **Hosting**: `next build` as a static export. No Node server, Python, LibreOffice, database,
   secrets or backups; the engine files are pre-compressed and cached under hashed names. The site
   can also work offline after the first visit if a service worker is added (optional).
@@ -279,7 +309,8 @@ How it works:
 Loading rules (binding for every phase):
 
 - **A tool page fetches only what its tool needs.** For the structural tools that is the core
-  module alone, about 0.3 MB compressed.
+  module alone, about 0.3 MB compressed. An image that is not a JPEG, or text that is not Latin in
+  a page number or watermark, fetches a decoder module or a font file at that moment.
 - **Heavy parts are separate files, fetched on first use and never earlier**: the render module
   (1.6 MB), the Office module (about 12 MB), its fonts (by family, as a document asks for them),
   Tesseract with its language data, and qpdf. None of them is preloaded, prefetched, or pulled into
@@ -290,17 +321,21 @@ Loading rules (binding for every phase):
 Large files on memory-constrained devices (binding for every phase):
 
 - **Estimate first.** Before a job starts the engine estimates the memory it needs from the input
-  sizes and the tool, and compares it with what the device can be expected to give
-  (`navigator.deviceMemory` where the browser reports it, a conservative default on mobile browsers
-  that do not, such as Safari).
+  sizes and the tool, and compares it with a budget for the class of device.
+  `navigator.deviceMemory` is treated as a coarse estimate, never as the memory that is free: only
+  Chromium reports it, only on secure pages, and the same computer was reported as 8 GB by one
+  browser version and as 32 GB by another. Where it is missing (Safari, Firefox) the conservative
+  class is used.
 - **Three outcomes**: run; warn and let the visitor decide ("This may not fit in this device's
   memory. Close other tabs, or use a computer for files this large."); or refuse, with the reason and
   the size that would work.
 - **The limit is visible before it bites**: the tool page shows it next to the file list, and a file
   that is too large is flagged when it is added, not when the job fails.
-- **A worker that still runs out of memory** ends its job with a clear message. The page stays
-  usable and nothing but that job is lost.
-- The thresholds are tuned on real phones in phase 2.
+- **A worker that still runs out of memory** is meant to end its job with a clear message while the
+  page stays usable. A browser can instead end the whole tab; that cannot be excluded, only made
+  unlikely by conservative budgets and reported honestly afterwards.
+- **The thresholds are provisional** until they have been tried on real Android phones and iPhones,
+  Safari included, in phase 2. The measured values and the devices they come from are recorded.
 
 What happens to the existing code:
 
@@ -327,6 +362,12 @@ Quality bar: **a tool ships in version 1 only if its output is clean and reliabl
 regression set it must open without warnings in independent readers, keep everything it should
 keep, and have limits narrow enough to state in one sentence on the tool page. A tool that does not
 reach the bar is held back, not shipped with a warning.
+
+For the Office conversions, equal page and word counts are a first filter and not the bar. Each of
+Word, Excel and PowerPoint to PDF is checked on a document set built by feature - tables, charts,
+images, fonts, headers and footers, page breaks, spreadsheet layouts - by comparing every page
+image with today's LibreOffice result against thresholds fixed beforehand, and by a person looking
+at the pages side by side (`docs/09-phase-2-plan.md`, section 11.1).
 
 Version 1 has 43 tools. "Same" means the same result as today within normal rewriting differences.
 
@@ -360,9 +401,9 @@ Version 1 has 43 tools. "Same" means the same result as today within normal rewr
 | Redact PDF | Core + Render: remove the content under each mark, re-extract to prove it is gone, page-image fallback | Same guarantee, verified per file; the most delicate tool to port | 3 |
 | Edit PDF, Add text, Add images, Add shapes, Add signatures, Highlight text, Draw on PDF, Add annotations (8 tools) | The editor interface is unchanged; Core writes the elements, Render supplies text search | Same | 3 |
 | Fill PDF forms | Core: read fields, set values, rebuild appearances, optional flatten | Same for text, check, radio and choice fields | 3 |
-| Word to PDF | Office module + fonts | Close for typical `.docx`; complex layouts differ | 4 |
-| Excel to PDF | Office module + fonts | Close for typical `.xlsx`; `.csv` supported | 4 |
-| PowerPoint to PDF | Office module + fonts | Close for typical `.pptx`; `.ppsx` to be verified | 4 |
+| Word to PDF | Office module + fonts | Prototype: close on two documents; complex layouts differ. Ships only if it passes the visual checks | 4 |
+| Excel to PDF | Office module + fonts | Prototype: close on two workbooks; a third showed wrong date and scientific number formats. `.csv` to be added. Ships only if it passes the visual checks | 4 |
+| PowerPoint to PDF | Office module + fonts | Prototype: close on two presentations; `.ppsx` to be verified. Ships only if it passes the visual checks | 4 |
 | EPUB to PDF | Unpack, convert the chapters, typeset in the Office module | To be judged against the quality bar when built | 4 |
 | HTML to PDF | Files and pasted HTML only, drawn by the browser's own print engine: the visitor chooses "Save as PDF" in the print dialog | Same rendering, one more click; no web addresses | 4 |
 | PDF to PowerPoint | One slide per page, each a picture of the page | Same as today's "page pictures" mode | 4 |
@@ -383,7 +424,10 @@ Not in version 1:
 | `.doc`, `.xls`, `.ppt`, `.odt`, `.ods`, `.odp`, `.rtf` as input | The local converter reads `.docx`, `.xlsx`, `.pptx` and `.csv` | Dropped |
 
 These keep working on today's server path in development builds until phase 4, where the
-conversion tools are reworked; they leave the interface then.
+conversion tools are reworked; they leave the interface then. Until then the interface marks them
+as tools that use the server. PDF to Word, PDF to Excel and PDF to PDF/A are never offered as local
+tools, and a build check keeps them out of every static build; the final local version has the 43
+tools of the table above.
 
 ## 7. What changes for users and for the business
 
@@ -407,12 +451,14 @@ For the business:
 
 | Risk | Handling |
 | --- | --- |
-| Memory on phones and with very large files | The safeguards in section 5: estimate, warn or refuse before the job starts, and a clean failure if a worker still runs out. Thresholds are tuned on real phones in phase 2 |
+| Memory on phones and with very large files | The safeguards in section 5: estimate, warn or refuse before the job starts, and a limit inside the engine so that it fails by itself before the browser does. That a browser ends the tab anyway cannot be excluded; the page says so afterwards. Thresholds stay provisional until they are measured on real Android phones and iPhones in phase 2 |
 | First visit downloads more | The loading rules in section 5: 0.3 MB for the core tools, everything heavier on first use only, enforced by a build check |
-| Young libraries (`hayro` 0.9, `office2pdf` 0.11) | Versions pinned; a regression set of real documents; every output re-opened and checked; PDF.js as a second renderer; honest "could not convert" messages instead of wrong output |
+| Young libraries (`hayro` 0.9, `office2pdf` 0.11) | Versions pinned; a regression set of real documents, with visual comparison for the Office conversions; every output re-opened and checked; PDF.js as a second renderer; honest "could not convert" messages instead of wrong output |
 | A tool does not reach the quality bar | It is held back from version 1 instead of being shipped weak |
 | Redaction must never leak | Content is removed, then the area is re-read to prove it is empty; otherwise the page is replaced by an image. Tested with extraction tools |
-| Browser differences | Chrome 139 was measured. Firefox and Safari (iPhone) are checked at the start of phase 2, before tools are ported |
+| Browser differences | Chrome 139 was measured. Chrome, Firefox and Safari, on a computer and on real phones, are checked in the first step of phase 2, before the tools are ported; browser versions, devices, test files and results are recorded |
+| A strict Content-Security-Policy on a static export | Next.js writes inline scripts into exported pages. The policy lists their hashes instead of allowing every inline script; that this works in the three browser engines is checked in the first step of phase 2 |
+| Connections that a policy cannot stop (WebRTC, a navigation that carries data) | The interfaces the site does not use are removed in the page and in workers, no third-party code is loaded, and tests inspect every request |
 | Borrowed engines (Tesseract, qpdf) and the browser print route are untested so far | Each is verified at the start of its phase; a tool that does not hold up is removed rather than faked |
 | Rebuilding the engine needs a Rust toolchain | The built `.wasm` files are committed with a checksum, so `npm install && npm run dev` keeps working without Rust; `npm run build:engine` rebuilds them |
 | No server fallback for weak devices | Accepted consequence of the request |
@@ -425,10 +471,10 @@ keep using the server path in development builds, so nothing is ever half-broken
 | Phase | Content | Done when | Status |
 | --- | --- | --- | --- |
 | 1 - Accounts out | Remove login, registration, password reset, account, pricing and API pages, their routes and tables, plans, quotas, billing, teams, API keys and history. Today's version is tagged in git first | No sign-in anywhere; every tool open to everyone; tests green | Done |
-| 2 - Foundation and 16 structural tools | Rust workspace, build script, worker pool, local engine client behind the four seams, the loading rules and the phone safeguards of section 5, bulk AES, checks on Firefox, Safari and a phone | These tools make no network request; outputs verified against today's engine on the sample set; the core download stays at about 0.3 MB | Next |
+| 2 - Foundation and 16 structural tools | Step 2a: Rust workspace, build script, adaptive worker pool, local engine client behind the four seams, loading rules, network restrictions, three operations, and their verification in Chrome, Firefox and Safari on a computer and on real phones. Step 2b: the 16 tools, the phone safeguards with measured thresholds, tests that inspect every request. Detailed in `docs/09-phase-2-plan.md` | The acceptance criteria of that page. Among them: these tools transmit nothing; results match today's engine on the sample set; the core download stays at about 0.3 MB; the checks are recorded for every browser and device | Plan revised on 2 December 2026, awaiting approval |
 | 3 - 19 rendering and text tools | Render module, text extraction with reading order, OCR through Tesseract, image pipeline, overlay writer, form appearances, redaction with proof | Same checks, plus redaction and extraction tests | |
-| 4 - 8 conversion and signing tools | Office module and fonts, HTML through the print dialog, PDF to PowerPoint as pictures, signing, Linearize through qpdf; the tools of section 6 that are not in version 1 leave the interface | Same checks, plus a document regression set | |
-| 5 - Server removal | Delete the server, database, internal upload and task routes and the Python engine; static export; Content-Security-Policy; rewritten privacy, security and help texts; new deployment guide; optional offline mode | The site runs from static files only; the "no upload" browser test passes for all tools | |
+| 4 - 8 conversion and signing tools | Office module and fonts, HTML through the print dialog, PDF to PowerPoint as pictures, signing, Linearize through qpdf; the tools of section 6 that are not in version 1 leave the interface | Same checks, plus the visual regression set for the Office conversions; a conversion that does not pass is held back | |
+| 5 - Server removal | Delete the server, database, internal upload and task routes and the Python engine; static export; Content-Security-Policy; rewritten privacy, security and help texts; new deployment guide; optional offline mode | The site runs from static files only; the tests that inspect every request pass for all 43 tools on the chosen host | |
 
 Testing replaces the current suites tool by tool: Rust unit tests for the engine, validation of
 every produced file with qpdf and MuPDF as development-only checkers, comparison with today's
@@ -447,6 +493,18 @@ that files stay on the device.
 | D2 | Non-Rust engines where Rust has no mature one | **Allowed**: PDF.js for previews, Tesseract compiled to WebAssembly for OCR, qpdf compiled to WebAssembly for Linearize - each loaded only by the tool that needs it. **Not allowed**: Ghostscript (AGPL) |
 | D3 | Accounts and monetisation | **Removed completely**: accounts, pricing, plans, Stripe billing, teams, API keys, the REST API and history. The product is free |
 | D4 | Hosting | **Static files only** |
+
+Clarifications of the review on 2 December 2026:
+
+| | Subject | Clarification |
+| --- | --- | --- |
+| C1 | Order of migration | PDF to Word, PDF to Excel and PDF/A stay on the server path in development builds until phase 4 and leave the interface then. They are never presented as local tools and are not part of the 43 |
+| C2 | Worker pool | Capped and adaptive, by device, kind of task and estimated memory; not one worker per processor. Responsiveness and low resource use first. Cancelling, replacing workers, memory budgets and graceful failure are part of it. No guarantee that a memory failure in a worker never affects the tab; the real behaviour is tested |
+| C3 | Memory on phones | `navigator.deviceMemory` is an estimate. Conservative fall-backs where it is missing. Thresholds are final only after tests on real Android phones and iPhones, Safari included |
+| C4 | Privacy and network | No content, password, certificate or other file data is transmitted. A restrictive Content-Security-Policy over all relevant resource and communication types, not `connect-src` alone. Browser tests inspect every request while every tool is used |
+| C5 | Conversion quality | Page and word counts are not sufficient for Office conversions. Visual regression checks for tables, charts, images, fonts, headers, footers, page breaks and spreadsheet layouts. Only tools that pass the bar ship |
+| C6 | Verification first | Before the tools are built: the engine foundation, worker communication, cancelling, lazy loading and memory behaviour verified in Chrome, Firefox and Safari, on a computer and on a real phone, with versions, devices, test files and results recorded |
+| C7 | Scope and hygiene | Design and workflows kept. No unnecessary dependency, no analytics, tracking, cloud processing or server-side file handling in the new architecture. The tag `v1-server` and its archive stay untouched |
 
 ## 11. The prototype
 
