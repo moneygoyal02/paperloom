@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+engine/.venv/
+engine/**/__pycache__/
+engine/.pytest_cache/
+
+# build output
+.next/
+next-env.d.ts
+*.tsbuildinfo
+public/pdfjs/
+
+# runtime data: database, uploads, results
+data/
+
+# optional external converters fetched by scripts/setup-tools.ps1
+tools/
+
+# local configuration and secrets
+.env
+.env.local
+.env.*.local
+
+# test artefacts
+tests/ui/screenshots/
+tests/.tmp/

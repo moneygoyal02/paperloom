@@ -1,0 +1,66 @@
+# Paperloom behind your own reverse proxy (which terminates HTTPS).
+#
+#   cp .env.example .env      # set APP_URL and APP_SECRET at least
+#   docker compose up -d --build
+#
+# The site listens on http://localhost:3000. To process tasks in separate
+# containers, start the "workers" profile as well:
+#   QUEUE_MODE=external docker compose --profile workers up -d --build --scale worker=2
+
+services:
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Paperloom}
+        NEXT_PUBLIC_OPERATOR_NAME: ${NEXT_PUBLIC_OPERATOR_NAME:-}
+        NEXT_PUBLIC_CONTACT_EMAIL: ${NEXT_PUBLIC_CONTACT_EMAIL:-}
+        FILE_RETENTION_MINUTES: ${FILE_RETENTION_MINUTES:-120}
+    image: paperloom:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      HOST: 0.0.0.0
+      PORT: "3000"
+      # A reverse proxy in front of this container is the usual set-up.
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+      QUEUE_MODE: ${QUEUE_MODE:-inline}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - paperloom-data:/data
+    # Converters work on untrusted documents: give them no more than they need.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:size=2g,mode=1777
+    deploy:
+      resources:
+        limits:
+          memory: 4g
+
+  worker:
+    profiles: ["workers"]
+    image: paperloom:latest
+    restart: unless-stopped
+    command: ["npm", "run", "worker"]
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      QUEUE_MODE: external
+    volumes:
+      - paperloom-data:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:size=2g,mode=1777
+    depends_on:
+      - web
+
+volumes:
+  paperloom-data:
