@@ -1,7 +1,7 @@
 # Testing
 
 Three automated suites test the product at three levels, plus the type checker and the linter.
-The numbers on this page come from the runs of 1 December 2026, made after accounts, plans and billing were removed (phase 1 of `docs/08-local-processing-plan.md`). The HTTP and browser suites ran on the final code of that phase. The engine suite ran before its last change (defect 19 in section 9, an attribute of the pages); the engine code is the same. The results of the version with accounts are in this file at the git tag `v1-server`.
+The numbers on this page come from the runs of 1 and 2 December 2026, made after accounts, plans and billing were removed (phase 1 of `docs/08-local-processing-plan.md`). The HTTP and browser suites ran on the final code of that phase. The engine suite ran before its last change (defect 19 in section 9, an attribute of the pages); the engine code is the same. The results of the version with accounts are in this file at the git tag `v1-server`.
 
 ## 1. Results
 
@@ -189,6 +189,8 @@ In the same installation the navigation check of the browser test was run on a b
 | Server log | no error; one warning, which was defect 19 of section 9 |
 
 One observation is not a defect of the application but worth knowing on Windows: when text was selected in the console window of the server, the server stopped answering after a couple of hundred further requests, and stayed that way while the selection was active. A classic console pauses the program that writes to it for as long as a selection is active. With the output of the server sent to a file and the window only displaying that file, 500 requests were answered while a selection was active. `README.md` mentions this next to `npm run dev`.
+
+A second observation could not be explained. After the stalled server had been stopped by force and started again, a browser tab that was still open on the homepage reloaded itself about 1,900 times in 23 minutes. The server logged `Compiled in 1ms` before each reload although no file of the project had changed, and the reloading ended right after a second client requested the same page. Five attempts to reproduce it on a copy of the project showed one reload and nothing more: a restart with the page open, the same after an edit and a production build, and with the page cut off or frozen during the restart, in Chrome 139 and in Brave 158. The pattern fits a development server that tells a browser to reload because it does not recognise the build the browser reports, which points at the development cache restored after the forced stop rather than at the application; this is an assumption, not a finding. What to try if it happens again: stop the development server, delete the folder `.next/dev`, and start it again. The production server has no such mechanism.
 
 ## 12. Running the tests
 
