@@ -14,10 +14,12 @@ import { pipeline } from "node:stream/promises";
 
 import { getConfig } from "./config";
 import { isId } from "./crypto";
-import { expiredJobs, expiredUploads, markJobFilesDeleted, markUploadDeleted, pruneExpiredAuthRows, pruneOldRows, type JobRow, type UploadRow } from "./db/records";
+import { expiredJobs, expiredUploads, markJobFilesDeleted, markUploadDeleted, pruneOldRows, type JobRow, type UploadRow } from "./db/records";
 import { ApiError } from "./http";
 
 const SAFE_EXTENSION = /^[a-z0-9]{1,8}$/;
+/** How long the record of a task is kept after its files were deleted. */
+const RECORD_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 function assertId(id: string): void {
   if (!isId(id)) {
@@ -59,7 +61,7 @@ export async function saveStream(body: ReadableStream<Uint8Array>, destination: 
     transform(chunk: Buffer, _encoding, callback) {
       received += chunk.length;
       if (received > maxBytes) {
-        callback(new ApiError(413, "FILE_TOO_LARGE", `This file is larger than the ${Math.round(maxBytes / 1024 / 1024)} MB allowed on your plan.`, { maxBytes }));
+        callback(new ApiError(413, "FILE_TOO_LARGE", `This file is larger than the limit of ${Math.round(maxBytes / 1024 / 1024)} MB.`, { maxBytes }));
         return;
       }
       callback(null, chunk);
@@ -107,8 +109,7 @@ export async function sweepExpired(): Promise<{ uploads: number; jobs: number }>
     await removeJobFiles(job);
     jobs += 1;
   }
-  pruneExpiredAuthRows();
-  pruneOldRows(getConfig().historyRetentionDays);
+  pruneOldRows(RECORD_RETENTION_MS);
   await sweepScratchProfiles();
   return { uploads, jobs };
 }

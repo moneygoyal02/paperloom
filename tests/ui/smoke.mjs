@@ -100,15 +100,12 @@ async function startServer() {
     QUEUE_MODE: "inline",
     WORKER_CONCURRENCY: "2",
     TRUST_PROXY: "false",
-    ALLOW_REGISTRATION: "true",
-    PRO_ONLY_TOOLS: "",
-    SMTP_URL: "",
-    STRIPE_SECRET_KEY: "",
-    STRIPE_WEBHOOK_SECRET: "",
-    PLAN_OVERRIDES: JSON.stringify({ guest: { limits: { dailyTasks: 1000, maxBatchFiles: 5 } }, free: { limits: { dailyTasks: 1000 } } }),
+    MAX_FILE_MB: "50",
+    MAX_OFFICE_FILE_MB: "15",
+    MAX_FILES_PER_TASK: "10",
+    MAX_BATCH_FILES: "5",
     RATE_LIMIT_UPLOADS_PER_MINUTE: "100000",
     RATE_LIMIT_JOBS_PER_MINUTE: "100000",
-    RATE_LIMIT_AUTH_PER_15_MINUTES: "100000",
     RATE_LIMIT_API_PER_MINUTE: "1000000",
   };
   const child = spawn(process.execPath, ["server.mjs"], { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
@@ -364,15 +361,15 @@ async function clickText(page, selector, text) {
 // --------------------------------------------------------------------------- the walk-through
 
 async function pagesAndLayout() {
-  const targets = ["/", "/tools", "/pricing", "/merge-pdf", "/edit-pdf", "/security", "/api-docs", "/login", "/register", "/account", "/privacy", "/terms", "/forgot-password"];
+  const targets = ["/", "/tools", "/merge-pdf", "/edit-pdf", "/security", "/privacy", "/terms"];
   for (const viewport of Object.keys(VIEWPORTS)) {
     await step(`pages render without sideways scrolling (${viewport})`, async () => {
       const page = await newPage(viewport);
       for (const target of targets) {
         await open(page, target);
         await assertNoOverflow(page, `${target} at ${viewport}`);
-        if (["/", "/tools", "/pricing", "/merge-pdf", "/security", "/api-docs", "/login", "/account"].includes(target)) {
-          await shot(page, `${viewport}${target === "/" ? "-home" : target.replace(/\//g, "-")}`, target === "/" || target === "/pricing");
+        if (["/", "/tools", "/merge-pdf", "/security"].includes(target)) {
+          await shot(page, `${viewport}${target === "/" ? "-home" : target.replace(/\//g, "-")}`, target === "/");
         }
       }
       await page.close();
@@ -420,7 +417,7 @@ async function pagesAndLayout() {
     await page.close();
   });
 
-  await step("desktop navigation: the mega menu lists every tool and navigates", async () => {
+  await step("desktop navigation: the mega menu lists every tool and navigates, and a new page starts at its top", async () => {
     const page = await newPage("desktop");
     await open(page, "/");
     await clickText(page, "header nav button", "All tools");
@@ -429,6 +426,22 @@ async function pagesAndLayout() {
     await Promise.all([page.waitForNavigation(), clickText(page, "header a", "Compress PDF")]);
     assert.ok(page.url().endsWith("/compress-pdf"));
     await page.waitForSelector('[data-testid="file-input"]', { visible: false });
+
+    // A page change has to show the new page from its top. The site scrolls smoothly to anchors, and
+    // Next.js only switches that off for the change when the root element declares it; otherwise the
+    // new page glides upwards from wherever the visitor was.
+    await open(page, "/");
+    const scrolling = await page.evaluate(() => ({
+      style: getComputedStyle(document.documentElement).scrollBehavior,
+      declared: document.documentElement.getAttribute("data-scroll-behavior"),
+    }));
+    assert.ok(scrolling.style !== "smooth" || scrolling.declared === "smooth", "the pages scroll smoothly without declaring it, so a page change glides to the top instead of starting there");
+    const card = await page.waitForSelector('main a[href="/split-pdf"]');
+    await card.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+    assert.ok((await page.evaluate(() => window.scrollY)) > 200, "the link used for this check is not far enough down the page");
+    await Promise.all([page.waitForFunction(() => location.pathname === "/split-pdf"), card.click()]);
+    await page.waitForSelector('[data-testid="file-input"]', { visible: false });
+    assert.equal(await page.evaluate(() => window.scrollY), 0, "the new page does not start at its top");
     await page.close();
   });
 
@@ -448,11 +461,13 @@ async function pagesAndLayout() {
       const panelElement = document.querySelector('[data-testid="mobile-drawer"]');
       return {
         categories: [...panelElement.querySelectorAll("button[aria-expanded]")].filter(visible).length,
-        signUp: [...panelElement.querySelectorAll("a")].some((link) => link.textContent.trim() === "Sign up" && visible(link)),
+        note: visible(panelElement.querySelector('[data-testid="drawer-note"]')),
+        accountControls: [...panelElement.querySelectorAll("a, button")].map((element) => element.textContent.trim()).filter((label) => /^(Sign up|Log in|Log out|Pricing|Account and history)$/.test(label)),
       };
     });
     assert.equal(reachable.categories, 6, "all six categories can be tapped");
-    assert.ok(reachable.signUp, "the sign-up button can be tapped");
+    assert.ok(reachable.note, "the menu says that the tools are free and need no account");
+    assert.deepEqual(reachable.accountControls, [], "the menu offers no sign-in, sign-up or pricing");
     await clickText(page, '[data-testid="mobile-drawer"] button', "Organize PDF");
     await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="mobile-drawer"] a')].some((link) => link.textContent.trim() === "Merge PDF" && link.offsetParent !== null));
     await shot(page, "mobile-menu");
@@ -482,7 +497,7 @@ async function pagesAndLayout() {
 
 // --------------------------------------------------------------------------- phones
 
-const OTHER_PAGES = ["/", "/tools", "/pricing", "/security", "/api-docs", "/login", "/register", "/account", "/privacy", "/terms", "/forgot-password"];
+const OTHER_PAGES = ["/", "/tools", "/security", "/privacy", "/terms"];
 
 /** One workspace of every kind, with what has to be on screen before it is judged. */
 const PHONE_WORKSPACES = [
@@ -611,7 +626,7 @@ async function phones() {
     await page.close();
   });
 
-  await step("opened through another address over plain HTTP, as from a phone on the same network: pages are alive, a task runs, sign-up works", async () => {
+  await step("opened through another address over plain HTTP, as from a phone on the same network: pages are alive, a task runs", async () => {
     const address = new URL(server.url);
     if (!["127.0.0.1", "localhost"].includes(address.hostname)) {
       console.log("       (skipped: needs the test's own local server)");
@@ -638,13 +653,8 @@ async function phones() {
     assert.equal(checked.status, 200);
     assert.equal(checked.inspect.pages, 5, "the two files were merged and the result can be downloaded through this address");
 
-    // Accounts: the session cookie and the same-site check must accept the address the visitor really uses.
-    await page.goto(`${base}/register`, { waitUntil: "networkidle2" });
-    await page.type('input[autocomplete="name"]', "Network Visitor");
-    await page.type('input[type="email"]', `lan-${Date.now().toString(36)}@paperloom.test`);
-    await page.type('input[autocomplete="new-password"]', "a perfectly fine passphrase");
-    await Promise.all([page.waitForNavigation(), page.keyboard.press("Enter")]);
-    await page.waitForFunction(() => location.pathname === "/account" && document.querySelector("h1")?.textContent.includes("Network Visitor"));
+    // The upload, the task and the download above all depended on the visitor cookie and the same-site
+    // check accepting the address the visitor really uses.
     assert.equal(new URL(page.url()).hostname, NETWORK_NAME, "the visitor stays on the address they came through");
     await page.close();
   });
@@ -1205,54 +1215,38 @@ async function editingTools() {
   });
 }
 
-async function accountFlow() {
-  await step("account: sign up, see the history with a download, log out, log in", async () => {
+async function noAccounts() {
+  await step("no accounts: no sign-in, pricing or history anywhere, and the old addresses are gone", async () => {
     const page = await newPage("desktop");
-    const email = `ui-${Date.now().toString(36)}@paperloom.test`;
-    await open(page, "/register");
-    await page.type('input[autocomplete="name"]', "Ui Tester");
-    await page.type('input[type="email"]', email);
-    await page.type('input[autocomplete="new-password"]', "short");
-    await page.keyboard.press("Enter");
-    await page.waitForFunction(() => document.querySelector('[role="alert"]')?.textContent.includes("at least 10 characters"));
-    await retype(page, 'input[autocomplete="new-password"]', "a perfectly fine passphrase");
-    await shot(page, "desktop-register");
-    await Promise.all([page.waitForNavigation(), page.keyboard.press("Enter")]);
-    await page.waitForFunction(() => location.pathname === "/account" && document.querySelector("h1")?.textContent.includes("Ui Tester"));
+    for (const target of ["/", "/merge-pdf", "/tools", "/security"]) {
+      await open(page, target);
+      const found = await page.evaluate(() => ({
+        controls: [...document.querySelectorAll("header a, header button, footer a")].map((element) => element.textContent.trim()).filter((label) => /^(Sign up|Log in|Log out|Pricing|API|History|Create account|Account and history)$/.test(label)),
+        links: [...document.querySelectorAll("a[href]")].map((link) => link.getAttribute("href")).filter((href) => /^\/(login|register|account|pricing|api-docs|forgot-password|reset-password)(\?|$)/.test(href)),
+        badge: [...document.querySelectorAll("header span")].some((element) => element.textContent.trim() === "Free, no account needed" && element.offsetParent !== null),
+      }));
+      assert.deepEqual(found.controls, [], `${target} still shows account or pricing controls`);
+      assert.deepEqual(found.links, [], `${target} still links to a removed page`);
+      assert.ok(found.badge, `${target}: the header says that the tools are free and need no account`);
+    }
 
-    // Run a task while logged in, then find it in the history.
+    // A whole task without ever being asked to sign in, and without a quota line under the button.
     await open(page, "/linearize-pdf");
     await upload(page, ["report.pdf"]);
-    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"]')?.textContent.includes("Uploaded"));
+    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"]')?.textContent.includes("Uploaded"), { timeout: 60_000 });
+    const sidebar = await page.$eval("aside", (aside) => aside.textContent);
+    assert.doesNotMatch(sidebar, /tasks left|plan\b|account/i, "the options panel mentions no quota, plan or account");
+    await shot(page, "desktop-no-account-workspace");
     await runTool(page);
-    await open(page, "/account?tab=history");
-    await page.waitForFunction(() => [...document.querySelectorAll("main a")].some((link) => link.textContent.includes("Download")));
-    assert.ok((await page.$eval("main", (main) => main.textContent)).includes("Linearize PDF"));
-    await shot(page, "desktop-account-history");
-    await open(page, "/account");
-    await page.waitForFunction(() => /\b1\s*of\s*[\d,]+ tasks/.test(document.querySelector("main").textContent.replace(/\s+/g, " ")));
-    await shot(page, "desktop-account-overview");
+    assert.equal((await inspectResult(page, "info")).inspect.pages, 3);
+    const cookies = (await page.cookies()).map((cookie) => cookie.name);
+    assert.deepEqual(cookies, ["pl_visitor"], "the only cookie is the anonymous visitor identifier");
 
-    // Header menu -> log out.
-    await clickText(page, "header button", "Ui Tester");
-    await clickText(page, "header button", "Log out");
-    await page.waitForFunction(() => [...document.querySelectorAll("header a")].some((link) => link.textContent.trim() === "Log in"));
-    await open(page, "/login");
-    await page.type('input[type="email"]', email);
-    await page.type('input[autocomplete="current-password"]', "the wrong passphrase");
-    await page.expectFailure(/401|auth\/login/);
-    await page.keyboard.press("Enter");
-    await page.waitForFunction(() => document.querySelector('[role="alert"]')?.textContent.includes("not correct"));
-    await retype(page, 'input[autocomplete="current-password"]', "a perfectly fine passphrase");
-    await Promise.all([page.waitForNavigation(), page.keyboard.press("Enter")]);
-    await page.waitForFunction(() => location.pathname === "/account");
-
-    // The account area on a phone.
-    await page.setViewport(VIEWPORTS.mobile);
-    await open(page, "/account?tab=security");
-    await page.waitForFunction(() => document.querySelector("main").textContent.includes("This device"));
-    await assertNoOverflow(page, "account on a phone");
-    await shot(page, "mobile-account-security", true);
+    for (const removed of ["/login", "/register", "/account", "/pricing", "/api-docs"]) {
+      page.expectFailure(/404/);
+      const response = await page.goto(`${server.url}${removed}`, { waitUntil: "networkidle2" });
+      assert.equal(response.status(), 404, `${removed} is gone`);
+    }
     await page.close();
   });
 }
@@ -1274,7 +1268,7 @@ async function main() {
     await phones();
     await coreTools();
     await editingTools();
-    await accountFlow();
+    await noAccounts();
   } finally {
     await browser.close().catch(() => undefined);
     const tail = server.log().split("\n").filter((line) => /error|failed unexpectedly|crashed/i.test(line)).slice(-10);

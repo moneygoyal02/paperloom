@@ -2,6 +2,8 @@
 
 Everything listed under "Completed" is covered by an automated test that checks the produced file or the visible behaviour, not merely a status code, except for the few interface details named under "Testing gaps". The test evidence is in `docs/05-testing.md`.
 
+This page describes the application after phase 1 of `docs/08-local-processing-plan.md`: it is free, has no accounts, and still processes files on the server. Phases 2 to 5 of that plan move the processing into the browser; section 6 of the plan lists what version 1 of the local application will and will not contain.
+
 ## Completed features
 
 ### The 46 tools
@@ -15,7 +17,7 @@ Everything listed under "Completed" is covered by an automated test that checks 
 | Remove pages | Page thumbnails; click, Shift-click a range, or type "2-4, 12". |
 | Extract pages | Keeps the chosen pages, as one file or one file per page. |
 | Organize PDF | Reorder by drag and drop, rotate, delete, insert blank pages, and mix pages of up to 10 files. |
-| Rotate PDF | Single pages or all pages, in 90 degree steps; batch of files. Through the API also "all portrait" or "all landscape" pages. |
+| Rotate PDF | Single pages or all pages, in 90 degree steps; batch of files. |
 | Add page numbers | Nine positions, margin, text template (`{n}`, `{p}`), first number, page range, skip the cover, mirrored positions for facing pages, font, size, bold, italic, colour. |
 | Add watermark | Text or image; position (or a mosaic across the page), rotation, opacity, above or below the content, page range. |
 | Crop PDF | Draw the area on the page, trim fixed margins (mm), or trim white margins automatically; all pages or one page. |
@@ -88,21 +90,17 @@ Everything listed under "Completed" is covered by an automated test that checks 
 - PDF previews with PDF.js: thumbnails, full-size viewer with page navigation and zoom, page selection (click, Shift-click, typed ranges), rotation, reordering, deletion, password prompt for protected files.
 - Responsive layout for phones, tablets and desktops; the action button is pinned to the bottom of the screen on small devices. The editor, the crop frame and form pages are fitted to the width of the screen, and the editor's toolbar wraps so that every control stays reachable.
 - Clear states for validation errors, failed tasks ("nothing was changed" is shown differently from a real failure), expired files, limits reached.
-- Pages: all tools, pricing with plan comparison, account, log in, sign up, password recovery, security, privacy policy, terms, API reference, not found.
+- Pages: all tools, security, privacy policy, terms, not found.
 
 ### Server
 
-- Asynchronous processing: database-backed queue with plan priorities, bounded concurrency, progress reporting, time limit per task, inline or separate worker processes, recovery of interrupted tasks after a restart.
+- Asynchronous processing: database-backed queue (first come, first served), bounded concurrency, progress reporting, time limit per task, inline or separate worker processes, recovery of interrupted tasks after a restart.
 - Batches: 23 tools process several files in one task, each file with its own result (files with equal names get distinct result names), downloadable one by one or as a ZIP. The Office files of one task share a single LibreOffice start-up profile.
 - Temporary storage outside the web root under generated names; automatic deletion after a configurable period; immediate deletion on request.
 - File validation by content for every supported family; size limit enforced while the upload is streaming.
-- Ownership on every request: files and tasks are reachable only by the browser or account that created them.
-- Protections: rate limits per client and action, login throttling, same-origin check for state-changing requests, strict Content-Security-Policy and security headers, downloads served as sandboxed attachments, SSRF guard for HTML to PDF (page and sub-resources, IPv4 and IPv6 forms), hardened LibreOffice profile (no macros, no external links), passwords encrypted while queued and never written to the history.
-- Accounts: sign up, log in, log out, password recovery by e-mail, profile, e-mail and password change, signed-in devices with "sign out other devices", processing history with re-download, account deletion.
-- Plans: Guest, Free, Pro, Business with configurable prices, limits, daily quotas, queue priority, tool gating, API access and team seats; manual plan assignment from the command line.
-- Business: API keys (shown once, stored as digests, revocable) and teams whose members share the owner's plan.
-- Billing with Stripe Checkout, customer portal and a signature-verified, idempotent webhook. Disabled, and clearly labelled as such, until credentials are configured.
-- REST API covering every tool, with a reference generated from the same registry that drives the website.
+- Ownership on every request: files and tasks are reachable only by the browser that created them.
+- Protections: rate limits per client and action, same-origin check for state-changing requests, strict Content-Security-Policy and security headers, downloads served as sandboxed attachments, SSRF guard for HTML to PDF (page and sub-resources, IPv4 and IPv6 forms), hardened LibreOffice profile (no macros, no external links), passwords encrypted while queued and never stored in clear text.
+- No accounts: every tool is free and open to every visitor, with one configurable set of limits (file size, files per task, batch size) and no daily quota. The server stores no personal data: the owner of a file is a random identifier in the browser's only cookie, client addresses are not written to the database, and the record of a task is deleted a day after its files.
 
 ## Known limitations
 
@@ -134,22 +132,22 @@ Everything listed under "Completed" is covered by an automated test that checks 
 - **Client addresses** are only reliable when the server is started with `npm start` (not plain `next start`) and `TRUST_PROXY` matches the real proxy chain.
 - **DNS rebinding.** The SSRF guard checks every address before the browser connects, but cannot pin the browser's own DNS answer. Block outbound traffic to private ranges at the network level as well.
 - **Files at rest** are protected by access control and file-system permissions, not by additional encryption.
-- **Payments** were verified up to the provider boundary: configuration, access control and the webhook with correctly signed events. A purchase with real Stripe credentials was not possible in development and must be tried once in Stripe's test mode.
-- **Password recovery** needs an SMTP server. Without one it is switched off in production (the page says so).
-- **E-mail addresses are not verified** at sign-up, and there is no two-factor authentication or single sign-on.
-- **Teams** are managed by adding existing accounts by e-mail address; there are no invitations by e-mail, roles beyond owner and member, or usage reports per member.
 - **Docker**: `Dockerfile` and `docker-compose.yml` are provided but were not built on the development machine (no Docker daemon was available).
-- **Static texts** that mention the retention period or prices are fixed at build time; rebuild after changing `FILE_RETENTION_MINUTES`, `NEXT_PUBLIC_*`.
+- **Static texts** that mention the retention period or the file size limits are fixed at build time; rebuild after changing `FILE_RETENTION_MINUTES`, `MAX_FILE_MB`, `MAX_OFFICE_FILE_MB` or `NEXT_PUBLIC_*`.
 - **Language**: the interface is English only.
 
 ### Testing gaps
 
 - Browsers: the interface was driven automatically in headless Chrome 139 on Windows at desktop, tablet and phone sizes. Firefox, Safari and real phones were not tested. On the emulated phone, taps (selecting pages, choosing a tool, placing text) were sent as touch events; dragging with a finger (reordering pages, moving and resizing elements, drawing) is implemented but was exercised with mouse events only.
-- Size: the largest files used in tests are a 600-page document and scanned documents of about 12 MB. Files of several hundred megabytes were not tried; the configured limits (up to 2 GB) describe what the server accepts, not what was measured.
+- Size: the largest files used in tests are a 600-page document and scanned documents of about 12 MB. Files of several hundred megabytes were not tried; the configured limit (1 GB by default) describes what the server accepts, not what was measured.
 - Platforms: everything was run on Windows 11. The Linux instructions follow the same code paths but were not executed.
 - Accessibility: focus styles, labels, keyboard access to dialogs and to drag-and-drop ordering are implemented; no formal audit or screen-reader test was done.
 - Load: no load test with many simultaneous users was run.
 - Interface details without a check of their own: retrying a failed upload, the upload progress bar on a slow connection (the samples upload at once), the queue position shown while a task waits, and the message for files that have expired.
+
+### Removed in phase 1
+
+Accounts (sign-up, log-in, password recovery, profile, signed-in devices), processing history, plans and pricing, daily quotas and reserved tools, queue priority, Stripe billing, teams, API keys and the public REST API with its reference. The website's own routes for uploading, running and downloading remain internal until the server is removed. The version with all of these is the git tag `v1-server`.
 
 ### Not part of this product
 

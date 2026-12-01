@@ -11,12 +11,12 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <InfoPage eyebrow="Legal" title="Terms of use" lead={`These terms apply when you use ${APP_NAME}. By uploading a file or creating an account you accept them.`}>
+    <InfoPage eyebrow="Legal" title="Terms of use" lead={`These terms apply when you use ${APP_NAME}. By uploading a file you accept them.`}>
       <OperatorNotice />
 
       <h2>The service</h2>
       <p>
-        {APP_NAME} provides online tools that convert and modify documents. You upload files, choose what should happen to them and download the result. Limits on file size, files per task and tasks per day depend on your plan and are listed on the <Link href="/pricing">pricing page</Link>.
+        {APP_NAME} provides online tools that convert and modify documents. You upload files, choose what should happen to them and download the result. The tools are free and need no account. The limits on file size and on the number of files per task are the same for everyone and are shown on each tool.
       </p>
 
       <h2>Your files</h2>
@@ -30,13 +30,8 @@ export default function TermsPage() {
       <ul>
         <li>Do not upload unlawful content or content that infringes the rights of others.</li>
         <li>Do not try to disrupt the service, get around its limits, or reach files that are not yours.</li>
-        <li>Automated use is welcome through the documented <Link href="/api-docs">API</Link> on a plan that includes it. Scraping the website instead is not.</li>
+        <li>Use the tools through the pages of this site. Automated bulk use that slows the service down for other people is not permitted.</li>
       </ul>
-
-      <h2>Accounts and paid plans</h2>
-      <p>
-        You are responsible for keeping your password and API keys secret. Paid plans, where offered, are billed in advance for the chosen period through the payment provider and renew until cancelled; you can cancel at any time from your account and keep the plan until the end of the period paid for.
-      </p>
 
       <h2>Results and liability</h2>
       <p>

@@ -7,7 +7,7 @@ import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 
-import { Client, newDataDir, registered, sleep, spawnScript, startServer, stopProcess, type TestServer } from "./harness";
+import { Client, newDataDir, sleep, spawnScript, startServer, stopProcess, type TestServer } from "./harness";
 
 const servers: TestServer[] = [];
 
@@ -18,10 +18,10 @@ after(async () => {
 });
 
 describe("Automatic deletion", () => {
-  it("removes uploads and results when the retention period ends, and keeps the history entry", async () => {
+  it("removes uploads and results when the retention period ends, and says so afterwards", async () => {
     const server = await startServer("retention", { FILE_RETENTION_MINUTES: "1", JANITOR_INTERVAL_SECONDS: "5" });
     servers.push(server);
-    const { client } = await registered(server, "retention");
+    const client = new Client(server.url);
     const health = await client.get("/api/health");
     assert.equal(health.body.retentionMinutes, 1);
 
@@ -52,10 +52,10 @@ describe("Automatic deletion", () => {
     assert.equal(reuse.status, 410);
     assert.equal(reuse.body.error.code, "FILE_EXPIRED");
 
-    const history = await client.get("/api/jobs");
-    assert.equal(history.body.jobs.length, 1, "the account still shows that the task was run");
-    assert.equal(history.body.jobs[0].filesAvailable, false);
-    assert.equal(history.body.jobs[0].result.downloadUrl, null);
+    const record = await client.get(`/api/jobs/${job.id}`);
+    assert.equal(record.status, 200, "a page that still shows the result is told what happened to it");
+    assert.equal(record.body.filesAvailable, false);
+    assert.equal(record.body.result.downloadUrl, null);
   });
 });
 

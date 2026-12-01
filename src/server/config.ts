@@ -5,6 +5,8 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
+import { DEFAULT_LIMITS, type Limits } from "../lib/limits";
+
 function readInt(name: string, fallback: number, minimum: number, maximum: number): number {
   const raw = process.env[name];
   if (raw === undefined || raw === "") {
@@ -101,8 +103,8 @@ export interface ServerConfig {
   storageDir: string;
   engineDir: string;
   retentionMinutes: number;
-  /** Days a signed-in user's task history is kept (the files themselves follow retentionMinutes). */
-  historyRetentionDays: number;
+  /** File size and file count limits, the same for every visitor. */
+  limits: Limits;
   /** How often expired files are looked for. */
   janitorIntervalSeconds: number;
   queueMode: "inline" | "external";
@@ -111,16 +113,7 @@ export interface ServerConfig {
   trustProxy: boolean;
   /** Reverse proxies between clients and this server (used with trustProxy). */
   trustedProxyHops: number;
-  allowRegistration: boolean;
-  proOnlyTools: string[];
-  rateLimits: { uploadsPerMinute: number; jobsPerMinute: number; authPerQuarterHour: number; apiPerMinute: number };
-  mail: { url: string | null; from: string };
-  stripe: {
-    secretKey: string | null;
-    webhookSecret: string | null;
-    prices: Record<string, string | undefined>;
-    currency: string;
-  };
+  rateLimits: { uploadsPerMinute: number; jobsPerMinute: number; apiPerMinute: number };
   chromeNoSandbox: boolean;
   tools: ExternalTools;
 }
@@ -201,35 +194,22 @@ function load(): ServerConfig {
     storageDir: path.join(/*turbopackIgnore: true*/ dataDir, "storage"),
     engineDir: path.join(/*turbopackIgnore: true*/ root, "engine"),
     retentionMinutes: readInt("FILE_RETENTION_MINUTES", 120, 1, 60 * 24 * 30),
-    historyRetentionDays: readInt("HISTORY_RETENTION_DAYS", 90, 1, 3650),
+    limits: {
+      maxFileMb: readInt("MAX_FILE_MB", DEFAULT_LIMITS.maxFileMb, 1, 100_000),
+      maxOfficeFileMb: readInt("MAX_OFFICE_FILE_MB", DEFAULT_LIMITS.maxOfficeFileMb, 1, 100_000),
+      maxFilesPerTask: readInt("MAX_FILES_PER_TASK", DEFAULT_LIMITS.maxFilesPerTask, 1, 10_000),
+      maxBatchFiles: readInt("MAX_BATCH_FILES", DEFAULT_LIMITS.maxBatchFiles, 1, 10_000),
+    },
     janitorIntervalSeconds: readInt("JANITOR_INTERVAL_SECONDS", 60, 5, 3600),
     queueMode,
     workerConcurrency: readInt("WORKER_CONCURRENCY", 2, 1, 64),
     jobTimeoutSeconds: readInt("JOB_TIMEOUT_SECONDS", 600, 10, 24 * 3600),
     trustProxy: readBool("TRUST_PROXY", false),
     trustedProxyHops: readInt("TRUSTED_PROXY_HOPS", 1, 1, 10),
-    allowRegistration: readBool("ALLOW_REGISTRATION", true),
-    proOnlyTools: (process.env.PRO_ONLY_TOOLS ?? "")
-      .split(",")
-      .map((slug) => slug.trim())
-      .filter(Boolean),
     rateLimits: {
       uploadsPerMinute: readInt("RATE_LIMIT_UPLOADS_PER_MINUTE", 120, 1, 100000),
       jobsPerMinute: readInt("RATE_LIMIT_JOBS_PER_MINUTE", 30, 1, 100000),
-      authPerQuarterHour: readInt("RATE_LIMIT_AUTH_PER_15_MINUTES", 20, 1, 100000),
       apiPerMinute: readInt("RATE_LIMIT_API_PER_MINUTE", 600, 1, 1000000),
-    },
-    mail: { url: process.env.SMTP_URL || null, from: process.env.MAIL_FROM || "Paperloom <no-reply@localhost>" },
-    stripe: {
-      secretKey: process.env.STRIPE_SECRET_KEY || null,
-      webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || null,
-      prices: {
-        "pro:month": process.env.STRIPE_PRICE_PRO_MONTHLY,
-        "pro:year": process.env.STRIPE_PRICE_PRO_YEARLY,
-        "business:month": process.env.STRIPE_PRICE_BUSINESS_MONTHLY,
-        "business:year": process.env.STRIPE_PRICE_BUSINESS_YEARLY,
-      },
-      currency: (process.env.BILLING_CURRENCY || "USD").toUpperCase(),
     },
     chromeNoSandbox: readBool("CHROME_NO_SANDBOX", false),
     tools: detectTools(root),
@@ -243,10 +223,6 @@ export function getConfig(): ServerConfig {
     globalStore.__paperloomConfig = load();
   }
   return globalStore.__paperloomConfig;
-}
-
-export function billingEnabled(config = getConfig()): boolean {
-  return Boolean(config.stripe.secretKey && config.stripe.webhookSecret && Object.values(config.stripe.prices).some(Boolean));
 }
 
 export function capabilities(config = getConfig()) {

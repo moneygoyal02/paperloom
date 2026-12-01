@@ -7,11 +7,12 @@ import { ToolExplorer } from "@/components/home/tool-explorer";
 import { ToolCard } from "@/components/tool-card";
 import { buttonClass } from "@/components/button-class";
 import { APP_NAME, RETENTION_TEXT } from "@/lib/site";
-import { formatMegabytes } from "@/lib/plans";
+import { formatMegabytes } from "@/lib/limits";
 import { POPULAR_TOOLS, TOOLS } from "@/lib/tools/registry";
-import { getPlans } from "@/server/plans";
+import { getConfig } from "@/server/config";
 
-const PLANS = getPlans();
+/** Read when the page is built, like the retention period. */
+const LIMITS = getConfig().limits;
 
 const FEATURES = [
   { icon: Layers, title: "One place for every PDF job", text: `${TOOLS.length} tools cover organizing, converting, editing and securing documents, with one consistent way of working.` },
@@ -29,14 +30,13 @@ const STEPS = [
 ];
 
 const FAQ = [
-  { question: "Is it really free?", answer: "Yes. All tools can be used without an account. Free use has limits on file size and on the number of tasks per day; a free account raises them, and paid plans raise them further." },
-  { question: "What happens to my files?", answer: `They are stored only for the time needed to process and download them. Uploads and results are deleted automatically ${RETENTION_TEXT} after the task, and you can delete them immediately from the result screen. Nobody else can open them: every file is tied to your browser session or your account.` },
+  { question: "Is it really free?", answer: "Yes. Every tool is free and works without an account. There are no paid plans, no daily quota and nothing to sign up for." },
+  { question: "What happens to my files?", answer: `They are stored only for the time needed to process and download them. Uploads and results are deleted automatically ${RETENTION_TEXT} after the task, and you can delete them immediately from the result screen. Nobody else can open them: every file is tied to your browser.` },
   { question: "Do I need to install anything?", answer: "No. Everything runs in your browser and on the server. Previews are rendered locally in your browser, so page thumbnails appear without waiting." },
   { question: "Which file types are supported?", answer: "PDF, JPG, PNG, WebP, GIF, BMP and TIFF images, Word (DOCX, DOC, ODT, RTF), Excel (XLSX, XLS, ODS, CSV), PowerPoint (PPTX, PPT, ODP), HTML, plain text and EPUB." },
   { question: "Can I work with password-protected PDFs?", answer: "Yes. When a PDF needs a password you are asked for it, and tools that edit the file keep its protection. Passwords are never guessed or cracked, and they are erased as soon as the task has finished." },
   { question: "What if a file is damaged or scanned?", answer: "Damaged files are reported clearly and can often be recovered with Repair PDF. Scanned PDFs are images of text: page tools work on them as usual, and text tools offer OCR to recognise the text." },
-  { question: "Is there a limit on file size?", answer: `Guests can upload files up to ${formatMegabytes(PLANS.guest.limits.maxFileMb)}, free accounts up to ${formatMegabytes(PLANS.free.limits.maxFileMb)}, and paid plans up to ${formatMegabytes(PLANS.business.limits.maxFileMb)}. Office conversions have a lower limit because they take more work to process.` },
-  { question: "Can I use the tools from my own software?", answer: "Yes. The Business plan includes API keys for the same REST interface the website uses: upload a file, start a task, download the result." },
+  { question: "Is there a limit on file size?", answer: `Files can be up to ${formatMegabytes(LIMITS.maxFileMb)} each. Office conversions have a lower limit of ${formatMegabytes(LIMITS.maxOfficeFileMb)} because they take more work to process. The limits are the same for everyone.` },
 ];
 
 export default function HomePage() {
@@ -50,7 +50,7 @@ export default function HomePage() {
           </p>
           <h1 className="mx-auto mt-6 max-w-3xl text-balance text-4xl font-extrabold tracking-tight text-slate-950 sm:text-6xl">Every PDF tool you need, in one place</h1>
           <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg leading-8 text-slate-600">
-            Merge, split, compress, convert, edit, sign and protect PDF files in a few clicks. {TOOLS.length} tools, free to use, no installation.
+            Merge, split, compress, convert, edit, sign and protect PDF files in a few clicks. {TOOLS.length} tools, free to use, no account, no installation.
           </p>
           <div className="mx-auto mt-10 max-w-2xl">
             <HeroUpload />
@@ -154,14 +154,14 @@ export default function HomePage() {
 
       <section className="container-page mt-24">
         <div className="rounded-3xl bg-gradient-to-br from-brand-600 to-brand-800 px-6 py-12 text-center text-white sm:px-12">
-          <h2 className="text-3xl font-bold tracking-tight">Need higher limits?</h2>
-          <p className="mx-auto mt-3 max-w-xl text-lg text-brand-100">Create a free account for larger files, more tasks per day and a history of your work.</p>
+          <h2 className="text-3xl font-bold tracking-tight">Free for everyone, with nothing to sign up for</h2>
+          <p className="mx-auto mt-3 max-w-xl text-lg text-brand-100">Every tool is open to every visitor: no account, no plans and no daily limit.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/register" className={buttonClass("secondary", "lg", "border-transparent")}>
-              Create a free account
+            <Link href="/tools" className={buttonClass("secondary", "lg", "border-transparent")}>
+              Browse all tools
             </Link>
-            <Link href="/pricing" className={buttonClass("ghost", "lg", "text-white hover:bg-white/10 hover:text-white")}>
-              Compare plans
+            <Link href="/security" className={buttonClass("ghost", "lg", "text-white hover:bg-white/10 hover:text-white")}>
+              How your files are protected
             </Link>
           </div>
         </div>

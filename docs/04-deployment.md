@@ -1,6 +1,8 @@
 # Deployment and configuration
 
-This document covers installing Paperloom on a server, every environment variable, the database and its migrations, plans and payments, and what to watch in operation.
+This document covers installing Paperloom on a server, every environment variable, the limits, the database and its migrations, and what to watch in operation.
+
+> It describes the server-side installation that exists until phase 5 of `docs/08-local-processing-plan.md`, after which the site is static files only. There are no accounts, plans or payments to configure (removed in phase 1).
 
 ## 1. What runs
 
@@ -71,7 +73,7 @@ server {
     ssl_certificate     /etc/letsencrypt/live/pdf.example.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/pdf.example.com/privkey.pem;
 
-    client_max_body_size 2100m;        # at least the largest plan's file size
+    client_max_body_size 1100m;        # at least MAX_FILE_MB
     proxy_request_buffering off;       # stream uploads straight to the application
     proxy_read_timeout 3600s;
     proxy_send_timeout 3600s;
@@ -87,7 +89,7 @@ server {
 }
 ```
 
-How client addresses are determined (rate limits and guest quotas depend on it):
+How client addresses are determined (rate limits depend on it):
 
 - `TRUST_PROXY=false` (default): `server.mjs` replaces `X-Forwarded-For` with the address of the connecting socket. Whatever a client sends in that header is ignored.
 - `TRUST_PROXY=true`: the socket address (your proxy) is appended to the chain, and the client is the entry written by the outermost of `TRUSTED_PROXY_HOPS` proxies. Entries further left, which a client can forge, are ignored. Behind a CDN plus nginx, set `TRUSTED_PROXY_HOPS=2`.
@@ -96,11 +98,10 @@ Always start the server with `npm start`. Plain `next start` works but does not 
 
 ### On a local network without HTTPS
 
-`npm start` listens on all network interfaces, so other devices on the same network can open `http://<this computer's address>:3000` (the firewall has to allow it). Uploads, every tool and accounts work this way; the browser test opens the site through a second, non-local name over plain HTTP to check exactly that. Three things differ from an HTTPS deployment:
+`npm start` listens on all network interfaces, so other devices on the same network can open `http://<this computer's address>:3000` (the firewall has to allow it). Uploads and every tool work this way; the browser test opens the site through a second, non-local name over plain HTTP to check exactly that. Two things differ from an HTTPS deployment:
 
-- Set `APP_URL` to the address people really use, otherwise links in e-mails and the examples of the API reference point to `localhost`.
-- Browsers do not treat such an address as secure. Passwords and session cookies cross the network unencrypted, so keep this to a network you trust.
-- A few browser features exist only on secure addresses: the "copy" button for a new API key asks to copy by hand, and the browser console notes that the `Cross-Origin-Opener-Policy` header is ignored. Neither affects the tools.
+- Browsers do not treat such an address as secure. Files, PDF passwords and the visitor cookie cross the network unencrypted, so keep this to a network you trust.
+- The browser console notes that the `Cross-Origin-Opener-Policy` header is ignored on such an address. It does not affect the tools.
 
 The development server (`npm run dev`) additionally needs to know which other hosts may use its hot-reload connection; see `DEV_ALLOWED_ORIGINS` below.
 
@@ -127,7 +128,7 @@ Set them in `.env` (production), `.env.local` (development) or the process envir
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `APP_URL` | `http://localhost:3000` | Public address without a trailing slash. Used in e-mails, payment redirects, the API reference and the same-origin check. `https://` switches on `Secure` cookies. |
+| `APP_URL` | `http://localhost:3000` | Public address without a trailing slash. Used by the same-origin check. `https://` marks the visitor cookie `Secure`. |
 | `APP_SECRET` | none; **required in production** | At least 32 random characters. Derives the key that encrypts passwords waiting in the queue. Changing it only affects tasks that are queued at that moment. |
 | `HOST` | `0.0.0.0` | Address the server listens on. |
 | `PORT` | `3000` | Port the server listens on. |
@@ -144,7 +145,6 @@ Set them in `.env` (production), `.env.local` (development) or the process envir
 | `DATABASE_PATH` | `<DATA_DIR>/paperloom.db` | SQLite database file. |
 | `FILE_RETENTION_MINUTES` | `120` | Uploads and results are deleted this long after they were created. Also build-time, for the texts on static pages: rebuild after changing it. |
 | `JANITOR_INTERVAL_SECONDS` | `60` | How often expired files are removed. |
-| `HISTORY_RETENTION_DAYS` | `90` | How long an account's task history is kept. Guest task records are removed two days after their files. |
 
 ### Processing
 
@@ -167,88 +167,46 @@ Set them in `.env` (production), `.env.local` (development) or the process envir
 | `TRUSTED_PROXY_HOPS` | `1` | Number of reverse proxies in front of the server. |
 | `RATE_LIMIT_UPLOADS_PER_MINUTE` | `120` | Uploads per client address. |
 | `RATE_LIMIT_JOBS_PER_MINUTE` | `30` | Task starts and inspections per client address. |
-| `RATE_LIMIT_AUTH_PER_15_MINUTES` | `20` | Sign-in, sign-up, password and account changes per client address. In addition, one account accepts 10 login attempts per 15 minutes and 3 reset e-mails per hour. |
-| `RATE_LIMIT_API_PER_MINUTE` | `600` | All API requests per client address. |
+| `RATE_LIMIT_API_PER_MINUTE` | `600` | All requests to the site's `/api` routes per client address. |
+| `MAX_FILE_MB` | `1000` | Largest single upload, in megabytes. |
+| `MAX_OFFICE_FILE_MB` | `200` | Largest upload for Office and HTML conversions, which cost more to process. |
+| `MAX_FILES_PER_TASK` | `200` | Files accepted by tools that combine their inputs (merge, images to PDF, organize). |
+| `MAX_BATCH_FILES` | `50` | Files accepted by tools that process each file on its own. |
 
-Rate limits are counted in the memory of each web server process. With several web servers, also limit at the proxy.
+Rate limits are counted in the memory of each web server process; client addresses are not written to the database. With several web servers, also limit at the proxy.
 
-### Accounts, plans, e-mail, payments
+## 5. Limits
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `ALLOW_REGISTRATION` | `true` | `false` stops new sign-ups. |
-| `PRO_ONLY_TOOLS` | empty | Comma-separated tool slugs reserved for Pro and Business. |
-| `PLAN_OVERRIDES` | empty | JSON that changes plan names, prices and limits (see below). |
-| `SMTP_URL` | empty | For password recovery, for example `smtps://user:password@smtp.example.com:465`. Without it, recovery is switched off in production and printed to the console in development. |
-| `MAIL_FROM` | `Paperloom <no-reply@localhost>` | Sender of e-mails. |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | empty | Stripe credentials. |
-| `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY`, `STRIPE_PRICE_BUSINESS_MONTHLY`, `STRIPE_PRICE_BUSINESS_YEARLY` | empty | Ids of recurring prices created in Stripe. |
-| `BILLING_CURRENCY` | `USD` | Currency used to display prices. |
+The same limits apply to every visitor (file `src/lib/limits.ts`, changed with the `MAX_*` variables above):
 
-## 5. Plans, quotas and tool gating
+| | Default |
+| --- | --- |
+| Largest file | 1 GB |
+| Office and HTML conversions | 200 MB |
+| Files per task (merge, images to PDF, organize) | 200 |
+| Batch (files processed at once by tools that handle each file on its own) | 50 |
 
-Defaults (file `src/lib/plans.ts`):
+There is no daily quota and no tool is reserved. The limits are enforced on the server while a file is streamed in; the tool pages and the error messages are written from the configured values. Abuse is held back by the rate limits, by `WORKER_CONCURRENCY` and by `JOB_TIMEOUT_SECONDS`.
 
-| | Guest | Free | Pro | Business |
-| --- | --- | --- | --- | --- |
-| Largest file | 50 MB | 100 MB | 1 GB | 2 GB |
-| Office and HTML conversions | 15 MB | 25 MB | 200 MB | 500 MB |
-| Files per task (merge, images to PDF) | 10 | 25 | 200 | 500 |
-| Batch (files processed at once) | 2 | 3 | 50 | 200 |
-| Tasks per day | 15 | 40 | 1,000 | 10,000 |
-| Queue priority | 0 | 0 | 5 | 10 |
-| API access | no | no | no | yes |
-| Team seats | 0 | 0 | 0 | 10 |
-| Displayed price per month / year | - | 0 | 7 / 60 | 24 / 228 |
+## 6. Database
 
-Change anything without touching code:
-
-```
-PLAN_OVERRIDES={"guest":{"limits":{"dailyTasks":5}},"pro":{"priceMonthly":9,"priceYearly":84,"limits":{"maxFileMb":2000}},"business":{"limits":{"teamSeats":25}}}
-```
-
-The pricing page, the account page and the error messages are written from these values. Displayed prices are informational; the amount charged is the one of the Stripe price.
-
-- `PRO_ONLY_TOOLS=pdf-to-pdfa,compare-pdf` reserves tools for paid plans. Guests and free accounts see the tool page with a note and get `402 PLAN_REQUIRED` from the API.
-- Guests are counted per browser and per network address, so clearing cookies does not reset the quota. Accounts are counted per account. The day ends at midnight UTC.
-- Assign a plan by hand (comped accounts, installations without online billing): `npm run user:set-plan -- person@example.com business`.
-
-## 6. Payments (Stripe)
-
-Billing is off until the secret key, the webhook secret and at least one price are configured. While it is off, the pricing page says so and no purchase can be started; nothing is simulated.
-
-1. In Stripe, create two products (Pro, Business) with recurring prices, monthly and/or yearly. Put the price ids into the `STRIPE_PRICE_*` variables. Only configured combinations can be bought.
-2. Add a webhook endpoint `<APP_URL>/api/billing/webhook` for the events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`. Put its signing secret into `STRIPE_WEBHOOK_SECRET`.
-3. Enable the customer portal in Stripe (used for invoices, payment methods and cancellation).
-4. Set `STRIPE_SECRET_KEY` and restart.
-
-Flow: the pricing page calls `POST /api/billing/checkout` and redirects to Stripe's hosted page. Card data never touches Paperloom. The webhook is the only thing that changes a plan: it verifies Stripe's signature, ignores repeated deliveries, and maps the subscription's price to a plan. `active`, `trialing` and `past_due` subscriptions keep the plan; anything else returns the account to Free.
-
-The webhook logic is covered by tests with correctly signed events (`tests/api/billing.test.ts`). A purchase with a real card needs real credentials and was therefore not exercised; run one test-mode purchase after configuring Stripe.
-
-## 7. Database
-
-SQLite in WAL mode, accessed through `better-sqlite3`. The schema is in `db/migrations/001_initial.sql`:
+SQLite in WAL mode, accessed through `better-sqlite3`. The schema is the result of the files in `db/migrations`:
 
 | Table | Content |
 | --- | --- |
-| `users` | accounts, plan, subscription references |
-| `sessions` | login sessions (only the SHA-256 digest of the token) |
-| `password_resets` | single-use reset tokens (digest only) |
-| `uploads` | uploaded files: owner, original name, detected kind, size, expiry |
-| `jobs` | tasks: owner, tool, options, status, progress, result, expiry; this is also the queue and the history |
-| `api_keys` | API keys (digest and a short prefix for recognition) |
-| `teams`, `team_members` | Business teams |
-| `billing_events` | processed webhook events, so that retries are harmless |
+| `uploads` | uploaded files: the browser that owns them, original name, detected kind, size, expiry |
+| `jobs` | tasks: the browser that owns them, tool, options, status, progress, result, expiry; this is also the queue |
 | `schema_migrations` | applied migrations |
 
-Indexes cover the queue (`status, priority DESC, created_at`), history and quota look-ups (`user_id, created_at`, `visitor_id, created_at`, `ip, created_at`) and the expiry sweeps.
+Nothing in it identifies a person: the owner is a random visitor identifier, and client addresses are not stored. The record of a task is deleted one day after its files. Indexes cover the queue (`status, created_at`) and the expiry sweeps.
+
+`002_remove_accounts.sql` upgrades a database from the version that had accounts: it drops the account, session, API-key, team and billing tables, keeps the uploads and tasks of anonymous visitors, and marks what belonged to accounts as expired so that the janitor deletes those files on its next round.
 
 **Migrations.** Files in `db/migrations` named `NNN_description.sql` are applied in order, each in a transaction, when the server or a worker starts. `npm run db:migrate` applies pending ones and lists what is applied. To change the schema, add the next numbered file; never edit one that has been released.
 
-**Backups.** Back up the database with `sqlite3 data/paperloom.db ".backup backup.db"` (safe while the server runs). `data/storage` holds only temporary files and needs no backup.
+**Backups.** None are needed: the database holds only the queue and short-lived task records, and `data/storage` holds only temporary files.
 
-## 8. Operations
+## 7. Operations
 
 - **Health**: `GET /api/health` returns `status`, the queue length and the converters found. Use it for monitoring and load-balancer checks.
 - **Logs**: standard output. `[queue]` lines record every task with its duration, `[engine]` lines carry converter warnings (for example why LibreOffice failed on a file), `[janitor]` lines report deletion problems.

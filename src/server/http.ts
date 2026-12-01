@@ -72,7 +72,7 @@ export function pickClientAddress(header: string | null, options: { trustProxy: 
 }
 
 /**
- * The client's address, used for rate limits and guest quotas. See server.mjs for
+ * The client's address, used for rate limits. See server.mjs for
  * how the header is prepared; with plain ``next start`` or ``next dev`` the header
  * can be forged by clients, which is why production uses server.mjs.
  */
@@ -88,14 +88,10 @@ export function clientIp(request: NextRequest): string {
 
 /**
  * Reject state-changing requests that come from another site. Together with
- * SameSite=Lax cookies this closes cross-site request forgery. Requests that
- * authenticate with an API key carry no ambient credentials and are exempt.
+ * SameSite=Lax cookies this closes cross-site request forgery.
  */
 export function assertSameOrigin(request: NextRequest): void {
   if (["GET", "HEAD", "OPTIONS"].includes(request.method)) {
-    return;
-  }
-  if (request.headers.get("authorization")?.startsWith("Bearer ")) {
     return;
   }
   if (request.headers.get("sec-fetch-site") === "cross-site") {

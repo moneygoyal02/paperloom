@@ -1,16 +1,15 @@
 "use client";
 
 import clsx from "clsx";
-import { ChevronDown, LayoutGrid, LogOut, Menu, User, X } from "lucide-react";
+import { BadgeCheck, ChevronDown, LayoutGrid, Menu, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/cn";
 import { CATEGORIES, toolsInCategory } from "@/lib/tools/registry";
 
 import { Logo } from "./logo";
-import { api, useSession } from "./providers";
 import { CATEGORY_ACCENTS, ToolIcon } from "./tool-icon";
 import { buttonClass } from "./button-class";
 
@@ -46,10 +45,8 @@ function MegaMenu({ categories, onNavigate }: { categories: typeof CATEGORIES; o
 }
 
 export function SiteHeader() {
-  const { user, loading, refresh } = useSession();
-  const router = useRouter();
   const pathname = usePathname();
-  const [menu, setMenu] = useState<"all" | "convert" | "account" | null>(null);
+  const [menu, setMenu] = useState<"all" | "convert" | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [openCategory, setOpenCategory] = useState<string | null>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -85,13 +82,6 @@ export function SiteHeader() {
     };
   }, [drawer]);
 
-  const logout = async () => {
-    await api("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    await refresh();
-    router.push("/");
-    router.refresh();
-  };
-
   const convertCategories = CATEGORIES.filter((category) => category.id === "to-pdf" || category.id === "from-pdf");
   const navButton = "inline-flex h-9 items-center gap-1 rounded-lg px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950";
 
@@ -118,43 +108,15 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5">
-          <Link href="/pricing" className={cn(navButton, "hidden sm:inline-flex")}>
-            Pricing
+          <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 xl:inline-flex">
+            <BadgeCheck className="size-3.5" aria-hidden /> Free, no account needed
+          </span>
+          <Link href="/security" className={cn(navButton, "hidden sm:inline-flex")}>
+            Security and privacy
           </Link>
-          {loading ? (
-            <span className="hidden h-9 w-36 animate-pulse rounded-lg bg-slate-100 sm:block" />
-          ) : user ? (
-            <div className="relative hidden sm:block">
-              <button type="button" className={clsx(navButton, menu === "account" && "bg-slate-100")} aria-expanded={menu === "account"} onClick={() => setMenu(menu === "account" ? null : "account")}>
-                <span className="flex size-7 items-center justify-center rounded-full bg-brand-100 text-xs font-bold uppercase text-brand-800">{(user.name || user.email).slice(0, 1)}</span>
-                <span className="max-w-32 truncate">{user.name || user.email.split("@")[0]}</span>
-                <ChevronDown className="size-4" />
-              </button>
-              {menu === "account" ? (
-                <div className="absolute right-0 top-11 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lift animate-rise">
-                  <div className="border-b border-slate-100 px-4 py-2.5">
-                    <p className="truncate text-sm font-semibold text-slate-900">{user.email}</p>
-                    <p className="text-xs capitalize text-slate-500">{user.plan} plan</p>
-                  </div>
-                  <Link href="/account" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
-                    <User className="size-4" /> Account and history
-                  </Link>
-                  <button type="button" onClick={logout} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
-                    <LogOut className="size-4" /> Log out
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          ) : (
-            <>
-              <Link href="/login" className={cn(navButton, "hidden sm:inline-flex")}>
-                Log in
-              </Link>
-              <Link href="/register" className={buttonClass("primary", "md", "hidden sm:inline-flex")}>
-                Sign up
-              </Link>
-            </>
-          )}
+          <Link href="/tools" className={buttonClass("primary", "md", "hidden sm:inline-flex lg:hidden")}>
+            All tools
+          </Link>
           <button type="button" aria-label="Open menu" className="inline-flex size-10 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 lg:hidden" onClick={() => setDrawer(true)}>
             <Menu className="size-5" />
           </button>
@@ -210,34 +172,13 @@ export function SiteHeader() {
               <Link href="/tools" className="block px-2 py-3 text-sm font-semibold text-slate-900">
                 All tools
               </Link>
-              <Link href="/pricing" className="block px-2 py-3 text-sm font-semibold text-slate-900">
-                Pricing
-              </Link>
               <Link href="/security" className="block px-2 py-3 text-sm font-semibold text-slate-900">
                 Security and privacy
               </Link>
             </div>
-            <div className="grid gap-2 border-t border-slate-200 p-4">
-              {user ? (
-                <>
-                  <Link href="/account" className={buttonClass("secondary", "md")}>
-                    Account and history
-                  </Link>
-                  <button type="button" onClick={logout} className={buttonClass("ghost", "md")}>
-                    Log out
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link href="/register" className={buttonClass("primary", "md")}>
-                    Sign up
-                  </Link>
-                  <Link href="/login" className={buttonClass("secondary", "md")}>
-                    Log in
-                  </Link>
-                </>
-              )}
-            </div>
+            <p className="flex items-center justify-center gap-1.5 border-t border-slate-200 p-4 text-sm font-medium text-slate-600" data-testid="drawer-note">
+              <BadgeCheck className="size-4 text-emerald-600" aria-hidden /> Free to use. No account needed.
+            </p>
           </div>
         </div>
       ) : null}

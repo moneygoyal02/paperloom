@@ -1,8 +1,8 @@
 /**
  * The job queue.
  *
- * Jobs wait in the database. A runner claims them in priority order (paid plans
- * first, then oldest), runs each in its own engine process with a time limit,
+ * Jobs wait in the database. A runner claims the one that has waited longest,
+ * runs each in its own engine process with a time limit,
  * relays progress and records the result. The same runner works inside the web
  * server (QUEUE_MODE=inline, the default) or in separate worker processes
  * started with `npm run worker` (QUEUE_MODE=external).
@@ -33,7 +33,7 @@ export interface StoredSecrets {
   fields?: Record<string, string>;
   /** Passwords of protected input files, by upload id. */
   filePasswords?: Record<string, string>;
-  /** Complete options when the stored history copy is only a summary. */
+  /** Complete options when the copy stored in clear text is only a summary. */
   fullOptions?: Record<string, unknown>;
 }
 

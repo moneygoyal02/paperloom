@@ -2,57 +2,21 @@
 
 /**
  * Client-side application state shared by every page:
- * - the session (who is signed in, which limits apply),
+ * - the limits and optional converters of this installation,
  * - files handed from one page to another (homepage drop, "continue with" on results).
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { DEFAULT_PLANS, type PlanId, type PublicLimits } from "@/lib/plans";
+import { DEFAULT_LIMITS, type PublicLimits } from "@/lib/limits";
 
-export interface SessionUser {
-  id: string;
-  email: string;
-  name: string;
-  plan: PlanId;
-  ownPlan: PlanId;
-  planSource: string;
-  planInterval: string | null;
-  planRenewsAt: number | null;
-  subscriptionStatus: string | null;
-  createdAt: number;
-}
-
-export interface BillingInfo {
-  enabled: boolean;
-  prices: Array<{ plan: "pro" | "business"; interval: "month" | "year" }>;
-  currency: string;
-}
-
-interface SessionState {
-  loading: boolean;
-  user: SessionUser | null;
-  limits: PublicLimits;
-  billing: BillingInfo;
-  registrationOpen: boolean;
-  refresh: () => Promise<void>;
-}
-
-const GUEST = DEFAULT_PLANS.guest;
+/** Used until the server has answered; the server checks every upload against its own limits anyway. */
 const FALLBACK_LIMITS: PublicLimits = {
-  plan: "guest",
-  planName: GUEST.name,
-  maxFileMb: GUEST.limits.maxFileMb,
-  maxOfficeFileMb: GUEST.limits.maxOfficeFileMb,
-  maxFilesPerTask: GUEST.limits.maxFilesPerTask,
-  maxBatchFiles: GUEST.limits.maxBatchFiles,
-  dailyTasks: GUEST.limits.dailyTasks,
-  usedToday: 0,
+  ...DEFAULT_LIMITS,
   retentionMinutes: 120,
-  proOnlyTools: [],
   capabilities: { libreoffice: false, ghostscript: false, chromium: false, ocr: false },
 };
 
-const SessionContext = createContext<SessionState | null>(null);
+const LimitsContext = createContext<PublicLimits | null>(null);
 
 interface PendingFiles {
   /** Store files for the page that is about to open. */
@@ -64,30 +28,22 @@ interface PendingFiles {
 const PendingFilesContext = createContext<PendingFiles | null>(null);
 
 export function Providers({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<Omit<SessionState, "refresh">>({
-    loading: true,
-    user: null,
-    limits: FALLBACK_LIMITS,
-    billing: { enabled: false, prices: [], currency: "USD" },
-    registrationOpen: true,
-  });
-
-  const refresh = useCallback(async () => {
-    try {
-      const response = await fetch("/api/me", { cache: "no-store" });
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-      const data = await response.json();
-      setState({ loading: false, user: data.user, limits: data.limits, billing: data.billing, registrationOpen: data.registrationOpen });
-    } catch {
-      setState((current) => ({ ...current, loading: false }));
-    }
-  }, []);
+  const [limits, setLimits] = useState<PublicLimits>(FALLBACK_LIMITS);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let cancelled = false;
+    fetch("/api/session", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { limits?: PublicLimits } | null) => {
+        if (!cancelled && data?.limits) {
+          setLimits(data.limits);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const pending = useRef<File[]>([]);
   const pendingFiles = useMemo<PendingFiles>(
@@ -104,18 +60,18 @@ export function Providers({ children }: { children: ReactNode }) {
     [],
   );
 
-  const session = useMemo(() => ({ ...state, refresh }), [state, refresh]);
   return (
-    <SessionContext.Provider value={session}>
+    <LimitsContext.Provider value={limits}>
       <PendingFilesContext.Provider value={pendingFiles}>{children}</PendingFilesContext.Provider>
-    </SessionContext.Provider>
+    </LimitsContext.Provider>
   );
 }
 
-export function useSession(): SessionState {
-  const context = useContext(SessionContext);
+/** File size and file count limits, and which optional converters the server has. */
+export function useLimits(): PublicLimits {
+  const context = useContext(LimitsContext);
   if (!context) {
-    throw new Error("useSession must be used inside <Providers>.");
+    throw new Error("useLimits must be used inside <Providers>.");
   }
   return context;
 }

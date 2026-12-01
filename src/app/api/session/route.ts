@@ -2,9 +2,16 @@ import type { NextRequest } from "next/server";
 
 import { enter } from "@/server/guard";
 import { json, route } from "@/server/http";
+import { publicLimits } from "@/server/limits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/** GET /api/session - the limits and optional converters of this installation. */
+export const GET = route(async (request: NextRequest) => {
+  await enter(request, "read");
+  return json({ limits: publicLimits() });
+});
 
 /**
  * POST /api/session - make sure the caller has a visitor identity.
@@ -15,6 +22,6 @@ export const dynamic = "force-dynamic";
  * owners. Asking for the cookie first gives them all the same one.
  */
 export const POST = route(async (request: NextRequest) => {
-  const { identity } = await enter(request, "read", { createVisitor: true });
-  return json({ ready: true, signedIn: Boolean(identity.user) });
+  await enter(request, "read", { createVisitor: true });
+  return json({ ready: true });
 });

@@ -1,7 +1,8 @@
 # Local processing plan - no accounts, Rust/WebAssembly engine in the browser
 
-Status: analysis, measured feasibility study and recommendation. **No application code has been
-changed.** Implementation starts once the decisions in section 10 are confirmed.
+Status: the plan was approved on 1 December 2026 with the decisions recorded in section 10.
+Phase 1 (accounts out) is done; phases 2 to 5 follow. Sections 1 to 4 are the analysis and the
+measurements the plan rests on; they describe the application as it was before phase 1.
 
 ## 1. What was asked
 
@@ -30,11 +31,12 @@ privacy, security and low resource consumption.
   Word, Excel and PowerPoint files were converted to PDF by a WebAssembly build in 15 - 350 ms with
   the same page and word counts as LibreOffice.
 - **Three honest limits.** (a) A browser cannot fetch other websites, so *HTML to PDF from a web
-  address* cannot be done locally. (b) Some conversions will not reach today's fidelity or format
-  coverage: PDF to Word/Excel, legacy `.doc/.xls/.ppt` and OpenDocument input, PDF/A. (c) Very large
-  files are bounded by the device's memory instead of a server plan - generous on a desktop, tighter
-  on a phone.
-- **Decisions needed before work starts** are listed in section 10, each with a recommended default.
+  address* cannot be done locally. (b) Some conversions cannot reach today's fidelity or format
+  coverage locally: PDF to Word/Excel, legacy `.doc/.xls/.ppt` and OpenDocument input, PDF/A. They
+  are left out of version 1 rather than shipped weak (section 6). (c) Very large files are bounded
+  by the device's memory instead of a server plan - generous on a desktop, tighter on a phone.
+- **Version 1 ships 43 tools**, each held to the quality bar in section 6, as a free static site
+  with no accounts, plans or API.
 
 ## 3. The application today
 
@@ -92,8 +94,8 @@ LibreOffice, Ghostscript and Chromium as separate programs, and would not meet p
 | Draw pages, extract text | `hayro` 0.9 | Apache-2.0 / MIT | pages match MuPDF; extracted text identical on the test files |
 | Decode, resize and encode images | `image` 0.25 | MIT / Apache-2.0 | photo recompression |
 | Word, Excel, PowerPoint to PDF | `office2pdf` 0.11 (Typst inside) | Apache-2.0 | six documents, same pages and words as LibreOffice |
-| Certificates and signatures | RustCrypto (`cms`, `rsa`, `p256`, `pkcs12`) | MIT / Apache-2.0 | not yet - phase C |
-| Word and Excel output, ZIP, font subsetting | `docx-rs`, `rust_xlsxwriter`, `zip`, `subsetter` | MIT / Apache-2.0 | not yet - phases B and C |
+| Certificates and signatures | RustCrypto (`cms`, `rsa`, `p256`, `pkcs12`) | MIT / Apache-2.0 | not yet - phase 4 |
+| ZIP, font subsetting | `zip`, `subsetter` | MIT / Apache-2.0 | not yet - phases 2 and 3 |
 
 ### 4.3 The prototype and what it measured
 
@@ -155,7 +157,7 @@ What the numbers say:
 Each module is fetched only when a tool needs it and is cached by the browser afterwards. For
 comparison, the PDF.js viewer the tool pages load today is 1.8 MB raw. The Office figure is the
 prototype's unoptimised packaging: half of it is embedded data (fonts, hyphenation and
-highlighting tables), part of which is not needed. Trimming it is phase C work and has not been
+highlighting tables), part of which is not needed. Trimming it is phase 4 work and has not been
 measured.
 
 **Memory** (peak WebAssembly memory in a fresh Chrome worker):
@@ -223,8 +225,8 @@ and covered by a regression set of real documents.
 
 **Not covered by the prototype**: phones, Safari and Firefox (only Chrome 139 on Windows and Node
 were measured); a large corpus of real-world PDFs (the samples are this project's test files);
-forms, annotations, redaction, signing, PDF to Office, OCR and linearization, which are designed
-below but not yet proven in code.
+forms, annotations, redaction, signing, OCR and linearization, which are designed below but not
+yet proven in code.
 
 ### 4.4 Alternatives that were considered
 
@@ -274,6 +276,32 @@ How it works:
   secrets or backups; the engine files are pre-compressed and cached under hashed names. The site
   can also work offline after the first visit if a service worker is added (optional).
 
+Loading rules (binding for every phase):
+
+- **A tool page fetches only what its tool needs.** For the structural tools that is the core
+  module alone, about 0.3 MB compressed.
+- **Heavy parts are separate files, fetched on first use and never earlier**: the render module
+  (1.6 MB), the Office module (about 12 MB), its fonts (by family, as a document asks for them),
+  Tesseract with its language data, and qpdf. None of them is preloaded, prefetched, or pulled into
+  a shared chunk, and each shows a download progress bar the first time.
+- **A build check enforces it**: the build fails when a tool's first-use download exceeds its budget
+  or when a heavy module appears in the dependency graph of a tool that does not need it.
+
+Large files on memory-constrained devices (binding for every phase):
+
+- **Estimate first.** Before a job starts the engine estimates the memory it needs from the input
+  sizes and the tool, and compares it with what the device can be expected to give
+  (`navigator.deviceMemory` where the browser reports it, a conservative default on mobile browsers
+  that do not, such as Safari).
+- **Three outcomes**: run; warn and let the visitor decide ("This may not fit in this device's
+  memory. Close other tabs, or use a computer for files this large."); or refuse, with the reason and
+  the size that would work.
+- **The limit is visible before it bites**: the tool page shows it next to the file list, and a file
+  that is too large is flagged when it is added, not when the job fails.
+- **A worker that still runs out of memory** ends its job with a clear message. The page stays
+  usable and nothing but that job is lost.
+- The thresholds are tuned on real phones in phase 2.
+
 What happens to the existing code:
 
 | Kept as it is | Re-pointed at the local engine | Removed |
@@ -293,116 +321,132 @@ Security and privacy after the change:
   `cargo audit` in the build, hashed engine files, a strict Content-Security-Policy and no
   third-party scripts.
 
-## 6. Tool-by-tool plan
+## 6. Version 1 scope
 
-"Same" means the same result as today within normal rewriting differences.
+Quality bar: **a tool ships in version 1 only if its output is clean and reliable.** On the
+regression set it must open without warnings in independent readers, keep everything it should
+keep, and have limits narrow enough to state in one sentence on the tool page. A tool that does not
+reach the bar is held back, not shipped with a warning.
+
+Version 1 has 43 tools. "Same" means the same result as today within normal rewriting differences.
 
 | Tool | How it runs locally | Compared with today | Phase |
 | --- | --- | --- | --- |
-| Merge PDF | Core: join page trees, carry bookmarks and form fields | Same | A |
-| Split PDF | Core: ranges, every N pages, size limit; ZIP locally | Same | A |
-| Remove pages | Core | Same | A |
-| Extract pages | Core | Same | A |
-| Organize PDF | Core: reorder, rotate, delete, insert across files | Same | A |
-| Rotate PDF | Core | Same | A |
-| Add page numbers | Core: text overlay | Same | A |
-| Add watermark | Core: text or image overlay with opacity, rotation, tiling | Same | A |
-| Crop PDF | Core: page boxes. Automatic margins need the content bounds from the Render module | Same | A (automatic mode: B) |
-| Repair PDF | Core: cross-reference and page-tree recovery, second reader as a fallback | Same for common damage; unusual damage may differ | A |
-| Remove metadata | Core | Same | A |
-| JPG to PDF | Core: JPEG embedded without re-compression | Same | A |
-| PNG to PDF (also WebP, GIF, BMP, TIFF) | Core + image codecs | Same; multi-page and fax TIFF to be verified | A |
-| Protect PDF | Core: AES-256 / AES-128, open and owner passwords, permissions | Same; the password stays on the device | A |
-| Unlock PDF | Core | Same | A |
-| Change permissions | Core | Same | A |
-| Compress PDF | Render: image downsampling and re-encoding over several workers, stream packing, font subsetting | Comparable sizes | B |
-| Optimize PDF | Same building blocks, individually selectable | Same, except the "fast web view" switch (see Linearize) | B |
-| Flatten PDF | Core: merge form and annotation appearances into the page; Render: page-image mode | Same | B |
-| PDF to JPG | Render; ZIP locally; embedded-image extraction in Core | Same on typical pages; rare drawing differences possible, PDF.js as fallback | B |
-| PDF to PNG | As PDF to JPG | As PDF to JPG | B |
-| PDF to TXT | Render: text extraction with reading order | Same for digital PDFs; scanned pages need OCR (decision D2) | B |
-| PDF to HTML | Render: text, positions and images to HTML | Comparable | B |
-| TXT to PDF | Own text layout with embedded fonts; fonts for other scripts loaded on demand | Same | B |
-| Compare PDF | Render: text differences and page overlay | Same | B |
-| Redact PDF | Core + Render: remove the content under each mark, re-extract to prove it is gone, page-image fallback | Same guarantee, verified per file; the most delicate tool to port | B |
-| Edit PDF, Add text, Add images, Add shapes, Add signatures, Highlight text, Draw on PDF, Add annotations (8 tools) | The editor interface is unchanged; Core writes the elements, Render supplies text search | Same | B |
-| Fill PDF forms | Core: read fields, set values, rebuild appearances, optional flatten | Same for text, check, radio and choice fields | B |
-| Word to PDF | Office module + fonts | Close for typical `.docx`; complex layouts differ; `.doc`, `.odt`, `.rtf` not supported | C |
-| Excel to PDF | Office module + fonts | Close for typical `.xlsx`; `.csv` supported; `.xls`, `.ods` not supported | C |
-| PowerPoint to PDF | Office module + fonts | Close for typical `.pptx`; `.ppsx` to be verified; `.ppt`, `.odp` not supported | C |
-| EPUB to PDF | Unpack, convert the chapters, typeset in the Office module | Comparable (basic styling, as today) | C |
-| HTML to PDF | A web address cannot be fetched by a browser. Files and pasted HTML: decision D1 | Reduced | C |
-| PDF to Word | Own reconstruction from extracted text, fonts, images and simple tables | Lower fidelity than today at first, especially "keep the layout" | C |
-| PDF to Excel | Table detection from text positions and ruling lines | Comparable for simple tables | C |
-| PDF to PowerPoint | Page pictures: full quality. Editable text: text boxes over the page | Same for pictures, comparable for editable | C |
-| PDF to PDF/A | No validated converter exists in Rust (decision D1) | Open | C |
-| Sign PDF | RustCrypto: read the PKCS#12 file locally, write a detached CMS signature | Same; the private key never leaves the device | C |
-| Linearize PDF | Not available in the Rust library (decision D2) | Open | C |
+| Merge PDF | Core: join page trees, carry bookmarks and form fields | Same | 2 |
+| Split PDF | Core: ranges, every N pages, size limit; ZIP locally | Same | 2 |
+| Remove pages | Core | Same | 2 |
+| Extract pages | Core | Same | 2 |
+| Organize PDF | Core: reorder, rotate, delete, insert across files | Same | 2 |
+| Rotate PDF | Core | Same | 2 |
+| Add page numbers | Core: text overlay | Same | 2 |
+| Add watermark | Core: text or image overlay with opacity, rotation, tiling | Same | 2 |
+| Crop PDF | Core: page boxes. Automatic margins need the content bounds from the Render module | Same | 2 (automatic mode: 3) |
+| Repair PDF | Core: cross-reference and page-tree recovery, second reader as a fallback | Same for common damage; unusual damage may differ | 2 |
+| Remove metadata | Core | Same | 2 |
+| JPG to PDF | Core: JPEG embedded without re-compression | Same | 2 |
+| PNG to PDF (also WebP, GIF, BMP, TIFF) | Core + image codecs | Same; multi-page and fax TIFF to be verified | 2 |
+| Protect PDF | Core: AES-256 / AES-128, open and owner passwords, permissions | Same; the password stays on the device | 2 |
+| Unlock PDF | Core | Same | 2 |
+| Change permissions | Core | Same | 2 |
+| Compress PDF | Render: image downsampling and re-encoding over several workers, stream packing, font subsetting | Comparable sizes | 3 |
+| Optimize PDF | Same building blocks, individually selectable; the "fast web view" switch uses qpdf | Same | 3 |
+| Flatten PDF | Core: merge form and annotation appearances into the page; Render: page-image mode | Same | 3 |
+| PDF to JPG | Render; ZIP locally; embedded-image extraction in Core | Same on typical pages; rare drawing differences possible, PDF.js as fallback | 3 |
+| PDF to PNG | As PDF to JPG | As PDF to JPG | 3 |
+| PDF to TXT | Render: text extraction with reading order; Tesseract (WebAssembly) for scanned pages | Same for digital PDFs; OCR quality as today | 3 |
+| PDF to HTML | Render: text, positions and images to HTML | To be judged against the quality bar when built | 3 |
+| TXT to PDF | Own text layout with embedded fonts; fonts for other scripts loaded on demand | Same | 3 |
+| Compare PDF | Render: text differences and page overlay | Same | 3 |
+| Redact PDF | Core + Render: remove the content under each mark, re-extract to prove it is gone, page-image fallback | Same guarantee, verified per file; the most delicate tool to port | 3 |
+| Edit PDF, Add text, Add images, Add shapes, Add signatures, Highlight text, Draw on PDF, Add annotations (8 tools) | The editor interface is unchanged; Core writes the elements, Render supplies text search | Same | 3 |
+| Fill PDF forms | Core: read fields, set values, rebuild appearances, optional flatten | Same for text, check, radio and choice fields | 3 |
+| Word to PDF | Office module + fonts | Close for typical `.docx`; complex layouts differ | 4 |
+| Excel to PDF | Office module + fonts | Close for typical `.xlsx`; `.csv` supported | 4 |
+| PowerPoint to PDF | Office module + fonts | Close for typical `.pptx`; `.ppsx` to be verified | 4 |
+| EPUB to PDF | Unpack, convert the chapters, typeset in the Office module | To be judged against the quality bar when built | 4 |
+| HTML to PDF | Files and pasted HTML only, drawn by the browser's own print engine: the visitor chooses "Save as PDF" in the print dialog | Same rendering, one more click; no web addresses | 4 |
+| PDF to PowerPoint | One slide per page, each a picture of the page | Same as today's "page pictures" mode | 4 |
+| Sign PDF | RustCrypto: read the PKCS#12 file locally, write a detached CMS signature | Same; the private key never leaves the device | 4 |
+| Linearize PDF | qpdf compiled to WebAssembly, loaded only for this tool | Same engine as today | 4 |
 
-Phase A holds 16 tools, phase B 19 and phase C 11.
+Phase 2 holds 16 tools, phase 3 holds 19 and phase 4 holds 8.
+
+Not in version 1:
+
+| Left out | Why | Status |
+| --- | --- | --- |
+| PDF to Word | A reconstruction from extracted text would be clearly weaker than today's result | Held back until it can meet the quality bar |
+| PDF to Excel | Table detection is unreliable beyond simple tables | Held back until it can meet the quality bar |
+| PDF to PowerPoint with editable text | Text boxes over the page are only approximately placed | Held back; the page-pictures mode ships |
+| PDF to PDF/A | No validated converter exists in Rust, and Ghostscript stays out because it is AGPL | Dropped |
+| HTML to PDF from a web address | A browser cannot fetch other websites | Dropped |
+| `.doc`, `.xls`, `.ppt`, `.odt`, `.ods`, `.odp`, `.rtf` as input | The local converter reads `.docx`, `.xlsx`, `.pptx` and `.csv` | Dropped |
+
+These keep working on today's server path in development builds until phase 4, where the
+conversion tools are reworked; they leave the interface then.
 
 ## 7. What changes for users and for the business
 
 Users gain: no upload and no waiting in a queue; results in milliseconds to seconds; real
 privacy; no file-size plan and no daily limit; no sign-in anywhere.
 
-Users lose: processing history and "recent files"; converting a web address to PDF; some input
-formats and some fidelity in the conversions listed above; and on a phone, very large files.
+Users lose: processing history; converting a web address to PDF; PDF to Word, Excel and PDF/A;
+legacy and OpenDocument Office input; and on a phone, very large files.
 
 For the business:
 
-- **Plans, pricing, Stripe billing, teams and quotas disappear together with accounts.** A browser
-  cannot enforce a limit the visitor's own device carries out, so there is nothing to sell tiers on.
-  Any income has to come from elsewhere.
-- **The REST API and API keys disappear** - there is no server to call. Developers who used the API
-  would need a different product (for example the same Rust engine as a command-line tool).
+- **The product is free.** Accounts, plans, pricing, Stripe billing, teams, API keys, the REST API
+  and history are removed completely (phase 1). A browser cannot enforce a limit that the visitor's
+  own device carries out, so there is nothing to sell tiers on.
 - **Running cost drops to static hosting**, and there is no personal data or document to protect,
   back up or delete on request.
-- **The licence becomes your choice.** Without MuPDF and Ghostscript the AGPL obligation described
-  in the README ends, provided no AGPL component is added back (see D2).
+- **The licence becomes your choice** once the server engine is gone (phase 5). Without MuPDF and
+  Ghostscript the AGPL obligation described in the README ends; Tesseract and qpdf are Apache-2.0.
 
 ## 8. Risks and how they are handled
 
 | Risk | Handling |
 | --- | --- |
-| Memory on phones and with very large files | Streamed output, per-file processing, a size estimate before the job starts, a clear refusal instead of a crash. Limits are tuned on real phones in phase A |
+| Memory on phones and with very large files | The safeguards in section 5: estimate, warn or refuse before the job starts, and a clean failure if a worker still runs out. Thresholds are tuned on real phones in phase 2 |
+| First visit downloads more | The loading rules in section 5: 0.3 MB for the core tools, everything heavier on first use only, enforced by a build check |
 | Young libraries (`hayro` 0.9, `office2pdf` 0.11) | Versions pinned; a regression set of real documents; every output re-opened and checked; PDF.js as a second renderer; honest "could not convert" messages instead of wrong output |
-| Conversions below today's fidelity | Stated per tool in the interface; decisions D1 and D2 choose between reduced, borrowed and dropped |
+| A tool does not reach the quality bar | It is held back from version 1 instead of being shipped weak |
 | Redaction must never leak | Content is removed, then the area is re-read to prove it is empty; otherwise the page is replaced by an image. Tested with extraction tools |
-| Browser differences | Chrome 139 was measured. Firefox and Safari (iPhone) are checked at the start of phase A, before tools are ported |
-| First visit downloads more | Modules are split and loaded on demand: 0.3 MB for the core tools, 1.6 MB for rendering, the Office module only for Office tools |
+| Browser differences | Chrome 139 was measured. Firefox and Safari (iPhone) are checked at the start of phase 2, before tools are ported |
+| Borrowed engines (Tesseract, qpdf) and the browser print route are untested so far | Each is verified at the start of its phase; a tool that does not hold up is removed rather than faked |
 | Rebuilding the engine needs a Rust toolchain | The built `.wasm` files are committed with a checksum, so `npm install && npm run dev` keeps working without Rust; `npm run build:engine` rebuilds them |
-| No server fallback for weak devices | Accepted consequence of point 4 |
+| No server fallback for weak devices | Accepted consequence of the request |
 
 ## 9. Delivery in phases
 
-The application stays complete and runnable after every phase. Until phase D the unported tools
-keep using today's server path in development builds, so nothing is ever half-broken.
+The application stays complete and runnable after every phase. Until phase 5 the unported tools
+keep using the server path in development builds, so nothing is ever half-broken.
 
-| Phase | Content | Done when |
-| --- | --- | --- |
-| 0 - Accounts out | Remove login, registration, password reset, account, pricing and API pages, their API routes and tables, plan limits and billing. Tag today's version in git first | No sign-in anywhere; all 46 tools open to everyone; tests green |
-| A - Foundation and 16 structural tools | Rust workspace, build script, worker pool, local engine client behind the four seams, memory rules, bulk AES, checks on Firefox, Safari and a phone | These tools make no network request; outputs verified against today's engine on the sample set |
-| B - 19 rendering and text tools | Render module, text extraction with reading order, image pipeline, overlay writer, form appearances, redaction with proof | Same checks, plus redaction and extraction tests |
-| C - 11 conversion and signing tools | Office module and fonts, PDF to Office writers, signing, the decisions D1 and D2 carried out | Same checks, plus a document regression set |
-| D - Server removal | Delete the server, database, API and Python engine; static export; Content-Security-Policy; rewritten privacy, security and help texts; new deployment guide; optional offline mode | The site runs from static files only; the "no upload" browser test passes for all tools |
+| Phase | Content | Done when | Status |
+| --- | --- | --- | --- |
+| 1 - Accounts out | Remove login, registration, password reset, account, pricing and API pages, their routes and tables, plans, quotas, billing, teams, API keys and history. Today's version is tagged in git first | No sign-in anywhere; every tool open to everyone; tests green | Done |
+| 2 - Foundation and 16 structural tools | Rust workspace, build script, worker pool, local engine client behind the four seams, the loading rules and the phone safeguards of section 5, bulk AES, checks on Firefox, Safari and a phone | These tools make no network request; outputs verified against today's engine on the sample set; the core download stays at about 0.3 MB | Next |
+| 3 - 19 rendering and text tools | Render module, text extraction with reading order, OCR through Tesseract, image pipeline, overlay writer, form appearances, redaction with proof | Same checks, plus redaction and extraction tests | |
+| 4 - 8 conversion and signing tools | Office module and fonts, HTML through the print dialog, PDF to PowerPoint as pictures, signing, Linearize through qpdf; the tools of section 6 that are not in version 1 leave the interface | Same checks, plus a document regression set | |
+| 5 - Server removal | Delete the server, database, internal upload and task routes and the Python engine; static export; Content-Security-Policy; rewritten privacy, security and help texts; new deployment guide; optional offline mode | The site runs from static files only; the "no upload" browser test passes for all tools | |
 
 Testing replaces the current suites tool by tool: Rust unit tests for the engine, validation of
 every produced file with qpdf and MuPDF as development-only checkers, comparison with today's
 engine while it still exists, and the browser test adapted to run every tool end to end.
 
-## 10. Decisions needed
+What phase 1 changed is recorded in `docs/07-phase-log.md`. One thing remains from the old design
+until phase 5: files are still uploaded to the server for processing, owned by an anonymous
+browser cookie and deleted after the retention period. The site says so; it does not yet claim
+that files stay on the device.
 
-| | Question | Recommended default |
+## 10. Decisions (confirmed on 1 December 2026)
+
+| | Question | Decision |
 | --- | --- | --- |
-| D1 | Tools that cannot match today's result locally | **Word, Excel, PowerPoint to PDF**: keep, `.docx/.xlsx/.pptx/.csv` only. **PDF to Word, Excel, PowerPoint**: keep, with the reduced fidelity stated in the tool. **HTML to PDF**: drop the web-address mode; keep files and pasted HTML through the browser's own print engine (the visitor chooses "Save as PDF" in the print dialog). **PDF/A**: drop unless D2 allows a borrowed engine |
-| D2 | May a non-Rust engine be used where Rust has no mature one? Everything still runs locally | **Yes, three cases**: PDF.js for previews (already there); Tesseract compiled to WebAssembly for OCR, with language data loaded per language; qpdf compiled to WebAssembly for Linearize. **Not by default**: Ghostscript compiled to WebAssembly for PDF/A, because it is AGPL and would bring the licence obligation back |
-| D3 | Removing accounts also removes plans, pricing, billing, teams, API keys, the REST API and history | **Confirm** - none of them can exist without a server |
-| D4 | Hosting as static files only | **Yes** |
-
-The borrowed engines in D2 and the browser print route in D1 were not tested in the prototype.
-Each is verified at the start of its phase, and a tool that does not hold up is removed rather
-than faked.
+| D1 | Tools that cannot match today's result locally | Only tools with clean, reliable output ship in version 1. **Kept**: Word, Excel and PowerPoint to PDF (`.docx`, `.xlsx`, `.pptx`); HTML to PDF for local files and pasted HTML through the browser's print dialog. **Left out**: PDF/A, PDF to Word, PDF to Excel. PDF to PowerPoint ships in its reliable page-pictures mode only |
+| D2 | Non-Rust engines where Rust has no mature one | **Allowed**: PDF.js for previews, Tesseract compiled to WebAssembly for OCR, qpdf compiled to WebAssembly for Linearize - each loaded only by the tool that needs it. **Not allowed**: Ghostscript (AGPL) |
+| D3 | Accounts and monetisation | **Removed completely**: accounts, pricing, plans, Stripe billing, teams, API keys, the REST API and history. The product is free |
+| D4 | Hosting | **Static files only** |
 
 ## 11. The prototype
 
@@ -410,4 +454,4 @@ The prototype's source, scripts and raw results are kept outside the application
 `local-engine-spike/` next to the project folder: `core/` (the Rust crate and its benchmark),
 `office/` (the Office converter build), `web/` (the Chrome and Web Worker run), the Node and Python
 scripts for the baselines and the comparison with LibreOffice, and `results/`. It is evidence, not
-product code: the engine is written properly, with tests, from phase A on.
+product code: the engine is written properly, with tests, from phase 2 on.

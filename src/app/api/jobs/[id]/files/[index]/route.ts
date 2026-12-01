@@ -13,9 +13,9 @@ type Context = { params: Promise<{ id: string; index: string }> };
 
 /** GET /api/jobs/:id/files/:index - download one result file. */
 export const GET = route<Context>(async (request: NextRequest, context) => {
-  const { identity } = await enter(request, "read");
+  const { visitor } = await enter(request, "read");
   const { id, index } = await context.params;
-  const job = loadOwnedJob(id, identity);
+  const job = loadOwnedJob(id, visitor);
   if (job.status !== "done" || !job.result_json) {
     throw new ApiError(409, "NOT_READY", "This task has no result yet.");
   }

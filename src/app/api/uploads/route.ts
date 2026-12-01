@@ -8,8 +8,8 @@ import { newId } from "@/server/crypto";
 import { insertUpload } from "@/server/db/records";
 import { enter } from "@/server/guard";
 import { ApiError, json, route } from "@/server/http";
-import { assertToolAllowed, assetKinds, requireTool } from "@/server/jobs";
-import { maxFileBytes } from "@/server/plans";
+import { assetKinds, requireTool } from "@/server/jobs";
+import { maxFileBytes } from "@/server/limits";
 import { sniffFile } from "@/server/sniff";
 import { saveStream, uploadPath } from "@/server/storage";
 
@@ -37,10 +37,9 @@ function readFileName(request: NextRequest): string {
  * The request body is the raw file. The name travels in the X-File-Name header (URL-encoded).
  */
 export const POST = route(async (request: NextRequest) => {
-  const { identity } = await enter(request, "uploads", { createVisitor: true });
+  const { visitor } = await enter(request, "uploads", { createVisitor: true });
   const query = new URL(request.url).searchParams;
   const tool = requireTool(query.get("tool"));
-  assertToolAllowed(tool, identity.plan);
 
   const assetKey = query.get("asset");
   const candidates = assetKey ? assetKinds(tool, assetKey) : tool.accepts;
@@ -55,10 +54,10 @@ export const POST = route(async (request: NextRequest) => {
     throw new ApiError(415, "UNSUPPORTED_FILE_TYPE", `“${name}” is not a supported file type here. Accepted: ${expected}.`);
   }
 
-  const limit = maxFileBytes(identity.plan, assetKey ? { sizeClass: "office" } : tool);
+  const limit = maxFileBytes(assetKey ? { sizeClass: "office" } : tool);
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > limit) {
-    throw new ApiError(413, "FILE_TOO_LARGE", `“${name}” is larger than the ${Math.round(limit / 1024 / 1024)} MB allowed on your plan.`, { maxBytes: limit });
+    throw new ApiError(413, "FILE_TOO_LARGE", `“${name}” is larger than the limit of ${Math.round(limit / 1024 / 1024)} MB for this tool.`, { maxBytes: limit });
   }
   if (!request.body) {
     throw new ApiError(400, "EMPTY_FILE", `“${name}” is empty.`);
@@ -80,6 +79,6 @@ export const POST = route(async (request: NextRequest) => {
   }
 
   const expiresAt = Date.now() + getConfig().retentionMinutes * 60 * 1000;
-  insertUpload({ id, user_id: identity.user?.id ?? null, visitor_id: identity.visitorId, name, extension, kind, size, expires_at: expiresAt });
+  insertUpload({ id, visitor_id: visitor.id, name, extension, kind, size, expires_at: expiresAt });
   return json({ id, name, size, kind, expiresAt }, 201);
 });

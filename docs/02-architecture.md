@@ -2,6 +2,11 @@
 
 The workspace was empty (no existing repository or framework), so the recommended stack is used.
 
+> This document describes the server-side design as it stands after phase 1 of
+> `docs/08-local-processing-plan.md`: accounts, plans, billing, API keys and history are gone,
+> and every visitor is anonymous. The server itself is transitional - phases 2 to 5 of that plan
+> move the processing into the browser and remove it.
+
 ## 1. Overview
 
 ```
@@ -12,7 +17,7 @@ Browser (React 19, PDF.js previews)
    |  4. GET  /api/jobs/:id/files/:n | /download   streamed download (owner only)
    v
 Next.js 16 server (Node 22, App Router route handlers)
-   |- auth, sessions, plans, quotas, rate limits, validation        src/server/*
+   |- anonymous visitor cookie, limits, rate limits, validation     src/server/*
    |- SQLite (better-sqlite3, WAL)                                  db/migrations/*.sql
    |- temp storage outside the web root                             DATA_DIR/storage
    |- job queue (DB-backed, priority, bounded concurrency)
@@ -48,18 +53,19 @@ consistent.
 ## 3. Request lifecycle
 
 1. **Upload** - the browser sends each file as the raw request body (`XMLHttpRequest`, so
-   progress is reported). The server streams it to disk, enforcing the plan's size limit while
+   progress is reported). The server streams it to disk, enforcing the size limit while
    streaming, sniffs the real type from the first bytes, and stores an `uploads` row owned by the
-   visitor cookie or the signed-in user.
-2. **Job** - the tool slug and options are validated against the tool registry, the plan's
-   file-count / size / daily limits are checked, and a `jobs` row is inserted with status
+   visitor cookie.
+2. **Job** - the tool slug and options are validated against the tool registry, the
+   file-count and size limits are checked, and a `jobs` row is inserted with status
    `queued`. Secrets (passwords) are encrypted at rest and erased when the job ends.
-3. **Queue** - a runner claims the best job in one transaction (priority, then age), spawns the
+3. **Queue** - a runner claims the job that has waited longest in one transaction, spawns the
    engine, relays progress lines into the row, enforces a timeout and records outputs.
 4. **Result** - the browser polls the job. Outputs are streamed with `Content-Disposition:
    attachment`; several outputs can be fetched as one ZIP that is streamed, not buffered.
 5. **Expiry** - a janitor deletes uploads and outputs after `FILE_RETENTION_MINUTES` (default
-   120). Users can delete immediately. History rows keep metadata only.
+   120). Users can delete immediately. The record of a task (metadata only) is removed a day
+   after its files.
 
 The queue runs inside the web server by default (`QUEUE_MODE=inline`). `npm run worker` runs
 the same runner as a separate process (`QUEUE_MODE=external`) for heavier deployments.
@@ -68,12 +74,12 @@ the same runner as a separate process (`QUEUE_MODE=external`) for heavier deploy
 
 ```
 db/migrations/           SQL migrations (applied automatically, or npm run db:migrate)
-docs/                    analysis, architecture, API, deployment, testing, limitations
+docs/                    analysis, architecture, deployment, testing, limitations, local-processing plan
 engine/pdfengine/        Python engine: one module per tool family, `python -m pdfengine`
 engine/tests/            pytest suite (fixtures generated on the fly)
-scripts/                 setup, worker, migration and admin scripts
-src/lib/                 shared by client and server: tool registry, plans, formatting
-src/server/              db, auth, storage, queue, engine runner, security, billing, mail
+scripts/                 setup, worker and migration scripts
+src/lib/                 shared by client and server: tool registry, limits, formatting
+src/server/              db, visitor identity, storage, queue, engine runner, security
 src/app/                 routes: pages and /api handlers
 src/components/          UI: layout, upload, previews, workspaces, options, results
 tests/api/               HTTP integration tests (node:test)
@@ -84,7 +90,7 @@ tests/ui/                browser smoke tests (puppeteer-core)
 
 - **Tool registry** (`src/lib/tools`) - one declarative entry per tool: copy, category, accepted
   types, file-count rules, workspace type, option fields, engine id. Pages, navigation, option
-  forms, server-side validation and the API docs are all generated from it.
+  forms and server-side validation are all generated from it.
 - **Workspaces** - four interaction models cover all 46 tools: file list, page grid
   (select / reorder / rotate / delete), visual editor (overlay elements on rendered pages) and
   specialised panels (forms, compare, HTML source).
@@ -95,33 +101,34 @@ tests/ui/                browser smoke tests (puppeteer-core)
 
 - Uploads and results live outside the web root under random 128-bit ids; filenames supplied by
   users are never used as paths.
-- Every upload and job is bound to its owner (user id, or an HttpOnly visitor cookie). Downloads
+- Every upload and job is bound to its owner, an anonymous HttpOnly visitor cookie. Downloads
   check ownership, set `nosniff`, `no-store` and `attachment`.
 - File types are verified from content (magic bytes / container inspection), not from the
   extension or the browser's MIME type.
-- Size limits are enforced while streaming; file-count, page and daily limits per plan.
-- Rate limiting per client and route class; login throttling.
-- Passwords are hashed with scrypt; sessions are random tokens stored hashed; cookies are
-  HttpOnly, SameSite=Lax and Secure behind HTTPS. State-changing requests are origin-checked.
+- Size limits are enforced while streaming; file-count limits per task.
+- Rate limiting per client and route class, kept in memory: client addresses are not stored.
+- There are no accounts and no personal data. The only cookie is the visitor identifier:
+  HttpOnly, SameSite=Lax, Secure behind HTTPS, seven days. State-changing requests are
+  origin-checked.
 - The engine runs in a separate process with a timeout and without shell interpolation.
   LibreOffice runs with a throwaway profile; HTML to PDF blocks private and loopback addresses
   (SSRF) for the page and its sub-resources.
 - Security headers (CSP, frame denial, referrer policy, HSTS when HTTPS) are set globally.
 
-## 6. Plans, quotas and billing
+## 6. Limits
 
-`src/lib/plans.ts` defines Free, Pro and Business (limits, features, display prices); every
-value can be overridden through environment variables. Usage is derived from the `jobs` table.
-Stripe Checkout, the customer portal and the webhook are active only when Stripe keys and price
-ids are configured; otherwise the upgrade buttons explain that billing is not enabled. No
-payment is ever simulated.
+`src/lib/limits.ts` defines one set of limits - file size, Office file size, files per task and
+files per batch - that applies to every visitor. Each can be changed with a `MAX_*` environment
+variable (`docs/04-deployment.md`). There are no accounts, plans, daily quotas or payments, and
+the website's own HTTP routes (`/api/session`, `/api/uploads`, `/api/jobs`, `/api/inspect`,
+`/api/health`) are internal: they are not a public API and disappear with the server.
 
 ## 7. Performance
 
 Streaming uploads and downloads, per-job processes (memory is returned to the OS after each
 job), lazy loading of PDF.js and the editors, lazy thumbnail rendering with an intersection
-observer, static generation of all marketing and tool pages, indexed queue and history queries,
-bounded worker concurrency with plan-based priority.
+observer, static generation of all marketing and tool pages, an indexed queue and bounded
+worker concurrency.
 
 ## 8. Decisions that came out of testing
 

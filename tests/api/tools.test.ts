@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 
 import { TOOLS } from "../../src/lib/tools/registry";
-import { assertPdf, Client, isJpeg, isPng, sample, sha256, startServer, unzip, xmlText, type TestServer } from "./harness";
+import { assertPdf, Client, databaseText, isJpeg, isPng, sample, sha256, startServer, unzip, xmlText, type TestServer } from "./harness";
 import { countPixels, decodePng, isBlack, isBlue, isInk, isOrange, isRed, isWhite, isYellowish, pixelAt, type Bitmap } from "./png";
 
 let server: TestServer;
@@ -21,9 +21,7 @@ const A4 = { width: 595.28, height: 841.89 };
 const near = (actual: number, expected: number, tolerance = 1.5): boolean => Math.abs(actual - expected) <= tolerance;
 
 before(async () => {
-  server = await startServer("tools", {
-    PLAN_OVERRIDES: JSON.stringify({ guest: { limits: { dailyTasks: 100000, maxBatchFiles: 10, maxFilesPerTask: 50, maxFileMb: 200, maxOfficeFileMb: 50 } } }),
-  });
+  server = await startServer("tools", { MAX_BATCH_FILES: "10", MAX_FILES_PER_TASK: "50", MAX_FILE_MB: "200", MAX_OFFICE_FILE_MB: "50" });
   client = new Client(server.url);
   converters = (await client.get("/api/health")).body.converters;
   console.log(`# converters on this machine: ${JSON.stringify(converters)}`);
@@ -877,8 +875,9 @@ describe("PDF Security", { concurrency: 3 }, () => {
 
     const missing = await client.post("/api/jobs", { tool: "protect-pdf", files: [{ id: await client.upload("protect-pdf", "report.pdf") }], options: {} });
     assert.equal(missing.status, 400, "a password is required");
-    const history = await client.get("/api/jobs?limit=100");
-    assert.ok(!JSON.stringify(history.body).includes("open-sesame-123"), "passwords never appear in the task history");
+    const record = await client.get(`/api/jobs/${job.id}`);
+    assert.ok(!JSON.stringify(record.body).includes("open-sesame-123"), "the password is not part of what the task reports");
+    assert.ok(!databaseText(server).includes("open-sesame-123"), "and it is never stored in clear text");
   });
 
   it("unlock-pdf removes the password when the right one is supplied", async () => {
@@ -922,8 +921,9 @@ describe("PDF Security", { concurrency: 3 }, () => {
 
     const wrongPassword = await client.fail("sign-pdf", [pdfId], { ...options, certificatePassword: "wrong" }, { certificate });
     assert.equal(wrongPassword.code, "INVALID_CERTIFICATE");
-    const history = await client.get("/api/jobs?limit=100");
-    assert.ok(!JSON.stringify(history.body).includes("p12pass"), "the certificate password never appears in the history");
+    const record = await client.get(`/api/jobs/${job.id}`);
+    assert.ok(!JSON.stringify(record.body).includes("p12pass"), "the certificate password is not part of what the task reports");
+    assert.ok(!databaseText(server).includes("p12pass"), "and it is never stored in clear text");
 
     const visibleOnly = await client.run("sign-pdf", [pdfId], { elements: options.elements });
     assert.ok(!(await client.output(visibleOnly)).toString("latin1").includes("/ByteRange"), "without a certificate no cryptographic signature is claimed");

@@ -26,7 +26,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // globals.css scrolls smoothly to anchors. The attribute tells Next.js to switch that off while it
+    // changes pages, so a new page starts at its top instead of gliding there.
+    <html lang="en" data-scroll-behavior="smooth">
       <body className="flex min-h-screen flex-col">
         <Providers>
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lift">

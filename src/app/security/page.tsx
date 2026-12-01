@@ -1,4 +1,4 @@
-import { Clock, EyeOff, FileLock2, Fingerprint, Globe, KeyRound, Network, ShieldCheck, Trash2 } from "lucide-react";
+import { Clock, EyeOff, Fingerprint, Globe, KeyRound, Network, ShieldCheck, Trash2, UserX } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -13,7 +13,7 @@ const PRINCIPLES = [
   {
     icon: EyeOff,
     title: "Only you can reach your files",
-    text: "Every upload and every result belongs to the browser or account that created it. Addresses contain a random 128-bit identifier, and the server still checks the owner on each request, so a link that leaks is useless to anyone else.",
+    text: "Every upload and every result belongs to the browser that created it. Addresses contain a random 128-bit identifier, and the server still checks the owner on each request, so a link that leaks is useless to anyone else.",
   },
   {
     icon: Clock,
@@ -33,7 +33,7 @@ const PRINCIPLES = [
   {
     icon: KeyRound,
     title: "Passwords stay secret",
-    text: "A password you type to open or protect a PDF is used for that task only. While the task waits in the queue it is stored encrypted with AES-256-GCM, and it is erased when the task ends. It never appears in the history or in logs.",
+    text: "A password you type to open or protect a PDF is used for that task only. While the task waits in the queue it is stored encrypted with AES-256-GCM, and it is erased when the task ends. It never appears in the record of the task or in logs.",
   },
   {
     icon: Network,
@@ -41,9 +41,9 @@ const PRINCIPLES = [
     text: "HTML to PDF loads public web pages only. Addresses that point to the server itself, to local networks or to cloud metadata services are refused, for the page and for everything the page tries to load.",
   },
   {
-    icon: FileLock2,
-    title: "Accounts done properly",
-    text: "Account passwords are stored as salted scrypt hashes. Sessions use HttpOnly, SameSite cookies, and only a hash of each session token, reset link and API key is kept, so a copy of the database cannot be used to log in.",
+    icon: UserX,
+    title: "No accounts, no profile",
+    text: "There is nothing to sign up for. The site never asks for a name or an e-mail address, keeps no history of your work, and sets a single HttpOnly, SameSite cookie: a random identifier that ties your files to your browser.",
   },
   {
     icon: Globe,
@@ -53,7 +53,7 @@ const PRINCIPLES = [
   {
     icon: Trash2,
     title: "Nothing kept that is not needed",
-    text: "For a signed-in account the history keeps the tool used, the file names and sizes, and the time. The documents themselves are gone after the retention period. Deleting your account removes the history too.",
+    text: "The record of a task holds the tool used, the file names and sizes, and the time. It is removed a day after the files were deleted, and the network address of a request is never stored with it.",
   },
 ];
 
@@ -89,7 +89,7 @@ export default function SecurityPage() {
           <li>Your browser sends the file over the connection to this site. With HTTPS enabled, which every public installation should have, the transfer is encrypted.</li>
           <li>The file is written to a storage folder outside the public web directory, under a random name that has nothing to do with the original file name.</li>
           <li>When you press the action button, the task enters a queue. A worker process opens the file, does the work and writes the result next to it.</li>
-          <li>You download the result through an address that only your browser or account may use. The download is marked as an attachment and is never cached.</li>
+          <li>You download the result through an address that only your browser may use. The download is marked as an attachment and is never cached.</li>
           <li>After {RETENTION_TEXT}, or sooner if you press delete, the upload and the result are removed from the disk.</li>
         </ul>
 

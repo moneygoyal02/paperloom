@@ -14,9 +14,7 @@ let server: TestServer;
 let client: Client;
 
 before(async () => {
-  server = await startServer("security", {
-    PLAN_OVERRIDES: JSON.stringify({ guest: { limits: { dailyTasks: 100000, maxBatchFiles: 3, maxFilesPerTask: 4, maxFileMb: 20 } } }),
-  });
+  server = await startServer("security", { MAX_BATCH_FILES: "3", MAX_FILES_PER_TASK: "4", MAX_FILE_MB: "20" });
   client = new Client(server.url);
 });
 
@@ -73,7 +71,7 @@ describe("Upload validation", () => {
     assert.equal(asset.status, 400, "a tool without attachments does not accept one");
   });
 
-  it("cuts off uploads that exceed the plan's size limit, whatever Content-Length says", async () => {
+  it("cuts off uploads that exceed the size limit, whatever Content-Length says", async () => {
     const tooLarge = Buffer.concat([sample("report.pdf"), Buffer.alloc(21 * 1024 * 1024, 0x20)]);
     const result = await client.tryUpload("merge-pdf", "huge.pdf", tooLarge);
     assert.equal(result.status, 413);
@@ -176,7 +174,7 @@ describe("Ownership and downloads", () => {
     const second = await alice.upload("merge-pdf", "appendix.pdf");
     const job = await alice.run("merge-pdf", [first, second]);
     assert.equal((await alice.download(job.result.downloadUrl)).status, 200);
-    await mallory.get("/api/me");
+    await mallory.ensureVisitor();
 
     const stolenJob = await mallory.post("/api/jobs", { tool: "merge-pdf", files: [{ id: first }, { id: second }], options: {} });
     assert.equal(stolenJob.status, 404, "someone else's upload cannot be used in a task");
@@ -186,7 +184,7 @@ describe("Ownership and downloads", () => {
     assert.equal((await mallory.call("DELETE", `/api/jobs/${job.id}`)).status, 404);
     assert.equal((await mallory.call("DELETE", `/api/uploads/${first}`)).status, 404);
     assert.equal((await mallory.post("/api/inspect", { uploadId: first, action: "info" })).status, 404);
-    assert.equal((await mallory.get("/api/jobs")).body.jobs.length, 0, "the history of another visitor is not listed");
+    assert.equal((await mallory.get("/api/jobs")).status, 405, "and there is no list of tasks to look through");
 
     const anonymous = new Client(server.url);
     assert.equal((await anonymous.download(job.result.downloadUrl)).status, 404, "a download link is useless without the owner's cookie");
@@ -337,21 +335,21 @@ describe("Server-side request forgery (HTML to PDF)", () => {
 describe("Browser protections", () => {
   it("rejects state-changing requests that come from another site", async () => {
     const victim = new Client(server.url);
-    await victim.get("/api/me");
-    const forged = await victim.call("POST", "/api/auth/logout", {}, { Origin: "https://evil.example", "Sec-Fetch-Site": "cross-site" });
+    await victim.ensureVisitor();
+    const forged = await victim.call("POST", "/api/session", {}, { Origin: "https://evil.example", "Sec-Fetch-Site": "cross-site" });
     assert.equal(forged.status, 403);
     assert.equal(forged.body.error.code, "CROSS_SITE_REQUEST");
     const originOnly = await victim.call("POST", "/api/jobs", { tool: "merge-pdf", files: [] }, { Origin: "https://evil.example" });
     assert.equal(originOnly.status, 403);
-    const sameOrigin = await victim.call("POST", "/api/auth/logout", {}, { Origin: server.url, "Sec-Fetch-Site": "same-origin" });
+    const sameOrigin = await victim.call("POST", "/api/session", {}, { Origin: server.url, "Sec-Fetch-Site": "same-origin" });
     assert.equal(sameOrigin.status, 200);
-    const read = await victim.call("GET", "/api/me", undefined, { Origin: "https://evil.example", "Sec-Fetch-Site": "cross-site" });
+    const read = await victim.call("GET", "/api/session", undefined, { Origin: "https://evil.example", "Sec-Fetch-Site": "cross-site" });
     assert.equal(read.status, 200, "reads carry no side effects");
     assert.equal(read.headers.get("access-control-allow-origin"), null, "and other origins are not allowed to read the answer");
   });
 
   it("sends security headers on pages and API answers", async () => {
-    for (const target of ["/", "/merge-pdf", "/api/me"]) {
+    for (const target of ["/", "/merge-pdf", "/api/session"]) {
       const response = await client.raw("GET", target);
       await response.arrayBuffer();
       const policy = response.headers.get("content-security-policy") ?? "";
@@ -364,12 +362,12 @@ describe("Browser protections", () => {
       assert.match(response.headers.get("strict-transport-security") ?? "", /max-age=\d+/);
       assert.equal(response.headers.get("x-powered-by"), null);
     }
-    const api = await client.raw("GET", "/api/me");
+    const api = await client.raw("GET", "/api/session");
     await api.arrayBuffer();
     assert.match(api.headers.get("cache-control") ?? "", /no-store/);
   });
 
-  it("sets cookies that scripts cannot read", async () => {
+  it("sets one cookie, which scripts cannot read and which does not outlive a week", async () => {
     const fresh = new Client(server.url);
     const response = await fresh.raw("POST", "/api/uploads?tool=merge-pdf", { body: new Uint8Array(sample("report.pdf")), headers: { "X-File-Name": "report.pdf" } });
     await response.arrayBuffer();
@@ -378,5 +376,11 @@ describe("Browser protections", () => {
     assert.match(cookie, /HttpOnly/i);
     assert.match(cookie, /SameSite=Lax/i);
     assert.match(cookie, /Path=\//i);
+    assert.match(cookie, /Max-Age=604800/i, "seven days");
+    assert.deepEqual(
+      response.headers.getSetCookie().map((line) => line.split("=")[0]),
+      ["pl_visitor"],
+      "no session, tracking or preference cookie is set",
+    );
   });
 });

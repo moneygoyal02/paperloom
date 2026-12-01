@@ -44,7 +44,7 @@ import { REDACTION_PATTERNS } from "@/lib/tools/validate";
 import { DraftNumberInput } from "../draft-number-input";
 import { renderPage } from "../pdf/pdfjs";
 import { useFitWidth } from "../pdf/use-fit-width";
-import { api, useSession } from "../providers";
+import { api, useLimits } from "../providers";
 import { Alert, Button, Spinner } from "../ui";
 import { SignatureModal, type SignatureResult } from "./signature-modal";
 import type { PdfState } from "./use-pdf-documents";
@@ -170,7 +170,7 @@ interface EditorViewProps {
 
 export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: EditorViewProps) {
   const config = tool.workspace.type === "editor" ? tool.workspace : { type: "editor" as const, tools: ["select"] as EditorToolId[], search: undefined };
-  const { limits } = useSession();
+  const limits = useLimits();
   const document = pdf?.status === "ready" ? pdf.document : null;
   const pageCount = document?.numPages ?? 0;
 

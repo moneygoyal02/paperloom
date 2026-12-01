@@ -6,14 +6,14 @@
  */
 import clsx from "clsx";
 import { ArrowRight, FileUp, Info, LockKeyhole } from "lucide-react";
-import Link from "next/link";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { formatRetention, plural } from "@/lib/format";
+import { formatMegabytes } from "@/lib/limits";
 import type { AssetField, ToolDefinition } from "@/lib/tools/types";
 
 import { PdfViewerModal } from "../pdf/pdf-viewer-modal";
-import { api, usePendingFiles, useSession } from "../providers";
+import { api, useLimits, usePendingFiles } from "../providers";
 import { Alert, Button, ProgressBar, Spinner } from "../ui";
 import { CropView } from "./crop-view";
 import { Dropzone } from "./dropzone";
@@ -30,8 +30,6 @@ import { usePdfDocuments } from "./use-pdf-documents";
 import { kindLabel, uploadRules, useUploads } from "./use-uploads";
 import { EMPTY_PAYLOAD, samePayload, type WorkspacePayload } from "./workspace-types";
 
-const UPGRADE_CODES = new Set(["DAILY_LIMIT_REACHED", "PLAN_REQUIRED", "TOO_MANY_FILES", "FILE_TOO_LARGE"]);
-
 function selectLabel(tool: ToolDefinition, many: boolean): string {
   if (tool.accepts.length === 1 && tool.accepts[0] === "pdf") {
     return many ? "Select PDF files" : "Select PDF file";
@@ -41,8 +39,7 @@ function selectLabel(tool: ToolDefinition, many: boolean): string {
 const GENTLE_CODES = new Set(["NOTHING_TO_DO", "NO_TEXT", "NO_FORM_FIELDS"]);
 
 export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
-  const session = useSession();
-  const { limits } = session;
+  const limits = useLimits();
   const pending = usePendingFiles();
   const workspace = tool.workspace;
   const isHtml = workspace.type === "html";
@@ -205,13 +202,6 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reacts to the job result only
   }, [job.state]);
 
-  useEffect(() => {
-    if (phase === "done") {
-      void session.refresh();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh usage once per finished job
-  }, [phase]);
-
   // ------------------------------------------------------------------ readiness
 
   let fileProblem: string | null = null;
@@ -228,8 +218,6 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   const certificateOnly = tool.slug === "sign-pdf" && assetItem?.status === "ready";
   const payloadProblem = payload.ready || certificateOnly ? null : payload.hint;
   const problem = fileProblem ?? optionProblem ?? payloadProblem;
-  const remainingToday = Math.max(0, limits.dailyTasks - limits.usedToday);
-  const restricted = limits.proOnlyTools.includes(tool.slug) && (limits.plan === "guest" || limits.plan === "free");
 
   const submit = () => {
     // The ref holds what the view reported last, even if the state copy is a frame behind.
@@ -297,7 +285,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
 
   const failure = job.state.phase === "failed" ? job.state.error : null;
   const passwordFailure = failure && (failure.code === "PASSWORD_REQUIRED" || failure.code === "WRONG_PASSWORD");
-  const limitsText = `up to ${plural(rules.maxFiles, "file")}, ${Math.round(rules.maxBytes / 1024 / 1024)} MB each`;
+  const limitsText = `up to ${plural(rules.maxFiles, "file")}, ${formatMegabytes(Math.round(rules.maxBytes / 1024 / 1024))} each`;
 
   // Shown over the whole page while files are dragged across it: a drop anywhere adds them.
   const dropOverlay = draggingOver ? (
@@ -312,13 +300,6 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   if (!hasFiles && !isHtml) {
     return (
       <div>
-        {restricted ? (
-          <Alert tone="warning" title={`${tool.title} is part of the Pro plan`} className="mx-auto mb-5 max-w-2xl">
-            <Link href="/pricing" className="font-semibold underline">
-              See plans
-            </Link>
-          </Alert>
-        ) : null}
         <Dropzone
           kinds={tool.accepts}
           multiple={rules.maxFiles > 1}
@@ -380,7 +361,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
 
   const usesSingleFileHeader = workspace.type === "editor" || workspace.type === "crop" || workspace.type === "forms" || (workspace.type === "pages" && (workspace.mode === "remove" || workspace.mode === "extract"));
   const actionButton = (
-    <Button size="lg" className="w-full" disabled={Boolean(problem) || restricted} onClick={submit} data-testid="action-button">
+    <Button size="lg" className="w-full" disabled={Boolean(problem)} onClick={submit} data-testid="action-button">
       {tool.actionLabel} <ArrowRight className="size-5" aria-hidden />
     </Button>
   );
@@ -390,26 +371,11 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
       {failure && !passwordFailure ? (
         <Alert tone={GENTLE_CODES.has(failure.code) ? "warning" : "error"} title={GENTLE_CODES.has(failure.code) ? "Nothing was changed" : "The task could not be completed"} className="mb-4" onClose={job.reset}>
           <span data-testid="job-error">{failure.message}</span>
-          {UPGRADE_CODES.has(failure.code) ? (
-            <>
-              {" "}
-              <Link href={limits.plan === "guest" ? "/register" : "/pricing"} className="font-semibold underline">
-                {limits.plan === "guest" ? "Create a free account" : "See plans"}
-              </Link>
-            </>
-          ) : null}
         </Alert>
       ) : null}
       {uploads.notice ? (
         <Alert tone="error" className="mb-4" onClose={uploads.clearNotice}>
           {uploads.notice}
-        </Alert>
-      ) : null}
-      {restricted ? (
-        <Alert tone="warning" title={`${tool.title} is part of the Pro plan`} className="mb-4">
-          <Link href="/pricing" className="font-semibold underline">
-            See plans
-          </Link>
         </Alert>
       ) : null}
 
@@ -474,9 +440,6 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
             <div className="mt-5 hidden lg:block">{actionButton}</div>
             <p className="mt-3 min-h-5 text-center text-sm text-slate-600" data-testid="action-hint">
               {problem ?? (lockedItems.length ? "A file still needs its password." : "")}
-            </p>
-            <p className="mt-2 text-center text-xs text-slate-500">
-              {remainingToday} of {limits.dailyTasks} tasks left today on the {limits.planName} plan.
             </p>
           </div>
         </aside>

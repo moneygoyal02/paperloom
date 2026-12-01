@@ -1,25 +1,27 @@
 /**
  * Fast checks of the pure building blocks: no server, no engine.
- * Address classification (SSRF), client address selection, redirects, option
- * validation, the tool registry and the generated API reference.
+ * Address classification (SSRF), client address selection, option validation,
+ * the tool registry and the limits.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { hostname, networkInterfaces } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 
+import Database from "better-sqlite3";
+
 import { compactPageList, formatBytes, formatRetention, parsePageList } from "../../src/lib/format";
-import { DEFAULT_PLANS, planFeatures } from "../../src/lib/plans";
-import { safeNextPath } from "../../src/lib/safe-next";
-import { ELEMENT_TYPES_BY_TOOL, toolReference } from "../../src/lib/tools/api-reference";
+import { DEFAULT_LIMITS, formatMegabytes } from "../../src/lib/limits";
 import { CATEGORIES, getTool, TOOLS, toolsInCategory } from "../../src/lib/tools/registry";
 import { OptionError, validateOptions } from "../../src/lib/tools/validate";
-import { decryptSecrets, encryptSecrets, hashPassword, hashToken, isId, newId, newToken, verifyPassword } from "../../src/server/crypto";
+import { decryptSecrets, encryptSecrets, isId, newId } from "../../src/server/crypto";
+import { migrate } from "../../src/server/db";
 import { pickClientAddress } from "../../src/server/http";
 import { assertPublicUrl, BlockedUrlError, isPrivateAddress, isPublicHost } from "../../src/server/net-guard";
 import { sniffFile } from "../../src/server/sniff";
-import { ensureSamples, ROOT, SAMPLES } from "./harness";
+import { ensureSamples, ROOT, SAMPLES, TMP } from "./harness";
+import { ELEMENT_TYPES_BY_TOOL, exampleRequest } from "./option-examples";
 
 describe("Private address detection (SSRF guard)", () => {
   it("treats loopback, private, link-local and special ranges as private", () => {
@@ -122,27 +124,7 @@ describe("Client address selection", () => {
   });
 });
 
-describe("Redirect targets after login", () => {
-  it("accepts only paths on this site", () => {
-    assert.equal(safeNextPath("/pricing"), "/pricing");
-    assert.equal(safeNextPath("/account?tab=history"), "/account?tab=history");
-    for (const hostile of ["https://evil.example/", "//evil.example/", "/\\evil.example", "javascript:alert(1)", "evil.example", "", null, undefined, "/ok\nSet-Cookie: x=1"]) {
-      assert.equal(safeNextPath(hostile), "/account", `${JSON.stringify(hostile)} must fall back`);
-    }
-  });
-});
-
 describe("Secrets and identifiers", () => {
-  it("hashes passwords with a salt and verifies them", async () => {
-    const first = await hashPassword("correct horse battery staple");
-    const second = await hashPassword("correct horse battery staple");
-    assert.match(first, /^scrypt\$32768\$8\$1\$/);
-    assert.notEqual(first, second, "every hash has its own salt");
-    assert.equal(await verifyPassword("correct horse battery staple", first), true);
-    assert.equal(await verifyPassword("correct horse battery stable", first), false);
-    assert.equal(await verifyPassword("anything", "plaintext-or-garbage"), false);
-  });
-
   it("encrypts queued secrets and detects tampering", () => {
     const sealed = encryptSecrets({ fields: { password: "s3cret!" }, filePasswords: { abc: "open" } }) as string;
     assert.ok(!sealed.includes("s3cret!") && !sealed.includes("open"));
@@ -156,15 +138,12 @@ describe("Secrets and identifiers", () => {
     assert.deepEqual(decryptSecrets(null), {});
   });
 
-  it("generates unguessable identifiers and stores only token digests", () => {
+  it("generates unguessable identifiers", () => {
     const ids = new Set(Array.from({ length: 500 }, () => newId()));
     assert.equal(ids.size, 500);
     assert.ok([...ids].every(isId));
     assert.equal(isId("../../etc/passwd"), false);
     assert.equal(isId("A".repeat(32)), false);
-    assert.ok(newToken().length >= 43);
-    assert.match(hashToken("abc"), /^[a-f0-9]{64}$/);
-    assert.notEqual(hashToken("abc"), hashToken("abd"));
   });
 });
 
@@ -209,7 +188,7 @@ describe("Tool registry", () => {
     assert.equal(new Set(TOOLS.map((tool) => tool.slug)).size, 46, "slugs are unique");
     const counts = Object.fromEntries(CATEGORIES.map((category) => [category.id, toolsInCategory(category.id).length]));
     assert.deepEqual(counts, { organize: 10, optimize: 5, "to-pdf": 8, "from-pdf": 8, edit: 9, security: 6 });
-    const reserved = new Set(["api", "account", "login", "register", "pricing", "tools", "security", "privacy", "terms", "api-docs", "forgot-password", "reset-password", "pdfjs", "_next"]);
+    const reserved = new Set(["api", "tools", "security", "privacy", "terms", "pdfjs", "_next"]);
     const icons = readFileSync(path.join(ROOT, "src", "components", "tool-icon.tsx"), "utf8");
     for (const tool of TOOLS) {
       assert.match(tool.slug, /^[a-z][a-z-]+[a-z]$/);
@@ -253,19 +232,95 @@ describe("Tool registry", () => {
   });
 });
 
+describe("No accounts", () => {
+  it("has no page, route or dependency for sign-in, billing, API keys or history", () => {
+    const directories = (folder: string) =>
+      readdirSync(path.join(ROOT, folder), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort();
+    assert.deepEqual(directories("src/app"), ["[tool]", "api", "privacy", "security", "terms", "tools"]);
+    assert.deepEqual(directories("src/app/api"), ["health", "inspect", "jobs", "session", "uploads"]);
+    const manifest = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as { dependencies: Record<string, string>; devDependencies: Record<string, string> };
+    for (const name of ["stripe", "nodemailer", "@types/nodemailer"]) {
+      assert.ok(!(name in manifest.dependencies) && !(name in manifest.devDependencies), `${name} is still a dependency`);
+    }
+    const schema = readFileSync(path.join(ROOT, "db", "migrations", "002_remove_accounts.sql"), "utf8");
+    for (const table of ["users", "sessions", "password_resets", "api_keys", "teams", "team_members", "billing_events"]) {
+      assert.match(schema, new RegExp(`DROP TABLE ${table};`), `${table} is not dropped`);
+    }
+  });
+});
+
+describe("Upgrading a database that had accounts", () => {
+  it("keeps anonymous work, expires what belonged to accounts and drops every account table", () => {
+    const scratch = path.join(TMP, `upgrade-${Date.now().toString(36)}`);
+    const migrations = path.join(scratch, "migrations");
+    mkdirSync(migrations, { recursive: true });
+    const source = path.join(ROOT, "db", "migrations");
+    copyFileSync(path.join(source, "001_initial.sql"), path.join(migrations, "001_initial.sql"));
+    const db = new Database(path.join(scratch, "paperloom.db"));
+    try {
+      db.pragma("foreign_keys = ON");
+      assert.deepEqual(migrate(db, migrations), ["001_initial.sql"]);
+
+      // The state of a version 1 installation: one account with a session, a key and a team, and one anonymous visitor.
+      const later = Date.now() + 3_600_000;
+      db.prepare("INSERT INTO users (id, email, name, password_hash, plan, created_at, updated_at) VALUES ('u1', 'ada@example.com', 'Ada', 'hash', 'business', 1, 1)").run();
+      db.prepare("INSERT INTO sessions (id, token_hash, user_id, created_at, expires_at, last_seen_at) VALUES ('s1', 't1', 'u1', 1, ?, 1)").run(later);
+      db.prepare("INSERT INTO api_keys (id, user_id, name, prefix, key_hash, created_at) VALUES ('k1', 'u1', 'ci', 'pl_', 'kh', 1)").run();
+      db.prepare("INSERT INTO teams (id, owner_id, name, created_at) VALUES ('t1', 'u1', 'Team', 1)").run();
+      db.prepare("INSERT INTO billing_events (id, type, created_at) VALUES ('e1', 'checkout.session.completed', 1)").run();
+      const upload = db.prepare("INSERT INTO uploads (id, user_id, visitor_id, name, extension, kind, size, created_at, expires_at) VALUES (?, ?, ?, 'a.pdf', 'pdf', 'pdf', 10, 1, ?)");
+      upload.run("upload-of-account", "u1", "visitor-a", later);
+      upload.run("upload-of-api-key", "u1", null, later);
+      upload.run("upload-of-visitor", null, "visitor-b", later);
+      const job = db.prepare(
+        "INSERT INTO jobs (id, user_id, visitor_id, ip, tool, status, priority, options_json, inputs_json, created_at, expires_at) VALUES (?, ?, ?, '203.0.113.9', 'merge-pdf', ?, ?, '{}', '[]', ?, ?)",
+      );
+      job.run("job-of-account", "u1", "visitor-a", "done", 10, 5, later);
+      job.run("job-of-visitor", null, "visitor-b", "done", 0, 6, later);
+      job.run("job-waiting", null, "visitor-b", "queued", 0, 7, later);
+
+      copyFileSync(path.join(source, "002_remove_accounts.sql"), path.join(migrations, "002_remove_accounts.sql"));
+      assert.deepEqual(migrate(db, migrations), ["002_remove_accounts.sql"]);
+      assert.deepEqual(migrate(db, migrations), [], "a migration runs once");
+
+      const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as Array<{ name: string }>).map((row) => row.name);
+      assert.deepEqual(tables, ["jobs", "schema_migrations", "uploads"]);
+      const columns = (table: string) => (db.pragma(`table_info(${table})`) as Array<{ name: string }>).map((column) => column.name);
+      for (const gone of ["user_id", "priority", "ip"]) {
+        assert.ok(!columns("jobs").includes(gone), `jobs.${gone} is gone`);
+      }
+      assert.ok(!columns("uploads").includes("user_id"));
+
+      const uploads = Object.fromEntries((db.prepare("SELECT id, visitor_id, expires_at FROM uploads").all() as Array<{ id: string; visitor_id: string; expires_at: number }>).map((row) => [row.id, row]));
+      assert.equal(uploads["upload-of-visitor"].visitor_id, "visitor-b");
+      assert.equal(uploads["upload-of-visitor"].expires_at, later, "an anonymous visitor keeps the files for their retention period");
+      assert.equal(uploads["upload-of-account"].expires_at, 0, "files of an account are handed to the janitor at once");
+      assert.equal(uploads["upload-of-api-key"].visitor_id, "", "a file uploaded with an API key had no browser: nobody can claim it");
+      assert.equal(uploads["upload-of-api-key"].expires_at, 0);
+      const jobs = Object.fromEntries((db.prepare("SELECT id, visitor_id, status, expires_at FROM jobs").all() as Array<{ id: string; visitor_id: string; status: string; expires_at: number }>).map((row) => [row.id, row]));
+      assert.equal(jobs["job-of-account"].expires_at, 0);
+      assert.equal(jobs["job-of-visitor"].expires_at, later);
+      assert.equal(jobs["job-waiting"].status, "queued", "a waiting task is still waiting after the upgrade");
+      assert.equal((db.prepare("SELECT id FROM jobs WHERE status = 'queued' ORDER BY created_at ASC LIMIT 1").get() as { id: string }).id, "job-waiting");
+      assert.equal((db.pragma("foreign_key_check") as unknown[]).length, 0);
+    } finally {
+      db.close();
+      rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+  });
+});
+
 describe("Option validation", () => {
   const context = { fileCount: 2, assetKeys: [] as string[] };
 
-  it("accepts every example of the API reference", () => {
+  it("accepts an ordinary request for every tool", () => {
     for (const tool of TOOLS) {
-      const reference = toolReference(tool);
-      const assetKeys = Object.keys((reference.example.assets as Record<string, string> | undefined) ?? {});
-      const fileCount = (reference.example.files as unknown[]).length;
-      assert.doesNotThrow(() => validateOptions(tool, reference.example.options, { fileCount, assetKeys }), `the documented example for ${tool.slug} is rejected by the validator`);
-      assert.ok(fileCount >= tool.minFiles && fileCount <= tool.maxFiles, `${tool.slug}: the example uses ${fileCount} files`);
-      for (const option of reference.options) {
-        assert.ok(option.key && option.type && option.description, `${tool.slug}: incomplete documentation for ${option.key}`);
-      }
+      const example = exampleRequest(tool);
+      assert.doesNotThrow(() => validateOptions(tool, example.options, { fileCount: example.fileCount, assetKeys: example.assetKeys }), `the example request for ${tool.slug} is rejected by the validator`);
+      assert.ok(example.fileCount >= tool.minFiles && example.fileCount <= tool.maxFiles, `${tool.slug}: the example uses ${example.fileCount} files`);
     }
   });
 
@@ -323,7 +378,7 @@ describe("Option validation", () => {
   });
 });
 
-describe("Formatting helpers and plans", () => {
+describe("Formatting helpers and limits", () => {
   it("parses and prints page lists", () => {
     assert.deepEqual(parsePageList("1-3, 7, 10-", 12), [1, 2, 3, 7, 10, 11, 12]);
     assert.deepEqual(parsePageList("3-1", 5), [3, 2, 1]);
@@ -339,16 +394,13 @@ describe("Formatting helpers and plans", () => {
     assert.equal(formatRetention(2880), "2 days");
   });
 
-  it("describes plans from their actual limits", () => {
-    assert.ok(DEFAULT_PLANS.guest.limits.dailyTasks < DEFAULT_PLANS.free.limits.dailyTasks);
-    assert.ok(DEFAULT_PLANS.free.limits.maxFileMb < DEFAULT_PLANS.pro.limits.maxFileMb);
-    assert.ok(DEFAULT_PLANS.pro.limits.priority < DEFAULT_PLANS.business.limits.priority);
-    assert.equal(DEFAULT_PLANS.business.limits.apiAccess, true);
-    assert.equal(DEFAULT_PLANS.pro.limits.apiAccess, false);
-    const features = planFeatures("business", { ...DEFAULT_PLANS.business.limits, maxFileMb: 3000, teamSeats: 25 });
-    assert.ok(features.includes("Files up to 3 GB"));
-    assert.ok(features.includes("Team of up to 25 members on one bill"));
-    assert.ok(features.includes("REST API access with API keys"));
+  it("has one set of limits, the same for every visitor", () => {
+    assert.deepEqual(Object.keys(DEFAULT_LIMITS).sort(), ["maxBatchFiles", "maxFileMb", "maxFilesPerTask", "maxOfficeFileMb"]);
+    assert.ok(DEFAULT_LIMITS.maxOfficeFileMb <= DEFAULT_LIMITS.maxFileMb);
+    assert.ok(DEFAULT_LIMITS.maxBatchFiles <= DEFAULT_LIMITS.maxFilesPerTask);
+    assert.equal(formatMegabytes(200), "200 MB");
+    assert.equal(formatMegabytes(1000), "1 GB");
+    assert.equal(formatMegabytes(2500), "2.5 GB");
   });
 });
 

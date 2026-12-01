@@ -14,16 +14,16 @@ type Context = { params: Promise<{ id: string }> };
 
 /** GET /api/jobs/:id - status, progress and, when finished, the result or the error. */
 export const GET = route<Context>(async (request: NextRequest, context) => {
-  const { identity } = await enter(request, "read");
+  const { visitor } = await enter(request, "read");
   const { id } = await context.params;
-  return json(serializeJob(loadOwnedJob(id, identity)));
+  return json(serializeJob(loadOwnedJob(id, visitor)));
 });
 
 /** DELETE /api/jobs/:id - delete the results and the uploaded inputs immediately. */
 export const DELETE = route<Context>(async (request: NextRequest, context) => {
-  const { identity } = await enter(request, "read");
+  const { visitor } = await enter(request, "read");
   const { id } = await context.params;
-  const job = loadOwnedJob(id, identity);
+  const job = loadOwnedJob(id, visitor);
   if (job.status === "queued" || job.status === "processing") {
     throw new ApiError(409, "JOB_RUNNING", "This task is still running. Wait until it has finished.");
   }

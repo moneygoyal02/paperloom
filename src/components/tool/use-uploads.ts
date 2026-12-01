@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 
 import { describeKinds, FILE_KINDS, kindForExtension, type FileKind } from "@/lib/file-kinds";
 import { fileExtension, plural } from "@/lib/format";
-import type { PublicLimits } from "@/lib/plans";
+import type { PublicLimits } from "@/lib/limits";
 import type { ToolDefinition } from "@/lib/tools/types";
 
 import { ensureVisitor } from "../providers";
@@ -35,11 +35,11 @@ export interface UploadRules {
 }
 
 export function uploadRules(tool: ToolDefinition, limits: PublicLimits): UploadRules {
-  const planFiles = tool.batch ? limits.maxBatchFiles : limits.maxFilesPerTask;
+  const configuredFiles = tool.batch ? limits.maxBatchFiles : limits.maxFilesPerTask;
   return {
     toolSlug: tool.slug,
     kinds: tool.accepts,
-    maxFiles: Math.max(tool.minFiles, Math.min(tool.maxFiles, planFiles)),
+    maxFiles: Math.max(tool.minFiles, Math.min(tool.maxFiles, configuredFiles)),
     maxBytes: (tool.sizeClass === "office" ? limits.maxOfficeFileMb : limits.maxFileMb) * 1024 * 1024,
   };
 }
@@ -169,11 +169,11 @@ export function useUploads(rules: UploadRules) {
           continue;
         }
         if (file.size > active.maxBytes) {
-          problems.push(`“${file.name}” is larger than the ${Math.round(active.maxBytes / 1024 / 1024)} MB allowed on your plan.`);
+          problems.push(`“${file.name}” is larger than the limit of ${Math.round(active.maxBytes / 1024 / 1024)} MB for this tool.`);
           continue;
         }
         if (room <= 0) {
-          problems.push(`Only ${plural(active.maxFiles, "file")} can be processed at once here on your plan. The rest were not added.`);
+          problems.push(`Only ${plural(active.maxFiles, "file")} can be processed at once here. The rest were not added.`);
           break;
         }
         room -= 1;

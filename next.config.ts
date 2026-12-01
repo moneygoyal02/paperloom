@@ -77,7 +77,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   ...(isDevelopment ? { allowedDevOrigins: developmentOrigins() } : {}),
   // Native or dynamically loading server packages must not be bundled.
-  serverExternalPackages: ["better-sqlite3", "puppeteer-core", "nodemailer", "stripe", "yazl"],
+  serverExternalPackages: ["better-sqlite3", "puppeteer-core", "yazl"],
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

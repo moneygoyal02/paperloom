@@ -5,18 +5,13 @@ import { CATEGORIES, toolsInCategory } from "@/lib/tools/registry";
 
 import { Logo } from "./logo";
 
-const COMPANY_LINKS = [
+const SITE_LINKS = [
   { href: "/tools", label: "All tools" },
-  { href: "/pricing", label: "Pricing" },
   { href: "/security", label: "Security and privacy" },
-  { href: "/api-docs", label: "API" },
   { href: "/#faq", label: "FAQ" },
 ];
 
-const ACCOUNT_LINKS = [
-  { href: "/login", label: "Log in" },
-  { href: "/register", label: "Create account" },
-  { href: "/account", label: "History" },
+const LEGAL_LINKS = [
   { href: "/privacy", label: "Privacy policy" },
   { href: "/terms", label: "Terms of use" },
 ];
@@ -28,7 +23,7 @@ export function SiteFooter() {
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
           <div className="sm:col-span-2 xl:col-span-2">
             <Logo light />
-            <p className="mt-4 max-w-xs text-sm leading-6 text-slate-400">Every PDF tool you need in one place. Files are processed privately and deleted automatically.</p>
+            <p className="mt-4 max-w-xs text-sm leading-6 text-slate-400">Every PDF tool you need in one place, free and without an account. Files are processed privately and deleted automatically.</p>
           </div>
           {CATEGORIES.map((category) => (
             <div key={category.id}>
@@ -48,7 +43,7 @@ export function SiteFooter() {
 
         <div className="mt-12 grid gap-8 border-t border-slate-800 pt-8 sm:grid-cols-2">
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
-            {COMPANY_LINKS.map((link) => (
+            {SITE_LINKS.map((link) => (
               <li key={link.href}>
                 <Link href={link.href} className="text-sm text-slate-400 transition hover:text-white">
                   {link.label}
@@ -57,7 +52,7 @@ export function SiteFooter() {
             ))}
           </ul>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 sm:justify-end">
-            {ACCOUNT_LINKS.map((link) => (
+            {LEGAL_LINKS.map((link) => (
               <li key={link.href}>
                 <Link href={link.href} className="text-sm text-slate-400 transition hover:text-white">
                   {link.label}

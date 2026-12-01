@@ -1,8 +1,8 @@
 /**
  * SQLite connection and migrations.
  *
- * better-sqlite3 is synchronous, which keeps queue claiming and quota checks
- * transactional without any locking code. All SQL lives in src/server/db so the
+ * better-sqlite3 is synchronous, which keeps queue claiming transactional
+ * without any locking code. All SQL lives in src/server/db so the
  * rest of the app never talks to the driver directly.
  */
 import Database from "better-sqlite3";

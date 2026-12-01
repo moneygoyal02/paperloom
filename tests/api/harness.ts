@@ -3,7 +3,7 @@
  *
  * Every test file starts its own production server (`node server.mjs`) on a free
  * port with a private data folder, talks to it over real HTTP exactly like a
- * browser or API client would, and removes the data folder afterwards.
+ * browser would, and removes the data folder afterwards.
  * Run `npm run build` first; `npm run test:api` does that for you.
  */
 import assert from "node:assert/strict";
@@ -53,6 +53,18 @@ export function sha256(data: Buffer): string {
   return createHash("sha256").update(data).digest("hex");
 }
 
+/** Everything a test server has in its database files right now, for "this is never stored" checks. */
+export function databaseText(server: Pick<TestServer, "dataDir">): string {
+  let text = "";
+  for (const name of ["paperloom.db", "paperloom.db-wal"]) {
+    const file = path.join(server.dataDir, name);
+    if (existsSync(file)) {
+      text += readFileSync(file).toString("latin1");
+    }
+  }
+  return text;
+}
+
 // --------------------------------------------------------------------------- server
 
 export interface TestServer {
@@ -89,21 +101,13 @@ const NEUTRAL_ENV: Record<string, string> = {
   JANITOR_INTERVAL_SECONDS: "60",
   TRUST_PROXY: "false",
   TRUSTED_PROXY_HOPS: "1",
-  ALLOW_REGISTRATION: "true",
-  PRO_ONLY_TOOLS: "",
-  PLAN_OVERRIDES: "",
-  SMTP_URL: "",
-  MAIL_FROM: "Paperloom Tests <no-reply@paperloom.test>",
-  STRIPE_SECRET_KEY: "",
-  STRIPE_WEBHOOK_SECRET: "",
-  STRIPE_PRICE_PRO_MONTHLY: "",
-  STRIPE_PRICE_PRO_YEARLY: "",
-  STRIPE_PRICE_BUSINESS_MONTHLY: "",
-  STRIPE_PRICE_BUSINESS_YEARLY: "",
+  MAX_FILE_MB: "1000",
+  MAX_OFFICE_FILE_MB: "200",
+  MAX_FILES_PER_TASK: "200",
+  MAX_BATCH_FILES: "50",
   // Generous by default so the functional tests are never throttled; limits.test.ts lowers them.
   RATE_LIMIT_UPLOADS_PER_MINUTE: "100000",
   RATE_LIMIT_JOBS_PER_MINUTE: "100000",
-  RATE_LIMIT_AUTH_PER_15_MINUTES: "100000",
   RATE_LIMIT_API_PER_MINUTE: "1000000",
 };
 
@@ -196,7 +200,7 @@ export async function startServer(label: string, overrides: Record<string, strin
   };
 }
 
-/** Run one of the command line scripts (set-plan, worker) against a test server's data folder. */
+/** Run one of the command line scripts (migrate, worker) against a test server's data folder. */
 export function runScript(server: TestServer, script: string, args: string[]): { status: number | null; output: string } {
   const tsx = path.join(ROOT, "node_modules", "tsx", "dist", "cli.mjs");
   const result = spawnSync(process.execPath, [tsx, script, ...args], { cwd: ROOT, env: { ...process.env, ...server.env }, encoding: "utf8" });
@@ -225,7 +229,7 @@ export interface JobFile {
   password?: string;
 }
 
-/** A browser-like client: keeps cookies between requests, so it has its own visitor identity and session. */
+/** A browser-like client: keeps cookies between requests, so it has its own visitor identity. */
 export class Client {
   readonly cookies = new Map<string, string>();
   private visitor: Promise<void> | null = null;
@@ -237,10 +241,10 @@ export class Client {
 
   /**
    * What the website does before its first upload: ask for a visitor identity, so
-   * that requests sent in parallel all belong to the same visitor. API-key clients skip it.
+   * that requests sent in parallel all belong to the same visitor.
    */
   ensureVisitor(): Promise<void> {
-    if (this.defaultHeaders.Authorization || this.cookies.has("pl_visitor")) {
+    if (this.cookies.has("pl_visitor")) {
       return Promise.resolve();
     }
     this.visitor ??= this.raw("POST", "/api/session").then(async (response) => {
@@ -493,24 +497,4 @@ export function xmlText(data: Buffer): string {
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/\s+/g, " ");
-}
-
-// --------------------------------------------------------------------------- accounts
-
-let accountCounter = 0;
-
-export function uniqueEmail(label = "user"): string {
-  accountCounter += 1;
-  return `${label}-${Date.now().toString(36)}-${accountCounter}@paperloom.test`;
-}
-
-export const GOOD_PASSWORD = "correct horse battery staple";
-
-/** Register a fresh account and return a client that is logged in as it. */
-export async function registered(server: TestServer, label = "user", name = "Test User"): Promise<{ client: Client; email: string; id: string }> {
-  const client = new Client(server.url);
-  const email = uniqueEmail(label);
-  const result = await client.post("/api/auth/register", { email, password: GOOD_PASSWORD, name });
-  assert.equal(result.status, 201, JSON.stringify(result.body));
-  return { client, email, id: result.body.user.id };
 }

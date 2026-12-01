@@ -3,8 +3,8 @@
  *
  * It is the regular Next.js server with one addition that matters for security:
  * the address of the connecting socket is written into X-Forwarded-For before a
- * request reaches the application. Rate limits and guest quotas are keyed by
- * client address, and without this a client could simply send a forged header.
+ * request reaches the application. Rate limits are keyed by client address,
+ * and without this a client could simply send a forged header.
  *
  *   TRUST_PROXY=false (default)  the header is replaced by the socket address.
  *   TRUST_PROXY=true             the socket address (your reverse proxy) is appended

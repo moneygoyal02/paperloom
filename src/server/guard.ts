@@ -1,18 +1,21 @@
 /** The checks every API handler starts with. */
 import type { NextRequest } from "next/server";
 
-import { getIdentity, type Identity } from "./auth";
 import { startBackground } from "./background";
 import { getConfig } from "./config";
 import { assertSameOrigin, clientIp, rateLimit } from "./http";
+import { getVisitor, type KnownVisitor, type Visitor } from "./visitor";
 
-export type Scope = "read" | "uploads" | "jobs" | "auth";
+export type Scope = "read" | "uploads" | "jobs";
 
 /**
- * Origin check, rate limit and identity for one request.
+ * Origin check, rate limit and visitor for one request.
  * ``scope`` selects the rate-limit bucket; reads share a generous general bucket.
+ * With ``createVisitor`` the caller is given a visitor cookie if it has none.
  */
-export async function enter(request: NextRequest, scope: Scope, options: { createVisitor?: boolean } = {}): Promise<{ identity: Identity; ip: string }> {
+export async function enter(request: NextRequest, scope: Scope, options: { createVisitor: true }): Promise<{ visitor: KnownVisitor }>;
+export async function enter(request: NextRequest, scope: Scope, options?: { createVisitor?: boolean }): Promise<{ visitor: Visitor }>;
+export async function enter(request: NextRequest, scope: Scope, options: { createVisitor?: boolean } = {}): Promise<{ visitor: Visitor }> {
   startBackground();
   assertSameOrigin(request);
   const limits = getConfig().rateLimits;
@@ -22,9 +25,6 @@ export async function enter(request: NextRequest, scope: Scope, options: { creat
     rateLimit("uploads", ip, limits.uploadsPerMinute, 60_000);
   } else if (scope === "jobs") {
     rateLimit("jobs", ip, limits.jobsPerMinute, 60_000);
-  } else if (scope === "auth") {
-    rateLimit("auth", ip, limits.authPerQuarterHour, 15 * 60_000);
   }
-  const identity = await getIdentity(request, options);
-  return { identity, ip };
+  return { visitor: await getVisitor({ create: options.createVisitor }) };
 }

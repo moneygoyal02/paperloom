@@ -1,6 +1,8 @@
 # Paperloom
 
-An independent, self-hostable online PDF toolkit: 46 tools to organize, optimize, convert, edit and secure PDF files, with a web interface, a REST API, optional accounts and configurable plans.
+An independent online PDF toolkit: 46 tools to organize, optimize, convert, edit and secure PDF files. It is free to use: there are no accounts, no plans and nothing to sign up for.
+
+> **Where the project stands.** Paperloom is being moved to processing in the browser (Rust compiled to WebAssembly, no uploads, a static site): `docs/08-local-processing-plan.md`. Phase 1 of that plan is done - accounts, plans, billing, teams, API keys, the REST API and history are removed. Until phase 5, files are still processed on the server as described below. The version with accounts is the git tag `v1-server`.
 
 Every tool processes real files. Nothing is simulated: when a tool cannot do its job (no smaller file possible, missing converter, wrong password) it says so instead of returning the input.
 
@@ -16,9 +18,9 @@ Every tool processes real files. Nothing is simulated: when a tool cannot do its
 ## How it is built
 
 - **Web**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. Previews are rendered in the browser with PDF.js.
-- **API and queue**: Next.js route handlers on Node.js 22. Tasks wait in a database-backed queue with plan priorities and run inline or in separate worker processes.
+- **Server and queue**: Next.js route handlers on Node.js 22, used only by the site's own pages (upload, start a task, download). Tasks wait in a database-backed queue, first come, first served, and run inline or in separate worker processes.
 - **Processing engine**: a Python package (`engine/pdfengine`) started as an isolated, time-limited child process per task. It uses PyMuPDF and pikepdf (qpdf) for PDF work, pdf2docx, python-docx, python-pptx and openpyxl for Office formats, pyHanko for digital signatures, and, when installed, LibreOffice (Office to PDF), Ghostscript (PDF/A), Chromium (HTML to PDF) and Tesseract language data (OCR).
-- **Storage**: SQLite (accounts, tasks, history) and a temporary file store that is emptied automatically.
+- **Storage**: SQLite (the queue and short-lived task records, nothing that identifies a person) and a temporary file store that is emptied automatically.
 
 `docs/02-architecture.md` explains the design and the choice of each library.
 
@@ -26,7 +28,7 @@ Every tool processes real files. Nothing is simulated: when a tool cannot do its
 
 | Needed | Version | Used for |
 | --- | --- | --- |
-| Node.js | 22.13 or newer | web server, API, queue |
+| Node.js | 22.13 or newer | web server, queue |
 | Python | 3.11 or newer (developed on 3.13) | processing engine |
 
 | Optional | Used for | Without it |
@@ -67,6 +69,8 @@ npm run dev                    # http://localhost:3000
 
 To try it on a phone, connect the phone to the same network and open `http://<this computer's address>:3000` (on Windows, `ipconfig` shows the address; the firewall must allow Node.js on private networks). The computer's own addresses are accepted by the development server automatically; other host names, such as a tunnel domain, go into `DEV_ALLOWED_ORIGINS`.
 
+> On Windows, a classic console window pauses the program that writes to it while text is selected in the window (the title then starts with "Select" or "Mark"). A server started there can stop answering until Enter or Esc is pressed in the window. Windows Terminal does not pause programs this way.
+
 Production:
 
 ```bash
@@ -86,8 +90,6 @@ APP_SECRET=<at least 32 random characters> APP_URL=https://pdf.example.com npm s
 | `npm run build`, `npm start` | production build and server |
 | `npm run worker` | a separate queue worker (with `QUEUE_MODE=external`) |
 | `npm run db:migrate` | apply and list database migrations (the server also applies them on start) |
-| `npm run user:set-plan -- person@example.com pro` | assign a plan by hand (`free`, `pro`, `business`) |
-| `npm run docs:api` | regenerate `docs/03-api.md` from the tool registry |
 | `npm run typecheck`, `npm run lint` | TypeScript and ESLint |
 | `npm run test:engine` | engine tests (pytest) |
 | `npm run test:api` | builds, then runs the HTTP tests against real servers |
@@ -97,30 +99,30 @@ APP_SECRET=<at least 32 random characters> APP_URL=https://pdf.example.com npm s
 ## Project layout
 
 ```
-src/app/                 pages and API routes (one page per tool under src/app/[tool])
-src/components/          interface: upload, previews, page grid, editor, options, results, account
-src/lib/tools/           the tool registry: one declarative entry per tool drives pages, forms,
-                         server-side validation and the API reference
-src/server/              configuration, storage, queue, engine runner, auth, plans, billing, SSRF guard
+src/app/                 pages and the site's internal routes (one page per tool under src/app/[tool])
+src/components/          interface: upload, previews, page grid, editor, options, results
+src/lib/tools/           the tool registry: one declarative entry per tool drives pages, forms
+                         and server-side validation
+src/server/              configuration, storage, queue, engine runner, visitor identity, limits, SSRF guard
 engine/pdfengine/        the processing engine (Python)
 engine/tests/            engine tests and the generated sample documents
 db/migrations/           SQL schema
-scripts/                 set-up, worker, administration and documentation scripts
-tests/api/               HTTP tests (every tool, security, limits, accounts, billing, lifecycle)
+scripts/                 set-up, worker and migration scripts
+tests/api/               HTTP tests (every tool, security, limits, lifecycle)
 tests/ui/                browser test
-docs/                    analysis, architecture, API, deployment, testing, features and limitations
+docs/                    analysis, architecture, deployment, testing, features and limitations,
+                         the local-processing plan
 ```
 
 ## Documentation
 
-1. `docs/01-reference-analysis.md` — study of the reference product and the feature inventory
-2. `docs/02-architecture.md` — architecture and library choices
-3. `docs/03-api.md` — API reference (also served at `/api-docs`)
-4. `docs/04-deployment.md` — configuration, environment variables, deployment, operations
-5. `docs/05-testing.md` — what is tested, how, and the results
-6. `docs/06-features-and-limitations.md` — completed features and known limitations
-7. `docs/07-phase-log.md` — what each phase produced, and the defects found and fixed along the way
-8. `docs/08-local-processing-plan.md` — plan for removing accounts and moving all processing into the browser (Rust compiled to WebAssembly), with the measurements behind it. Analysis only: not implemented yet
+- `docs/01-reference-analysis.md` — study of the reference product and the feature inventory
+- `docs/02-architecture.md` — architecture and library choices of the server-side version
+- `docs/04-deployment.md` — configuration, environment variables, deployment, operations
+- `docs/05-testing.md` — what is tested, how, and the results
+- `docs/06-features-and-limitations.md` — completed features and known limitations
+- `docs/07-phase-log.md` — what each phase produced, and the defects found and fixed along the way
+- `docs/08-local-processing-plan.md` — the approved plan for local processing with the measurements behind it, the scope of version 1 and the status of each phase
 
 Screenshots of the interface on desktop, tablet and phone are in `docs/screenshots` (taken by the browser test).
 

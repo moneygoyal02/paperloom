@@ -3,13 +3,13 @@ import path from "node:path";
 import type { NextRequest } from "next/server";
 
 import { REDACTION_PATTERNS } from "@/lib/tools/validate";
-import { ownedBy } from "@/server/auth";
 import { isId, newId } from "@/server/crypto";
 import { findUpload } from "@/server/db/records";
 import { EngineFailure, runEngineInspection } from "@/server/engine";
 import { enter } from "@/server/guard";
 import { ApiError, json, readJson, route } from "@/server/http";
 import { jobDirectory, uploadPath } from "@/server/storage";
+import { ownedBy } from "@/server/visitor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,14 +22,14 @@ const ACTIONS = new Set(["info", "form-fields", "search"]);
  * Answers questions about an uploaded PDF before a task is started.
  */
 export const POST = route(async (request: NextRequest) => {
-  const { identity } = await enter(request, "jobs");
+  const { visitor } = await enter(request, "jobs");
   const body = await readJson(request, 64 * 1024);
   const action = String(body.action ?? "");
   if (!ACTIONS.has(action)) {
     throw new ApiError(400, "INVALID_REQUEST", "Unknown inspection.");
   }
   const upload = isId(body.uploadId) ? findUpload(body.uploadId) : undefined;
-  if (!upload || !ownedBy(upload, identity.owner) || upload.deleted_at || upload.expires_at <= Date.now()) {
+  if (!upload || !ownedBy(upload, visitor) || upload.deleted_at || upload.expires_at <= Date.now()) {
     throw new ApiError(404, "FILE_NOT_FOUND", "This file could not be found. Please upload it again.");
   }
   if (upload.kind !== "pdf") {

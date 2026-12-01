@@ -1,7 +1,7 @@
 # Testing
 
 Three automated suites test the product at three levels, plus the type checker and the linter.
-The numbers on this page come from the last run of each suite on 1 December 2026. The HTTP and browser suites ran on the final code. The engine suite ran before the last change (defect 17 in section 9), which touched the web interface and its configuration only; the engine code is the same.
+The numbers on this page come from the runs of 1 December 2026, made after accounts, plans and billing were removed (phase 1 of `docs/08-local-processing-plan.md`). The HTTP and browser suites ran on the final code of that phase. The engine suite ran before its last change (defect 19 in section 9, an attribute of the pages); the engine code is the same. The results of the version with accounts are in this file at the git tag `v1-server`.
 
 ## 1. Results
 
@@ -9,13 +9,13 @@ The numbers on this page come from the last run of each suite on 1 December 2026
 | --- | --- | --- | --- |
 | Type check | `npm run typecheck` | no errors | |
 | Lint | `npm run lint` | no errors, no warnings | |
-| Engine tests (pytest) | `npm run test:engine` | 331 passed, 0 failed | 5 min 50 s |
-| HTTP tests (node:test) | `npm run test:api` | 155 passed, 0 failed, in 36 groups | 6 min 24 s, plus the build |
-| Browser test (headless Chrome) | `npm run test:ui` | 33 of 33 checks passed | 5 min 32 s |
+| Engine tests (pytest) | `npm run test:engine` | 331 passed, 0 failed | 6 min 22 s |
+| HTTP tests (node:test) | `npm run test:api` | 135 passed, 0 failed, in 31 groups | 5 min 43 s, plus the build |
+| Browser test (headless Chrome) | `npm run test:ui` | 33 of 33 checks passed | 5 min 12 s |
 
 Machine: Windows 11, Node.js 22.14, Python 3.13, Chrome 139, LibreOffice 26.8.3, Ghostscript 10.08.0, English OCR data. All four optional converters were present, so no test was skipped.
 
-The same suites were then run a second time on a fresh installation of the delivered source that has no LibreOffice, no Ghostscript and no OCR data (section 10).
+The same suites were then run a second time on a fresh installation of the delivered source that has no LibreOffice, no Ghostscript and no OCR data (section 10), and the running development server was checked from outside (section 11).
 
 ## 2. What "passed" means
 
@@ -46,17 +46,15 @@ A status code is never accepted as proof. Every result is opened again and looke
 
 ## 4. HTTP tests
 
-`tests/api`, 155 tests in 36 groups. Each file starts its own production server (`node server.mjs`) on a free port with a private data folder and talks to it over HTTP exactly like the website does: upload, start task, poll, download.
+`tests/api`, 135 tests in 31 groups. Each file starts its own production server (`node server.mjs`) on a free port with a private data folder and talks to it over HTTP exactly like the website does: upload, start task, poll, download.
 
 | File | Tests | What it verifies |
 | --- | --- | --- |
 | `tests/api/tools.test.ts` | 81 | All 46 tools end to end. A final test fails if a tool of the registry was not exercised, and another if a batch tool has no two-file case. Also: a 600-page document, a scanned document, rotated pages, damaged files, mixed page sizes |
-| `tests/api/security.test.ts` | 20 | Upload validation by content for every file family, size limit enforced while streaming, generated storage names, option validation, isolation between visitors, download headers, path tricks, deletion on request, SSRF guard (addresses, schemes, sub-resources, local files), cross-site requests, security headers, cookie flags |
-| `tests/api/limits.test.ts` | 12 | Plan limits (file size, files per task, batch size, daily quota), tools reserved for paid plans, queue priority, rate limits that a forged `X-Forwarded-For` cannot evade, correct client address behind a proxy, closed registration |
-| `tests/api/accounts.test.ts` | 12 | Sign-up, log in and out, devices, password recovery through a real SMTP conversation with single-use links, profile and password change, history, account deletion, API keys, teams |
-| `tests/api/billing.test.ts` | 6 | With test credentials configured: prices offered, access control, webhook signature check, a paid checkout becomes a plan exactly once, upgrade, failed payment, cancellation. Without credentials: nothing is sold |
-| `tests/api/lifecycle.test.ts` | 3 | Files really disappear from disk after the retention period while the history entry stays; separate worker processes; a task interrupted by a restart is marked failed |
-| `tests/api/unit.test.ts` | 21 | Private address detection, client address selection, redirect targets, password hashing and secret encryption, content sniffing, the tool registry (46 tools, each with an engine handler), option validation against every example of the API reference, the hosts allowed to use the development server |
+| `tests/api/security.test.ts` | 20 | Upload validation by content for every file family, size limit enforced while streaming, generated storage names, option validation, isolation between visitors, download headers, path tricks, deletion on request, SSRF guard (addresses, schemes, sub-resources, local files), cross-site requests, security headers, the one cookie (not readable by scripts, gone after a week) |
+| `tests/api/limits.test.ts` | 10 | The limits, the same for every visitor (file size, files per task, batch size), and what the interface is told about them; no daily quota and no reserved tool; waiting tasks start in the order they arrived; the removed pages and endpoints (sign-in, account, billing, API keys, history, pricing, API reference) answer 404 and nothing links to them; a request with an API key is an ordinary visitor; rate limits that a forged `X-Forwarded-For` cannot evade; correct client address behind a proxy |
+| `tests/api/lifecycle.test.ts` | 3 | Files really disappear from disk after the retention period, and the task then says that its files were deleted; separate worker processes; a task interrupted by a restart is marked failed |
+| `tests/api/unit.test.ts` | 21 | Private address detection, client address selection, secret encryption and identifiers, content sniffing, the tool registry (46 tools, each with an engine handler), option validation with an example request for every tool, the single set of limits, the absence of account code (pages, routes, dependencies), the upgrade of a database that had accounts (anonymous work kept, account-owned files expired, account tables dropped), the hosts allowed to use the development server |
 
 ## 5. Browser test
 
@@ -67,14 +65,14 @@ A status code is never accepted as proof. Every result is opened again and looke
 3. Pages render without sideways scrolling (mobile)
 4. Homepage has the hero upload, popular tools, six categories, how-it-works and FAQ
 5. Homepage tool explorer: category tabs and the search box narrow the list
-6. Desktop navigation: the mega menu lists every tool and navigates
+6. Desktop navigation: the mega menu lists every tool and navigates, and a page opened from further down another one starts at its top
 7. Mobile navigation: the drawer opens, expands a category and navigates
 8. Unknown addresses show the not-found page
 9. All 46 tool pages on a phone: title, upload area, nothing wider than the screen
 10. Every kind of workspace fits a phone: files, pages, crop, editor, forms, compare, HTML
 11. Remove pages on a phone, by touch: tap two pages, run
 12. Add text on a phone, by touch: choose the tool, tap the page, type, run
-13. Opened through another address over plain HTTP, as from a phone on the same network: pages are alive, a task runs, sign-up works
+13. Opened through another address over plain HTTP, as from a phone on the same network: pages are alive, a task runs
 14. Merge: homepage upload, tool chooser, reorder by drag, run, download
 15. Upload validation: wrong type, too many files, remove and replace
 16. Remove pages: thumbnails, click and shift-click selection, range box, run
@@ -94,9 +92,9 @@ A status code is never accepted as proof. Every result is opened again and looke
 30. Fill a form: type, tick, choose, run, values are in the file
 31. HTML to PDF: paste code, run; private addresses are refused with a clear message
 32. Protect: the password must be typed twice before the action unlocks
-33. Account: sign up, see the history with a download, log out, log in
+33. No accounts: no sign-in, pricing or history anywhere, a task runs without them, the only cookie is the visitor identifier, the old addresses are gone
 
-It writes 72 screenshots to `tests/ui/screenshots`; a selection is in `docs/screenshots`.
+It writes 57 screenshots to `tests/ui/screenshots`; a selection is in `docs/screenshots`.
 
 ## 6. The checklist of the brief
 
@@ -104,7 +102,7 @@ It writes 72 screenshots to `tests/ui/screenshots`; a selection is in `docs/scre
 | --- | --- |
 | 1. File uploads successfully | Every tool is uploaded to over HTTP in `tests/api/tools.test.ts`; through the interface in the browser test |
 | 2. Input validation works | Per tool: wrong file type, fake PDF, missing password, invalid option values (`*_validation` tests, the shared tests in `engine/tests/test_cli_and_robustness.py`, `tests/api/security.test.ts`) |
-| 3. Configuration options work | The option tests of each tool in `engine/tests`; every example of the API reference is validated in `tests/api/unit.test.ts` |
+| 3. Configuration options work | The option tests of each tool in `engine/tests`; an example request for every tool is validated in `tests/api/unit.test.ts` |
 | 4. Actual processing takes place | Results are compared with the input and inspected (section 2); tools that have nothing to do must say so and return nothing |
 | 5. Output file is generated | Asserted for every run by the test harness |
 | 6. Output file is valid | Strict parse of every PDF; unzip of every Office file; image headers |
@@ -138,7 +136,7 @@ Taken on the development machine during the test run; they show orders of magnit
 
 ## 9. Defects found by the tests and fixed
 
-Numbers 1 to 15 each have a test that fails without the fix. Number 16 is checked by installing from scratch (section 10), number 17 by opening the running development server through the network address.
+Numbers 1 to 15 and number 19 each have a test that fails without the fix. Number 16 is checked by installing from scratch (section 10), number 17 by opening the running development server through the network address.
 
 1. Files uploaded in parallel by a new visitor belonged to different owners, so the task was refused.
 2. On Windows, LibreOffice failed silently below long task paths, and every Office conversion quietly used the basic converter.
@@ -157,26 +155,42 @@ Numbers 1 to 15 each have a test that fails without the fix. Number 16 is checke
 15. Words set with ligature glyphs were invisible to search: a redaction of “office” left the word in the file when the page stored “ffi” as one character, as many programs and the built-in converters do. A match that started inside such a glyph left part of the text readable. Text extracted to TXT, Word, Excel and HTML contained the ligature characters. Found by the run without LibreOffice, where the built-in PowerPoint converter produced such a file.
 16. The delivered source could not be installed: with a lock file present, npm compiled the database driver although it ships ready-made binaries, and failed on a machine without a C++ toolchain. Found by installing the hand-over copy from scratch. Install scripts are now off (`.npmrc`), and `npm run dev` and `npm run build` copy the PDF.js files themselves.
 17. The development server was unusable from a phone: opened through the computer's network address, pages loaded but never became interactive, because Next.js refuses its hot-reload connection to any host but localhost. Reported from real use. The computer's own addresses are now allowed in development (`DEV_ALLOWED_ORIGINS` adds others), and a browser check opens the production server through a second, non-local name over plain HTTP.
-18. Smaller ones: the full-size viewer, the editor, the crop tool and the form view drew a page first at a default width and then again at the measured one, a visible jump on phones (they now wait for the measurement); no notice when a damaged input was repaired on the fly; a failed e-mail delivery and a payment provider error were reported as generic errors; an unclear message for an impossible crop box.
+18. Smaller ones: the full-size viewer, the editor, the crop tool and the form view drew a page first at a default width and then again at the measured one, a visible jump on phones (they now wait for the measurement); no notice when a damaged input was repaired on the fly; a failed e-mail delivery and a payment provider error were reported as generic errors (both features were removed in phase 1); an unclear message for an impossible crop box.
+19. A page opened through a link further down another page appeared scrolled down and glided to its top (441 pixels in the browser check) instead of starting there. The site scrolls smoothly to anchors, and Next.js 16 only suspends that during a page change when the root element declares it; the development server printed a warning about the missing declaration. Found after phase 1 by reading the log of the running development server; the defect was older than that phase. The root element now declares it, and the navigation check of the browser test asserts the declaration and the position of the new page.
 
 Testing also showed that each Office file of a batch started LibreOffice with a new profile. The files of a task now share one, which makes every file after the first two to three times faster.
 
 ## 10. Fresh installation without the optional converters
 
-The delivered files were copied to an empty folder and installed from scratch (`npm ci`, `npm run setup:engine`), on the same machine but without the `tools` folder, so without LibreOffice, Ghostscript and OCR data. Chrome was present. This checks that nothing is missing from the hand-over and that the fallback paths work. The first attempt found defects 15 and 16 of section 9; the table shows the run after the corrected files were copied into that installation. It predates defect 17, whose fix added one HTTP test and one browser check; those two ran in the main configuration only.
+The files of the hand-over, as they are after phase 1, were copied to an empty folder and installed from scratch (`npm ci`, `npm run setup:engine`), on the same machine but without the `tools` folder, so without LibreOffice, Ghostscript and OCR data. Chrome was present. This checks that nothing is missing from the hand-over, that the lock file matches the shortened list of packages, and that the fallback paths work. The same check on the version with accounts had found defects 15 and 16 of section 9; this run found nothing.
 
 | Check | Result |
 | --- | --- |
-| `npm ci` | no compiler needed, the database driver loads |
+| `npm ci` | 503 packages, no compiler needed, the database driver loads |
 | `npm run setup:engine` | new Python environment from `engine/requirements.txt` |
 | `npm run typecheck`, `npm run lint` | no errors |
-| `npm run test:engine` | 312 passed, 14 skipped, 0 failed (1 min 28 s) |
-| `npm run test:api` | 153 passed, 1 skipped, 0 failed (5 min 17 s) |
-| `npm run test:ui` | 32 of 32 checks passed |
+| `npm run test:engine` | 312 passed, 14 skipped, 0 failed (2 min 19 s) |
+| `npm run test:api` | 134 passed, 1 skipped, 0 failed (6 min 3 s) |
+| `npm run test:ui` | 33 of 33 checks passed (5 min 28 s) |
 
 Skipped tests are those that need LibreOffice, Ghostscript or OCR data. In this configuration Word, Excel and PowerPoint files go through the built-in converters, and PDF to PDF/A reports that it is unavailable.
 
-## 11. Running the tests
+In the same installation the navigation check of the browser test was run on a build without the fix of defect 19. It failed on the missing declaration and, with that assertion taken out, on the position of the new page.
+
+## 11. The running development server after phase 1
+
+`npm run dev` was started in the working installation, whose data folder still held a database of the version with accounts (ten tables, 9 finished tasks, 22 uploads), and was checked from outside while it ran. The checks are one-off scripts built on the client of `tests/api/harness.ts`; they are not part of the suites. The browser test itself can be pointed at a running server with `PAPERLOOM_URL`.
+
+| Check | Result |
+| --- | --- |
+| Start | ready in about a second; the database was upgraded in place and has three tables left (`uploads`, `jobs`, `schema_migrations`), without the account, priority and client address columns; no client address anywhere in it after the checks |
+| 16 checks over HTTP on `localhost` | all passed: health; pages without account, pricing or API links; the removed pages and endpoints answer 404; the limits are reported; one cookie, for seven days; nine tools produce valid results (merge, compress, PDF to JPG, protect, unlock, HTML to PDF, Word to PDF, text recognition on a scan, rotate); twelve tasks in a row are accepted; one visitor cannot see another's task |
+| 3 checks in headless Chrome through the computer's network address, at desktop and phone size | all passed: pages are interactive, the menu opens, two files are merged into a valid five-page PDF, the only cookie is `pl_visitor`, the removed pages answer 404; no console warning or error |
+| Server log | no error; one warning, which was defect 19 of section 9 |
+
+One observation is not a defect of the application but worth knowing on Windows: when text was selected in the console window of the server, the server stopped answering after a couple of hundred further requests, and stayed that way while the selection was active. A classic console pauses the program that writes to it for as long as a selection is active. With the output of the server sent to a file and the window only displaying that file, 500 requests were answered while a selection was active. `README.md` mentions this next to `npm run dev`.
+
+## 12. Running the tests
 
 ```bash
 npm install
@@ -189,10 +203,9 @@ npm run test:ui          # needs a build; ONLY=crop runs the checks whose name c
 
 The browser test needs Chrome, Chromium or Edge (`CHROME_PATH` to choose one). Tests that need LibreOffice, Ghostscript or OCR data are skipped when the program is missing, and the engine falls back as described in `docs/06-features-and-limitations.md`.
 
-## 12. Not tested
+## 13. Not tested
 
 - Firefox, Safari and real phones. The phone checks run in Chrome's device emulation with touch events.
 - Files larger than about 12 MB, and many simultaneous users.
 - Linux and Docker: the same code paths, but not executed (no Docker daemon on the development machine).
-- A purchase with real Stripe credentials; e-mail delivery through a real provider.
 - Independent validation of PDF/A output (veraPDF) and a formal accessibility audit.
