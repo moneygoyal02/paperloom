@@ -470,6 +470,8 @@ The checks of the browser test, in the order it runs them:
 
 That check passed three times in a row - after it had failed the first time. On its first start since step 2a the development server served pages that did not come to rest, as a page does that reloads again and again; after a restart it never did so again, and five attempts to produce it failed. The same was seen once after phase 1. The cause is not found; what is known, what was tried, and the precaution that was taken - the development server now keeps nothing from one start to the next - is in `docs/05-testing.md`, section 11. It concerns `npm run dev` only: a build has no such mechanism.
 
+**A fresh clone.** The commit of step 2b (`9611180`) was cloned into another folder and installed with `npm ci`, with no Rust toolchain on the path and no Python environment of the project: type check and lint clean, `npm run test:local` 185 of 185, the engine files as their manifest records them, and `npm run build:static` gave the build that went through the browsers - 404 of its 429 files byte for byte once the name of the build is set aside, its 24 pages equal apart from that name and the checksums of the inline scripts that carry it, and the build report apart from its date. After `npm run build` the server of the clone started and answered: its health, the page of a local tool and the page of a server tool with their notes, and the core module as `application/wasm`. The suites that need the server's engine, and the browsers, were not repeated there.
+
 ## 7. Found on the way
 
 | Finding | What was done |
