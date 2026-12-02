@@ -5,10 +5,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ENGINE_TOOLS } from "../../src/engine/protocol";
-import { ALL_TOOLS, LOCAL_TOOLS, NEVER_LOCAL_TOOLS, registryProblems, staticBuildProblems, TOOLS } from "../../src/lib/tools/registry";
+import { MEMORY_MODELS } from "../../src/engine/limits";
+import { ENGINE_QUESTIONS, ENGINE_TOOLS, LOCAL_TOOLS as ENGINE_LOCAL_TOOLS } from "../../src/engine/protocol";
+import { ALL_TOOLS, LOCAL_TOOLS, needsServer, NEVER_LOCAL_TOOLS, registryProblems, staticBuildProblems, TOOLS } from "../../src/lib/tools/registry";
 
-/** The 16 tools of phase 2, in the order of the plan. Step 2b makes them local. */
+/** The 16 tools of phase 2, in the order of the plan. They are local since step 2b. */
 const PHASE_2 = [
   "merge-pdf",
   "split-pdf",
@@ -51,19 +52,35 @@ test("PDF to Word, PDF to Excel and PDF to PDF/A never become local", () => {
   assert.equal(ALL_TOOLS.filter((tool) => !tool.neverLocal).length, 43);
 });
 
-test("step 2a moves no tool: this build with a server shows all 46 through the server", () => {
-  assert.equal(LOCAL_TOOLS.size, 0);
+test("step 2b moves the 16 tools of phase 2: they are local, the other 30 still use the server", () => {
+  assert.deepEqual([...LOCAL_TOOLS].sort(), [...PHASE_2].sort());
   assert.equal(TOOLS.length, 46, "the tests run as a build with a server");
-  assert.ok(TOOLS.every((tool) => tool.execution === "server"));
+  assert.deepEqual(
+    TOOLS.filter((tool) => tool.execution === "local").map((tool) => tool.slug).sort(),
+    [...PHASE_2].sort(),
+  );
+  assert.equal(TOOLS.filter((tool) => tool.execution === "server").length, 30);
 });
 
-test("the tools the engine can already run are among the 16 of phase 2", () => {
-  for (const slug of PHASE_2) {
-    assert.ok(ALL_TOOLS.some((tool) => tool.slug === slug), `${slug} is not in the registry`);
+test("the registry and the engine name the same local tools, and every one has a memory model", () => {
+  assert.deepEqual([...ENGINE_LOCAL_TOOLS].sort(), [...LOCAL_TOOLS].sort());
+  assert.deepEqual([...ENGINE_TOOLS].sort(), [...PHASE_2, ...ENGINE_QUESTIONS].sort());
+  for (const tool of ENGINE_TOOLS) {
+    const model = MEMORY_MODELS[tool];
+    assert.ok(model && model.perTotal + model.perLargest > 0 && model.fixedBytes > 0, `${tool} has no memory model`);
   }
-  for (const tool of ENGINE_TOOLS.filter((name) => name !== "describe-pdf")) {
-    assert.ok(PHASE_2.includes(tool), `${tool} is not a tool of phase 2`);
-  }
+});
+
+test("one task of a local tool still goes to the server: trimming white margins automatically", () => {
+  assert.equal(needsServer("crop-pdf", { mode: "auto" }), true);
+  assert.equal(needsServer("crop-pdf", { mode: "box" }), false);
+  assert.equal(needsServer("crop-pdf", { mode: "margins" }), false);
+  assert.equal(needsServer("merge-pdf", { mode: "auto" }), false);
+  // This build has a server, so the choice is offered; a static build leaves it out (scripts/harden-static.ts checks the built pages).
+  const crop = ALL_TOOLS.find((tool) => tool.slug === "crop-pdf");
+  const mode = crop?.fields.find((field) => field.key === "mode");
+  assert.ok(mode && (mode.type === "segmented" || mode.type === "select"));
+  assert.deepEqual(mode.choices.map((choice) => choice.value), ["box", "margins", "auto"]);
 });
 
 test("a static build refuses a tool that needs the server, and the three tools in any case", () => {
@@ -72,7 +89,8 @@ test("a static build refuses a tool that needs the server, and the three tools i
   assert.deepEqual(staticBuildProblems([{ slug: "compress-pdf", execution: "server", neverLocal: false }]), ["compress-pdf still needs the server and must not be in a static build."]);
   // Even if someone marked one of the three as local by mistake.
   assert.deepEqual(staticBuildProblems([{ slug: "pdf-to-word", execution: "local", neverLocal: true }]), ["pdf-to-word never becomes local and must not be in a static build."]);
-  // What a static build of today's registry would be asked to hold, if it took every tool:
-  assert.equal(staticBuildProblems(ALL_TOOLS).length, 46);
+  // What a static build is given - the local tools - is fine; all 46 would not be.
+  assert.deepEqual(staticBuildProblems(ALL_TOOLS.filter((tool) => tool.execution === "local")), []);
+  assert.equal(staticBuildProblems(ALL_TOOLS).length, 30);
   assert.equal(staticBuildProblems(ALL_TOOLS).filter((problem) => problem.includes("never becomes local")).length, 3);
 });

@@ -6,37 +6,98 @@ import { HeroUpload } from "@/components/home/hero-upload";
 import { ToolExplorer } from "@/components/home/tool-explorer";
 import { ToolCard } from "@/components/tool-card";
 import { buttonClass } from "@/components/button-class";
+import { ALL_LOCAL, ACCEPTED_KINDS_TEXT, LOCAL_TOOL_COUNT, PRIVACY_BADGE, WHAT_IT_DOES } from "@/lib/build-texts";
 import { APP_NAME, RETENTION_TEXT } from "@/lib/site";
 import { formatMegabytes } from "@/lib/limits";
-import { POPULAR_TOOLS, TOOLS } from "@/lib/tools/registry";
+import { getTool, POPULAR_TOOLS, TOOLS } from "@/lib/tools/registry";
 import { getConfig } from "@/server/config";
 
 /** Read when the page is built, like the retention period. */
 const LIMITS = getConfig().limits;
 
+/**
+ * What the page says about where files go follows from the tools of this build (src/lib/build-texts.ts):
+ * a build whose tools all work on the visitor's device says that nothing is uploaded; a build that
+ * still has tools on the server says which is which.
+ */
 const FEATURES = [
-  { icon: Layers, title: "One place for every PDF job", text: `${TOOLS.length} tools cover organizing, converting, editing and securing documents, with one consistent way of working.` },
-  { icon: ShieldCheck, title: "Private by design", text: `Files are visible only to you and are deleted automatically after ${RETENTION_TEXT}. You can also delete them yourself at any time.` },
-  { icon: Gauge, title: "Fast, even with large files", text: "Uploads are streamed, each task runs in its own process, and several files can be handled in one go." },
+  {
+    icon: Layers,
+    title: "One place for every PDF job",
+    text: ALL_LOCAL
+      ? `${TOOLS.length} tools for arranging, marking and protecting documents, with one consistent way of working.`
+      : `${TOOLS.length} tools cover organizing, converting, editing and securing documents, with one consistent way of working.`,
+  },
+  {
+    icon: ShieldCheck,
+    title: "Private by design",
+    text: ALL_LOCAL
+      ? "Your files never leave your device. Every tool works in your browser, so nothing is uploaded, nothing is stored anywhere else and there is nothing to delete afterwards."
+      : `${LOCAL_TOOL_COUNT} of the ${TOOLS.length} tools already work on your own device and upload nothing. The others send files to this server, where they are visible only to you and deleted automatically after ${RETENTION_TEXT}.`,
+  },
+  {
+    icon: Gauge,
+    title: ALL_LOCAL ? "Starts at once" : "Fast, even with large files",
+    text: ALL_LOCAL
+      ? "There is no upload to wait for and no queue: a task starts the moment you press the button and takes as long as your device needs. Several files can be handled in one go."
+      : "Tools that work on your device start at once. For the others, uploads are streamed, each task runs in its own process, and several files can be handled in one go.",
+  },
   { icon: SlidersHorizontal, title: "Control when you want it", text: "Sensible defaults for a quick result, and detailed options when you need a precise one." },
   { icon: MonitorSmartphone, title: "Works on any device", text: "Nothing to install. Use it from a phone, a tablet or a computer, with touch, mouse or keyboard." },
   { icon: Cpu, title: "Real processing, honest results", text: "Every tool changes the actual file. If nothing can be improved, you are told so instead of getting the same file back." },
 ];
 
 const STEPS = [
-  { icon: FileUp, title: "Add your files", text: "Drop them on the page or pick them from your device. The upload starts immediately and shows its progress." },
+  {
+    icon: FileUp,
+    title: "Add your files",
+    text: ALL_LOCAL
+      ? "Drop them on the page or pick them from your device. They stay there: the page reads them, it does not send them anywhere."
+      : "Drop them on the page or pick them from your device. A tool that works on your device only reads them; a tool that uses the server uploads them and shows the progress.",
+  },
   { icon: Sparkles, title: "Choose what happens", text: "Preview pages, set the options you need and press the action button. A progress bar shows each stage." },
-  { icon: Download, title: "Download the result", text: "Save the new file, or a ZIP when there are several. Continue with another tool or delete everything at once." },
+  {
+    icon: Download,
+    title: "Download the result",
+    text: ALL_LOCAL
+      ? "Save the new file, or a ZIP when there are several, or continue with another tool. The result exists in your browser tab only and is gone when you close it."
+      : "Save the new file, or a ZIP when there are several. Continue with another tool or delete everything at once.",
+  },
 ];
 
 const FAQ = [
   { question: "Is it really free?", answer: "Yes. Every tool is free and works without an account. There are no paid plans, no daily quota and nothing to sign up for." },
-  { question: "What happens to my files?", answer: `They are stored only for the time needed to process and download them. Uploads and results are deleted automatically ${RETENTION_TEXT} after the task, and you can delete them immediately from the result screen. Nobody else can open them: every file is tied to your browser.` },
-  { question: "Do I need to install anything?", answer: "No. Everything runs in your browser and on the server. Previews are rendered locally in your browser, so page thumbnails appear without waiting." },
-  { question: "Which file types are supported?", answer: "PDF, JPG, PNG, WebP, GIF, BMP and TIFF images, Word (DOCX, DOC, ODT, RTF), Excel (XLSX, XLS, ODS, CSV), PowerPoint (PPTX, PPT, ODP), HTML, plain text and EPUB." },
-  { question: "Can I work with password-protected PDFs?", answer: "Yes. When a PDF needs a password you are asked for it, and tools that edit the file keep its protection. Passwords are never guessed or cracked, and they are erased as soon as the task has finished." },
-  { question: "What if a file is damaged or scanned?", answer: "Damaged files are reported clearly and can often be recovered with Repair PDF. Scanned PDFs are images of text: page tools work on them as usual, and text tools offer OCR to recognise the text." },
-  { question: "Is there a limit on file size?", answer: `Files can be up to ${formatMegabytes(LIMITS.maxFileMb)} each. Office conversions have a lower limit of ${formatMegabytes(LIMITS.maxOfficeFileMb)} because they take more work to process. The limits are the same for everyone.` },
+  {
+    question: "What happens to my files?",
+    answer: ALL_LOCAL
+      ? "Nothing leaves your device. Every tool works in your browser: the page reads the files you choose, processes them with your device's own processor and memory, and hands you the result as a download. There is no upload, no copy on a server and nothing to delete afterwards."
+      : `That depends on the tool, and every tool page says which applies. ${LOCAL_TOOL_COUNT} tools work on your own device: the page reads your files and processes them in your browser, and nothing is uploaded. The other tools send your files to this server, where they are stored only for the time needed to process and download them: uploads and results are deleted automatically ${RETENTION_TEXT} after the task, and you can delete them immediately from the result screen. Nobody else can open them: every file is tied to your browser.`,
+  },
+  {
+    question: "Do I need to install anything?",
+    answer: ALL_LOCAL
+      ? "No. Everything runs in your browser. The part that does the work is fetched once, when you start your first task, and then works without a server."
+      : "No. Everything runs in your browser and on the server. Previews are rendered locally in your browser, so page thumbnails appear without waiting.",
+  },
+  { question: "Which file types are supported?", answer: ACCEPTED_KINDS_TEXT },
+  {
+    question: "Can I work with password-protected PDFs?",
+    answer: ALL_LOCAL
+      ? "Yes. When a PDF needs a password you are asked for it, and tools that change the file keep its protection. The password stays on your device like the file. Passwords are never guessed or cracked."
+      : "Yes. When a PDF needs a password you are asked for it, and tools that edit the file keep its protection. Passwords are never guessed or cracked, and they are erased as soon as the task has finished.",
+  },
+  {
+    question: "What if a file is damaged or scanned?",
+    answer: getTool("pdf-to-txt")
+      ? "Damaged files are reported clearly and can often be recovered with Repair PDF. Scanned PDFs are images of text: page tools work on them as usual, and text tools offer OCR to recognise the text."
+      : "Damaged files are reported clearly and can often be recovered with Repair PDF. Scanned PDFs are images of text: the tools here work on their pages as on any others.",
+  },
+  {
+    question: "Is there a limit on file size?",
+    answer: ALL_LOCAL
+      ? "The limit is your device, not a server. How large a file can be depends on the memory of your device and on the tool; every tool page shows the limit for the device you are using. A task that is too large is refused before it starts, instead of failing halfway."
+      : `For tools that work on your device the limit is the memory of that device; the tool page shows it. For tools that use the server, files can be up to ${formatMegabytes(LIMITS.maxFileMb)} each, and Office conversions have a lower limit of ${formatMegabytes(LIMITS.maxOfficeFileMb)} because they take more work to process.`,
+  },
 ];
 
 export default function HomePage() {
@@ -46,11 +107,11 @@ export default function HomePage() {
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_50%_-10%,rgb(116_89_247/0.20),transparent)]" aria-hidden />
         <div className="container-page pb-14 pt-12 text-center sm:pt-20">
           <p className="mx-auto inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-card ring-1 ring-slate-200">
-            <LockKeyhole className="size-4 text-brand-600" aria-hidden /> Private processing. Files deleted after {RETENTION_TEXT}.
+            <LockKeyhole className="size-4 text-brand-600" aria-hidden /> {PRIVACY_BADGE}
           </p>
-          <h1 className="mx-auto mt-6 max-w-3xl text-balance text-4xl font-extrabold tracking-tight text-slate-950 sm:text-6xl">Every PDF tool you need, in one place</h1>
+          <h1 className="mx-auto mt-6 max-w-3xl text-balance text-4xl font-extrabold tracking-tight text-slate-950 sm:text-6xl">{ALL_LOCAL ? "PDF tools that work on your own device" : "Every PDF tool you need, in one place"}</h1>
           <p className="mx-auto mt-5 max-w-2xl text-pretty text-lg leading-8 text-slate-600">
-            Merge, split, compress, convert, edit, sign and protect PDF files in a few clicks. {TOOLS.length} tools, free to use, no account, no installation.
+            {ALL_LOCAL ? `${WHAT_IT_DOES} PDF files in a few clicks, without uploading them.` : "Merge, split, compress, convert, edit, sign and protect PDF files in a few clicks."} {TOOLS.length} tools, free to use, no account, no installation.
           </p>
           <div className="mx-auto mt-10 max-w-2xl">
             <HeroUpload />
@@ -128,15 +189,31 @@ export default function HomePage() {
             ))}
           </ol>
           <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-white/10 pt-8 text-sm text-slate-300">
-            <span className="flex items-center gap-2">
-              <Clock className="size-4 text-brand-300" aria-hidden /> Automatic deletion after {RETENTION_TEXT}
-            </span>
-            <span className="flex items-center gap-2">
-              <Trash2 className="size-4 text-brand-300" aria-hidden /> Delete instantly with one click
-            </span>
-            <span className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-brand-300" aria-hidden /> Files are private to you
-            </span>
+            {ALL_LOCAL ? (
+              <>
+                <span className="flex items-center gap-2">
+                  <MonitorSmartphone className="size-4 text-brand-300" aria-hidden /> Processed on your device
+                </span>
+                <span className="flex items-center gap-2">
+                  <ShieldCheck className="size-4 text-brand-300" aria-hidden /> Nothing is uploaded
+                </span>
+                <span className="flex items-center gap-2">
+                  <Trash2 className="size-4 text-brand-300" aria-hidden /> Nothing is kept: close the tab and it is gone
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="flex items-center gap-2">
+                  <MonitorSmartphone className="size-4 text-brand-300" aria-hidden /> {LOCAL_TOOL_COUNT} tools work on your device
+                </span>
+                <span className="flex items-center gap-2">
+                  <Clock className="size-4 text-brand-300" aria-hidden /> Uploads are deleted after {RETENTION_TEXT}, or at once with one click
+                </span>
+                <span className="flex items-center gap-2">
+                  <ShieldCheck className="size-4 text-brand-300" aria-hidden /> Files are private to you
+                </span>
+              </>
+            )}
           </div>
         </div>
       </section>

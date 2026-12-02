@@ -43,6 +43,89 @@ impl LimitedAllocator {
     }
 }
 
+/// A list of everything that is held, for looking into fragmentation: which blocks stay where
+/// between two files of a job. Only in a build that asks for it (feature "trace-alloc").
+#[cfg(feature = "trace-alloc")]
+mod trace {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    const SLOTS: usize = 1 << 17;
+    const GONE: usize = 1;
+    static ADDRESSES: [AtomicUsize; SLOTS] = [const { AtomicUsize::new(0) }; SLOTS];
+    static SIZES: [AtomicUsize; SLOTS] = [const { AtomicUsize::new(0) }; SLOTS];
+
+    fn start(address: usize) -> usize {
+        (address >> 3).wrapping_mul(0x9E37_79B1) % SLOTS
+    }
+
+    pub fn taken(address: usize, size: usize) {
+        let mut slot = start(address);
+        for _ in 0..SLOTS {
+            let held = ADDRESSES[slot].load(Ordering::Relaxed);
+            if held == 0 || held == GONE {
+                ADDRESSES[slot].store(address, Ordering::Relaxed);
+                SIZES[slot].store(size, Ordering::Relaxed);
+                return;
+            }
+            slot = (slot + 1) % SLOTS;
+        }
+    }
+
+    pub fn given_back(address: usize) {
+        let mut slot = start(address);
+        for _ in 0..SLOTS {
+            let held = ADDRESSES[slot].load(Ordering::Relaxed);
+            if held == address {
+                ADDRESSES[slot].store(GONE, Ordering::Relaxed);
+                return;
+            }
+            if held == 0 {
+                return;
+            }
+            slot = (slot + 1) % SLOTS;
+        }
+    }
+
+    /// Up to `most` blocks that are held, as (address, size), in the order of their addresses.
+    pub fn held(most: usize) -> Vec<(usize, usize)> {
+        let mut blocks = Vec::with_capacity(most);
+        for slot in 0..SLOTS {
+            let address = ADDRESSES[slot].load(Ordering::Relaxed);
+            if address > GONE && blocks.len() < most {
+                blocks.push((address, SIZES[slot].load(Ordering::Relaxed)));
+            }
+        }
+        blocks.sort_unstable();
+        blocks
+    }
+}
+
+/// Everything that is held right now, as (address, size). See the feature "trace-alloc".
+#[cfg(feature = "trace-alloc")]
+pub fn held_blocks(most: usize) -> Vec<(usize, usize)> {
+    trace::held(most)
+}
+
+#[cfg(feature = "trace-alloc")]
+fn note_taken(pointer: *mut u8, size: usize) {
+    if !pointer.is_null() {
+        trace::taken(pointer as usize, size);
+    }
+}
+
+#[cfg(not(feature = "trace-alloc"))]
+#[inline(always)]
+fn note_taken(_pointer: *mut u8, _size: usize) {}
+
+#[cfg(feature = "trace-alloc")]
+fn note_given_back(pointer: *mut u8) {
+    trace::given_back(pointer as usize);
+}
+
+#[cfg(not(feature = "trace-alloc"))]
+#[inline(always)]
+fn note_given_back(_pointer: *mut u8) {}
+
 // SAFETY: every request is passed on to the system allocator unchanged; this type only counts.
 unsafe impl GlobalAlloc for LimitedAllocator {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
@@ -54,6 +137,7 @@ unsafe impl GlobalAlloc for LimitedAllocator {
             USED.fetch_sub(layout.size(), Ordering::Relaxed);
             Self::refuse(layout.size());
         }
+        note_taken(pointer, layout.size());
         pointer
     }
 
@@ -66,10 +150,12 @@ unsafe impl GlobalAlloc for LimitedAllocator {
             USED.fetch_sub(layout.size(), Ordering::Relaxed);
             Self::refuse(layout.size());
         }
+        note_taken(pointer, layout.size());
         pointer
     }
 
     unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {
+        note_given_back(pointer);
         System.dealloc(pointer, layout);
         USED.fetch_sub(layout.size(), Ordering::Relaxed);
     }
@@ -80,6 +166,10 @@ unsafe impl GlobalAlloc for LimitedAllocator {
             return std::ptr::null_mut();
         }
         let moved = System.realloc(pointer, layout, new_size);
+        if !moved.is_null() {
+            note_given_back(pointer);
+            note_taken(moved, new_size);
+        }
         if moved.is_null() {
             if new_size > old_size {
                 USED.fetch_sub(new_size - old_size, Ordering::Relaxed);

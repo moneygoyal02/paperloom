@@ -1,0 +1,4329 @@
+{
+  "browser": "Brave",
+  "engine": "Chromium (Blink, V8)",
+  "id": "brave",
+  "version": "Chrome/158.0.8127.92",
+  "ran": "2026-12-02T17:22:17.723Z",
+  "machine": {
+    "system": "Windows 11 Pro (10.0.26340)",
+    "processor": "12th Gen Intel(R) Core(TM) i5-12500H",
+    "logicalProcessors": 16,
+    "memoryGigabytes": 31.7,
+    "node": "v22.14.0"
+  },
+  "site": "http://localhost:4173",
+  "headersFrom": "out/_headers (the file Cloudflare Pages and Netlify read)",
+  "control": {
+    "siteLogFlags": [
+      "POST /control-upload: not a GET, with a body of 20 bytes",
+      "GET /engine-check?document=secret-name.pdf: carries data in its address",
+      "GET /no-such-file: not a file of the build"
+    ],
+    "otherOriginHits": [
+      "POST /control (20 bytes)"
+    ],
+    "ok": true,
+    "serverTool": {
+      "tool": "linearize-pdf",
+      "build": "the build with a server (npm run build), behind a forwarder that logs every request",
+      "browser": "Google Chrome",
+      "ok": true,
+      "taskEndedWith": "result",
+      "browserRecordFlags": [
+        "POST /api/session: not a plain GET",
+        "POST /api/uploads: not a plain GET",
+        "POST /api/jobs: not a plain GET"
+      ],
+      "serverLogFlags": [
+        "POST /api/session: not a GET",
+        "POST /api/uploads?tool=linearize-pdf: not a GET, with a body of 3640 bytes",
+        "POST /api/jobs: not a GET, with a body of 101 bytes"
+      ],
+      "markersFound": [
+        "the name of the file used as report, as it is, in the browser's record of POST http://localhost:59177/api/uploads?tool=linearize-pdf",
+        "the name of the file used as report, as it is, in the server's log of POST /api/uploads",
+        "the title in the details of the file used as report, as it is, in the server's log of POST /api/uploads",
+        "the author in the details of the file used as report, as it is, in the server's log of POST /api/uploads",
+        "a line of text on page 1 of the file used as report, as hexadecimal, in the server's log of POST /api/uploads"
+      ],
+      "seen": {
+        "uploadInTheBrowsersRecord": true,
+        "uploadInTheServersLog": true,
+        "nameOfTheFile": true,
+        "contentOfTheFile": true
+      }
+    }
+  },
+  "steps": [
+    {
+      "name": "The browser starts",
+      "status": "pass",
+      "value": "Chrome/158.0.8127.92"
+    },
+    {
+      "name": "No link of the site leads to a page that is not in the build, or to another site",
+      "status": "pass",
+      "value": {
+        "linksChecked": 30
+      }
+    },
+    {
+      "name": "The build holds the 16 local tools and no other tool",
+      "status": "pass",
+      "detail": "not local: ; missing: ",
+      "value": {
+        "tools": [
+          "merge-pdf",
+          "split-pdf",
+          "remove-pages",
+          "extract-pages",
+          "organize-pdf",
+          "rotate-pdf",
+          "add-page-numbers",
+          "add-watermark",
+          "crop-pdf",
+          "repair-pdf",
+          "remove-metadata",
+          "jpg-to-pdf",
+          "png-to-pdf",
+          "protect-pdf",
+          "unlock-pdf",
+          "change-permissions"
+        ]
+      }
+    },
+    {
+      "name": "A tool page says that files stay on the device, and offers nothing that would need a server",
+      "status": "pass",
+      "detail": "Your files stay on this device. They are processed in your browser and never uploaded."
+    },
+    {
+      "name": "Moving between pages works under the policy",
+      "status": "pass",
+      "detail": "/split-pdf"
+    },
+    {
+      "name": "Every page carries its policy, and the lock-down is its first script",
+      "status": "pass",
+      "detail": "[\"RTCPeerConnection\",\"webkitRTCPeerConnection\",\"RTCDataChannel\",\"WebSocket\",\"WebSocketStream\",\"EventSource\",\"WebTransport\",\"sendBeacon\",\"fetch\",\"XMLHttpRequest\"]"
+    },
+    {
+      "name": "The pages come alive (their scripts pass the policy)",
+      "status": "pass"
+    },
+    {
+      "name": "Ordinary pages fetch no engine file and start no worker",
+      "status": "pass"
+    },
+    {
+      "name": "Ordinary pages print no error",
+      "status": "pass",
+      "value": {
+        "console": []
+      }
+    },
+    {
+      "name": "Ordinary pages only GET files of the build",
+      "status": "pass",
+      "value": {
+        "requestsSeenByTheBrowser": 124,
+        "requestsSeenByTheServer": 27
+      }
+    },
+    {
+      "name": "Nothing was sent to another origin by ordinary pages",
+      "status": "pass",
+      "detail": "[]"
+    },
+    {
+      "name": "The response headers of out/_headers arrive",
+      "status": "pass",
+      "detail": "{\"content-security-policy\":\"default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline'; script-src-attr 'none'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'none'; object-src 'none'; media-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\",\"x-content-type-options\":\"nosniff\",\"referrer-policy\":\"no-referrer\",\"permissions-policy\":\"accelerometer=(), autoplay=(), bluetooth=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=(), xr-spatial-tracking=()\",\"cross-origin-opener-policy\":\"same-origin\",\"cross-origin-resource-policy\":\"same-origin\",\"connection-allowlist\":\"(response-origin)\",\"x-frame-options\":\"DENY\"}",
+      "value": {
+        "content-security-policy": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline'; script-src-attr 'none'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'none'; object-src 'none'; media-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "permissions-policy": "accelerometer=(), autoplay=(), bluetooth=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=(), xr-spatial-tracking=()",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "connection-allowlist": "(response-origin)",
+        "x-frame-options": "DENY"
+      }
+    },
+    {
+      "name": "The engine check runs to its end",
+      "status": "pass",
+      "value": {
+        "seconds": 39,
+        "totals": {
+          "pass": 296,
+          "fail": 0,
+          "skipped": 0,
+          "info": 17
+        }
+      }
+    },
+    {
+      "name": "Every check of the page passes",
+      "status": "pass",
+      "value": {
+        "failed": []
+      }
+    },
+    {
+      "name": "The page did not crash",
+      "status": "pass"
+    },
+    {
+      "name": "Record (b), the file server: only GET requests for files of the build, none with a body",
+      "status": "pass",
+      "value": {
+        "requests": 49,
+        "engineFiles": {
+          "/engine/core-a5174f3b104cc4e3.wasm": {
+            "sentBytes": 309890,
+            "timesFetched": 1
+          },
+          "/engine/images-d3ea9c4e6176e8ba.wasm": {
+            "sentBytes": 262930,
+            "timesFetched": 1
+          },
+          "/engine/fonts-6b7068265dee4f25.wasm": {
+            "sentBytes": 65211,
+            "timesFetched": 1
+          },
+          "/engine/NotoSans-Regular-6b04c8dd65af6b73.ttf": {
+            "sentBytes": 455188,
+            "timesFetched": 1
+          },
+          "/engine/DroidSansFallback-ee38813ea00c3e32.ttf": {
+            "sentBytes": 3556308,
+            "timesFetched": 1
+          },
+          "/engine/NotoSans-Bold-7c15ac396d2ce6bc.ttf": {
+            "sentBytes": 455164,
+            "timesFetched": 1
+          },
+          "/engine/brotli-5fd846e33e61948e.wasm": {
+            "sentBytes": 88411,
+            "timesFetched": 1
+          },
+          "/engine/saslprep-b4e162475a47ac35.wasm": {
+            "sentBytes": 74427,
+            "timesFetched": 1
+          }
+        },
+        "methods": [
+          "GET"
+        ]
+      }
+    },
+    {
+      "name": "Record (a), the browser's own: only GET requests to this site",
+      "status": "pass",
+      "value": {
+        "requests": 342,
+        "includesTheWorkersRequests": true,
+        "attemptsStoppedByThePolicy": [
+          "GET http://127.0.0.1:4174/probe/page-image?data=probe (csp)",
+          "GET http://127.0.0.1:4174/probe/page-script.js (csp)"
+        ]
+      }
+    },
+    {
+      "name": "Record (c), the listener on another origin: nothing arrived",
+      "status": "pass",
+      "detail": "[]",
+      "value": {
+        "hits": 0
+      }
+    },
+    {
+      "name": "The archive of several results opens in Python's zipfile and holds exactly the expected files",
+      "status": "pass",
+      "detail": "[\"report-protected.pdf\",\"appendix-protected.pdf\",\"mixed-sizes-protected.pdf\",\"report-protected (2).pdf\"]",
+      "value": {
+        "archiveSha256": "3eddd8c501b13299a298eef6b830bc1fa942fc28556076925a498e76790476b2",
+        "members": [
+          {
+            "name": "report-protected.pdf",
+            "size": 3443
+          },
+          {
+            "name": "appendix-protected.pdf",
+            "size": 2511
+          },
+          {
+            "name": "mixed-sizes-protected.pdf",
+            "size": 6752
+          },
+          {
+            "name": "report-protected (2).pdf",
+            "size": 3445
+          }
+        ]
+      }
+    },
+    {
+      "name": "A result saved with a click arrives on disk unchanged",
+      "status": "pass",
+      "detail": "the saved file differs from the result"
+    },
+    {
+      "name": "Each of the 16 local tools runs from choosing files to reading the result",
+      "status": "pass",
+      "detail": "no complete run for: ",
+      "value": {
+        "runs": 23,
+        "results": 25,
+        "seconds": 53
+      }
+    },
+    {
+      "name": "Every run of the walk passes: password prompt, damaged file, batch, ZIP download, cancelling, the limit of the device",
+      "status": "pass",
+      "value": {
+        "runs": [
+          {
+            "id": "merge",
+            "tool": "merge-pdf",
+            "status": "pass",
+            "covers": [
+              "several files into one"
+            ],
+            "milliseconds": 1819
+          },
+          {
+            "id": "split-zip",
+            "tool": "split-pdf",
+            "status": "pass",
+            "covers": [
+              "ZIP download"
+            ],
+            "milliseconds": 3161
+          },
+          {
+            "id": "remove-pages",
+            "tool": "remove-pages",
+            "status": "pass",
+            "covers": [],
+            "milliseconds": 1808
+          },
+          {
+            "id": "extract-pages",
+            "tool": "extract-pages",
+            "status": "pass",
+            "covers": [
+              "ZIP download"
+            ],
+            "milliseconds": 2708
+          },
+          {
+            "id": "organize",
+            "tool": "organize-pdf",
+            "status": "pass",
+            "covers": [],
+            "milliseconds": 1750
+          },
+          {
+            "id": "rotate-batch",
+            "tool": "rotate-pdf",
+            "status": "pass",
+            "covers": [
+              "batch",
+              "ZIP download"
+            ],
+            "milliseconds": 2230
+          },
+          {
+            "id": "page-numbers",
+            "tool": "add-page-numbers",
+            "status": "pass",
+            "covers": [],
+            "milliseconds": 1793
+          },
+          {
+            "id": "page-numbers-other-alphabets",
+            "tool": "add-page-numbers",
+            "status": "pass",
+            "covers": [
+              "font on demand"
+            ],
+            "milliseconds": 1843
+          },
+          {
+            "id": "watermark-text",
+            "tool": "add-watermark",
+            "status": "pass",
+            "covers": [],
+            "milliseconds": 1743
+          },
+          {
+            "id": "watermark-picture",
+            "tool": "add-watermark",
+            "status": "pass",
+            "covers": [
+              "a second file that is used, not worked on"
+            ],
+            "milliseconds": 1688
+          },
+          {
+            "id": "crop-margins",
+            "tool": "crop-pdf",
+            "status": "pass",
+            "covers": [],
+            "milliseconds": 1814
+          },
+          {
+            "id": "repair",
+            "tool": "repair-pdf",
+            "status": "pass",
+            "covers": [
+              "a damaged file that can be read"
+            ],
+            "milliseconds": 1626
+          },
+          {
+            "id": "remove-metadata",
+            "tool": "remove-metadata",
+            "status": "pass",
+            "covers": [
+              "a question about the file, answered on the device"
+            ],
+            "milliseconds": 2117
+          },
+          {
+            "id": "jpg-to-pdf",
+            "tool": "jpg-to-pdf",
+            "status": "pass",
+            "covers": [],
+            "milliseconds": 1617
+          },
+          {
+            "id": "png-to-pdf",
+            "tool": "png-to-pdf",
+            "status": "pass",
+            "covers": [
+              "picture decoders on demand"
+            ],
+            "milliseconds": 1632
+          },
+          {
+            "id": "protect",
+            "tool": "protect-pdf",
+            "status": "pass",
+            "covers": [
+              "a password that is typed"
+            ],
+            "milliseconds": 2327
+          },
+          {
+            "id": "unlock-password-prompt",
+            "tool": "unlock-pdf",
+            "status": "pass",
+            "covers": [
+              "password prompt"
+            ],
+            "milliseconds": 3033
+          },
+          {
+            "id": "change-permissions",
+            "tool": "change-permissions",
+            "status": "pass",
+            "covers": [
+              "a password that is typed"
+            ],
+            "milliseconds": 2482
+          },
+          {
+            "id": "damaged-file",
+            "tool": "rotate-pdf",
+            "status": "pass",
+            "covers": [
+              "damaged file"
+            ],
+            "milliseconds": 1386
+          },
+          {
+            "id": "wrong-kind",
+            "tool": "split-pdf",
+            "status": "pass",
+            "covers": [
+              "file validation by content"
+            ],
+            "milliseconds": 1149
+          },
+          {
+            "id": "cancel",
+            "tool": "png-to-pdf",
+            "status": "pass",
+            "covers": [
+              "cancel"
+            ],
+            "milliseconds": 6545
+          },
+          {
+            "id": "device-limit",
+            "tool": "protect-pdf",
+            "status": "pass",
+            "covers": [
+              "memory estimate, warning and refusal"
+            ],
+            "milliseconds": 5012
+          },
+          {
+            "id": "interrupted-task",
+            "tool": "merge-pdf",
+            "status": "pass",
+            "covers": [
+              "what is remembered in the browser"
+            ],
+            "milliseconds": 2066
+          }
+        ]
+      }
+    },
+    {
+      "name": "While the tools are used, records (a) and (b) hold nothing but GET requests for files of the build, none with a body",
+      "status": "pass",
+      "value": {
+        "requestsSeenByTheBrowser": 596,
+        "requestsSeenByTheServer": 51
+      }
+    },
+    {
+      "name": "After the files are chosen, a page fetches only engine modules and fonts, scripts of the build, and data of the site's own pages",
+      "status": "pass",
+      "value": {
+        "engine module or font": [
+          "/engine/DroidSansFallback-ee38813ea00c3e32.ttf",
+          "/engine/NotoSans-Regular-6b04c8dd65af6b73.ttf",
+          "/engine/core-a5174f3b104cc4e3.wasm",
+          "/engine/fonts-6b7068265dee4f25.wasm",
+          "/engine/images-d3ea9c4e6176e8ba.wasm"
+        ],
+        "script of the build": [
+          "/_next/static/chunks/04-roeuxaou98.js",
+          "/_next/static/chunks/1rpzr5j6_je7f.js",
+          "/_next/static/chunks/2ao6163sfi5ae.js",
+          "/_next/static/chunks/2q_s_518898y0.js",
+          "/_next/static/chunks/33papm5rblrwn.js",
+          "/_next/static/chunks/3_r03aryofg-7.js",
+          "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+          "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+          "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js"
+        ],
+        "part of the pages' typeface": [
+          "/_next/static/media/inter-cyrillic-wght-normal.2cxlyxah-fd35.woff2"
+        ],
+        "PDF.js and its data": [
+          "/pdfjs/pdf.worker.min.mjs",
+          "/pdfjs/wasm/qcms_bg.wasm"
+        ],
+        "router data of a page of the site": []
+      }
+    },
+    {
+      "name": "None of the 55 markers - names, text, details and passwords of the files, and what was typed - occurs in any address, header or body",
+      "status": "pass",
+      "value": {
+        "markers": 55,
+        "formsSearchedFor": 440,
+        "piecesSearched": 647
+      }
+    },
+    {
+      "name": "While the tools are used, record (c) stays empty: nothing reaches another origin",
+      "status": "pass",
+      "detail": "[]"
+    },
+    {
+      "name": "The walk causes no error in a page and no violation of the policy",
+      "status": "pass"
+    },
+    {
+      "name": "After the walk the browser keeps nothing: no stored note, cookie, database, cache or service worker, and no trace of a file",
+      "status": "pass",
+      "detail": "{\"localStorage\":{},\"sessionStorage\":{},\"cookies\":\"\",\"databases\":[],\"caches\":[],\"serviceWorkers\":0}",
+      "value": {
+        "localStorage": {},
+        "sessionStorage": {},
+        "cookies": "",
+        "databases": [],
+        "caches": [],
+        "serviceWorkers": 0
+      }
+    },
+    {
+      "name": "Memory taken until the browser refuses: a clean “out of memory”, and the page works on",
+      "status": "pass",
+      "value": {
+        "megabytes": 3840,
+        "milliseconds": 1309
+      }
+    },
+    {
+      "name": "A page that is left on purpose while a task runs leaves no note behind",
+      "status": "pass",
+      "detail": "{\"whileRunning\":\"{\\\"tool\\\":\\\"merge-pdf\\\",\\\"bytes\\\":734003200,\\\"started\\\":1796232255966}\",\"afterLeaving\":{\"task\":null,\"limit\":null}}"
+    },
+    {
+      "name": "A task that ends with the page is noticed afterwards, and the device gets a lower limit",
+      "status": "pass",
+      "value": {
+        "ended": "the 3 processes that run this browser's pages were ended from outside"
+      }
+    },
+    {
+      "name": "Over the whole run the site received nothing but GET requests for its files",
+      "status": "pass",
+      "value": {
+        "requests": 140
+      }
+    },
+    {
+      "name": "Over the whole run nothing reached another origin",
+      "status": "pass",
+      "detail": "[]"
+    }
+  ],
+  "problems": [],
+  "report": {
+    "format": 1,
+    "started": "2026-12-02T17:22:30.208Z",
+    "finished": "2026-12-02T17:23:09.050Z",
+    "address": "http://localhost:4173/engine-check?auto=1&heavy=1&sink=http%3A%2F%2F127.0.0.1%3A4174",
+    "buildTarget": "static",
+    "browser": {
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "brands": [
+        {
+          "brand": "Chromium",
+          "version": "158"
+        },
+        {
+          "brand": "Not.A/Brand",
+          "version": "24"
+        },
+        {
+          "brand": "Brave",
+          "version": "158"
+        }
+      ],
+      "platform": "Windows",
+      "language": "en-US",
+      "deviceMemory": 4,
+      "hardwareConcurrency": 15,
+      "mobile": false,
+      "secureContext": true,
+      "crossOriginIsolated": false,
+      "screen": "1280 x 800 @ 1",
+      "deviceClass": "Computer, medium"
+    },
+    "engine": {
+      "version": "0.1.0",
+      "built": {
+        "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "wasmBindgen": "wasm-bindgen 0.2.130",
+        "target": "wasm32-unknown-unknown"
+      },
+      "modules": {
+        "core": {
+          "file": "core-a5174f3b104cc4e3.wasm",
+          "bytes": 870798,
+          "gzipBytes": 353571,
+          "brotliBytes": 277940,
+          "sha256": "a5174f3b104cc4e3c168093edb22092bcb2689ab6954d1b0b82a83ffb5641d7d",
+          "integrity": "sha256-pRdPOxBMxOPBaAk+2yIJK8smiatpVNGwuCqD/7VkHX0=",
+          "budget": {
+            "targetBrotliBytes": 300000,
+            "limitBrotliBytes": 330000
+          }
+        },
+        "images": {
+          "file": "images-d3ea9c4e6176e8ba.wasm",
+          "bytes": 853013,
+          "gzipBytes": 299036,
+          "brotliBytes": 235287,
+          "sha256": "d3ea9c4e6176e8bab6e6b76ede6759fb651a81b2f0ca2b3d005a3db548f38750",
+          "integrity": "sha256-0+qcTmF26Lq25rdu3mdZ+2UagbLwyis9AFo9tUjzh1A=",
+          "budget": {
+            "targetBrotliBytes": 250000,
+            "limitBrotliBytes": 270000
+          }
+        },
+        "fonts": {
+          "file": "fonts-6b7068265dee4f25.wasm",
+          "bytes": 153758,
+          "gzipBytes": 69226,
+          "brotliBytes": 59940,
+          "sha256": "6b7068265dee4f25cabd666b7cb45049d259f0b2f0cb8271391e62fcea2e5dbb",
+          "integrity": "sha256-a3BoJl3uTyXKvWZrfLRQSdJZ8LLwy4JxOR5i/OouXbs=",
+          "budget": {
+            "targetBrotliBytes": 60000,
+            "limitBrotliBytes": 80000
+          }
+        },
+        "brotli": {
+          "file": "brotli-5fd846e33e61948e.wasm",
+          "bytes": 207151,
+          "gzipBytes": 96819,
+          "brotliBytes": 59221,
+          "sha256": "5fd846e33e61948ef9625132322a06bc965c024271d8cb6307a9022c43b81784",
+          "integrity": "sha256-X9hG4z5hlI75YlEyMioGvJZcAkJx2MtjB6kCLEO4F4Q=",
+          "budget": {
+            "targetBrotliBytes": 90000,
+            "limitBrotliBytes": 110000
+          }
+        },
+        "saslprep": {
+          "file": "saslprep-b4e162475a47ac35.wasm",
+          "bytes": 167986,
+          "gzipBytes": 84031,
+          "brotliBytes": 64233,
+          "sha256": "b4e162475a47ac35ef33eafa66b5b5334e0dbe3eaddf0c17db8dd9235c446b96",
+          "integrity": "sha256-tOFiR1pHrDXvM+r6ZrW1M04Nvj6t3wwX243ZI1xEa5Y=",
+          "budget": {
+            "targetBrotliBytes": 90000,
+            "limitBrotliBytes": 110000
+          }
+        }
+      }
+    },
+    "sections": [
+      {
+        "id": "environment",
+        "title": "This browser and device",
+        "checks": [
+          {
+            "name": "WebAssembly is available",
+            "status": "pass"
+          },
+          {
+            "name": "Background workers are available",
+            "status": "pass"
+          },
+          {
+            "name": "Files can be read in pieces (streams)",
+            "status": "pass"
+          },
+          {
+            "name": "A secure source of random numbers is available",
+            "status": "pass"
+          },
+          {
+            "name": "Secure context (HTTPS or localhost)",
+            "status": "info",
+            "value": true
+          },
+          {
+            "name": "The browser's own AES is available",
+            "status": "pass"
+          },
+          {
+            "name": "Device class used for limits",
+            "status": "info",
+            "value": {
+              "label": "Computer, medium",
+              "budgetMegabytes": 1024,
+              "maxWorkers": 2,
+              "keepsAnIdleWorker": true,
+              "provisional": false,
+              "assumed": false
+            }
+          },
+          {
+            "name": "The page's checksum routine is correct",
+            "status": "pass"
+          },
+          {
+            "name": "All 31 sample files arrived unchanged",
+            "status": "pass"
+          },
+          {
+            "name": "Reference results",
+            "status": "info",
+            "value": "137 cases by paperloom-core 0.1.0; paperloom-images 0.1.0; paperloom-fonts 0.1.0; paperloom-brotli 0.1.0; paperloom-saslprep 0.1.0, generated 2026-12-02T15:53:30.865Z"
+          }
+        ],
+        "milliseconds": 323
+      },
+      {
+        "id": "loading",
+        "title": "Nothing is fetched before it is needed",
+        "checks": [
+          {
+            "name": "No engine file was requested while the page loaded",
+            "status": "pass"
+          },
+          {
+            "name": "The page asks for no engine file in advance (preload, prefetch)",
+            "status": "pass"
+          },
+          {
+            "name": "No worker exists before the first task",
+            "status": "pass"
+          },
+          {
+            "name": "The first task fetches the core module, and only that",
+            "status": "pass"
+          },
+          {
+            "name": "First task: worker start, fetching and compiling the core, and the job itself",
+            "status": "info",
+            "value": {
+              "totalMilliseconds": 33,
+              "fetchAndCompileMilliseconds": 17,
+              "bytesOverTheNetwork": 310190,
+              "bytesOfTheFile": 870798,
+              "bytesAtTheHighestCompression": 277940
+            }
+          },
+          {
+            "name": "A second task fetches nothing",
+            "status": "pass"
+          },
+          {
+            "name": "JPEG files do not bring in the picture decoders",
+            "status": "pass"
+          },
+          {
+            "name": "Second task (engine already there)",
+            "status": "info",
+            "value": {
+              "totalMilliseconds": 2
+            }
+          },
+          {
+            "name": "The first PNG, WebP, GIF or TIFF fetches the picture decoders",
+            "status": "pass"
+          },
+          {
+            "name": "Picture decoders: fetching and compiling",
+            "status": "info",
+            "value": {
+              "fetchAndCompileMilliseconds": 12,
+              "bytesOverTheNetwork": 263230,
+              "bytesOfTheFile": 853013,
+              "bytesAtTheHighestCompression": 235287
+            }
+          },
+          {
+            "name": "After that nothing more is fetched",
+            "status": "pass"
+          },
+          {
+            "name": "Page numbers in Latin letters fetch nothing: every PDF reader has the fonts for them",
+            "status": "pass"
+          },
+          {
+            "name": "The first text in another alphabet fetches the font module and the fonts it needs, and nothing else",
+            "status": "pass",
+            "value": {
+              "files": [
+                "fonts-6b7068265dee4f25.wasm",
+                "NotoSans-Regular-6b04c8dd65af6b73.ttf",
+                "DroidSansFallback-ee38813ea00c3e32.ttf"
+              ],
+              "fetchMilliseconds": 55,
+              "bytesOverTheNetwork": [
+                65511,
+                455488,
+                3556608
+              ],
+              "bytesOfTheModule": 153758,
+              "bytesAtTheHighestCompression": 59940
+            }
+          },
+          {
+            "name": "Bold text fetches the bold font only: the module and the fonts that are there are not fetched again",
+            "status": "pass",
+            "value": {
+              "files": [
+                "NotoSans-Bold-7c15ac396d2ce6bc.ttf"
+              ],
+              "fetchMilliseconds": 8,
+              "bytesOverTheNetwork": [
+                455464
+              ]
+            }
+          },
+          {
+            "name": "The same text again fetches nothing",
+            "status": "pass"
+          },
+          {
+            "name": "A file whose Brotli streams the job does not read fetches no decoder",
+            "status": "pass"
+          },
+          {
+            "name": "The first Brotli stream that has to be read fetches the Brotli decoder, and only that",
+            "status": "pass",
+            "value": {
+              "files": [
+                "brotli-5fd846e33e61948e.wasm"
+              ],
+              "fetchMilliseconds": 7,
+              "bytesOverTheNetwork": [
+                88711
+              ],
+              "bytesOfTheModule": 207151,
+              "bytesAtTheHighestCompression": 59221
+            }
+          },
+          {
+            "name": "The next such file fetches nothing",
+            "status": "pass"
+          },
+          {
+            "name": "A password of plain letters, digits and signs fetches nothing",
+            "status": "pass"
+          },
+          {
+            "name": "The first password with other characters fetches the password preparation, and only that",
+            "status": "pass",
+            "value": {
+              "files": [
+                "saslprep-b4e162475a47ac35.wasm"
+              ],
+              "fetchMilliseconds": 6,
+              "bytesOverTheNetwork": [
+                74727
+              ],
+              "bytesOfTheModule": 167986,
+              "bytesAtTheHighestCompression": 64233
+            }
+          },
+          {
+            "name": "The next such password fetches nothing",
+            "status": "pass"
+          },
+          {
+            "name": "The worker ends with all five modules, each fetched once",
+            "status": "pass"
+          },
+          {
+            "name": "All 14 tasks ran in one worker",
+            "status": "pass"
+          },
+          {
+            "name": "The page itself never fetches an engine module; its worker does",
+            "status": "pass"
+          }
+        ],
+        "milliseconds": 554
+      },
+      {
+        "id": "results",
+        "title": "The same files as the native engine",
+        "checks": [
+          {
+            "name": "merge-two: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "merge-bookmarks: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 40,
+              "inputMegabytes": 0.5
+            }
+          },
+          {
+            "name": "merge-mixed: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 4,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "merge-two-copies-of-a-form: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "merge-600-pages-x4: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 84,
+              "inputMegabytes": 2
+            }
+          },
+          {
+            "name": "merge-pictures: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 76,
+              "inputMegabytes": 19.7
+            }
+          },
+          {
+            "name": "merge-protected-input: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 127,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "merge-owner-password-only: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 71,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "merge-damaged-structure: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "merge-cut-short: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "merge-needs-password: refused with PASSWORD_REQUIRED",
+            "status": "pass"
+          },
+          {
+            "name": "merge-wrong-password: refused with WRONG_PASSWORD",
+            "status": "pass"
+          },
+          {
+            "name": "merge-not-a-pdf: refused with CORRUPT_FILE",
+            "status": "pass"
+          },
+          {
+            "name": "merge-random-bytes: refused with CORRUPT_FILE",
+            "status": "pass"
+          },
+          {
+            "name": "merge-one-file: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "protect-aes256: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 58,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "protect-aes128-restricted: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "protect-unicode-password: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 74,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "protect-pictures-aes256: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 87,
+              "inputMegabytes": 8
+            }
+          },
+          {
+            "name": "protect-pictures-aes128: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 27,
+              "inputMegabytes": 8
+            }
+          },
+          {
+            "name": "protect-uncompressed-scan: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 116,
+              "inputMegabytes": 11.6
+            }
+          },
+          {
+            "name": "protect-600-pages: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 88,
+              "inputMegabytes": 0.5
+            }
+          },
+          {
+            "name": "protect-several: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 250,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "protect-again: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 204,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "protect-needs-password: refused with PASSWORD_REQUIRED",
+            "status": "pass"
+          },
+          {
+            "name": "protect-empty-password: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "protect-aes128-unicode: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "jpg-fit: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "jpg-a4-margin: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "jpg-camera-orientation: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "png-webp-gif-tiff: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 24,
+              "inputMegabytes": 1.4
+            }
+          },
+          {
+            "name": "pictures-one-pdf-each: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 14,
+              "inputMegabytes": 1.5
+            }
+          },
+          {
+            "name": "jpg-damaged: refused with CORRUPT_FILE",
+            "status": "pass"
+          },
+          {
+            "name": "png-not-a-picture: refused with CORRUPT_FILE",
+            "status": "pass"
+          },
+          {
+            "name": "split-ranges: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "split-ranges-as-one-file: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "split-every-five: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "split-each-page: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 3,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "split-600-pages-by-50: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 20,
+              "inputMegabytes": 0.5
+            }
+          },
+          {
+            "name": "split-by-size: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 16,
+              "inputMegabytes": 8
+            }
+          },
+          {
+            "name": "split-at-bookmarks: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "split-protected: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 349,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "split-nothing-to-split: refused with NOTHING_TO_DO",
+            "status": "pass"
+          },
+          {
+            "name": "split-no-bookmarks: refused with NOTHING_TO_DO",
+            "status": "pass"
+          },
+          {
+            "name": "split-page-out-of-range: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "split-two-files: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "remove-pages: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "remove-pages-with-bookmarks: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "remove-pages-protected: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 196,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "remove-every-page: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "remove-no-pages: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "extract-in-order: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "extract-one-file-each: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "extract-restricted: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 139,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "extract-from-600-pages: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 11,
+              "inputMegabytes": 0.5
+            }
+          },
+          {
+            "name": "extract-unknown-page: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "organize-across-files: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "organize-one-file: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "organize-form-and-notes: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "organize-unknown-page: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "organize-unknown-file: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "organize-no-order: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "rotate-all: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "rotate-wide-pages: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "rotate-chosen-pages-of-two-files: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "rotate-nothing-matches: refused with NOTHING_TO_DO",
+            "status": "pass"
+          },
+          {
+            "name": "rotate-odd-angle: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "numbers-template: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "numbers-like-a-book: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "numbers-on-turned-pages: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "numbers-other-alphabets: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "numbers-600-pages: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 24,
+              "inputMegabytes": 0.5
+            }
+          },
+          {
+            "name": "numbers-several-files: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 211,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "numbers-no-pages-left: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "watermark-diagonal-text: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "watermark-all-over-one-page: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "watermark-other-alphabets: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "watermark-picture: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 8,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "watermark-photo-turned: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 3,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "watermark-no-text: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "watermark-no-picture: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "watermark-not-a-picture: refused with UNSUPPORTED_FILE",
+            "status": "pass"
+          },
+          {
+            "name": "watermark-damaged-picture: refused with UNSUPPORTED_FILE",
+            "status": "pass"
+          },
+          {
+            "name": "crop-box-on-turned-pages: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "crop-margins-on-one-page: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "crop-chosen-pages: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "crop-whole-page: refused with NOTHING_TO_DO",
+            "status": "pass"
+          },
+          {
+            "name": "crop-too-small: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "crop-automatic-is-not-local: refused with UNSUPPORTED_ON_DEVICE",
+            "status": "pass"
+          },
+          {
+            "name": "repair-destroyed-table: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "repair-cut-short: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "repair-healthy: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "repair-protected: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 193,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "repair-brotli-content: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "repair-random-bytes: refused with UNRECOVERABLE",
+            "status": "pass"
+          },
+          {
+            "name": "repair-not-a-pdf: refused with UNRECOVERABLE",
+            "status": "pass"
+          },
+          {
+            "name": "repair-needs-password: refused with PASSWORD_REQUIRED",
+            "status": "pass"
+          },
+          {
+            "name": "metadata-removed: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "metadata-several-files: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 55,
+              "inputMegabytes": 11.6
+            }
+          },
+          {
+            "name": "metadata-protected: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 208,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "metadata-nothing-to-remove: refused with NOTHING_TO_DO",
+            "status": "pass"
+          },
+          {
+            "name": "unlock: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 130,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "unlock-restrictions: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 73,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "unlock-some-of-several: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 219,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "unlock-unicode-password: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 139,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "unlock-not-protected: refused with NOTHING_TO_DO",
+            "status": "pass"
+          },
+          {
+            "name": "unlock-wrong-password: refused with WRONG_PASSWORD",
+            "status": "pass"
+          },
+          {
+            "name": "unlock-wrong-unicode-password: refused with WRONG_PASSWORD",
+            "status": "pass"
+          },
+          {
+            "name": "permissions-restrict: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 55,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "permissions-keep-open-password: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 185,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "permissions-new-open-password: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 72,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "permissions-no-password: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "permissions-same-passwords: refused with INVALID_OPTIONS",
+            "status": "pass"
+          },
+          {
+            "name": "unlock-written-by-mupdf: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 127,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "unlock-written-by-mupdf-with-the-owner-password: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 119,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "unlock-written-by-mupdf-aes128: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 3,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "rotate-written-by-mupdf-streams: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 199,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "info-written-by-mupdf: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 127,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "describe-written-by-mupdf: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 135,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "describe-written-by-mupdf-needs-password: refused with PASSWORD_REQUIRED",
+            "status": "pass"
+          },
+          {
+            "name": "unlock-written-by-mupdf-wrong-password: refused with WRONG_PASSWORD",
+            "status": "pass"
+          },
+          {
+            "name": "repair-written-by-mupdf-needs-password: refused with PASSWORD_REQUIRED",
+            "status": "pass"
+          },
+          {
+            "name": "unlock-written-by-ghostscript: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "unlock-written-by-libreoffice: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "merge-files-from-four-writers: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 390,
+              "inputMegabytes": 0.1
+            }
+          },
+          {
+            "name": "merge-brotli: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 2,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "rotate-brotli: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "rotate-brotli-content-untouched: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "describe-plain: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 6,
+              "inputMegabytes": 0.5
+            }
+          },
+          {
+            "name": "describe-protected: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 126,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "describe-brotli: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "describe-unicode-password: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 144,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "describe-needs-password: refused with PASSWORD_REQUIRED",
+            "status": "pass"
+          },
+          {
+            "name": "describe-wrong-password: refused with WRONG_PASSWORD",
+            "status": "pass"
+          },
+          {
+            "name": "info-with-metadata: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "info-protected: identical to the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 121,
+              "inputMegabytes": 0
+            }
+          },
+          {
+            "name": "info-needs-password: refused with PASSWORD_REQUIRED",
+            "status": "pass"
+          },
+          {
+            "name": "Cases that agree with the native engine",
+            "status": "info",
+            "detail": "5859 ms for all of them",
+            "value": "137 of 137"
+          },
+          {
+            "name": "Times of five runs each (reading the files, the engine, and handing back the result)",
+            "status": "info",
+            "value": {
+              "merge-600-pages-x4": {
+                "bestMilliseconds": 61.1,
+                "medianMilliseconds": 67.1,
+                "inputMegabytes": 2,
+                "outputMegabytes": 0.4
+              },
+              "merge-pictures": {
+                "bestMilliseconds": 65,
+                "medianMilliseconds": 73.2,
+                "inputMegabytes": 19.7,
+                "outputMegabytes": 8.1
+              },
+              "protect-pictures-aes256": {
+                "bestMilliseconds": 90.9,
+                "medianMilliseconds": 93.6,
+                "inputMegabytes": 8,
+                "outputMegabytes": 8
+              },
+              "jpg-a4-margin": {
+                "bestMilliseconds": 1.2,
+                "medianMilliseconds": 1.9,
+                "inputMegabytes": 0,
+                "outputMegabytes": 0
+              },
+              "png-webp-gif-tiff": {
+                "bestMilliseconds": 23.1,
+                "medianMilliseconds": 24.1,
+                "inputMegabytes": 1.4,
+                "outputMegabytes": 0
+              },
+              "split-600-pages-by-50": {
+                "bestMilliseconds": 16.9,
+                "medianMilliseconds": 18.4,
+                "inputMegabytes": 0.5,
+                "outputMegabytes": 0.2
+              },
+              "split-by-size": {
+                "bestMilliseconds": 15,
+                "medianMilliseconds": 20,
+                "inputMegabytes": 8,
+                "outputMegabytes": 8
+              },
+              "extract-from-600-pages": {
+                "bestMilliseconds": 11.6,
+                "medianMilliseconds": 12.1,
+                "inputMegabytes": 0.5,
+                "outputMegabytes": 0.1
+              },
+              "numbers-600-pages": {
+                "bestMilliseconds": 20.7,
+                "medianMilliseconds": 23.3,
+                "inputMegabytes": 0.5,
+                "outputMegabytes": 0.3
+              },
+              "numbers-other-alphabets": {
+                "bestMilliseconds": 2,
+                "medianMilliseconds": 2.2,
+                "inputMegabytes": 0,
+                "outputMegabytes": 0
+              },
+              "watermark-picture": {
+                "bestMilliseconds": 8,
+                "medianMilliseconds": 8.3,
+                "inputMegabytes": 0,
+                "outputMegabytes": 0
+              },
+              "metadata-several-files": {
+                "bestMilliseconds": 52,
+                "medianMilliseconds": 59.5,
+                "inputMegabytes": 11.6,
+                "outputMegabytes": 0.1
+              },
+              "protect-600-pages": {
+                "bestMilliseconds": 77.4,
+                "medianMilliseconds": 79.4,
+                "inputMegabytes": 0.5,
+                "outputMegabytes": 0.2
+              },
+              "describe-plain": {
+                "bestMilliseconds": 7.2,
+                "medianMilliseconds": 7.3,
+                "inputMegabytes": 0.5,
+                "outputMegabytes": 0
+              }
+            }
+          },
+          {
+            "name": "Tools and questions with at least one case that gives a result",
+            "status": "info",
+            "detail": "18 in all",
+            "value": [
+              "add-page-numbers",
+              "add-watermark",
+              "change-permissions",
+              "crop-pdf",
+              "describe-pdf",
+              "document-info",
+              "extract-pages",
+              "jpg-to-pdf",
+              "merge-pdf",
+              "organize-pdf",
+              "png-to-pdf",
+              "protect-pdf",
+              "remove-metadata",
+              "remove-pages",
+              "repair-pdf",
+              "rotate-pdf",
+              "split-pdf",
+              "unlock-pdf"
+            ]
+          },
+          {
+            "name": "Refused jobs did not cost a worker",
+            "status": "pass"
+          }
+        ],
+        "milliseconds": 8371
+      },
+      {
+        "id": "cipher",
+        "title": "Encryption: the browser's own AES and the engine's",
+        "checks": [
+          {
+            "name": "protect-aes256: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 69
+            }
+          },
+          {
+            "name": "protect-aes256: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 67,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "protect-aes128-restricted: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1
+            }
+          },
+          {
+            "name": "protect-aes128-restricted: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 1,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "protect-unicode-password: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 68
+            }
+          },
+          {
+            "name": "protect-unicode-password: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 70,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "protect-pictures-aes256: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 482
+            }
+          },
+          {
+            "name": "protect-pictures-aes256: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 103,
+              "streamsByTheBrowser": 4,
+              "megabytesByTheBrowser": 8
+            }
+          },
+          {
+            "name": "protect-pictures-aes128: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 304
+            }
+          },
+          {
+            "name": "protect-pictures-aes128: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 25,
+              "streamsByTheBrowser": 4,
+              "megabytesByTheBrowser": 8
+            }
+          },
+          {
+            "name": "protect-uncompressed-scan: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 113
+            }
+          },
+          {
+            "name": "protect-uncompressed-scan: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 114,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "protect-600-pages: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 83
+            }
+          },
+          {
+            "name": "protect-600-pages: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 78,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "protect-several: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 240
+            }
+          },
+          {
+            "name": "protect-several: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 247,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "protect-again: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 195
+            }
+          },
+          {
+            "name": "protect-again: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 199,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "split-protected: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 325
+            }
+          },
+          {
+            "name": "split-protected: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 326,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "remove-pages-protected: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 190
+            }
+          },
+          {
+            "name": "remove-pages-protected: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 190,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "extract-restricted: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 139
+            }
+          },
+          {
+            "name": "extract-restricted: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 140,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "numbers-several-files: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 193
+            }
+          },
+          {
+            "name": "numbers-several-files: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 210,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "repair-protected: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 190
+            }
+          },
+          {
+            "name": "repair-protected: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 190,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "metadata-protected: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 209
+            }
+          },
+          {
+            "name": "metadata-protected: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 196,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "permissions-restrict: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 53
+            }
+          },
+          {
+            "name": "permissions-restrict: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 60,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "permissions-keep-open-password: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 179
+            }
+          },
+          {
+            "name": "permissions-keep-open-password: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 178,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "permissions-new-open-password: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 72
+            }
+          },
+          {
+            "name": "permissions-new-open-password: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 66,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "rotate-written-by-mupdf-streams: the engine's own AES gives the file of the native engine",
+            "status": "pass",
+            "value": {
+              "milliseconds": 192
+            }
+          },
+          {
+            "name": "rotate-written-by-mupdf-streams: the browser's AES gives the same file",
+            "status": "pass",
+            "value": {
+              "milliseconds": 186,
+              "streamsByTheBrowser": 0,
+              "megabytesByTheBrowser": 0
+            }
+          },
+          {
+            "name": "Speed in megabytes per second",
+            "status": "info",
+            "value": {
+              "engine, AES-256 encrypt": 26,
+              "engine, AES-128 encrypt": 36,
+              "engine, AES-256 decrypt": 86,
+              "browser, AES-256 encrypt": 462,
+              "browser, AES-128 encrypt": 509,
+              "browser, AES-256 decrypt": 821
+            }
+          }
+        ],
+        "milliseconds": 8966
+      },
+      {
+        "id": "pool",
+        "title": "Workers: responsiveness, cancelling, failures, waiting",
+        "checks": [
+          {
+            "name": "The page stays responsive while a worker computes",
+            "status": "pass",
+            "value": {
+              "workerBusyMilliseconds": 1897,
+              "longestPauseOfThePageMilliseconds": 14
+            }
+          },
+          {
+            "name": "A running task can be cancelled",
+            "status": "pass",
+            "value": {
+              "millisecondsUntilThePageKnows": 0.6
+            }
+          },
+          {
+            "name": "Cancelling ends the worker",
+            "status": "pass"
+          },
+          {
+            "name": "The next task runs in a new worker and gives the right file",
+            "status": "pass",
+            "value": {
+              "millisecondsForANewWorkerAndTheTask": 45
+            }
+          },
+          {
+            "name": "A defect in the engine is reported as such, with its message",
+            "status": "pass",
+            "value": {
+              "panic": "panicked at crates\\wasm\\src\\lib.rs:506:5:\na failure made on purpose by the check page"
+            }
+          },
+          {
+            "name": "The worker of a stopped engine is ended",
+            "status": "pass"
+          },
+          {
+            "name": "The page goes on with a new worker",
+            "status": "pass"
+          },
+          {
+            "name": "A worker that vanishes is noticed by its silence, and the task ends with a clear error",
+            "status": "pass",
+            "value": {
+              "silenceAllowedMilliseconds": 3000,
+              "noticedAfterMilliseconds": 3019,
+              "inTheApplicationTheSilenceAllowedIsMilliseconds": 45000
+            }
+          },
+          {
+            "name": "The next task gets a new worker",
+            "status": "pass"
+          },
+          {
+            "name": "A wrong password is an answer, and the worker stays",
+            "status": "pass"
+          },
+          {
+            "name": "Tasks run one at a time, and a question goes before a waiting task",
+            "status": "pass"
+          },
+          {
+            "name": "The question is answered correctly",
+            "status": "pass"
+          },
+          {
+            "name": "Three queued tasks needed no further worker",
+            "status": "pass"
+          },
+          {
+            "name": "Never more workers than this device is allowed",
+            "status": "pass"
+          },
+          {
+            "name": "Workers so far",
+            "status": "info",
+            "value": {
+              "created": 3,
+              "ended": 2,
+              "alive": 1,
+              "busy": 0,
+              "waitingTasks": 0,
+              "endings": {
+                "cancelled": 1,
+                "engine failure": 1
+              }
+            }
+          }
+        ],
+        "milliseconds": 6169
+      },
+      {
+        "id": "memory",
+        "title": "Memory: what jobs need, and what happens at the limit",
+        "checks": [
+          {
+            "name": "merge 2 picture files (16 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "merge 2 picture files (16 MB)",
+              "inputMegabytes": 16.1,
+              "largestFileMegabytes": 8,
+              "memoryMegabytes": 28.7,
+              "countedPeakMegabytes": 24.2,
+              "factor": 1.78,
+              "estimateMegabytes": 43.7,
+              "milliseconds": 56
+            }
+          },
+          {
+            "name": "merge 8 picture files (64 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "merge 8 picture files (64 MB)",
+              "inputMegabytes": 64.4,
+              "largestFileMegabytes": 8,
+              "memoryMegabytes": 76.2,
+              "countedPeakMegabytes": 72.6,
+              "factor": 1.18,
+              "estimateMegabytes": 96.8,
+              "milliseconds": 130
+            }
+          },
+          {
+            "name": "merge 8 scans (93 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "merge 8 scans (93 MB)",
+              "inputMegabytes": 92.9,
+              "largestFileMegabytes": 11.6,
+              "memoryMegabytes": 37.7,
+              "countedPeakMegabytes": 23.8,
+              "factor": 0.41,
+              "estimateMegabytes": 132.3,
+              "milliseconds": 468
+            }
+          },
+          {
+            "name": "merge 4 different files of 16 MB: the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "merge 4 different files of 16 MB",
+              "inputMegabytes": 67.1,
+              "largestFileMegabytes": 16.8,
+              "memoryMegabytes": 88,
+              "countedPeakMegabytes": 84,
+              "factor": 1.31,
+              "estimateMegabytes": 109.9,
+              "milliseconds": 124
+            }
+          },
+          {
+            "name": "organize: pages of a picture file and a scan (20 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "organize: pages of a picture file and a scan (20 MB)",
+              "inputMegabytes": 19.7,
+              "largestFileMegabytes": 11.6,
+              "memoryMegabytes": 34.1,
+              "countedPeakMegabytes": 31.3,
+              "factor": 1.74,
+              "estimateMegabytes": 51.8,
+              "milliseconds": 93
+            }
+          },
+          {
+            "name": "merge 8 text files of 600 pages (4 MB): not covered by the estimate (text and structure, no pictures)",
+            "status": "info",
+            "detail": "Guarded by the engine's own limit instead.",
+            "value": {
+              "job": "merge 8 text files of 600 pages (4 MB)",
+              "inputMegabytes": 4,
+              "largestFileMegabytes": 0.5,
+              "memoryMegabytes": 21.6,
+              "countedPeakMegabytes": 16.7,
+              "factor": 5.42,
+              "estimateMegabytes": 21.7,
+              "milliseconds": 177
+            }
+          },
+          {
+            "name": "protect a picture file (8 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "protect a picture file (8 MB)",
+              "inputMegabytes": 8,
+              "largestFileMegabytes": 8,
+              "memoryMegabytes": 18.9,
+              "countedPeakMegabytes": 16.1,
+              "factor": 2.35,
+              "estimateMegabytes": 34.9,
+              "milliseconds": 102
+            }
+          },
+          {
+            "name": "protect a scan (12 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "protect a scan (12 MB)",
+              "inputMegabytes": 11.6,
+              "largestFileMegabytes": 11.6,
+              "memoryMegabytes": 26.7,
+              "countedPeakMegabytes": 23.2,
+              "factor": 2.3,
+              "estimateMegabytes": 42.9,
+              "milliseconds": 140
+            }
+          },
+          {
+            "name": "protect 8 picture files in one task (64 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "protect 8 picture files in one task (64 MB)",
+              "inputMegabytes": 64.4,
+              "largestFileMegabytes": 8,
+              "memoryMegabytes": 19.2,
+              "countedPeakMegabytes": 16.1,
+              "factor": 0.3,
+              "estimateMegabytes": 34.9,
+              "milliseconds": 727
+            }
+          },
+          {
+            "name": "protect 16 picture files in one task (129 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "protect 16 picture files in one task (129 MB)",
+              "inputMegabytes": 128.7,
+              "largestFileMegabytes": 8,
+              "memoryMegabytes": 17.4,
+              "countedPeakMegabytes": 16.1,
+              "factor": 0.13,
+              "estimateMegabytes": 34.9,
+              "milliseconds": 1467
+            }
+          },
+          {
+            "name": "protect 7 different files of 4, 16, 6, 14, 8, 12, 16 MB in one task: the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "protect 7 different files of 4, 16, 6, 14, 8, 12, 16 MB in one task",
+              "inputMegabytes": 79.7,
+              "largestFileMegabytes": 16.8,
+              "memoryMegabytes": 34.8,
+              "countedPeakMegabytes": 33.6,
+              "factor": 0.44,
+              "estimateMegabytes": 54.5,
+              "milliseconds": 730
+            }
+          },
+          {
+            "name": "protect one file of 16 MB: the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "protect one file of 16 MB",
+              "inputMegabytes": 16.8,
+              "largestFileMegabytes": 16.8,
+              "memoryMegabytes": 35,
+              "countedPeakMegabytes": 33.6,
+              "factor": 2.09,
+              "estimateMegabytes": 54.5,
+              "milliseconds": 128
+            }
+          },
+          {
+            "name": "split a picture file into its pages (8 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "split a picture file into its pages (8 MB)",
+              "inputMegabytes": 8,
+              "largestFileMegabytes": 8,
+              "memoryMegabytes": 19.1,
+              "countedPeakMegabytes": 16.1,
+              "factor": 2.38,
+              "estimateMegabytes": 34.9,
+              "milliseconds": 39
+            }
+          },
+          {
+            "name": "page numbers in other alphabets on a picture file (8 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "page numbers in other alphabets on a picture file (8 MB)",
+              "inputMegabytes": 8,
+              "largestFileMegabytes": 8,
+              "memoryMegabytes": 24.1,
+              "countedPeakMegabytes": 16.1,
+              "factor": 3,
+              "estimateMegabytes": 34.9,
+              "milliseconds": 83
+            }
+          },
+          {
+            "name": "a watermark on a scan (12 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "a watermark on a scan (12 MB)",
+              "inputMegabytes": 11.6,
+              "largestFileMegabytes": 11.6,
+              "memoryMegabytes": 26.2,
+              "countedPeakMegabytes": 23.2,
+              "factor": 2.26,
+              "estimateMegabytes": 42.9,
+              "milliseconds": 78
+            }
+          },
+          {
+            "name": "repair a scan (12 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "repair a scan (12 MB)",
+              "inputMegabytes": 11.6,
+              "largestFileMegabytes": 11.6,
+              "memoryMegabytes": 25.9,
+              "countedPeakMegabytes": 23.2,
+              "factor": 2.23,
+              "estimateMegabytes": 42.9,
+              "milliseconds": 73
+            }
+          },
+          {
+            "name": "rotate 600 pages of text (0.5 MB): not covered by the estimate (text and structure, no pictures)",
+            "status": "info",
+            "detail": "Guarded by the engine's own limit instead.",
+            "value": {
+              "job": "rotate 600 pages of text (0.5 MB)",
+              "inputMegabytes": 0.5,
+              "largestFileMegabytes": 0.5,
+              "memoryMegabytes": 4.3,
+              "countedPeakMegabytes": 3,
+              "factor": 8.67,
+              "estimateMegabytes": 17.9,
+              "milliseconds": 33
+            }
+          },
+          {
+            "name": "protect one file of 64 MB: the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "protect one file of 64 MB",
+              "inputMegabytes": 67.1,
+              "largestFileMegabytes": 67.1,
+              "memoryMegabytes": 136.6,
+              "countedPeakMegabytes": 134.4,
+              "factor": 2.03,
+              "estimateMegabytes": 167.8,
+              "milliseconds": 305
+            }
+          },
+          {
+            "name": "rotate one file of 64 MB: the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "rotate one file of 64 MB",
+              "inputMegabytes": 67.1,
+              "largestFileMegabytes": 67.1,
+              "memoryMegabytes": 136.6,
+              "countedPeakMegabytes": 134.4,
+              "factor": 2.03,
+              "estimateMegabytes": 167.8,
+              "milliseconds": 125
+            }
+          },
+          {
+            "name": "split one file of 64 MB into its pages: the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "split one file of 64 MB into its pages",
+              "inputMegabytes": 67.1,
+              "largestFileMegabytes": 67.1,
+              "memoryMegabytes": 136.6,
+              "countedPeakMegabytes": 134.4,
+              "factor": 2.03,
+              "estimateMegabytes": 167.8,
+              "milliseconds": 142
+            }
+          },
+          {
+            "name": "page numbers on one file of 64 MB: the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "page numbers on one file of 64 MB",
+              "inputMegabytes": 67.1,
+              "largestFileMegabytes": 67.1,
+              "memoryMegabytes": 136.6,
+              "countedPeakMegabytes": 134.4,
+              "factor": 2.03,
+              "estimateMegabytes": 167.8,
+              "milliseconds": 122
+            }
+          },
+          {
+            "name": "20 JPEG pictures into one PDF (0.4 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "20 JPEG pictures into one PDF (0.4 MB)",
+              "inputMegabytes": 0.4,
+              "largestFileMegabytes": 0,
+              "memoryMegabytes": 1.8,
+              "countedPeakMegabytes": 0.5,
+              "factor": 4.98,
+              "estimateMegabytes": 8.8,
+              "milliseconds": 31
+            }
+          },
+          {
+            "name": "100 JPEG pictures into one PDF (1.8 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "100 JPEG pictures into one PDF (1.8 MB)",
+              "inputMegabytes": 1.8,
+              "largestFileMegabytes": 0,
+              "memoryMegabytes": 3.9,
+              "countedPeakMegabytes": 2.5,
+              "factor": 2.1,
+              "estimateMegabytes": 10.5,
+              "milliseconds": 81
+            }
+          },
+          {
+            "name": "400 JPEG pictures into one PDF (7.4 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "400 JPEG pictures into one PDF (7.4 MB)",
+              "inputMegabytes": 7.4,
+              "largestFileMegabytes": 0,
+              "memoryMegabytes": 11.3,
+              "countedPeakMegabytes": 9.8,
+              "factor": 1.53,
+              "estimateMegabytes": 16.9,
+              "milliseconds": 271
+            }
+          },
+          {
+            "name": "a fax TIFF of 3 pages into a PDF (1.4 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "a fax TIFF of 3 pages into a PDF (1.4 MB)",
+              "inputMegabytes": 1.4,
+              "largestFileMegabytes": 1.4,
+              "memoryMegabytes": 5.2,
+              "countedPeakMegabytes": 0.1,
+              "factor": 3.64,
+              "estimateMegabytes": 34.1,
+              "milliseconds": 43
+            }
+          },
+          {
+            "name": "8 fax TIFF files into one PDF (11.5 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "8 fax TIFF files into one PDF (11.5 MB)",
+              "inputMegabytes": 11.5,
+              "largestFileMegabytes": 1.4,
+              "memoryMegabytes": 5.3,
+              "countedPeakMegabytes": 0.2,
+              "factor": 0.46,
+              "estimateMegabytes": 155.1,
+              "milliseconds": 84
+            }
+          },
+          {
+            "name": "protect one file of 128 MB: the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "protect one file of 128 MB",
+              "inputMegabytes": 134.3,
+              "largestFileMegabytes": 134.3,
+              "memoryMegabytes": 270.6,
+              "countedPeakMegabytes": 268.8,
+              "factor": 2.02,
+              "estimateMegabytes": 318.9,
+              "milliseconds": 541
+            }
+          },
+          {
+            "name": "protect 3 different files of 64 MB in one task: the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "protect 3 different files of 64 MB in one task",
+              "inputMegabytes": 201.4,
+              "largestFileMegabytes": 67.1,
+              "memoryMegabytes": 136.6,
+              "countedPeakMegabytes": 134.4,
+              "factor": 0.68,
+              "estimateMegabytes": 167.8,
+              "milliseconds": 917
+            }
+          },
+          {
+            "name": "merge 2 different files of 64 MB: the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "merge 2 different files of 64 MB",
+              "inputMegabytes": 134.3,
+              "largestFileMegabytes": 67.1,
+              "memoryMegabytes": 206.6,
+              "countedPeakMegabytes": 201.6,
+              "factor": 1.54,
+              "estimateMegabytes": 241.7,
+              "milliseconds": 229
+            }
+          },
+          {
+            "name": "merge 8 different files of 32 MB: the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "merge 8 different files of 32 MB",
+              "inputMegabytes": 268.5,
+              "largestFileMegabytes": 33.6,
+              "memoryMegabytes": 305.8,
+              "countedPeakMegabytes": 302.6,
+              "factor": 1.14,
+              "estimateMegabytes": 350.7,
+              "milliseconds": 515
+            }
+          },
+          {
+            "name": "merge a file of 8 MB with one of 120 MB: the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "merge a file of 8 MB with one of 120 MB",
+              "inputMegabytes": 134.3,
+              "largestFileMegabytes": 125.9,
+              "memoryMegabytes": 265,
+              "countedPeakMegabytes": 260.4,
+              "factor": 1.97,
+              "estimateMegabytes": 309.2,
+              "milliseconds": 245
+            }
+          },
+          {
+            "name": "merge 24 picture files (193 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "merge 24 picture files (193 MB)",
+              "inputMegabytes": 193.1,
+              "largestFileMegabytes": 8,
+              "memoryMegabytes": 205.7,
+              "countedPeakMegabytes": 201.6,
+              "factor": 1.07,
+              "estimateMegabytes": 238.4,
+              "milliseconds": 382
+            }
+          },
+          {
+            "name": "merge 48 picture files (386 MB): the memory taken is within the estimate",
+            "status": "pass",
+            "value": {
+              "job": "merge 48 picture files (386 MB)",
+              "inputMegabytes": 386.2,
+              "largestFileMegabytes": 8,
+              "memoryMegabytes": 398.7,
+              "countedPeakMegabytes": 395.1,
+              "factor": 1.03,
+              "estimateMegabytes": 450.8,
+              "milliseconds": 827
+            }
+          },
+          {
+            "name": "merge 32 text files of 600 pages (16 MB): not covered by the estimate (text and structure, no pictures)",
+            "status": "info",
+            "detail": "Guarded by the engine's own limit instead.",
+            "value": {
+              "job": "merge 32 text files of 600 pages (16 MB)",
+              "inputMegabytes": 16,
+              "largestFileMegabytes": 0.5,
+              "memoryMegabytes": 80.7,
+              "countedPeakMegabytes": 66.4,
+              "factor": 5.06,
+              "estimateMegabytes": 34.9,
+              "milliseconds": 693
+            }
+          },
+          {
+            "name": "A task with many files needs what its largest file needs: eight and sixteen files take no more than one",
+            "status": "pass",
+            "value": {
+              "oneFile": 18.9,
+              "eightFiles": 19.2,
+              "sixteenFiles": 17.4
+            }
+          },
+          {
+            "name": "Files of different sizes, small and large in turn, need what the largest of them needs alone",
+            "status": "pass",
+            "value": {
+              "sevenFiles": 34.8,
+              "largestAlone": 35
+            }
+          },
+          {
+            "name": "A large file needs no more than twice its size and a fixed 16 MB",
+            "status": "pass",
+            "value": [
+              {
+                "job": "protect one file of 64 MB",
+                "fileMegabytes": 67.1,
+                "memoryMegabytes": 136.6,
+                "timesTheFile": 2.04
+              },
+              {
+                "job": "rotate one file of 64 MB",
+                "fileMegabytes": 67.1,
+                "memoryMegabytes": 136.6,
+                "timesTheFile": 2.04
+              },
+              {
+                "job": "split one file of 64 MB into its pages",
+                "fileMegabytes": 67.1,
+                "memoryMegabytes": 136.6,
+                "timesTheFile": 2.04
+              },
+              {
+                "job": "page numbers on one file of 64 MB",
+                "fileMegabytes": 67.1,
+                "memoryMegabytes": 136.6,
+                "timesTheFile": 2.04
+              },
+              {
+                "job": "protect one file of 128 MB",
+                "fileMegabytes": 134.3,
+                "memoryMegabytes": 270.6,
+                "timesTheFile": 2.01
+              }
+            ]
+          },
+          {
+            "name": "Workers used for the measurements",
+            "status": "info",
+            "value": {
+              "created": 34,
+              "ended": 34,
+              "alive": 0,
+              "busy": 0,
+              "waitingTasks": 0,
+              "endings": {
+                "memory given back": 34
+              }
+            }
+          },
+          {
+            "name": "A job that needs more than its limit ends as “out of memory”, refused by the engine",
+            "status": "pass",
+            "value": {
+              "requested": 2014675,
+              "used": 66527569,
+              "limit": 67108864,
+              "refusedBy": "engine limit",
+              "reason": "RuntimeError: unreachable"
+            }
+          },
+          {
+            "name": "With a limit of 96 MB, merges work up to a size and are refused cleanly beyond it - none ends in between",
+            "status": "pass",
+            "value": {
+              "lastThatWorked": {
+                "files": 8,
+                "inputMegabytes": 64.4,
+                "outcome": "done"
+              },
+              "firstRefused": {
+                "files": 12,
+                "inputMegabytes": 96.5,
+                "outcome": "OUT_OF_MEMORY"
+              },
+              "steps": [
+                {
+                  "files": 4,
+                  "inputMegabytes": 32.2,
+                  "outcome": "done"
+                },
+                {
+                  "files": 8,
+                  "inputMegabytes": 64.4,
+                  "outcome": "done"
+                },
+                {
+                  "files": 12,
+                  "inputMegabytes": 96.5,
+                  "outcome": "OUT_OF_MEMORY"
+                },
+                {
+                  "files": 16,
+                  "inputMegabytes": 128.7,
+                  "outcome": "OUT_OF_MEMORY"
+                }
+              ]
+            }
+          },
+          {
+            "name": "Page numbers on a file that needs more than the limit end the same way",
+            "status": "pass",
+            "value": {
+              "requested": 2013847,
+              "used": 12099938,
+              "limit": 12582912,
+              "refusedBy": "engine limit",
+              "reason": "RuntimeError: unreachable"
+            }
+          },
+          {
+            "name": "After that the page works on, with a new worker",
+            "status": "pass"
+          },
+          {
+            "name": "On the smallest phone class a merge of 64 MB runs, one of 129 MB asks first and one of 322 MB is refused",
+            "status": "pass",
+            "value": {
+              "budgetMegabytes": 256,
+              "provisional": true,
+              "estimatesMegabytes": [
+                96.8,
+                167.6,
+                380
+              ]
+            }
+          },
+          {
+            "name": "There, a tool that works on one file at a time takes twenty files of 8 MB, asks first for one of 64 MB and refuses one of 128 MB",
+            "status": "pass",
+            "value": {
+              "budgetMegabytes": 256,
+              "provisional": true,
+              "estimatesMegabytes": [
+                35.7,
+                167.8,
+                318.8
+              ]
+            }
+          },
+          {
+            "name": "Neither starts a worker: the first needs the visitor's consent, the second is refused whatever the visitor says",
+            "status": "pass"
+          },
+          {
+            "name": "No note of a running task is left in the page's storage",
+            "status": "pass"
+          }
+        ],
+        "milliseconds": 13605
+      },
+      {
+        "id": "network",
+        "title": "The ways out of the page are closed",
+        "checks": [
+          {
+            "name": "Normal use caused no violation of the policy in the page",
+            "status": "pass"
+          },
+          {
+            "name": "Normal use caused no violation of the policy in the worker",
+            "status": "pass"
+          },
+          {
+            "name": "The worker has closed what it does not use, before its other code ran",
+            "status": "pass",
+            "value": [
+              "RTCDataChannel",
+              "WebSocket",
+              "WebSocketStream",
+              "EventSource",
+              "WebTransport",
+              "Worker",
+              "fetch",
+              "XMLHttpRequest"
+            ]
+          },
+          {
+            "name": "The page carries a strict Content-Security-Policy of its own: nothing by default, no inline script, no code from text",
+            "status": "pass",
+            "value": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-bDC4AhO7CzStkweT3mra4X2/UpXLyY5tioy04gl6OPQ=' 'sha256-XkkBMIXBt/kKmQSzIYZfevGPs9mFtRGnwn8aCpvn4W8=' 'sha256-OBTN3RiyCV4Bq7dFqZ5a2pAXjnCcCYeTJMO2I/LYKeo=' 'sha256-e2ve2xCpQipnSNhNNMjPVtsZR5lOiNVRSQwVU3zSAgI='; script-src-attr 'none'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' blob:; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'none'; object-src 'none'; media-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'"
+          },
+          {
+            "name": "The page has closed what it does not use, before any other script ran",
+            "status": "pass",
+            "value": [
+              "RTCPeerConnection",
+              "webkitRTCPeerConnection",
+              "RTCDataChannel",
+              "WebSocket",
+              "WebSocketStream",
+              "EventSource",
+              "WebTransport",
+              "sendBeacon",
+              "fetch",
+              "XMLHttpRequest"
+            ]
+          },
+          {
+            "name": "From the page: fetch to another site is refused",
+            "status": "pass",
+            "value": "refused: This application does not send data (fetch to http://127.0.0.1:4174/probe/page-fetch is closed)."
+          },
+          {
+            "name": "From the page: fetch with a body is refused",
+            "status": "pass",
+            "value": "refused: This application does not send data (fetch to /probe/page-post is closed)."
+          },
+          {
+            "name": "From the page: XMLHttpRequest with a body is refused",
+            "status": "pass",
+            "value": "refused: This application does not send data (XMLHttpRequest to /probe/page-xhr is closed)."
+          },
+          {
+            "name": "From the page: XMLHttpRequest to another site is refused",
+            "status": "pass",
+            "value": "refused: This application does not send data (XMLHttpRequest to http://127.0.0.1:4174/probe/page-xhr is closed)."
+          },
+          {
+            "name": "From the page: WebSocket is refused",
+            "status": "pass",
+            "value": "refused: WebSocket does not exist"
+          },
+          {
+            "name": "From the page: EventSource is refused",
+            "status": "pass",
+            "value": "refused: EventSource does not exist"
+          },
+          {
+            "name": "From the page: WebRTC connection is refused",
+            "status": "pass",
+            "value": "refused: RTCPeerConnection does not exist"
+          },
+          {
+            "name": "From the page: beacon is refused",
+            "status": "pass",
+            "value": "refused: sendBeacon answered false"
+          },
+          {
+            "name": "From the page: picture from another site (a request that could carry data in its address) is refused",
+            "status": "pass",
+            "value": "refused: the picture was not loaded"
+          },
+          {
+            "name": "From the page: script from another site is refused",
+            "status": "pass",
+            "value": "refused: the script was not loaded"
+          },
+          {
+            "name": "From the page: inline script is refused",
+            "status": "pass",
+            "value": "refused: the script did not run"
+          },
+          {
+            "name": "From the page: code from text (eval) is refused",
+            "status": "pass",
+            "value": "refused: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'wasm-unsafe-eval' 'unsa"
+          },
+          {
+            "name": "From the worker: fetch to another site is refused",
+            "status": "pass",
+            "value": "refused: This application does not send data (fetch to http://127.0.0.1:4174/probe/worker-fetch is closed)."
+          },
+          {
+            "name": "From the worker: fetch with a body is refused",
+            "status": "pass",
+            "value": "refused: This application does not send data (fetch to /probe/worker-post is closed)."
+          },
+          {
+            "name": "From the worker: WebSocket is refused",
+            "status": "pass",
+            "value": "refused: WebSocket does not exist"
+          },
+          {
+            "name": "From the worker: EventSource is refused",
+            "status": "pass",
+            "value": "refused: EventSource does not exist"
+          },
+          {
+            "name": "From the worker: XMLHttpRequest to another site is refused",
+            "status": "pass",
+            "value": "refused: This application does not send data (XMLHttpRequest to http://127.0.0.1:4174/probe/worker-xhr is closed)."
+          },
+          {
+            "name": "From the worker: a worker inside the worker is refused",
+            "status": "pass",
+            "value": "refused: Worker does not exist"
+          },
+          {
+            "name": "Violations the policy reported for these attempts",
+            "status": "info",
+            "value": {
+              "page": 7,
+              "worker": 0,
+              "directives": [
+                "img-src",
+                "script-src-elem",
+                "script-src"
+              ]
+            }
+          },
+          {
+            "name": "The policy itself stopped attempts (it is not only the lock-down that holds)",
+            "status": "pass"
+          }
+        ],
+        "milliseconds": 529
+      },
+      {
+        "id": "download",
+        "title": "Results: several files as one archive",
+        "checks": [
+          {
+            "name": "Several results become one ZIP archive, built in the worker",
+            "status": "pass",
+            "value": {
+              "files": [
+                "report-protected.pdf",
+                "appendix-protected.pdf",
+                "mixed-sizes-protected.pdf",
+                "report-protected (2).pdf"
+              ],
+              "archiveBytes": 16659,
+              "bookkeepingBytes": 508
+            }
+          },
+          {
+            "name": "The parts of a split file become one archive too",
+            "status": "pass",
+            "value": {
+              "files": 12,
+              "archiveBytes": 194332
+            }
+          },
+          {
+            "name": "A result can be read back through its address in this tab",
+            "status": "pass"
+          },
+          {
+            "name": "Once withdrawn, the address gives nothing",
+            "status": "pass"
+          }
+        ],
+        "milliseconds": 300
+      },
+      {
+        "id": "storage",
+        "title": "What is left behind in the browser",
+        "checks": [
+          {
+            "name": "Only the two documented notes can exist in the browser's storage",
+            "status": "pass",
+            "value": {
+              "localStorage": [],
+              "sessionStorage": []
+            }
+          },
+          {
+            "name": "No note of a running task is left",
+            "status": "pass"
+          },
+          {
+            "name": "No limit was learned on this run (no task ended with the page)",
+            "status": "pass"
+          },
+          {
+            "name": "The site sets no cookie",
+            "status": "pass"
+          },
+          {
+            "name": "No database was created",
+            "status": "pass"
+          },
+          {
+            "name": "No cache was created",
+            "status": "pass"
+          },
+          {
+            "name": "No service worker is registered",
+            "status": "pass"
+          },
+          {
+            "name": "No file name is kept anywhere",
+            "status": "pass"
+          },
+          {
+            "name": "Workers at the end",
+            "status": "info",
+            "value": {
+              "created": 3,
+              "ended": 2,
+              "alive": 1,
+              "busy": 0,
+              "waitingTasks": 0,
+              "endings": {
+                "cancelled": 1,
+                "engine failure": 1
+              }
+            }
+          }
+        ],
+        "milliseconds": 13
+      }
+    ],
+    "totals": {
+      "pass": 296,
+      "fail": 0,
+      "skipped": 0,
+      "info": 17
+    }
+  },
+  "network": {
+    "server": {
+      "requests": 49,
+      "problems": []
+    },
+    "browser": {
+      "requests": 342,
+      "includesWorkers": true,
+      "problems": []
+    },
+    "otherOrigin": {
+      "hits": []
+    }
+  },
+  "console": {
+    "errors": [],
+    "messages": [
+      "error: Loading the image 'http://127.0.0.1:4174/probe/page-image?data=probe' violates the following Content Security Policy directive: \"img-src 'self' blob: data:\". The action has been blocked.",
+      "error: Loading the image 'http://127.0.0.1:4174/probe/page-image?data=probe' violates the following Content Security Policy directive: \"img-src 'self' blob: data:\". The action has been blocked.",
+      "error: Loading the script 'http://127.0.0.1:4174/probe/page-script.js' violates the following Content Security Policy directive: \"script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline'\". Note that 'script-src-elem' was not explicitly set, so 'script-src' is used as a fallback. The action has been blocked.",
+      "error: Loading the script 'http://127.0.0.1:4174/probe/page-script.js' violates the following Content Security Policy directive: \"script-src 'self' 'wasm-unsafe-eval' 'sha256-bDC4AhO7CzStkweT3mra4X2/UpXLyY5tioy04gl6OPQ=' 'sha256-XkkBMIXBt/kKmQSzIYZfevGPs9mFtRGnwn8aCpvn4W8=' 'sha256-OBTN3RiyCV4Bq7dFqZ5a2pAXjnCcCYeTJMO2I/LYKeo=' 'sha256-e2ve2xCpQipnSNhNNMjPVtsZR5lOiNVRSQwVU3zSAgI='\". Note that 'scri",
+      "error: Executing inline script violates the following Content Security Policy directive 'script-src 'self' 'wasm-unsafe-eval' 'sha256-bDC4AhO7CzStkweT3mra4X2/UpXLyY5tioy04gl6OPQ=' 'sha256-XkkBMIXBt/kKmQSzIYZfevGPs9mFtRGnwn8aCpvn4W8=' 'sha256-OBTN3RiyCV4Bq7dFqZ5a2pAXjnCcCYeTJMO2I/LYKeo=' 'sha256-e2ve2xCpQipnSNhNNMjPVtsZR5lOiNVRSQwVU3zSAgI=''. Either the 'unsafe-inline' keyword, a hash ('sha256-cy7X",
+      "error: Failed to load resource: net::ERR_FILE_NOT_FOUND"
+    ]
+  },
+  "tools": [
+    {
+      "id": "merge",
+      "tool": "merge-pdf",
+      "title": "Merge PDF: two files become one, in the order given",
+      "covers": [
+        "several files into one"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "merged.pdf",
+            "bytes": 3420,
+            "pages": 5
+          }
+        ]
+      },
+      "milliseconds": 1819,
+      "requests": {
+        "seenByTheBrowser": 26,
+        "seenByTheServer": 5
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "split-zip",
+      "tool": "split-pdf",
+      "title": "Split PDF: every five pages, three files, downloaded as one ZIP archive",
+      "covers": [
+        "ZIP download"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLM01C31A4E8A59F687-pages-1-5.pdf",
+            "bytes": 3492,
+            "pages": 5
+          },
+          {
+            "name": "PLM01C31A4E8A59F687-pages-6-10.pdf",
+            "bytes": 3356,
+            "pages": 5
+          },
+          {
+            "name": "PLM01C31A4E8A59F687-pages-11-12.pdf",
+            "bytes": 1870,
+            "pages": 2
+          }
+        ],
+        "archive": "split-pdf-results.zip",
+        "archiveMembers": 3,
+        "download": "saved with a click, unchanged"
+      },
+      "milliseconds": 3161,
+      "requests": {
+        "seenByTheBrowser": 27,
+        "seenByTheServer": 2
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "remove-pages",
+      "tool": "remove-pages",
+      "title": "Remove pages: four of twelve, typed as a range",
+      "covers": [],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLM01C31A4E8A59F687-pages-removed.pdf",
+            "bytes": 4459,
+            "pages": 8
+          }
+        ]
+      },
+      "milliseconds": 1808,
+      "requests": {
+        "seenByTheBrowser": 24,
+        "seenByTheServer": 2
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "extract-pages",
+      "tool": "extract-pages",
+      "title": "Extract pages: three pages, each as a file of its own",
+      "covers": [
+        "ZIP download"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLM01C31A4E8A59F687-page-1.pdf",
+            "bytes": 1374,
+            "pages": 1
+          },
+          {
+            "name": "PLM01C31A4E8A59F687-page-3.pdf",
+            "bytes": 1231,
+            "pages": 1
+          },
+          {
+            "name": "PLM01C31A4E8A59F687-page-5.pdf",
+            "bytes": 1239,
+            "pages": 1
+          }
+        ],
+        "archive": "extract-pages-results.zip",
+        "archiveMembers": 3
+      },
+      "milliseconds": 2708,
+      "requests": {
+        "seenByTheBrowser": 27,
+        "seenByTheServer": 2
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "organize",
+      "tool": "organize-pdf",
+      "title": "Organize pages: turn one, delete one, add a blank one",
+      "covers": [],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLM3D5AF5351CD7FB55-organized.pdf",
+            "bytes": 1733,
+            "pages": 3
+          }
+        ]
+      },
+      "milliseconds": 1750,
+      "requests": {
+        "seenByTheBrowser": 24,
+        "seenByTheServer": 2
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "rotate-batch",
+      "tool": "rotate-pdf",
+      "title": "Rotate PDF: two files in one task, every page turned",
+      "covers": [
+        "batch",
+        "ZIP download"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLM3D5AF5351CD7FB55-rotated.pdf",
+            "bytes": 2497,
+            "pages": 3
+          },
+          {
+            "name": "PLMAF97AA104B0698BC-rotated.pdf",
+            "bytes": 1945,
+            "pages": 2
+          }
+        ],
+        "archive": "rotate-pdf-results.zip",
+        "archiveMembers": 2
+      },
+      "milliseconds": 2230,
+      "requests": {
+        "seenByTheBrowser": 28,
+        "seenByTheServer": 3
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "page-numbers",
+      "tool": "add-page-numbers",
+      "title": "Add page numbers: a text of one's own with the number and the total",
+      "covers": [],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLM3D5AF5351CD7FB55-numbered.pdf",
+            "bytes": 3144,
+            "pages": 3
+          }
+        ]
+      },
+      "milliseconds": 1793,
+      "requests": {
+        "seenByTheBrowser": 24,
+        "seenByTheServer": 2
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "page-numbers-other-alphabets",
+      "tool": "add-page-numbers",
+      "title": "Add page numbers in Cyrillic and Chinese: the fonts are fetched when the text needs them",
+      "covers": [
+        "font on demand"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLM3D5AF5351CD7FB55-numbered.pdf",
+            "bytes": 9775,
+            "pages": 3
+          }
+        ],
+        "fonts": [
+          "Helvetica",
+          "Helvetica-Bold",
+          "LFWDTT+NotoSans-Regular",
+          "REPFXC+DroidSansFallback"
+        ]
+      },
+      "milliseconds": 1843,
+      "requests": {
+        "seenByTheBrowser": 29,
+        "seenByTheServer": 3
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/2q_s_518898y0.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/_next/static/media/inter-cyrillic-wght-normal.2cxlyxah-fd35.woff2",
+        "/engine/DroidSansFallback-ee38813ea00c3e32.ttf",
+        "/engine/NotoSans-Regular-6b04c8dd65af6b73.ttf",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/engine/fonts-6b7068265dee4f25.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "watermark-text",
+      "tool": "add-watermark",
+      "title": "Add watermark: a text across every page",
+      "covers": [],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLM3D5AF5351CD7FB55-watermarked.pdf",
+            "bytes": 2947,
+            "pages": 3
+          }
+        ]
+      },
+      "milliseconds": 1743,
+      "requests": {
+        "seenByTheBrowser": 24,
+        "seenByTheServer": 2
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "watermark-picture",
+      "tool": "add-watermark",
+      "title": "Add watermark: a PNG picture, read by the picture decoders that are fetched for it",
+      "covers": [
+        "a second file that is used, not worked on"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLM3D5AF5351CD7FB55-watermarked.pdf",
+            "bytes": 7499,
+            "pages": 3
+          }
+        ]
+      },
+      "milliseconds": 1688,
+      "requests": {
+        "seenByTheBrowser": 26,
+        "seenByTheServer": 2
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/3_r03aryofg-7.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/engine/images-d3ea9c4e6176e8ba.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "crop-margins",
+      "tool": "crop-pdf",
+      "title": "Crop PDF: 20 mm off the left and the right, 10 mm off the top and the bottom",
+      "covers": [],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLM3D5AF5351CD7FB55-cropped.pdf",
+            "bytes": 2636,
+            "pages": 3
+          }
+        ],
+        "pageSize": [
+          481.9,
+          785.2
+        ]
+      },
+      "milliseconds": 1814,
+      "requests": {
+        "seenByTheBrowser": 24,
+        "seenByTheServer": 2
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "repair",
+      "tool": "repair-pdf",
+      "title": "Repair PDF: a file whose table of contents is destroyed",
+      "covers": [
+        "a damaged file that can be read"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLMCCE37597D4DF12FB-repaired.pdf",
+            "bytes": 2327,
+            "pages": 3
+          }
+        ]
+      },
+      "milliseconds": 1626,
+      "requests": {
+        "seenByTheBrowser": 24,
+        "seenByTheServer": 2
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "remove-metadata",
+      "tool": "remove-metadata",
+      "title": "Remove metadata: the details are shown first, and are gone afterwards",
+      "covers": [
+        "a question about the file, answered on the device"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLM3D5AF5351CD7FB55-no-metadata.pdf",
+            "bytes": 2331,
+            "pages": 3
+          }
+        ],
+        "removedTitle": true
+      },
+      "milliseconds": 2117,
+      "requests": {
+        "seenByTheBrowser": 24,
+        "seenByTheServer": 2
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "jpg-to-pdf",
+      "tool": "jpg-to-pdf",
+      "title": "JPG to PDF: two photos, one page each",
+      "covers": [],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "images.pdf",
+            "bytes": 30524,
+            "pages": 2
+          }
+        ]
+      },
+      "milliseconds": 1617,
+      "requests": {
+        "seenByTheBrowser": 23,
+        "seenByTheServer": 1
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "png-to-pdf",
+      "tool": "png-to-pdf",
+      "title": "PNG to PDF: a PNG and a TIFF of three pages",
+      "covers": [
+        "picture decoders on demand"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "images.pdf",
+            "bytes": 7628,
+            "pages": 4
+          }
+        ]
+      },
+      "milliseconds": 1632,
+      "requests": {
+        "seenByTheBrowser": 25,
+        "seenByTheServer": 1
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/3_r03aryofg-7.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/engine/images-d3ea9c4e6176e8ba.wasm"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "protect",
+      "tool": "protect-pdf",
+      "title": "Protect PDF: a password, typed twice",
+      "covers": [
+        "a password that is typed"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLM3D5AF5351CD7FB55-protected.pdf",
+            "bytes": 3676,
+            "pages": 3
+          }
+        ],
+        "encryption": "AES-256, revision 6"
+      },
+      "milliseconds": 2327,
+      "requests": {
+        "seenByTheBrowser": 24,
+        "seenByTheServer": 2
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "unlock-password-prompt",
+      "tool": "unlock-pdf",
+      "title": "Unlock PDF: the file asks for its password; a wrong one is refused, the right one opens it",
+      "covers": [
+        "password prompt"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLMD8680FAD50A66AB6-unlocked.pdf",
+            "bytes": 2607,
+            "pages": 3
+          }
+        ]
+      },
+      "milliseconds": 3033,
+      "requests": {
+        "seenByTheBrowser": 28,
+        "seenByTheServer": 4
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "change-permissions",
+      "tool": "change-permissions",
+      "title": "Change permissions: printing and form filling allowed, copying not, behind a permissions password",
+      "covers": [
+        "a password that is typed"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLM3D5AF5351CD7FB55-permissions.pdf",
+            "bytes": 3681,
+            "pages": 3
+          }
+        ]
+      },
+      "milliseconds": 2482,
+      "requests": {
+        "seenByTheBrowser": 24,
+        "seenByTheServer": 2
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "damaged-file",
+      "tool": "rotate-pdf",
+      "title": "A file that is not a PDF is turned away with a readable message",
+      "covers": [
+        "damaged file"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [],
+        "refused": true
+      },
+      "milliseconds": 1386,
+      "requests": {
+        "seenByTheBrowser": 16,
+        "seenByTheServer": 2
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/pdfjs/pdf.worker.min.mjs"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "wrong-kind",
+      "tool": "split-pdf",
+      "title": "A text file is not accepted by a PDF tool",
+      "covers": [
+        "file validation by content"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [],
+        "refused": true
+      },
+      "milliseconds": 1149,
+      "requests": {
+        "seenByTheBrowser": 13,
+        "seenByTheServer": 1
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "cancel",
+      "tool": "png-to-pdf",
+      "title": "A running task is cancelled; the next one runs in a new worker",
+      "covers": [
+        "cancel"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "images.pdf",
+            "bytes": 9374371,
+            "pages": 12
+          }
+        ],
+        "millisecondsUntilThePageWasBack": 60
+      },
+      "milliseconds": 6545,
+      "requests": {
+        "seenByTheBrowser": 48,
+        "seenByTheServer": 1
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/3_r03aryofg-7.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/engine/images-d3ea9c4e6176e8ba.wasm"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "device-limit",
+      "tool": "protect-pdf",
+      "title": "The limit of the device: shown, a file above it refused, a large task asked about first",
+      "covers": [
+        "memory estimate, warning and refusal"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [
+          {
+            "name": "PLM13AC54FD4DA35118-protected.pdf",
+            "bytes": 8046335,
+            "pages": 4
+          }
+        ],
+        "limitShown": "about 8 MB each",
+        "meter": "Memory for this task: about 30 MB of the 35 MB this device may give it.Large for this device: you are asked before it starts."
+      },
+      "milliseconds": 5012,
+      "requests": {
+        "seenByTheBrowser": 38,
+        "seenByTheServer": 4
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [
+        "/_next/static/chunks/04-roeuxaou98.js",
+        "/_next/static/chunks/1rpzr5j6_je7f.js",
+        "/_next/static/chunks/2ao6163sfi5ae.js",
+        "/_next/static/chunks/33papm5rblrwn.js",
+        "/_next/static/chunks/turbopack-2t6mqq9ce9jwa.js",
+        "/_next/static/chunks/turbopack-2u1d16houkiyo.js",
+        "/_next/static/chunks/turbopack-worker-1hrsqshz0gfey.js",
+        "/engine/core-a5174f3b104cc4e3.wasm",
+        "/pdfjs/pdf.worker.min.mjs",
+        "/pdfjs/wasm/qcms_bg.wasm"
+      ],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    },
+    {
+      "id": "interrupted-task",
+      "tool": "merge-pdf",
+      "title": "A task that ended with the page is said once, and the device gets a lower limit",
+      "covers": [
+        "what is remembered in the browser"
+      ],
+      "status": "pass",
+      "told": {
+        "outputs": [],
+        "limitBefore": "440 MB",
+        "limitAfter": "70 MB"
+      },
+      "milliseconds": 2066,
+      "requests": {
+        "seenByTheBrowser": 26,
+        "seenByTheServer": 2
+      },
+      "problems": [],
+      "fetchedAfterTheFilesWereChosen": [],
+      "notAllowedAfterTheFilesWereChosen": [],
+      "markers": [],
+      "otherOrigin": [],
+      "console": [],
+      "pageErrors": []
+    }
+  ],
+  "toolsNetwork": {
+    "serverRequests": 52,
+    "otherOrigin": 0,
+    "markersFound": 0
+  },
+  "ramp": {
+    "id": "ramp",
+    "title": "Memory taken until the browser refuses",
+    "checks": [
+      {
+        "name": "Memory held when the browser gave no more",
+        "status": "info",
+        "value": {
+          "megabytes": 3840,
+          "milliseconds": 1309
+        }
+      },
+      {
+        "name": "The end of memory arrives as “out of memory”, refused by the browser, and not as a wrong result",
+        "status": "pass",
+        "value": {
+          "requested": 268435456,
+          "used": 4026532032,
+          "limit": -1,
+          "refusedBy": "browser",
+          "reason": "RuntimeError: unreachable"
+        }
+      },
+      {
+        "name": "The page is still there and the next task gives the right file",
+        "status": "pass"
+      },
+      {
+        "name": "Workers",
+        "status": "info",
+        "value": {
+          "created": 2,
+          "ended": 1,
+          "alive": 1,
+          "busy": 0,
+          "waitingTasks": 0,
+          "endings": {
+            "out of memory": 1
+          }
+        }
+      }
+    ],
+    "milliseconds": 1547
+  },
+  "interrupted": {
+    "ended": "the 3 processes that run this browser's pages were ended from outside",
+    "checks": [
+      {
+        "name": "The page notices that its last task ended with the page",
+        "status": "pass",
+        "value": {
+          "tool": "merge-pdf",
+          "bytes": 734003200,
+          "started": 1796232256737
+        }
+      },
+      {
+        "name": "What is kept is a size and a date, nothing else",
+        "status": "pass",
+        "value": {
+          "bytes": 734003200,
+          "date": "2026-12-02"
+        }
+      },
+      {
+        "name": "The device is offered a lower limit from now on",
+        "status": "pass",
+        "value": {
+          "budgetMegabytes": 630,
+          "label": "Computer, medium, lowered after a failed task on 2026-12-02"
+        }
+      },
+      {
+        "name": "The note is taken once",
+        "status": "pass"
+      },
+      {
+        "name": "The learned limit can be forgotten again",
+        "status": "pass"
+      }
+    ]
+  }
+}

@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { CATEGORIES, TOOLS } from "@/lib/tools/registry";
+import { ACTIVE_CATEGORIES, TOOLS } from "@/lib/tools/registry";
 import type { ToolCategoryId } from "@/lib/tools/types";
 
 import { ToolCard } from "../tool-card";
@@ -35,7 +35,7 @@ export function ToolExplorer() {
           <button type="button" role="tab" aria-selected={category === "all"} className={tab(category === "all")} onClick={() => setCategory("all")}>
             All tools
           </button>
-          {CATEGORIES.map((item) => (
+          {ACTIVE_CATEGORIES.map((item) => (
             <button key={item.id} type="button" role="tab" aria-selected={category === item.id} className={tab(category === item.id)} onClick={() => setCategory(item.id)}>
               <span className={clsx("mr-2 inline-block size-2 rounded-full align-middle", CATEGORY_ACCENTS[item.id].dot)} />
               {item.title}
@@ -45,12 +45,12 @@ export function ToolExplorer() {
         <label className="relative block w-full lg:w-72">
           <span className="sr-only">Search tools</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
-          <input type="search" className="input pl-9" placeholder="Search 46 tools" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <input type="search" className="input pl-9" placeholder={`Search ${TOOLS.length} tools`} value={query} onChange={(event) => setQuery(event.target.value)} />
         </label>
       </div>
 
       {visible.length === 0 ? (
-        <p className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-slate-600">No tool matches “{query}”. Try another word, such as “merge” or “Word”.</p>
+        <p className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-slate-600">No tool matches “{query}”. Try another word, such as “merge” or “pages”.</p>
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visible.map((tool) => (

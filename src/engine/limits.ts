@@ -8,7 +8,8 @@
  *
  * THE PHONE VALUES ARE PROVISIONAL. They are not derived from measurements; the test on real
  * phones is deferred (docs/09-phase-2-plan.md, sections 6 and 13). The computer values were checked
- * against the desktop verification of step 2a (docs/10-phase-2-verification.md).
+ * against the desktop verifications of steps 2a and 2b (docs/10-phase-2-verification.md,
+ * docs/11-phase-2b-verification.md).
  */
 import type { EngineTool } from "./protocol";
 
@@ -102,46 +103,82 @@ export function classifyDevice(hints: DeviceHints): DeviceProfile {
 // --------------------------------------------------------------------------- estimates
 
 /**
- * How much memory a job takes, as a multiple of its input plus a fixed part.
+ * How much memory a job takes: a part for every byte of all its files together, a part for every
+ * byte of its largest file, and a fixed part.
  *
- * Measured in step 2a with the engine that ships (docs/10-phase-2-verification.md, "Memory"). What
- * counts is the size of the WebAssembly memory after the job, not what the allocator counted: the
- * memory never shrinks, and holes left by freed blocks are part of what the device gave.
+ * Measured in step 2b with the engine that ships (docs/11-phase-2b-verification.md, "Memory";
+ * `node scripts/measure-engine-memory.mjs` repeats it). What counts is the size of the WebAssembly
+ * memory after the job, not what the allocator counted: the memory never shrinks, and holes left
+ * by freed blocks are part of what the device gave.
  *
- * - Files that consist mostly of pictures (scans, photos - which is what large PDFs are) took
- *   2.0 to 2.8 times their size when merged and 3.0 to 3.7 times when protected. The factors
- *   below are these, rounded up.
- * - Files that consist of text and structure took 8.6 to 10.5 times their size. Such files are
- *   small (16 MB of them are about 19,000 pages), and the estimate does NOT cover them: it would
- *   turn away most picture files without need. For them the second guard applies - the engine's
- *   own limit, set to the device budget for every job. A job that needs more than the budget
- *   stops by itself with a clear message instead of taking what the browser will give.
- * - A job that makes one result for each file hands every result on as soon as it is finished, so
- *   it needs what its largest file needs, however many files there are.
+ * - A tool that changes one file at a time reads a file, writes its result and hands that on
+ *   before it reads the next file. Files that consist mostly of pictures (scans, photos - which is
+ *   what large PDFs are) took 2.0 to 2.1 times the size of the largest file between 32 and
+ *   128 MB, and no more for ten files of mixed sizes than for the largest of them alone (the
+ *   engine keeps nothing from one file to the next: local-engine/crates/core/src/kept.rs). Small
+ *   files add the fixed part: 8 MB of photos took 18.5 MB when protected, alone or as one of eight.
+ * - A tool that puts several files into one result holds all of them and, while a file is read,
+ *   that file a second time: two files of 64 MB took 206 MB, eight of 32 MB took 308 MB, one of
+ *   8 MB with one of 120 MB took 264 MB.
+ * - Files that consist of text and structure took 5 to 7 times their size (8.6 to 10.5 in step
+ *   2a). Such files are small (16 MB of them are about 19,000 pages), and the estimate does NOT
+ *   cover them: it would turn away most picture files without need. For them the second guard
+ *   applies - the engine's own limit, set to the device budget for every job. A job that needs
+ *   more than the budget stops by itself with a clear message instead of taking what the browser
+ *   will give.
  * - Pictures other than JPEG are decoded to raw pixels, whose number has little to do with the
- *   size of the file. Their factor is a guess until the decoders check the dimensions first
- *   (step 2b).
+ *   size of the file. Their factor is an assumption, not a measurement; the same second guard
+ *   applies.
+ *
+ * The numbers below are the measured ones, rounded up.
  */
 export interface MemoryModel {
-  factor: number;
+  /** Bytes of memory for every byte of all files together. Zero for a tool that works on one file at a time. */
+  perTotal: number;
+  /** Bytes of memory for every byte of the largest file. */
+  perLargest: number;
   fixedBytes: number;
-  /** "sum": all files are held together. "largest": one file at a time. */
-  basis: "sum" | "largest";
 }
 
+/**
+ * A tool that changes one file at a time and hands each result on before it reads the next file.
+ * Cutting a file into parts is the same: every part is handed on when it is finished.
+ */
+const ONE_FILE_AT_A_TIME: MemoryModel = { perTotal: 0, perLargest: 2.25, fixedBytes: 16 * MB };
+/** A tool that makes one result out of all its files. */
+const ALL_FILES_TOGETHER: MemoryModel = { perTotal: 1.1, perLargest: 1.15, fixedBytes: 16 * MB };
+
 export const MEMORY_MODELS: Record<EngineTool, MemoryModel> = {
-  "merge-pdf": { factor: 2.5, fixedBytes: 16 * MB, basis: "sum" },
-  "protect-pdf": { factor: 4, fixedBytes: 16 * MB, basis: "largest" },
-  "jpg-to-pdf": { factor: 3.5, fixedBytes: 8 * MB, basis: "sum" },
-  "png-to-pdf": { factor: 12, fixedBytes: 16 * MB, basis: "sum" },
-  "describe-pdf": { factor: 2.5, fixedBytes: 4 * MB, basis: "largest" },
+  "merge-pdf": ALL_FILES_TOGETHER,
+  "organize-pdf": ALL_FILES_TOGETHER,
+  "split-pdf": ONE_FILE_AT_A_TIME,
+  "extract-pages": ONE_FILE_AT_A_TIME,
+  "remove-pages": ONE_FILE_AT_A_TIME,
+  "rotate-pdf": ONE_FILE_AT_A_TIME,
+  "add-page-numbers": ONE_FILE_AT_A_TIME,
+  "add-watermark": ONE_FILE_AT_A_TIME,
+  "crop-pdf": ONE_FILE_AT_A_TIME,
+  "repair-pdf": ONE_FILE_AT_A_TIME,
+  "remove-metadata": ONE_FILE_AT_A_TIME,
+  "unlock-pdf": ONE_FILE_AT_A_TIME,
+  "change-permissions": ONE_FILE_AT_A_TIME,
+  "protect-pdf": ONE_FILE_AT_A_TIME,
+  // A JPEG goes into the result as it is, without a second copy: 24 photos of 8 MB took 205 MB.
+  "jpg-to-pdf": { perTotal: 1.15, perLargest: 0, fixedBytes: 8 * MB },
+  "png-to-pdf": { perTotal: 12, perLargest: 0, fixedBytes: 16 * MB },
+  "describe-pdf": { perTotal: 0, perLargest: 2.5, fixedBytes: 4 * MB },
+  "document-info": { perTotal: 0, perLargest: 2.5, fixedBytes: 4 * MB },
 };
+
+/** Whether a tool is judged by all its files together ("sum") or by its largest file. */
+export type LimitBasis = "sum" | "largest";
 
 /** The estimated memory of a job, from the sizes of its files. */
 export function estimatePeakBytes(tool: EngineTool, fileSizes: number[]): number {
-  const { factor, fixedBytes, basis } = MEMORY_MODELS[tool];
-  const relevant = basis === "sum" ? fileSizes.reduce((sum, size) => sum + size, 0) : Math.max(0, ...fileSizes);
-  return Math.ceil(relevant * factor) + fixedBytes;
+  const { perTotal, perLargest, fixedBytes } = MEMORY_MODELS[tool];
+  const total = fileSizes.reduce((sum, size) => sum + size, 0);
+  const largest = Math.max(0, ...fileSizes);
+  return Math.ceil(total * perTotal + largest * perLargest) + fixedBytes;
 }
 
 export type Verdict = "run" | "warn" | "refuse";
@@ -155,15 +192,20 @@ export function assess(estimateBytes: number, budgetBytes: number): Verdict {
 }
 
 /**
- * The input a tool takes on this budget without a warning, and at all: the size of all files
- * together, or of the largest file for a tool that works on one file at a time.
+ * The input a tool takes on this budget without a warning, and at all.
+ *
+ * Both sizes are those of one file that is given alone, which is what a tool that works on one
+ * file at a time is judged by. For a tool that holds all its files together they are a promise for
+ * the files together: whatever stays below is taken. Several smaller files may come to more -
+ * the second copy is only of the largest one - and the estimate, not this number, decides.
  */
-export function inputLimits(tool: EngineTool, budgetBytes: number): { comfortableBytes: number; largestBytes: number; basis: "sum" | "largest" } {
-  const { factor, fixedBytes, basis } = MEMORY_MODELS[tool];
+export function inputLimits(tool: EngineTool, budgetBytes: number): { comfortableBytes: number; largestBytes: number; basis: LimitBasis } {
+  const { perTotal, perLargest, fixedBytes } = MEMORY_MODELS[tool];
+  const perByte = perTotal + perLargest;
   return {
-    comfortableBytes: Math.max(0, Math.floor((budgetBytes / 2 - fixedBytes) / factor)),
-    largestBytes: Math.max(0, Math.floor((budgetBytes - fixedBytes) / factor)),
-    basis,
+    comfortableBytes: Math.max(0, Math.floor((budgetBytes / 2 - fixedBytes) / perByte)),
+    largestBytes: Math.max(0, Math.floor((budgetBytes - fixedBytes) / perByte)),
+    basis: perTotal > 0 ? "sum" : "largest",
   };
 }
 

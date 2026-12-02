@@ -2,31 +2,6 @@
 /* tslint:disable */
 /* eslint-disable */
 
-export class ImagesSession {
-    free(): void;
-    [Symbol.dispose](): void;
-    addFrames(name: string): void;
-    /**
-     * Add a JPEG file as it is. Check it with `InputBuffer.inspectJpeg` first.
-     */
-    addJpeg(name: string, data: InputBuffer): void;
-    finish(): JobOutcome;
-    /**
-     * How many files are finished: one for each picture when every picture gets a PDF of its own.
-     */
-    finishedCount(): number;
-    constructor(options: any, expected: number, seed: string | null | undefined, progress: Function);
-    /**
-     * One decoded frame of the picture that `addFrames` will add; the pixel data comes from the
-     * decoder module, already compressed.
-     */
-    pushFrame(width: number, height: number, components: number, dpi_x: number, dpi_y: number, samples: Uint8Array | number[], alpha?: Uint8Array | number[] | null): void;
-    /**
-     * The bytes of the file that was finished last.
-     */
-    takeFinished(): Uint8Array;
-}
-
 /**
  * A file on its way into the engine, filled piece by piece.
  */
@@ -47,41 +22,38 @@ export class InputBuffer {
 }
 
 /**
- * What a finished job gives back. The files are taken out one at a time.
+ * One job, for any tool:
+ *
+ * 1. while `fontWanted()` names a font file: prepare it with the fonts module and hand it in (`font`);
+ * 2. hand in the files that are used but not worked on (`assetJpeg`, `assetFrames`);
+ * 3. for every file: `add` (or `pushFrame` and `addFrames` for a decoded picture), then write
+ *    what is due: `while (next()) { ...; write(...) }`;
+ * 4. `complete()`, write what is due once more, and `finish()`.
+ *
+ * Between `next` and `write` the large streams of a protected file may be encrypted by the
+ * worker with the platform's cipher (`bulk...`); the engine encrypts the rest while it writes.
  */
-export class JobOutcome {
-    private constructor();
+export class Session {
     free(): void;
     [Symbol.dispose](): void;
     /**
-     * Statistics, notes and what is known about each file, as JSON.
+     * Add the picture whose frames were pushed.
      */
-    summary(): string;
-    /**
-     * The bytes of one file. They leave the engine: a second call for the same file gives nothing,
-     * and so does a call for a file that was taken from its session while the job ran.
-     */
-    takeOutput(index: number): Uint8Array;
-}
-
-export class MergeSession {
-    free(): void;
-    [Symbol.dispose](): void;
+    addFrames(name: string): void;
     add(name: string, data: InputBuffer, password?: string | null): void;
-    finish(): JobOutcome;
-    constructor(options: any, expected: number, seed: string | null | undefined, progress: Function);
-}
-
-/**
- * Protects one file after the other. For each: `prepare`, then every stream that was left out is
- * either handed in encrypted (`bulkStore`) or encrypted here (`bulkEncryptLocally`), then
- * `finishFile`.
- */
-export class ProtectSession {
-    free(): void;
-    [Symbol.dispose](): void;
+    /**
+     * The same for a picture whose frames were pushed.
+     */
+    assetFrames(key: string, name: string): void;
+    /**
+     * A JPEG file that is used, not worked on - the picture of a watermark. Check it with
+     * `InputBuffer.inspectJpeg` first.
+     */
+    assetJpeg(key: string, name: string, data: InputBuffer): void;
+    /**
+     * How many streams of the result that is ready the caller may encrypt.
+     */
     bulkCount(): number;
-    bulkEncryptLocally(index: number): void;
     bulkIv(index: number): Uint8Array;
     bulkKey(index: number): Uint8Array;
     bulkLength(index: number): number;
@@ -90,20 +62,59 @@ export class ProtectSession {
      * the next call into the engine.
      */
     bulkPointer(index: number): number;
-    bulkStore(index: number, ciphertext: Uint8Array | number[]): void;
-    finishFile(): void;
-    finish(): JobOutcome;
-    finishedCount(): number;
-    constructor(options: any, expected: number, seed: string | null | undefined, progress: Function);
     /**
-     * Streams of `bulk_threshold` bytes or more are left for the caller; a negative number leaves none.
+     * The caller has encrypted stream `index` and keeps its `length` bytes until the file is
+     * written; the engine lets go of the stream's content.
      */
-    prepare(name: string, data: InputBuffer, password: string | null | undefined, bulk_threshold: number): void;
+    bulkTaken(index: number, length: number): void;
     /**
-     * The bytes of the file that was finished last. Taking each file as soon as it is finished
-     * keeps the engine from holding all results of a task at once.
+     * Every file has been added.
      */
-    takeFinished(): Uint8Array;
+    complete(): void;
+    /**
+     * True when the result that is ready will be written protected.
+     */
+    currentProtected(): boolean;
+    /**
+     * The end of the job: statistics, notes and what is known about each file, as JSON.
+     */
+    finish(): string;
+    /**
+     * The characters the font file that `fontWanted` names is needed for.
+     */
+    fontCharacters(): string;
+    /**
+     * The name of a font file the job needs for characters the built-in fonts lack.
+     */
+    fontWanted(): string | undefined;
+    /**
+     * The font that was asked for, as the fonts module prepared it.
+     */
+    font(prepared: Uint8Array | number[]): void;
+    constructor(tool: string, options: any, expected: number, seed: string | null | undefined, progress: Function);
+    /**
+     * Prepare the next result. True when there is one; it then has to be written with `write`.
+     */
+    next(): boolean;
+    /**
+     * One decoded frame of the picture that `addFrames` or `assetFrames` will take; the pixel
+     * data comes from the decoder module, already compressed.
+     */
+    pushFrame(width: number, height: number, components: number, dpi_x: number, dpi_y: number, samples: Uint8Array | number[], alpha?: Uint8Array | number[] | null): void;
+    /**
+     * Streams of at least this many bytes of a protected result are offered to the caller for
+     * encryption; a negative number offers none.
+     */
+    setBulkThreshold(threshold: number): void;
+    /**
+     * Write the result that is ready. `piece(bytes)` is called with every piece of the file, in
+     * order; `external(index, length)` where the stream the caller encrypted belongs.
+     */
+    write(piece: Function, external: Function): void;
+    /**
+     * How many results have been written.
+     */
+    written(): number;
 }
 
 /**
@@ -131,6 +142,11 @@ export function diagnosticFail(): void;
 
 export function diagnosticRelease(): void;
 
+/**
+ * What a PDF says about itself, as JSON: `pages`, `metadata` (title, author and so on), `hasXmp`.
+ */
+export function documentInfo(name: string, data: InputBuffer, password?: string | null): string;
+
 export function engineVersion(): string;
 
 /**
@@ -140,12 +156,32 @@ export function memoryPeak(): number;
 
 export function memoryUsed(): number;
 
+/**
+ * The modules a job needed since this was last asked and that were not there, as a list of
+ * names separated by commas: `brotli`, `saslprep`. When it is not empty, what the engine made
+ * of the job is not to be used: the modules are to be fetched and given to the engine
+ * (`setBrotliDecoder`, `setPasswordPreparer`), and the job run again.
+ */
+export function modulesWanted(): string;
+
 export function resetMemoryPeak(): void;
+
+/**
+ * Give the engine its Brotli decoder: a function `(data, limit)` that answers with the decoded
+ * bytes or throws. The decoder is a module of its own; see `modulesWanted`.
+ */
+export function setBrotliDecoder(decoder: Function): void;
 
 /**
  * The most the engine may hold from now on, in bytes. Zero or less removes the limit.
  */
 export function setMemoryLimit(bytes: number): void;
+
+/**
+ * Give the engine the full preparation of passwords: a function `(password)` that answers with
+ * the prepared password or throws. It is a module of its own; see `modulesWanted`.
+ */
+export function setPasswordPreparer(preparer: Function): void;
 
 export function start(): void;
 
@@ -154,54 +190,58 @@ export function start(): void;
  */
 export function unreadableImage(name: string, index: number, too_many_pixels: boolean): any;
 
+/**
+ * The error for a file that cannot be used as what it was given for, such as a watermark that is no picture.
+ */
+export function unusableAsset(key: string, name: string): any;
+
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
-    readonly __wbg_imagessession_free: (a: number, b: number) => void;
     readonly __wbg_inputbuffer_free: (a: number, b: number) => void;
-    readonly __wbg_joboutcome_free: (a: number, b: number) => void;
-    readonly __wbg_mergesession_free: (a: number, b: number) => void;
-    readonly __wbg_protectsession_free: (a: number, b: number) => void;
+    readonly __wbg_session_free: (a: number, b: number) => void;
     readonly describePdf: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly diagnosticAes: (a: number, b: number, c: number) => number;
     readonly diagnosticAllocate: (a: number) => number;
     readonly diagnosticFail: () => void;
     readonly diagnosticRelease: () => void;
+    readonly documentInfo: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly engineVersion: () => [number, number];
-    readonly imagessession_addFrames: (a: number, b: number, c: number) => [number, number];
-    readonly imagessession_addJpeg: (a: number, b: number, c: number, d: number) => [number, number];
-    readonly imagessession_finish: (a: number) => [number, number, number];
-    readonly imagessession_finishedCount: (a: number) => number;
-    readonly imagessession_new: (a: any, b: number, c: number, d: number, e: any) => [number, number, number];
-    readonly imagessession_pushFrame: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => void;
-    readonly imagessession_takeFinished: (a: number) => [number, number];
     readonly inputbuffer_append: (a: number, b: number, c: number) => void;
     readonly inputbuffer_inspectJpeg: (a: number) => [number, number];
     readonly inputbuffer_length: (a: number) => number;
     readonly inputbuffer_new: (a: number) => number;
-    readonly joboutcome_summary: (a: number) => [number, number];
-    readonly joboutcome_takeOutput: (a: number, b: number) => [number, number];
     readonly memoryPeak: () => number;
     readonly memoryUsed: () => number;
-    readonly mergesession_add: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
-    readonly mergesession_finish: (a: number) => [number, number, number];
-    readonly mergesession_new: (a: any, b: number, c: number, d: number, e: any) => number;
-    readonly protectsession_bulkCount: (a: number) => number;
-    readonly protectsession_bulkEncryptLocally: (a: number, b: number) => [number, number];
-    readonly protectsession_bulkIv: (a: number, b: number) => [number, number];
-    readonly protectsession_bulkKey: (a: number, b: number) => [number, number];
-    readonly protectsession_bulkLength: (a: number, b: number) => number;
-    readonly protectsession_bulkPointer: (a: number, b: number) => number;
-    readonly protectsession_bulkStore: (a: number, b: number, c: number, d: number) => [number, number];
-    readonly protectsession_finish: (a: number) => [number, number, number];
-    readonly protectsession_finishFile: (a: number) => [number, number];
-    readonly protectsession_finishedCount: (a: number) => number;
-    readonly protectsession_new: (a: any, b: number, c: number, d: number, e: any) => [number, number, number];
-    readonly protectsession_prepare: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
-    readonly protectsession_takeFinished: (a: number) => [number, number];
+    readonly modulesWanted: () => [number, number];
     readonly resetMemoryPeak: () => void;
+    readonly session_add: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+    readonly session_addFrames: (a: number, b: number, c: number) => [number, number];
+    readonly session_assetFrames: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+    readonly session_assetJpeg: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+    readonly session_bulkCount: (a: number) => number;
+    readonly session_bulkIv: (a: number, b: number) => [number, number];
+    readonly session_bulkKey: (a: number, b: number) => [number, number];
+    readonly session_bulkLength: (a: number, b: number) => number;
+    readonly session_bulkPointer: (a: number, b: number) => number;
+    readonly session_bulkTaken: (a: number, b: number, c: number) => [number, number];
+    readonly session_complete: (a: number) => void;
+    readonly session_currentProtected: (a: number) => number;
+    readonly session_finish: (a: number) => [number, number, number, number];
+    readonly session_font: (a: number, b: number, c: number) => [number, number];
+    readonly session_fontCharacters: (a: number) => [number, number];
+    readonly session_fontWanted: (a: number) => [number, number];
+    readonly session_new: (a: number, b: number, c: any, d: number, e: number, f: number, g: any) => [number, number, number];
+    readonly session_next: (a: number) => [number, number, number];
+    readonly session_pushFrame: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => void;
+    readonly session_setBulkThreshold: (a: number, b: number) => void;
+    readonly session_write: (a: number, b: any, c: any) => [number, number];
+    readonly session_written: (a: number) => number;
+    readonly setBrotliDecoder: (a: any) => void;
     readonly setMemoryLimit: (a: number) => void;
+    readonly setPasswordPreparer: (a: any) => void;
     readonly start: () => void;
     readonly unreadableImage: (a: number, b: number, c: number, d: number) => any;
+    readonly unusableAsset: (a: number, b: number, c: number, d: number) => any;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;

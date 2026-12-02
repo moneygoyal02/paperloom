@@ -7,7 +7,8 @@ import { ToolCard } from "@/components/tool-card";
 import { CATEGORY_ACCENTS, ToolIcon } from "@/components/tool-icon";
 import { ToolWorkspace } from "@/components/tool/tool-workspace";
 import { STATIC_BUILD } from "@/lib/build-target";
-import { APP_NAME, RETENTION_TEXT } from "@/lib/site";
+import { fileSafetyAnswer } from "@/lib/build-texts";
+import { APP_NAME } from "@/lib/site";
 import { getCategory, getTool, TOOLS, toolsInCategory } from "@/lib/tools/registry";
 
 type Params = { params: Promise<{ tool: string }> };
@@ -17,7 +18,7 @@ export const dynamicParams = false;
 
 /**
  * A static build holds the local tools only, and a static export needs at least one page from this
- * route. While no tool is local yet (step 2a of docs/09-phase-2-plan.md) the route gives one page
+ * route. Should a static build ever be made without a single local tool, the route gives one page
  * that says so, instead of a tool that would have nowhere to send its files.
  */
 const NO_TOOLS_YET = "verification-build";
@@ -38,7 +39,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title: `${tool.title} - ${tool.tagline.replace(/\.$/, "")}`,
     description: tool.description,
-    alternates: { canonical: `/${tool.slug}` },
+    // A static build knows its own address only when APP_URL is given at build time (src/app/layout.tsx).
+    ...(STATIC_BUILD && !process.env.APP_URL ? {} : { alternates: { canonical: `/${tool.slug}` } }),
     openGraph: { title: `${tool.title} | ${APP_NAME}`, description: tool.description },
   };
 }
@@ -52,8 +54,7 @@ export default async function ToolPage({ params }: Params) {
         <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-8 shadow-card">
           <h1 className="text-3xl font-extrabold tracking-tight text-slate-950">Verification build</h1>
           <p className="mt-4 leading-7 text-slate-700">
-            This build checks the engine that will process files on your own device. It contains no PDF tools yet: they are added once this foundation has been
-            verified in the browsers it has to work in.
+            This build checks the engine that processes files on your own device. It contains no PDF tools.
           </p>
           <p className="mt-6">
             <Link href="/engine-check" className="font-semibold text-brand-700 hover:underline">
@@ -73,10 +74,8 @@ export default async function ToolPage({ params }: Params) {
     .slice(0, 4);
   const faq = [
     ...tool.faq,
-    {
-      question: "Are my files safe?",
-      answer: `Yes. Files are visible only to you, are processed on the server without anyone looking at them, and are deleted automatically after ${RETENTION_TEXT}. You can also delete them yourself as soon as you have downloaded the result.`,
-    },
+    // The answer follows from where this tool works, so a tool that uses the server is never said to be local.
+    { question: "Are my files safe?", answer: fileSafetyAnswer(tool.execution === "local") },
   ];
 
   return (

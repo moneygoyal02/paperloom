@@ -1,6 +1,6 @@
 "use client";
 
-/** The uploaded files as cards: thumbnail, upload progress, preview, replace, remove and drag-to-reorder. */
+/** The files of a task as cards: thumbnail, state (ready, or upload progress), preview, replace, remove and drag-to-reorder. */
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -139,20 +139,27 @@ function FileCard({ item, index, label, sortable, pdf, acceptKinds, busy, onRemo
       <p className="text-xs text-slate-500">{meta.join(" · ")}</p>
       <div className="mt-2 min-h-5">
         {item.status === "uploading" ? (
-          <div className="flex items-center gap-2">
-            <ProgressBar value={item.progress} />
-            <span className="w-9 shrink-0 text-right text-xs tabular-nums text-slate-600">{Math.round(item.progress * 100)}%</span>
-          </div>
+          item.local ? (
+            // A file that stays on this device is only looked at: there is nothing to wait for.
+            <p className="text-xs text-slate-600">Checking…</p>
+          ) : (
+            <div className="flex items-center gap-2">
+              <ProgressBar value={item.progress} />
+              <span className="w-9 shrink-0 text-right text-xs tabular-nums text-slate-600">{Math.round(item.progress * 100)}%</span>
+            </div>
+          )
         ) : item.status === "ready" ? (
-          <p className="flex items-center gap-1 text-xs font-medium text-emerald-700">
-            <CircleCheck className="size-3.5" aria-hidden /> Uploaded
+          <p className="flex items-center gap-1 text-xs font-medium text-emerald-700" data-testid="file-ready">
+            <CircleCheck className="size-3.5" aria-hidden /> {item.local ? "Ready" : "Uploaded"}
           </p>
         ) : (
           <div>
             <p className="text-xs font-medium leading-4 text-red-600">{item.error}</p>
-            <button type="button" onClick={onRetry} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline">
-              <RefreshCw className="size-3" /> Try again
-            </button>
+            {item.local ? null : (
+              <button type="button" onClick={onRetry} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline">
+                <RefreshCw className="size-3" /> Try again
+              </button>
+            )}
           </div>
         )}
       </div>

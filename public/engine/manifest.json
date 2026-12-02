@@ -7,12 +7,12 @@
   },
   "modules": {
     "core": {
-      "file": "core-db10f99243f887e2.wasm",
-      "bytes": 900130,
-      "gzipBytes": 390887,
-      "brotliBytes": 297086,
-      "sha256": "db10f99243f887e25b61b7169df4fe6cc368b811822b4b2e2a004b68ede9efe0",
-      "integrity": "sha256-2xD5kkP4h+JbYbcWnfT+bMNouBGCK0suKgBLaO3p7+A=",
+      "file": "core-a5174f3b104cc4e3.wasm",
+      "bytes": 870798,
+      "gzipBytes": 353571,
+      "brotliBytes": 277940,
+      "sha256": "a5174f3b104cc4e3c168093edb22092bcb2689ab6954d1b0b82a83ffb5641d7d",
+      "integrity": "sha256-pRdPOxBMxOPBaAk+2yIJK8smiatpVNGwuCqD/7VkHX0=",
       "budget": {
         "targetBrotliBytes": 300000,
         "limitBrotliBytes": 330000
@@ -29,6 +29,84 @@
         "targetBrotliBytes": 250000,
         "limitBrotliBytes": 270000
       }
+    },
+    "fonts": {
+      "file": "fonts-6b7068265dee4f25.wasm",
+      "bytes": 153758,
+      "gzipBytes": 69226,
+      "brotliBytes": 59940,
+      "sha256": "6b7068265dee4f25cabd666b7cb45049d259f0b2f0cb8271391e62fcea2e5dbb",
+      "integrity": "sha256-a3BoJl3uTyXKvWZrfLRQSdJZ8LLwy4JxOR5i/OouXbs=",
+      "budget": {
+        "targetBrotliBytes": 60000,
+        "limitBrotliBytes": 80000
+      }
+    },
+    "brotli": {
+      "file": "brotli-5fd846e33e61948e.wasm",
+      "bytes": 207151,
+      "gzipBytes": 96819,
+      "brotliBytes": 59221,
+      "sha256": "5fd846e33e61948ef9625132322a06bc965c024271d8cb6307a9022c43b81784",
+      "integrity": "sha256-X9hG4z5hlI75YlEyMioGvJZcAkJx2MtjB6kCLEO4F4Q=",
+      "budget": {
+        "targetBrotliBytes": 90000,
+        "limitBrotliBytes": 110000
+      }
+    },
+    "saslprep": {
+      "file": "saslprep-b4e162475a47ac35.wasm",
+      "bytes": 167986,
+      "gzipBytes": 84031,
+      "brotliBytes": 64233,
+      "sha256": "b4e162475a47ac35ef33eafa66b5b5334e0dbe3eaddf0c17db8dd9235c446b96",
+      "integrity": "sha256-tOFiR1pHrDXvM+r6ZrW1M04Nvj6t3wwX243ZI1xEa5Y=",
+      "budget": {
+        "targetBrotliBytes": 90000,
+        "limitBrotliBytes": 110000
+      }
+    }
+  },
+  "fonts": {
+    "NotoSans-Regular": {
+      "file": "NotoSans-Regular-6b04c8dd65af6b73.ttf",
+      "bytes": 455188,
+      "gzipBytes": 241107,
+      "brotliBytes": 189547,
+      "sha256": "6b04c8dd65af6b73eb4279472ed1580b29102d6496a377340e80a40cdb3b22c9",
+      "integrity": "sha256-awTI3WWva3PrQnlHLtFYCykQLWSWo3c0DoCkDNs7Isk="
+    },
+    "NotoSans-Bold": {
+      "file": "NotoSans-Bold-7c15ac396d2ce6bc.ttf",
+      "bytes": 455164,
+      "gzipBytes": 239250,
+      "brotliBytes": 186609,
+      "sha256": "7c15ac396d2ce6bc33a3b4efacdbd322c9e46376599a725c6f790d8036052cab",
+      "integrity": "sha256-fBWsOW0s5rwzo7TvrNvTIsnkY3ZZmnJcb3kNgDYFLKs="
+    },
+    "NotoSans-Italic": {
+      "file": "NotoSans-Italic-35600501daadd3e9.ttf",
+      "bytes": 470472,
+      "gzipBytes": 246066,
+      "brotliBytes": 191140,
+      "sha256": "35600501daadd3e9030ee6ed8098fd3c7f31bfd898ca58da8edf793a3231c48b",
+      "integrity": "sha256-NWAFAdqt0+kDDubtgJj9PH8xv9iYyljajt95OjIxxIs="
+    },
+    "NotoSans-BoldItalic": {
+      "file": "NotoSans-BoldItalic-871c3129a8ba4dcd.ttf",
+      "bytes": 471004,
+      "gzipBytes": 245143,
+      "brotliBytes": 189698,
+      "sha256": "871c3129a8ba4dcd6b37949c9931f1087ff0434731e6db15798f00fc98808480",
+      "integrity": "sha256-hxwxKai6Tc1rN5ScmTHxCH/wQ0cx5tsVeY8A/JiAhIA="
+    },
+    "DroidSansFallback": {
+      "file": "DroidSansFallback-ee38813ea00c3e32.ttf",
+      "bytes": 3556308,
+      "gzipBytes": 1700335,
+      "brotliBytes": 1319172,
+      "sha256": "ee38813ea00c3e32add4268fff7fff9e39417b4913cb13be2415164a47807cc2",
+      "integrity": "sha256-7jiBPqAMPjKt1CaP/3//njlBe0kTyxO+JBUWSkeAfMI="
     }
   }
 }

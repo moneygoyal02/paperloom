@@ -8,6 +8,10 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib"]
 
+[features]
+# See the feature of the same name in crates/core.
+trace-alloc = ["paperloom-core/trace-alloc"]
+
 [dependencies]
 paperloom-core = { path = "../core" }
 wasm-bindgen.workspace = true

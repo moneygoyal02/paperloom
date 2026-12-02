@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-02T06:44:47.290Z",
-  "nativeEngine": "paperloom-core 0.1.0; paperloom-images 0.1.0",
+  "generated": "2026-12-02T15:53:30.865Z",
+  "nativeEngine": "paperloom-core 0.1.0; paperloom-images 0.1.0; paperloom-fonts 0.1.0; paperloom-brotli 0.1.0; paperloom-saslprep 0.1.0",
   "bulkThreshold": 65536,
   "samples": [
     {
@@ -117,6 +117,46 @@
       "name": "fax.tiff",
       "bytes": 1440528,
       "sha256": "8c221a1f4af6685dc206c8fe1e3d8d682b040f207fba9c3e88f9d5569af45948"
+    },
+    {
+      "name": "brotli-content.pdf",
+      "bytes": 723,
+      "sha256": "db8625ebd15c11fd78af534df5ae4528872e1a540da6972164eff6b4ef293305"
+    },
+    {
+      "name": "brotli-objects.pdf",
+      "bytes": 683,
+      "sha256": "819e85ad7e7490a06aa4a20017a5f65cf96aa76c45269a70da14100b02395d2f"
+    },
+    {
+      "name": "locked-unicode.pdf",
+      "bytes": 4993,
+      "sha256": "dc11a37c1e0d916ad284cb50c4e414ba39d82a461f72f64fff49fbdcf08fa771"
+    },
+    {
+      "name": "locked-by-mupdf.pdf",
+      "bytes": 4622,
+      "sha256": "fba4e67995a394906ebd1674796ba3cf0e573667c3dc11e785c704a0f4703bf9"
+    },
+    {
+      "name": "locked-by-mupdf-streams.pdf",
+      "bytes": 4181,
+      "sha256": "fb63c4a2ed52e8f6cf8fd6aaa4a0a8d8a9a2b07260d9c278908d579cb44b1534"
+    },
+    {
+      "name": "locked-by-mupdf-aes128.pdf",
+      "bytes": 4380,
+      "sha256": "8569f1079c46fff84ed71fbed63e13f2e47149620db5d6ea739258826e2c8c1c"
+    },
+    {
+      "name": "locked-by-ghostscript.pdf",
+      "bytes": 4650,
+      "sha256": "4e05b32282d8ec1fbeb2726475c7171044aa9290e5fac3c6e7027a2c48ae2f89"
+    },
+    {
+      "name": "locked-by-libreoffice.pdf",
+      "bytes": 34690,
+      "sha256": "b7e2a5378bad206956ebafb2033dbc43afe72d5e4d211e1be46647f4fd65f0db"
     }
   ],
   "cases": [
@@ -138,12 +178,12 @@
         "outputs": [
           {
             "name": "merged.pdf",
-            "size": 4552,
+            "size": 3115,
             "mime": "application/pdf",
             "facts": {
               "pages": 5
             },
-            "sha256": "21d1ff32285fb7fb7c05940204a1cd5fe43df7893d711ccda44794672ff4679a"
+            "sha256": "cb2c76cf9644733aaea7e899bbc9742f2b79ac4403cde48069bc4805a0fd6fa1"
           }
         ],
         "stats": {
@@ -151,7 +191,7 @@
           "files": 2
         },
         "notes": [],
-        "nativePeakBytes": 114346
+        "nativePeakBytes": 154491
       }
     },
     {
@@ -177,12 +217,12 @@
         "outputs": [
           {
             "name": "merged.pdf",
-            "size": 463734,
+            "size": 184106,
             "mime": "application/pdf",
             "facts": {
               "pages": 605
             },
-            "sha256": "fc93b681bd70a70986bbcd2a621f2d84ec1137a87f6ffc60fa4578202eee9fa6"
+            "sha256": "a3be5412332882e470e9b494ed8fad62c5ffeb50f510f21a2d9bd8d614288e0b"
           }
         ],
         "stats": {
@@ -190,7 +230,7 @@
           "files": 3
         },
         "notes": [],
-        "nativePeakBytes": 6210937
+        "nativePeakBytes": 4868828
       }
     },
     {
@@ -217,12 +257,12 @@
         "outputs": [
           {
             "name": "merged.pdf",
-            "size": 21021,
+            "size": 15640,
             "mime": "application/pdf",
             "facts": {
               "pages": 18
             },
-            "sha256": "57d98153199b2fecf3d368867813065b4de9f6a1fb9f6dd1af2ce7fffb12139d"
+            "sha256": "9513284a7beeea7f40b70c087bb5eaeb979f120f345a1c53e9d3e30b4906922b"
           }
         ],
         "stats": {
@@ -230,7 +270,43 @@
           "files": 4
         },
         "notes": [],
-        "nativePeakBytes": 483386
+        "nativePeakBytes": 424488
+      }
+    },
+    {
+      "id": "merge-two-copies-of-a-form",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "form.pdf"
+        },
+        {
+          "name": "form.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:merge-two-copies-of-a-form",
+      "inputBytes": 13660,
+      "expected": {
+        "outputs": [
+          {
+            "name": "merged.pdf",
+            "size": 7323,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "bafe10669fa4ef4228c459595d233191af6a41fb2fc3807ea9f2094244aa9842"
+          }
+        ],
+        "stats": {
+          "pages": 2,
+          "files": 2
+        },
+        "notes": [
+          "Form fields with the same name in more than one file were given names of their own, so that each keeps what was filled in."
+        ],
+        "nativePeakBytes": 329651
       }
     },
     {
@@ -257,12 +333,12 @@
         "outputs": [
           {
             "name": "merged.pdf",
-            "size": 1844415,
+            "size": 436039,
             "mime": "application/pdf",
             "facts": {
               "pages": 2400
             },
-            "sha256": "9b4badeb1670356927cbd59d0aafaaa77a9b748cf933e47e25fe3a872a3b60c7"
+            "sha256": "4a10e0cded87a9ead31b6f2c8e99a2dbf22b9e2dee9a574692960bf2bd2aae38"
           }
         ],
         "stats": {
@@ -270,7 +346,7 @@
           "files": 4
         },
         "notes": [],
-        "nativePeakBytes": 24395637
+        "nativePeakBytes": 14134904
       }
     },
     {
@@ -291,12 +367,12 @@
         "outputs": [
           {
             "name": "merged.pdf",
-            "size": 8117033,
+            "size": 8116502,
             "mime": "application/pdf",
             "facts": {
               "pages": 7
             },
-            "sha256": "b6e4a34d71bc1c0074387f40161e833b25d25655a3b0c546c38d3b935418e54e"
+            "sha256": "c39efca82667119a0534506a48b4b641cff64950e88dee1c2a86ba19ac84e026"
           }
         ],
         "stats": {
@@ -304,7 +380,7 @@
           "files": 2
         },
         "notes": [],
-        "nativePeakBytes": 31347320
+        "nativePeakBytes": 31352640
       }
     },
     {
@@ -326,12 +402,12 @@
         "outputs": [
           {
             "name": "merged.pdf",
-            "size": 5547,
+            "size": 3338,
             "mime": "application/pdf",
             "facts": {
               "pages": 6
             },
-            "sha256": "881d491abdf26724a61240daf4e34b88a60d84de7ae758cf47bb2897abc31b32"
+            "sha256": "6b7313f698d47e24896697a74a64b2fb9602c389d5ea19fcb05fc8d8f76ee46e"
           }
         ],
         "stats": {
@@ -341,7 +417,7 @@
         "notes": [
           "At least one input was protected. The merged file is not password protected - use Protect PDF to lock it."
         ],
-        "nativePeakBytes": 132276
+        "nativePeakBytes": 167870
       }
     },
     {
@@ -362,12 +438,12 @@
         "outputs": [
           {
             "name": "merged.pdf",
-            "size": 4640,
+            "size": 3203,
             "mime": "application/pdf",
             "facts": {
               "pages": 5
             },
-            "sha256": "e0b88faaa0e188f7539de938057352357725668847525c81bda3a4269e39f732"
+            "sha256": "3c0a273753dc8b236c7452af8f1f3bcab783994eada0c22f6366c12604585457"
           }
         ],
         "stats": {
@@ -377,7 +453,7 @@
         "notes": [
           "At least one input was protected. The merged file is not password protected - use Protect PDF to lock it."
         ],
-        "nativePeakBytes": 115959
+        "nativePeakBytes": 155183
       }
     },
     {
@@ -398,12 +474,12 @@
         "outputs": [
           {
             "name": "merged.pdf",
-            "size": 5476,
+            "size": 2867,
             "mime": "application/pdf",
             "facts": {
               "pages": 6
             },
-            "sha256": "b5dc945d6fc4f6efd963d712dbc3d50b59a8fbf23cc5f2aad2cd814d1d35b1bd"
+            "sha256": "41a9a41f4d132d5d562e6ef29823afd3fc486241ce843ae0ae3a56bc2b9fdc57"
           }
         ],
         "stats": {
@@ -413,7 +489,7 @@
         "notes": [
           "“broken-xref.pdf” had a damaged structure and was repaired automatically while being read. Check that the result is complete."
         ],
-        "nativePeakBytes": 132310
+        "nativePeakBytes": 164611
       }
     },
     {
@@ -434,12 +510,12 @@
         "outputs": [
           {
             "name": "merged.pdf",
-            "size": 10640,
+            "size": 6236,
             "mime": "application/pdf",
             "facts": {
               "pages": 15
             },
-            "sha256": "d89917685eaf5076e7b5a32b6e268ca6c6745b1a624d8371bf4746c6040e83f0"
+            "sha256": "d1a888c88bb885237eb29f9cfc218a0aeb2817b6514b0860dd733e7b7413f708"
           }
         ],
         "stats": {
@@ -449,7 +525,7 @@
         "notes": [
           "“truncated.pdf” had a damaged structure and was repaired automatically while being read. Check that the result is complete."
         ],
-        "nativePeakBytes": 209322
+        "nativePeakBytes": 204831
       }
     },
     {
@@ -561,18 +637,21 @@
       "options": {
         "password": "Tr0ub4dor&3"
       },
+      "modules": [
+        "core"
+      ],
       "seed": "check:protect-aes256",
       "inputBytes": 3450,
       "expected": {
         "outputs": [
           {
             "name": "report-protected.pdf",
-            "size": 4132,
+            "size": 3444,
             "mime": "application/pdf",
             "facts": {
               "pages": 3
             },
-            "sha256": "bb262abe552d56ff9a68b5694b050b4615ee3cf5bf0af824c8d826f280382445"
+            "sha256": "fa0e6100e4b3d488ee8f657d9637751e3b8c3d7b7c0fb2e7e6681b01b0fb3439"
           }
         ],
         "stats": {
@@ -589,7 +668,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 69122
+        "nativePeakBytes": 128042
       }
     },
     {
@@ -614,12 +693,12 @@
         "outputs": [
           {
             "name": "report-protected.pdf",
-            "size": 3840,
+            "size": 3149,
             "mime": "application/pdf",
             "facts": {
               "pages": 3
             },
-            "sha256": "21447cd2a5bc56774f1e560740bac0863e089c198d308b99d0421b8ea990b696"
+            "sha256": "d4942e14393e1b5d29f37fb6b11e98ebcd65415ae9f1013f7c323617ee767b07"
           }
         ],
         "stats": {
@@ -636,7 +715,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 68228
+        "nativePeakBytes": 126716
       }
     },
     {
@@ -650,18 +729,22 @@
       "options": {
         "password": "пароль-密码"
       },
+      "modules": [
+        "core",
+        "saslprep"
+      ],
       "seed": "check:protect-unicode-password",
       "inputBytes": 3450,
       "expected": {
         "outputs": [
           {
             "name": "report-protected.pdf",
-            "size": 4134,
+            "size": 3444,
             "mime": "application/pdf",
             "facts": {
               "pages": 3
             },
-            "sha256": "86df280e6cece2f43d0212c6b1d568c5d065a34496d1bbae1c8120261b432bf6"
+            "sha256": "b9f123042556f042d4cbfd10d8cdc15fdb89f3c6c049ea96672f7af88a2fc130"
           }
         ],
         "stats": {
@@ -678,7 +761,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 69174
+        "nativePeakBytes": 128094
       }
     },
     {
@@ -699,12 +782,12 @@
         "outputs": [
           {
             "name": "photos-protected.pdf",
-            "size": 8046075,
+            "size": 8045925,
             "mime": "application/pdf",
             "facts": {
               "pages": 4
             },
-            "sha256": "19e66f665fec6ab173e0ab8e9617a517e5692fb3775cfe8b4e7ab327fce51275"
+            "sha256": "3e82925ff46da810c6f1c2d8ae6fcb6f26c274fc107f8e62b9876231b6ceffc7"
           }
         ],
         "stats": {
@@ -721,7 +804,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 16162303
+        "nativePeakBytes": 16155158
       }
     },
     {
@@ -743,12 +826,12 @@
         "outputs": [
           {
             "name": "photos-protected.pdf",
-            "size": 8045776,
+            "size": 8045626,
             "mime": "application/pdf",
             "facts": {
               "pages": 4
             },
-            "sha256": "73e7d0fedda1040bff402401fc6f1feb9d257743d371f39626dcbecd0be0def2"
+            "sha256": "ea336345b675146f4384cef52a47a9e5520a53a4203144d9427002b056ca166a"
           }
         ],
         "stats": {
@@ -765,7 +848,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 16160448
+        "nativePeakBytes": 16155190
       }
     },
     {
@@ -785,12 +868,12 @@
         "outputs": [
           {
             "name": "scanned-protected.pdf",
-            "size": 73336,
+            "size": 73230,
             "mime": "application/pdf",
             "facts": {
               "pages": 3
             },
-            "sha256": "ced366fe1b66213c0418a8b4bdd2c204681187e12e0ebca777296f2c0f78b998"
+            "sha256": "35abe58fdc11c8e54c1b61fe6ef02d51b40f148627a1252917fa4a07a2652564"
           }
         ],
         "stats": {
@@ -807,7 +890,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 23268503
+        "nativePeakBytes": 23273739
       }
     },
     {
@@ -827,12 +910,12 @@
         "outputs": [
           {
             "name": "large-600-pages-protected.pdf",
-            "size": 495419,
+            "size": 210354,
             "mime": "application/pdf",
             "facts": {
               "pages": 600
             },
-            "sha256": "d56ed3072adeeb7721cdbff140a0c43fa6a9a5ee549a05f6b51d54b9da1daf7f"
+            "sha256": "cc8caaefe0d5aa8ddb428a6c84261d593bcb164b52e5aebc871810eae4d34aee"
           }
         ],
         "stats": {
@@ -849,7 +932,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 4397620
+        "nativePeakBytes": 4402856
       }
     },
     {
@@ -878,39 +961,39 @@
         "outputs": [
           {
             "name": "report-protected.pdf",
-            "size": 4132,
+            "size": 3443,
             "mime": "application/pdf",
             "facts": {
               "pages": 3
             },
-            "sha256": "4e12e337f487b4b54649520a1e876045c25c0de5dfcb707c6c043b7142f7e725"
+            "sha256": "54ac7425ef133ef2f279f343d25c1b913a41ff12f4c22a33972b309e08bdd4c2"
           },
           {
             "name": "appendix-protected.pdf",
-            "size": 2823,
+            "size": 2511,
             "mime": "application/pdf",
             "facts": {
               "pages": 2
             },
-            "sha256": "b2866e0f8e5c77a01ef0575e70fa9427c19a2d0a722adff18e5d7bdc0920cd9d"
+            "sha256": "70c8f5d4c5c275708793dd28965f7043d7d39d21c594844f231f92bf0b15c9d4"
           },
           {
             "name": "mixed-sizes-protected.pdf",
-            "size": 10037,
+            "size": 6752,
             "mime": "application/pdf",
             "facts": {
               "pages": 12
             },
-            "sha256": "b4329678560db8d406d6de19fc227ed76619510e0a8e9bbc46999bd1603dbef0"
+            "sha256": "4cf8493ff42518c12a39464cb7297f3dcc9d591a366b34921374de53be92e1cc"
           },
           {
             "name": "report-protected (2).pdf",
-            "size": 4133,
+            "size": 3445,
             "mime": "application/pdf",
             "facts": {
               "pages": 3
             },
-            "sha256": "f417f8060d1abc0227c4c6e3457afed88078d27ceea2521bf6714f0218e2d505"
+            "sha256": "26059ce7a992993fa4a538dbab3ca05b7674dece52f4cd8ad56dfe0e3eaa6908"
           }
         ],
         "stats": {
@@ -927,7 +1010,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 137725
+        "nativePeakBytes": 162766
       }
     },
     {
@@ -948,12 +1031,12 @@
         "outputs": [
           {
             "name": "locked-protected.pdf",
-            "size": 4543,
+            "size": 3849,
             "mime": "application/pdf",
             "facts": {
               "pages": 3
             },
-            "sha256": "d9b5bf48b2464375fb2179cc2701c7515116e500a8ac292523f77f1510be7777"
+            "sha256": "dd2eeb8fe98cc05b2854e11c64ee9ee6c309e8019554c943c7846dc2fd474d0c"
           }
         ],
         "stats": {
@@ -970,7 +1053,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 70716
+        "nativePeakBytes": 128464
       }
     },
     {
@@ -1064,7 +1147,7 @@
           "images": 1
         },
         "notes": [],
-        "nativePeakBytes": 73812
+        "nativePeakBytes": 151925
       }
     },
     {
@@ -1105,7 +1188,7 @@
           "images": 2
         },
         "notes": [],
-        "nativePeakBytes": 106748
+        "nativePeakBytes": 170294
       }
     },
     {
@@ -1141,7 +1224,7 @@
           "images": 1
         },
         "notes": [],
-        "nativePeakBytes": 58869
+        "nativePeakBytes": 119006
       }
     },
     {
@@ -1179,12 +1262,12 @@
         "outputs": [
           {
             "name": "images.pdf",
-            "size": 12438,
+            "size": 12151,
             "mime": "application/pdf",
             "facts": {
               "pages": 7
             },
-            "sha256": "162c3ab0773055ac1d1dd226e4a20200142fada274533bd94d5daacecf32c54a"
+            "sha256": "a6da642fda82cbc2b0a0ac7259da1e1c4e5747035bc23f5795b0b2870e075b52"
           }
         ],
         "stats": {
@@ -1192,7 +1275,7 @@
           "images": 5
         },
         "notes": [],
-        "nativePeakBytes": 3625940
+        "nativePeakBytes": 3633808
       }
     },
     {
@@ -1231,12 +1314,12 @@
           },
           {
             "name": "fax.pdf",
-            "size": 2981,
+            "size": 2819,
             "mime": "application/pdf",
             "facts": {
               "pages": 3
             },
-            "sha256": "511cd5a4b5dcb3230826816eeec3eba2092268185884ba17dad779614095335a"
+            "sha256": "dcaebb00656e5fdf3f3c3f70043cbba4b69aff9a3cbd6db93d87da3be936eece"
           },
           {
             "name": "logo.pdf",
@@ -1252,7 +1335,7 @@
           "images": 3
         },
         "notes": [],
-        "nativePeakBytes": 3655413
+        "nativePeakBytes": 3670115
       }
     },
     {
@@ -1293,6 +1376,3390 @@
       }
     },
     {
+      "id": "split-ranges",
+      "tool": "split-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "mode": "ranges",
+        "ranges": "1-2, 3"
+      },
+      "seed": "check:split-ranges",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-pages-1-2.pdf",
+            "size": 1485,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "0cadc7e7b6851c2fea0eb65dbb28fdfffb4d5ccd4059b0304acdb9dcf5c73a23"
+          },
+          {
+            "name": "report-page-3.pdf",
+            "size": 1239,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "da492eb5e2a2ea84e0a5e80ffe6ec1bc5ec484af2a5b0ecfb8a249d1914b258a"
+          }
+        ],
+        "stats": {
+          "sourcePages": 3,
+          "files": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 147888
+      }
+    },
+    {
+      "id": "split-ranges-as-one-file",
+      "tool": "split-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "mode": "ranges",
+        "ranges": [
+          {
+            "from": 3,
+            "to": 3
+          },
+          {
+            "from": 1,
+            "to": 1
+          }
+        ],
+        "mergeRanges": true
+      },
+      "seed": "check:split-ranges-as-one-file",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-pages-3-and-more.pdf",
+            "size": 1485,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "37d33296e104374b607b0f3937085e615944d8eeb9582f82105bd9e0d0e36438"
+          }
+        ],
+        "stats": {
+          "sourcePages": 3,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 150114
+      }
+    },
+    {
+      "id": "split-every-five",
+      "tool": "split-pdf",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "options": {
+        "mode": "fixed",
+        "every": 5
+      },
+      "seed": "check:split-every-five",
+      "inputBytes": 9525,
+      "expected": {
+        "outputs": [
+          {
+            "name": "mixed-sizes-pages-1-5.pdf",
+            "size": 3341,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 5
+            },
+            "sha256": "28ae1e313a44ff86903cf18895cbcec6100a937e2d0bd691415dafbab9783470"
+          },
+          {
+            "name": "mixed-sizes-pages-6-10.pdf",
+            "size": 3356,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 5
+            },
+            "sha256": "6abf7f6bd8fcd3409343149a1e3b7d1b006a19abed39884f84f60c6f9e284e68"
+          },
+          {
+            "name": "mixed-sizes-pages-11-12.pdf",
+            "size": 1870,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "40f932732c5282ee926dd6bb3dd27604c612f0fa6eb0118cfe09af50038c181e"
+          }
+        ],
+        "stats": {
+          "sourcePages": 12,
+          "files": 3
+        },
+        "notes": [],
+        "nativePeakBytes": 211234
+      }
+    },
+    {
+      "id": "split-each-page",
+      "tool": "split-pdf",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "options": {
+        "mode": "each"
+      },
+      "seed": "check:split-each-page",
+      "inputBytes": 9525,
+      "expected": {
+        "outputs": [
+          {
+            "name": "mixed-sizes-page-1.pdf",
+            "size": 1222,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "9ea53ea96095c8eb30be9b545f308bf90f6d33ba708c2320e36ca943f1173fd6"
+          },
+          {
+            "name": "mixed-sizes-page-2.pdf",
+            "size": 1225,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "6b0dcee6c721d0f8d95a324be59d545e3be041cd1f61dab34a63e63d67ac6142"
+          },
+          {
+            "name": "mixed-sizes-page-3.pdf",
+            "size": 1231,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "1fd93626a859971464025074b975a5bf696bb30ecf352b517e69d32e66530bae"
+          },
+          {
+            "name": "mixed-sizes-page-4.pdf",
+            "size": 1252,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "08672f04afee52cd15a77691cfb9cf8feaca9549cebab806e7ee91393064de32"
+          },
+          {
+            "name": "mixed-sizes-page-5.pdf",
+            "size": 1239,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "5d50c36ee8c1dcbd3e817b410ca3cd20027473195219270003153b366a704791"
+          },
+          {
+            "name": "mixed-sizes-page-6.pdf",
+            "size": 1228,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "7c0bdaf91420ef80d36a2a10d302e824e60582bd509762d33e5129763738d7fb"
+          },
+          {
+            "name": "mixed-sizes-page-7.pdf",
+            "size": 1231,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "9f51208a117a72207d0a1b3ee42b7a2f1a654025c3500b010ff1606c5c59f454"
+          },
+          {
+            "name": "mixed-sizes-page-8.pdf",
+            "size": 1252,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "f798bc79cfd32d818f68403d551fd5de041bd5fe40853919498d85cc44301c2d"
+          },
+          {
+            "name": "mixed-sizes-page-9.pdf",
+            "size": 1239,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "9176ebf0b28d362a65971551070c9440c8a395bbb7b19ddb496d13dce1f46630"
+          },
+          {
+            "name": "mixed-sizes-page-10.pdf",
+            "size": 1230,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "7a46af7845e8a4d2111e88137b007d0a80b956610e91efa6e2d9d1bd24cf95d0"
+          },
+          {
+            "name": "mixed-sizes-page-11.pdf",
+            "size": 1233,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "ad32633d42425983e5e4b02c6b9eb93cfed21ebb8910efe070939bd0fe21ec88"
+          },
+          {
+            "name": "mixed-sizes-page-12.pdf",
+            "size": 1254,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "3dfa2b875e0e9b6d39fd4f3481f14e9da8663dcd9f4a528aab278449938a9ba3"
+          }
+        ],
+        "stats": {
+          "sourcePages": 12,
+          "files": 12
+        },
+        "notes": [],
+        "nativePeakBytes": 199452
+      }
+    },
+    {
+      "id": "split-600-pages-by-50",
+      "tool": "split-pdf",
+      "files": [
+        {
+          "name": "large-600-pages.pdf"
+        }
+      ],
+      "options": {
+        "mode": "fixed",
+        "every": 50
+      },
+      "seed": "check:split-600-pages-by-50",
+      "inputBytes": 498933,
+      "expected": {
+        "outputs": [
+          {
+            "name": "large-600-pages-pages-1-50.pdf",
+            "size": 15447,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 50
+            },
+            "sha256": "3da02b203dfaedc5a7e7cdfe939969eb3d014c6786a3098ef148899660d851df"
+          },
+          {
+            "name": "large-600-pages-pages-51-100.pdf",
+            "size": 15804,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 50
+            },
+            "sha256": "60a9575998ad9e3481190a3f1a825a1f7f909316fd2dc598f36bb1f6612c9f26"
+          },
+          {
+            "name": "large-600-pages-pages-101-150.pdf",
+            "size": 15877,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 50
+            },
+            "sha256": "90d22107ade8f7cfa5d3a4450965d3af8d863617fa5df53fcd4eae82309c346d"
+          },
+          {
+            "name": "large-600-pages-pages-151-200.pdf",
+            "size": 15902,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 50
+            },
+            "sha256": "74de2b3af504adcd7edb9984438949520e5430a2808c1f0e5fa3528d906eb2e0"
+          },
+          {
+            "name": "large-600-pages-pages-201-250.pdf",
+            "size": 15882,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 50
+            },
+            "sha256": "6b76c00719a9d82baec6ccf3b30d72c1b0026c5dccd2fd77f811c31ad583b0f5"
+          },
+          {
+            "name": "large-600-pages-pages-251-300.pdf",
+            "size": 16255,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 50
+            },
+            "sha256": "bbc285c1bf53d0bc7c125d24acf419184e9e2a7df5abb8e4d82322994298f5c6"
+          },
+          {
+            "name": "large-600-pages-pages-301-350.pdf",
+            "size": 16222,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 50
+            },
+            "sha256": "00c47d2a118eb96632b18082ebaf9dbd97dbf454c47e7de30e505fe9bb93aee6"
+          },
+          {
+            "name": "large-600-pages-pages-351-400.pdf",
+            "size": 16255,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 50
+            },
+            "sha256": "260620b9c9e51c3fbed21c9be4dc848f7405a68cae5976530c8fec7b9f995221"
+          },
+          {
+            "name": "large-600-pages-pages-401-450.pdf",
+            "size": 16230,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 50
+            },
+            "sha256": "234b68223656a7f551e8b2e00ed73da935cd67c543e8381f3cc5de6e155c7e72"
+          },
+          {
+            "name": "large-600-pages-pages-451-500.pdf",
+            "size": 16255,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 50
+            },
+            "sha256": "ec64b4a21caa3b63f6a18dcfde31f3fb8438649c2baca4e91a3704a601bb73f8"
+          },
+          {
+            "name": "large-600-pages-pages-501-550.pdf",
+            "size": 16249,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 50
+            },
+            "sha256": "547b6b5f4380abcc7c9831a16faaedeca2b28100f067a94c76ebb9eab9c8bee6"
+          },
+          {
+            "name": "large-600-pages-pages-551-600.pdf",
+            "size": 16236,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 50
+            },
+            "sha256": "ec40c7e2c58d09034b83d85d142a805ae1ad5ac0c3207dd6648c6b18905537e5"
+          }
+        ],
+        "stats": {
+          "sourcePages": 600,
+          "files": 12
+        },
+        "notes": [],
+        "nativePeakBytes": 4402938
+      }
+    },
+    {
+      "id": "split-by-size",
+      "tool": "split-pdf",
+      "files": [
+        {
+          "name": "photos.pdf"
+        }
+      ],
+      "options": {
+        "mode": "size",
+        "maxSize": 4.5,
+        "sizeUnit": "MB"
+      },
+      "seed": "check:split-by-size",
+      "inputBytes": 8045671,
+      "expected": {
+        "outputs": [
+          {
+            "name": "photos-pages-1-2.pdf",
+            "size": 4028093,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "3650658f720e822eacec689c843419e32b5b9e9b2accc90cc92a78c0bfa36811"
+          },
+          {
+            "name": "photos-pages-3-4.pdf",
+            "size": 4019707,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "017d249ca9bc02b0bdc6d342652ed79bd775dad47a33630110e621275ea91a71"
+          }
+        ],
+        "stats": {
+          "sourcePages": 4,
+          "files": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 24297549
+      }
+    },
+    {
+      "id": "split-at-bookmarks",
+      "tool": "split-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "mode": "bookmarks"
+      },
+      "seed": "check:split-at-bookmarks",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-page-1.pdf",
+            "size": 1222,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "7cf3adc66d1a23ea677729a662b5e03874e139da1fc4cebb8d54837181225468"
+          },
+          {
+            "name": "report-pages-2-3.pdf",
+            "size": 1500,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "3f1661852f096bb65393b6f33ae71ae476139d3ed1e7ec4031d874521153e4e0"
+          }
+        ],
+        "stats": {
+          "sourcePages": 3,
+          "files": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 149283
+      }
+    },
+    {
+      "id": "split-protected",
+      "tool": "split-pdf",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {
+        "mode": "each"
+      },
+      "seed": "check:split-protected",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-page-1.pdf",
+            "size": 1963,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "6fb7fc7c34c1ab8e5da9ccedc005cf556f04ec9c7935573a02e1cb479c98a712"
+          },
+          {
+            "name": "locked-page-2.pdf",
+            "size": 1963,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "5b68ca6755328d0a844c372ae5faec8232503fb9230fcec3f1b52553c01be9aa"
+          },
+          {
+            "name": "locked-page-3.pdf",
+            "size": 1963,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "a15c1991f209596ae6124c21031e3ceecb6a737f552e9e0f84c1d50b69759c3c"
+          }
+        ],
+        "stats": {
+          "sourcePages": 3,
+          "files": 3
+        },
+        "notes": [
+          "The result is protected with the same password as the original file."
+        ],
+        "nativePeakBytes": 149093
+      }
+    },
+    {
+      "id": "split-nothing-to-split",
+      "tool": "split-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "mode": "ranges",
+        "ranges": "1-3"
+      },
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:split-nothing-to-split",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "These settings keep the whole document in one file, so there is nothing to split."
+      }
+    },
+    {
+      "id": "split-no-bookmarks",
+      "tool": "split-pdf",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "options": {
+        "mode": "bookmarks"
+      },
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:split-no-bookmarks",
+      "inputBytes": 9525,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "This PDF has no bookmarks to split by. Choose another split mode."
+      }
+    },
+    {
+      "id": "split-page-out-of-range",
+      "tool": "split-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "mode": "ranges",
+        "ranges": "2-9"
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:split-page-out-of-range",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Page 9 does not exist. This document has 3 pages."
+      }
+    },
+    {
+      "id": "split-two-files",
+      "tool": "split-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "appendix.pdf"
+        }
+      ],
+      "options": {
+        "mode": "each"
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:split-two-files",
+      "inputBytes": 5690,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "This tool works on exactly one file at a time."
+      }
+    },
+    {
+      "id": "remove-pages",
+      "tool": "remove-pages",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "options": {
+        "pages": "2, 5-7, 12"
+      },
+      "seed": "check:remove-pages",
+      "inputBytes": 9525,
+      "expected": {
+        "outputs": [
+          {
+            "name": "mixed-sizes-pages-removed.pdf",
+            "size": 3981,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 7
+            },
+            "sha256": "e36a622f31d64646b5f75a8a44e25ef714abfb6540797cf1f92b8f8f939a2e3d"
+          }
+        ],
+        "stats": {
+          "sourcePages": 12,
+          "removed": 5,
+          "pages": 7
+        },
+        "notes": [],
+        "nativePeakBytes": 152097
+      }
+    },
+    {
+      "id": "remove-pages-with-bookmarks",
+      "tool": "remove-pages",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "pages": "2"
+      },
+      "seed": "check:remove-pages-with-bookmarks",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-pages-removed.pdf",
+            "size": 1945,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "efabc24036bff82182f676fa17b28b52bce6db9cfc51eeb72c632ac6e9c75b54"
+          }
+        ],
+        "stats": {
+          "sourcePages": 3,
+          "removed": 1,
+          "pages": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 131017
+      }
+    },
+    {
+      "id": "remove-pages-protected",
+      "tool": "remove-pages",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {
+        "pages": "1"
+      },
+      "seed": "check:remove-pages-protected",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-pages-removed.pdf",
+            "size": 3242,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "f4d5655db740cc587b3da6d6c992fdde3a9588b0a5482a07eae83098a59fee0d"
+          }
+        ],
+        "stats": {
+          "sourcePages": 3,
+          "removed": 1,
+          "pages": 2
+        },
+        "notes": [
+          "The result is protected with the same password as the original file."
+        ],
+        "nativePeakBytes": 120590
+      }
+    },
+    {
+      "id": "remove-every-page",
+      "tool": "remove-pages",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "pages": "1-3"
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:remove-every-page",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "You selected every page. At least one page must remain in the document."
+      }
+    },
+    {
+      "id": "remove-no-pages",
+      "tool": "remove-pages",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "pages": ""
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:remove-no-pages",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "No pages to remove were selected."
+      }
+    },
+    {
+      "id": "extract-in-order",
+      "tool": "extract-pages",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "options": {
+        "pages": "9, 2-3, last"
+      },
+      "seed": "check:extract-in-order",
+      "inputBytes": 9525,
+      "expected": {
+        "outputs": [
+          {
+            "name": "mixed-sizes-extracted.pdf",
+            "size": 3193,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4
+            },
+            "sha256": "7420acb7b0a0e18aa8b8e2224b8c016265469da16810418ce288a7e5d4b7875d"
+          }
+        ],
+        "stats": {
+          "sourcePages": 12,
+          "extracted": 4
+        },
+        "notes": [],
+        "nativePeakBytes": 134189
+      }
+    },
+    {
+      "id": "extract-one-file-each",
+      "tool": "extract-pages",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "pages": "odd",
+        "separate": true
+      },
+      "seed": "check:extract-one-file-each",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-page-1.pdf",
+            "size": 1222,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "ff8cf851569ea3eef670f9939421e83782af12f9f281ef53da9f6c3ea2ddc52c"
+          },
+          {
+            "name": "report-page-3.pdf",
+            "size": 1239,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "38f989dd7e2d89dc2a3742c1b331b215004a3f8e0efe01df99d79ad092f0e9ff"
+          }
+        ],
+        "stats": {
+          "sourcePages": 3,
+          "extracted": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 144035
+      }
+    },
+    {
+      "id": "extract-restricted",
+      "tool": "extract-pages",
+      "files": [
+        {
+          "name": "restricted.pdf"
+        }
+      ],
+      "options": {
+        "pages": "2"
+      },
+      "seed": "check:extract-restricted",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "restricted-extracted.pdf",
+            "size": 2731,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "7887bbe3f425a14f4e20fb6154701208232b1ca42435ecf1b818cf1eaaf87b8f"
+          }
+        ],
+        "stats": {
+          "sourcePages": 3,
+          "extracted": 1
+        },
+        "notes": [
+          "The result keeps the restrictions (permissions) of the original file."
+        ],
+        "nativePeakBytes": 116015
+      }
+    },
+    {
+      "id": "extract-from-600-pages",
+      "tool": "extract-pages",
+      "files": [
+        {
+          "name": "large-600-pages.pdf"
+        }
+      ],
+      "options": {
+        "pages": "even"
+      },
+      "seed": "check:extract-from-600-pages",
+      "inputBytes": 498933,
+      "expected": {
+        "outputs": [
+          {
+            "name": "large-600-pages-extracted.pdf",
+            "size": 90690,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 300
+            },
+            "sha256": "7b96f8349e8d890b51d6cfb488649a4c802af759b16e70151f3bd0303290a1c6"
+          }
+        ],
+        "stats": {
+          "sourcePages": 600,
+          "extracted": 300
+        },
+        "notes": [],
+        "nativePeakBytes": 4402832
+      }
+    },
+    {
+      "id": "extract-unknown-page",
+      "tool": "extract-pages",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "pages": "7"
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:extract-unknown-page",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Page 7 does not exist. This document has 3 pages."
+      }
+    },
+    {
+      "id": "organize-across-files",
+      "tool": "organize-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "appendix.pdf"
+        }
+      ],
+      "options": {
+        "pages": [
+          {
+            "source": 1,
+            "page": 2
+          },
+          {
+            "source": 0,
+            "page": 3,
+            "rotate": 90
+          },
+          {
+            "blank": true
+          },
+          {
+            "source": 0,
+            "page": 1
+          },
+          {
+            "source": 0,
+            "page": 1
+          }
+        ]
+      },
+      "seed": "check:organize-across-files",
+      "inputBytes": 5690,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-organized.pdf",
+            "size": 2316,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 5
+            },
+            "sha256": "75709eb49139ca1ff0e5e5f4f5973dd46ab895bbfc0be3f2bd1705a8616642ca"
+          }
+        ],
+        "stats": {
+          "pages": 5,
+          "files": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 136668
+      }
+    },
+    {
+      "id": "organize-one-file",
+      "tool": "organize-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "pages": [
+          {
+            "source": 0,
+            "page": 3
+          },
+          {
+            "source": 0,
+            "page": 2
+          },
+          {
+            "source": 0,
+            "page": 1,
+            "rotate": 180
+          }
+        ]
+      },
+      "seed": "check:organize-one-file",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-organized.pdf",
+            "size": 2315,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "677837444e2f3b5f2bf7ec490e1a2294f50a81114db8f7ef7f681de6286599ab"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 146151
+      }
+    },
+    {
+      "id": "organize-form-and-notes",
+      "tool": "organize-pdf",
+      "files": [
+        {
+          "name": "form.pdf"
+        },
+        {
+          "name": "annotated.pdf"
+        },
+        {
+          "name": "rotated.pdf"
+        }
+      ],
+      "options": {
+        "pages": [
+          {
+            "source": 2,
+            "page": 2
+          },
+          {
+            "source": 0,
+            "page": 1
+          },
+          {
+            "blank": true,
+            "width": 300,
+            "height": 400
+          },
+          {
+            "source": 1,
+            "page": 1,
+            "rotate": 270
+          }
+        ]
+      },
+      "seed": "check:organize-form-and-notes",
+      "inputBytes": 15406,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-organized.pdf",
+            "size": 8869,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4
+            },
+            "sha256": "001c97a494c93d7dc88a3fbd9e1fb2692af3e08e0444791993afebff65bd1089"
+          }
+        ],
+        "stats": {
+          "pages": 4,
+          "files": 3
+        },
+        "notes": [],
+        "nativePeakBytes": 320734
+      }
+    },
+    {
+      "id": "organize-unknown-page",
+      "tool": "organize-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "pages": [
+          {
+            "source": 0,
+            "page": 9
+          }
+        ]
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:organize-unknown-page",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Page 9 does not exist in “report.pdf”."
+      }
+    },
+    {
+      "id": "organize-unknown-file",
+      "tool": "organize-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "pages": [
+          {
+            "source": 2,
+            "page": 1
+          }
+        ]
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:organize-unknown-file",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "The page order refers to a file that was not uploaded."
+      }
+    },
+    {
+      "id": "organize-no-order",
+      "tool": "organize-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "pages": []
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:organize-no-order",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "The page order is missing."
+      }
+    },
+    {
+      "id": "rotate-all",
+      "tool": "rotate-pdf",
+      "files": [
+        {
+          "name": "rotated.pdf"
+        }
+      ],
+      "options": {
+        "angle": 90
+      },
+      "seed": "check:rotate-all",
+      "inputBytes": 5498,
+      "expected": {
+        "outputs": [
+          {
+            "name": "rotated-rotated.pdf",
+            "size": 4039,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4,
+              "rotated": 4
+            },
+            "sha256": "0fc1ad90874fb12079f0c5967524a14d548d274990e0c15cd272dd3495ccdfc3"
+          }
+        ],
+        "stats": {
+          "rotatedPages": 4,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 165397
+      }
+    },
+    {
+      "id": "rotate-wide-pages",
+      "tool": "rotate-pdf",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "options": {
+        "angle": 270,
+        "scope": "landscape"
+      },
+      "seed": "check:rotate-wide-pages",
+      "inputBytes": 9525,
+      "expected": {
+        "outputs": [
+          {
+            "name": "mixed-sizes-rotated.pdf",
+            "size": 5281,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 12,
+              "rotated": 3
+            },
+            "sha256": "cbd2606c8fff7f52c99911f36963f49582461993f57a4a2f839d2539c7531b55"
+          }
+        ],
+        "stats": {
+          "rotatedPages": 3,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 182068
+      }
+    },
+    {
+      "id": "rotate-chosen-pages-of-two-files",
+      "tool": "rotate-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "appendix.pdf"
+        }
+      ],
+      "options": {
+        "rotations": [
+          {
+            "file": 0,
+            "page": 2,
+            "angle": 180
+          },
+          {
+            "file": 1,
+            "page": 1,
+            "angle": 90
+          }
+        ]
+      },
+      "seed": "check:rotate-chosen-pages-of-two-files",
+      "inputBytes": 5690,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-rotated.pdf",
+            "size": 2319,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "rotated": 1
+            },
+            "sha256": "fe46014eff8b2e8908b2e49e29f6f586ad0e3fa52900af9f055a3e16130f133c"
+          },
+          {
+            "name": "appendix-rotated.pdf",
+            "size": 1654,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2,
+              "rotated": 1
+            },
+            "sha256": "adbb4a302386ac60697a5831e91289edd32807255dd4104a247139d27c05232d"
+          }
+        ],
+        "stats": {
+          "rotatedPages": 2,
+          "files": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 151472
+      }
+    },
+    {
+      "id": "rotate-nothing-matches",
+      "tool": "rotate-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "angle": 90,
+        "scope": "landscape"
+      },
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:rotate-nothing-matches",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "No pages match these rotation settings, so nothing was changed."
+      }
+    },
+    {
+      "id": "rotate-odd-angle",
+      "tool": "rotate-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "angle": 45
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:rotate-odd-angle",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Rotation must be 90, 180 or 270 degrees."
+      }
+    },
+    {
+      "id": "numbers-template",
+      "tool": "add-page-numbers",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "template": "Page {n} of {p}",
+        "position": "bottom-center",
+        "fontSize": 12
+      },
+      "modules": [
+        "core"
+      ],
+      "seed": "check:numbers-template",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-numbered.pdf",
+            "size": 2887,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "numbered": 3
+            },
+            "sha256": "fb7e0a42526bf66183f4393f12fb08126d6ae0d3c9a9e12d643c6746742207e1"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 154819
+      }
+    },
+    {
+      "id": "numbers-like-a-book",
+      "tool": "add-page-numbers",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "options": {
+        "position": "bottom-right",
+        "coverPage": true,
+        "facingPages": true,
+        "toPage": 6,
+        "template": "- {n} -",
+        "margin": 30,
+        "font": "serif",
+        "italic": true,
+        "color": "#1d4ed8",
+        "opacity": 0.6
+      },
+      "seed": "check:numbers-like-a-book",
+      "inputBytes": 9525,
+      "expected": {
+        "outputs": [
+          {
+            "name": "mixed-sizes-numbered.pdf",
+            "size": 6434,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 12,
+              "numbered": 5
+            },
+            "sha256": "94cd04c563c6c00cbf90f21491cd37f0ad040bccacb5eac40ccb159d29dac8ba"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 202451
+      }
+    },
+    {
+      "id": "numbers-on-turned-pages",
+      "tool": "add-page-numbers",
+      "files": [
+        {
+          "name": "rotated.pdf"
+        }
+      ],
+      "options": {
+        "template": "No. {n}",
+        "position": "bottom-left",
+        "margin": 24,
+        "font": "mono",
+        "bold": true
+      },
+      "seed": "check:numbers-on-turned-pages",
+      "inputBytes": 5498,
+      "expected": {
+        "outputs": [
+          {
+            "name": "rotated-numbered.pdf",
+            "size": 5165,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4,
+              "numbered": 4
+            },
+            "sha256": "5b420a096356898af4780ec8b71a69140841d8a4ae2295a274ca58dbf85c94d3"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 183640
+      }
+    },
+    {
+      "id": "numbers-other-alphabets",
+      "tool": "add-page-numbers",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "template": "Страница {n} / 頁"
+      },
+      "modules": [
+        "core",
+        "fonts"
+      ],
+      "seed": "check:numbers-other-alphabets",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-numbered.pdf",
+            "size": 9562,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "numbered": 3
+            },
+            "sha256": "8e7fb2b2b21fe9ad71647fee545bcbd7df3da78dfc7261437a4e333fd765bf65"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 3593455
+      }
+    },
+    {
+      "id": "numbers-600-pages",
+      "tool": "add-page-numbers",
+      "files": [
+        {
+          "name": "large-600-pages.pdf"
+        }
+      ],
+      "options": {
+        "position": "top-right",
+        "firstNumber": 5
+      },
+      "seed": "check:numbers-600-pages",
+      "inputBytes": 498933,
+      "expected": {
+        "outputs": [
+          {
+            "name": "large-600-pages-numbered.pdf",
+            "size": 268141,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 600,
+              "numbered": 600
+            },
+            "sha256": "de6df87ea9db23782e1830b5075ccf6ecf73f4148c3b25ccadd29edc0837e4fb"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 5038887
+      }
+    },
+    {
+      "id": "numbers-several-files",
+      "tool": "add-page-numbers",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "appendix.pdf"
+        },
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {
+        "position": "top-center"
+      },
+      "seed": "check:numbers-several-files",
+      "inputBytes": 10683,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-numbered.pdf",
+            "size": 2866,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "numbered": 3
+            },
+            "sha256": "950bf3f0f40b58111d6b5e108708db8da90fc962e16a7bd84e0c75267ed662e3"
+          },
+          {
+            "name": "appendix-numbered.pdf",
+            "size": 2060,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2,
+              "numbered": 2
+            },
+            "sha256": "758a1cd182cb67e9ddbde68ef9e7ce720872808d9ae8d2670ea788a647fde579"
+          },
+          {
+            "name": "locked-numbered.pdf",
+            "size": 4576,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "numbered": 3
+            },
+            "sha256": "6505e63fc3b76c4f69e116177074dc14bb443d5deb3ff44cac8367a994c7b467"
+          }
+        ],
+        "stats": {
+          "files": 3
+        },
+        "notes": [
+          "The result is protected with the same password as the original file."
+        ],
+        "nativePeakBytes": 157236
+      }
+    },
+    {
+      "id": "numbers-no-pages-left",
+      "tool": "add-page-numbers",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "coverPage": true,
+        "toPage": 1
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:numbers-no-pages-left",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "“report.pdf” has no pages left to number with these settings."
+      }
+    },
+    {
+      "id": "watermark-diagonal-text",
+      "tool": "add-watermark",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "type": "text",
+        "text": "CONFIDENTIAL",
+        "rotation": 45,
+        "opacity": 0.25,
+        "fontSize": 60
+      },
+      "modules": [
+        "core"
+      ],
+      "seed": "check:watermark-diagonal-text",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-watermarked.pdf",
+            "size": 2758,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "stamped": 3
+            },
+            "sha256": "4f7b1f048c9fb9ed28de7d25193590e86bf50d8337e9b5881bf233364ce9032c"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 156287
+      }
+    },
+    {
+      "id": "watermark-all-over-one-page",
+      "tool": "add-watermark",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "type": "text",
+        "text": "DRAFT",
+        "position": "mosaic",
+        "fromPage": 2,
+        "toPage": 2,
+        "layer": "under",
+        "fontSize": 30
+      },
+      "seed": "check:watermark-all-over-one-page",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-watermarked.pdf",
+            "size": 3358,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "stamped": 1
+            },
+            "sha256": "57d3aacf3ad22a7c97b9d857c7c4fd801da4a27ac9e04439a7ad202fa95aead1"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 157984
+      }
+    },
+    {
+      "id": "watermark-other-alphabets",
+      "tool": "add-watermark",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "type": "text",
+        "text": "Entwurf – 草稿 – Черновик",
+        "bold": true,
+        "rotation": -30
+      },
+      "modules": [
+        "core",
+        "fonts"
+      ],
+      "seed": "check:watermark-other-alphabets",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-watermarked.pdf",
+            "size": 9603,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "stamped": 3
+            },
+            "sha256": "2cf0f86b72949e29c6bfd2e8c67498c9de97fa4b72e1867d3598653b1a37c14e"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 3593962
+      }
+    },
+    {
+      "id": "watermark-picture",
+      "tool": "add-watermark",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "assets": [
+        {
+          "key": "watermark",
+          "name": "logo.png"
+        }
+      ],
+      "options": {
+        "type": "image",
+        "position": "bottom-right",
+        "scale": 25,
+        "opacity": 0.5
+      },
+      "modules": [
+        "core",
+        "images"
+      ],
+      "seed": "check:watermark-picture",
+      "inputBytes": 9525,
+      "expected": {
+        "outputs": [
+          {
+            "name": "mixed-sizes-watermarked.pdf",
+            "size": 10796,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 12,
+              "stamped": 12
+            },
+            "sha256": "6911777810e7ed55fb4b130b7eb4fcc7a5ade2021c9e66ad06e6b4094dd4e2ed"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 3629090
+      }
+    },
+    {
+      "id": "watermark-photo-turned",
+      "tool": "add-watermark",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "rotated.pdf"
+        }
+      ],
+      "assets": [
+        {
+          "key": "watermark",
+          "name": "phone-photo.jpg"
+        }
+      ],
+      "options": {
+        "type": "image",
+        "position": "mosaic",
+        "scale": 30,
+        "rotation": 30,
+        "layer": "under"
+      },
+      "modules": [
+        "core"
+      ],
+      "seed": "check:watermark-photo-turned",
+      "inputBytes": 8948,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-watermarked.pdf",
+            "size": 14535,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "stamped": 3
+            },
+            "sha256": "3815a240483332c470d6f159344e8ffeb49890bc869c26ea5a006cce46c13b85"
+          },
+          {
+            "name": "rotated-watermarked.pdf",
+            "size": 16675,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4,
+              "stamped": 4
+            },
+            "sha256": "55b86ac57794b9d279b45c42755703f8735c6d47b4a024f89261a8f7b565d461"
+          }
+        ],
+        "stats": {
+          "files": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 221919
+      }
+    },
+    {
+      "id": "watermark-no-text",
+      "tool": "add-watermark",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "type": "text",
+        "text": "   "
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:watermark-no-text",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Type the watermark text."
+      }
+    },
+    {
+      "id": "watermark-no-picture",
+      "tool": "add-watermark",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "type": "image"
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:watermark-no-picture",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Choose an image to use as the watermark."
+      }
+    },
+    {
+      "id": "watermark-not-a-picture",
+      "tool": "add-watermark",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "assets": [
+        {
+          "key": "watermark",
+          "name": "renamed-text.pdf"
+        }
+      ],
+      "options": {
+        "type": "image"
+      },
+      "fails": "UNSUPPORTED_FILE",
+      "seed": "check:watermark-not-a-picture",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "UNSUPPORTED_FILE",
+        "message": "“renamed-text.pdf” is not an image that can be used as a watermark."
+      }
+    },
+    {
+      "id": "watermark-damaged-picture",
+      "tool": "add-watermark",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "assets": [
+        {
+          "key": "watermark",
+          "name": "broken.jpg"
+        }
+      ],
+      "options": {
+        "type": "image"
+      },
+      "fails": "UNSUPPORTED_FILE",
+      "seed": "check:watermark-damaged-picture",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "UNSUPPORTED_FILE",
+        "message": "“broken.jpg” is not an image that can be used as a watermark."
+      }
+    },
+    {
+      "id": "crop-box-on-turned-pages",
+      "tool": "crop-pdf",
+      "files": [
+        {
+          "name": "rotated.pdf"
+        }
+      ],
+      "options": {
+        "mode": "box",
+        "box": {
+          "x": 0.04,
+          "y": 0.07,
+          "w": 0.83,
+          "h": 0.74
+        }
+      },
+      "seed": "check:crop-box-on-turned-pages",
+      "inputBytes": 5498,
+      "expected": {
+        "outputs": [
+          {
+            "name": "rotated-cropped.pdf",
+            "size": 4222,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4
+            },
+            "sha256": "3e25b5dc3a2d8b5d19831d9b5d0cffbae8d98ecc4421805f6c0d7ce3637db4d3"
+          }
+        ],
+        "stats": {
+          "pages": 4,
+          "cropped": 4
+        },
+        "notes": [],
+        "nativePeakBytes": 171068
+      }
+    },
+    {
+      "id": "crop-margins-on-one-page",
+      "tool": "crop-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "mode": "margins",
+        "unit": "mm",
+        "top": 20,
+        "bottom": 20,
+        "left": 10,
+        "right": 10,
+        "scope": "current",
+        "currentPage": 2
+      },
+      "seed": "check:crop-margins-on-one-page",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-cropped.pdf",
+            "size": 2365,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "a37f5dad7f0b677363fab3e8ee624e6d635a6913788a09a00fd2574912e638ab"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "cropped": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 149639
+      }
+    },
+    {
+      "id": "crop-chosen-pages",
+      "tool": "crop-pdf",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "options": {
+        "mode": "margins",
+        "unit": "in",
+        "left": 0.5,
+        "right": 0.5,
+        "scope": "pages",
+        "pages": "1, 3-4"
+      },
+      "seed": "check:crop-chosen-pages",
+      "inputBytes": 9525,
+      "expected": {
+        "outputs": [
+          {
+            "name": "mixed-sizes-cropped.pdf",
+            "size": 5372,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 12
+            },
+            "sha256": "5c2f118fd2cea10b8e89b32522ba6bdcc2937a223cf21812ab12c069a6f93acd"
+          }
+        ],
+        "stats": {
+          "pages": 12,
+          "cropped": 3
+        },
+        "notes": [],
+        "nativePeakBytes": 186000
+      }
+    },
+    {
+      "id": "crop-whole-page",
+      "tool": "crop-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "mode": "box",
+        "box": {
+          "x": 0,
+          "y": 0,
+          "w": 1,
+          "h": 1
+        }
+      },
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:crop-whole-page",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "The crop area covers the whole page, so there is nothing to crop."
+      }
+    },
+    {
+      "id": "crop-too-small",
+      "tool": "crop-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "mode": "box",
+        "box": {
+          "x": 0.5,
+          "y": 0.5,
+          "w": 0.001,
+          "h": 0.001
+        }
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:crop-too-small",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "The crop area on page 1 is too small. Leave at least a few millimetres of page."
+      }
+    },
+    {
+      "id": "crop-automatic-is-not-local",
+      "tool": "crop-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "mode": "auto"
+      },
+      "fails": "UNSUPPORTED_ON_DEVICE",
+      "seed": "check:crop-automatic-is-not-local",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "UNSUPPORTED_ON_DEVICE",
+        "message": "Trimming white margins automatically is not available on this device yet. Draw the crop area or set margins instead."
+      }
+    },
+    {
+      "id": "repair-destroyed-table",
+      "tool": "repair-pdf",
+      "files": [
+        {
+          "name": "broken-xref.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:repair-destroyed-table",
+      "inputBytes": 3496,
+      "expected": {
+        "outputs": [
+          {
+            "name": "broken-xref-repaired.pdf",
+            "size": 2327,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "f72d2f09876ef525c0ee69a2be7c75b7e83c5b7940d06ca17dff08269da61416"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "pagesWithContent": 3,
+          "method": "scan",
+          "damageFound": true,
+          "messages": [
+            "The table of objects was damaged or missing. It was rebuilt by scanning the file for its objects."
+          ]
+        },
+        "notes": [
+          "Damage was found and repaired. 3 pages recovered."
+        ],
+        "nativePeakBytes": 146244
+      }
+    },
+    {
+      "id": "repair-cut-short",
+      "tool": "repair-pdf",
+      "files": [
+        {
+          "name": "truncated.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:repair-cut-short",
+      "inputBytes": 7810,
+      "expected": {
+        "outputs": [
+          {
+            "name": "truncated-repaired.pdf",
+            "size": 5009,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 12
+            },
+            "sha256": "749abd084b178f97ced86ce9130e0470877a5cd3aae0083e8e75acf2b80825db"
+          }
+        ],
+        "stats": {
+          "pages": 12,
+          "pagesWithContent": 11,
+          "method": "scan",
+          "damageFound": true,
+          "messages": [
+            "The table of objects was damaged or missing. It was rebuilt by scanning the file for its objects.",
+            "The content of page 12 could not be recovered; the page is empty.",
+            "2 references to missing objects were removed."
+          ]
+        },
+        "notes": [
+          "Damage was found and repaired. 12 pages recovered."
+        ],
+        "nativePeakBytes": 175654
+      }
+    },
+    {
+      "id": "repair-healthy",
+      "tool": "repair-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:repair-healthy",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-repaired.pdf",
+            "size": 2327,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "0baa367012867fd1837c29adee83ac3b45c2dae1f526d59a09ef14d0e9b16f32"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "pagesWithContent": 3,
+          "method": "rebuild",
+          "damageFound": false,
+          "messages": []
+        },
+        "notes": [
+          "No structural damage was detected. The file was rebuilt cleanly with 3 pages."
+        ],
+        "nativePeakBytes": 146077
+      }
+    },
+    {
+      "id": "repair-protected",
+      "tool": "repair-pdf",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {},
+      "seed": "check:repair-protected",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-repaired.pdf",
+            "size": 3854,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "986d923f17cb0d2fbfb7613d424756442fac4b64324c4a96fc759e345487f5de"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "pagesWithContent": 3,
+          "method": "rebuild",
+          "damageFound": false,
+          "messages": []
+        },
+        "notes": [
+          "No structural damage was detected. The file was rebuilt cleanly with 3 pages.",
+          "The repaired file keeps the password protection of the original."
+        ],
+        "nativePeakBytes": 135487
+      }
+    },
+    {
+      "id": "repair-brotli-content",
+      "tool": "repair-pdf",
+      "files": [
+        {
+          "name": "brotli-content.pdf"
+        }
+      ],
+      "options": {},
+      "modules": [
+        "core",
+        "brotli"
+      ],
+      "seed": "check:repair-brotli-content",
+      "inputBytes": 723,
+      "expected": {
+        "outputs": [
+          {
+            "name": "brotli-content-repaired.pdf",
+            "size": 707,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "f1fedaa5e071b6f32612af16714eea603fe59885ffb38b48375a67069a3e2f23"
+          }
+        ],
+        "stats": {
+          "pages": 1,
+          "pagesWithContent": 1,
+          "method": "rebuild",
+          "damageFound": false,
+          "messages": []
+        },
+        "notes": [
+          "No structural damage was detected. The file was rebuilt cleanly with 1 page."
+        ],
+        "nativePeakBytes": 102544
+      }
+    },
+    {
+      "id": "repair-random-bytes",
+      "tool": "repair-pdf",
+      "files": [
+        {
+          "name": "not-really.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "UNRECOVERABLE",
+      "seed": "check:repair-random-bytes",
+      "inputBytes": 4105,
+      "expected": {
+        "error": "UNRECOVERABLE",
+        "message": "This file could not be repaired. No readable pages were found in it - it may not be a PDF, or too much of it is missing."
+      }
+    },
+    {
+      "id": "repair-not-a-pdf",
+      "tool": "repair-pdf",
+      "files": [
+        {
+          "name": "renamed-text.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "UNRECOVERABLE",
+      "seed": "check:repair-not-a-pdf",
+      "inputBytes": 1120,
+      "expected": {
+        "error": "UNRECOVERABLE",
+        "message": "This file could not be repaired. No readable pages were found in it - it may not be a PDF, or too much of it is missing."
+      }
+    },
+    {
+      "id": "repair-needs-password",
+      "tool": "repair-pdf",
+      "files": [
+        {
+          "name": "locked.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "PASSWORD_REQUIRED",
+      "seed": "check:repair-needs-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "PASSWORD_REQUIRED",
+        "message": "This PDF is password protected. Enter its password to repair it."
+      }
+    },
+    {
+      "id": "metadata-removed",
+      "tool": "remove-metadata",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:metadata-removed",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-no-metadata.pdf",
+            "size": 2180,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "removedFields": 5,
+              "xmpRemoved": false,
+              "attachmentsRemoved": 0
+            },
+            "sha256": "d372f1ad1ab2586a76305b7616c9f8c373b88391f84b87c5ffdca42496f52287"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "removed": {
+            "Title": "Annual Report",
+            "Author": "Dana Whitfield",
+            "Subject": "Finance",
+            "Keywords": "secret, internal",
+            "Creator": "UnitTest"
+          },
+          "xmpRemoved": false,
+          "attachmentsRemoved": 0
+        },
+        "notes": [],
+        "nativePeakBytes": 144669
+      }
+    },
+    {
+      "id": "metadata-several-files",
+      "tool": "remove-metadata",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "mixed-sizes.pdf"
+        },
+        {
+          "name": "scanned.pdf"
+        }
+      ],
+      "options": {
+        "attachments": true,
+        "javascript": true
+      },
+      "seed": "check:metadata-several-files",
+      "inputBytes": 11623693,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-no-metadata.pdf",
+            "size": 2180,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "removedFields": 5,
+              "xmpRemoved": false,
+              "attachmentsRemoved": 0
+            },
+            "sha256": "d372f1ad1ab2586a76305b7616c9f8c373b88391f84b87c5ffdca42496f52287"
+          },
+          {
+            "name": "mixed-sizes-no-metadata.pdf",
+            "size": 5205,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 12,
+              "removedFields": 2,
+              "xmpRemoved": false,
+              "attachmentsRemoved": 0
+            },
+            "sha256": "2f87648c0b386f6364db52882a09a1f22f469da0a80caf9259d60c99b6ea58cf"
+          },
+          {
+            "name": "scanned-no-metadata.pdf",
+            "size": 72142,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "removedFields": 2,
+              "xmpRemoved": false,
+              "attachmentsRemoved": 0
+            },
+            "sha256": "89c64a71ff2aa01a26b51829e1dc20c4c625058f201a9bc99bcc0500b0802f63"
+          }
+        ],
+        "stats": {
+          "files": 3,
+          "removed": null,
+          "xmpRemoved": false,
+          "attachmentsRemoved": 0
+        },
+        "notes": [],
+        "nativePeakBytes": 23283860
+      }
+    },
+    {
+      "id": "metadata-protected",
+      "tool": "remove-metadata",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {},
+      "seed": "check:metadata-protected",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-no-metadata.pdf",
+            "size": 3398,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "removedFields": 5,
+              "xmpRemoved": false,
+              "attachmentsRemoved": 0
+            },
+            "sha256": "fc4f8d1b793df287689e857e9cc37653c21155f51b2d31137b32981f58466c8d"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "removed": {
+            "Title": "Annual Report",
+            "Author": "Dana Whitfield",
+            "Subject": "Finance",
+            "Keywords": "secret, internal",
+            "Creator": "UnitTest"
+          },
+          "xmpRemoved": false,
+          "attachmentsRemoved": 0
+        },
+        "notes": [
+          "The result is protected with the same password as the original file."
+        ],
+        "nativePeakBytes": 126491
+      }
+    },
+    {
+      "id": "metadata-nothing-to-remove",
+      "tool": "remove-metadata",
+      "files": [
+        {
+          "name": "appendix.pdf"
+        },
+        {
+          "name": "rotated.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:metadata-nothing-to-remove",
+      "inputBytes": 7738,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "No metadata was found in these PDFs, so there is nothing to remove."
+      }
+    },
+    {
+      "id": "unlock",
+      "tool": "unlock-pdf",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {},
+      "seed": "check:unlock",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-unlocked.pdf",
+            "size": 2542,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "hadOpenPassword": true
+            },
+            "sha256": "216e1186347f0062f106e16f14b157c425d6cf18f11a66be3d435d4b4ec2c074"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 150326
+      }
+    },
+    {
+      "id": "unlock-restrictions",
+      "tool": "unlock-pdf",
+      "files": [
+        {
+          "name": "restricted.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:unlock-restrictions",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "restricted-unlocked.pdf",
+            "size": 2542,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "hadOpenPassword": false
+            },
+            "sha256": "216e1186347f0062f106e16f14b157c425d6cf18f11a66be3d435d4b4ec2c074"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 150358
+      }
+    },
+    {
+      "id": "unlock-some-of-several",
+      "tool": "unlock-pdf",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        },
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "restricted.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:unlock-some-of-several",
+      "inputBytes": 13436,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-unlocked.pdf",
+            "size": 2542,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "hadOpenPassword": true
+            },
+            "sha256": "216e1186347f0062f106e16f14b157c425d6cf18f11a66be3d435d4b4ec2c074"
+          },
+          {
+            "name": "restricted-unlocked.pdf",
+            "size": 2542,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "hadOpenPassword": false
+            },
+            "sha256": "216e1186347f0062f106e16f14b157c425d6cf18f11a66be3d435d4b4ec2c074"
+          }
+        ],
+        "stats": {
+          "files": 2
+        },
+        "notes": [
+          "Not protected, so left out of the result: report.pdf"
+        ],
+        "nativePeakBytes": 155660
+      }
+    },
+    {
+      "id": "unlock-unicode-password",
+      "tool": "unlock-pdf",
+      "files": [
+        {
+          "name": "locked-unicode.pdf",
+          "password": "пароль-密码"
+        }
+      ],
+      "options": {},
+      "modules": [
+        "core",
+        "saslprep"
+      ],
+      "seed": "check:unlock-unicode-password",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-unicode-unlocked.pdf",
+            "size": 2542,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "hadOpenPassword": true
+            },
+            "sha256": "d9e267393d9216cf9ef57268a16ee13a9841963ef7e59c53a74092e58f9e9c22"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 150424
+      }
+    },
+    {
+      "id": "unlock-not-protected",
+      "tool": "unlock-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:unlock-not-protected",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "This PDF is not password protected, so there is nothing to unlock."
+      }
+    },
+    {
+      "id": "unlock-wrong-password",
+      "tool": "unlock-pdf",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "nope"
+        }
+      ],
+      "options": {},
+      "fails": "WRONG_PASSWORD",
+      "seed": "check:unlock-wrong-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "WRONG_PASSWORD",
+        "message": "The password for “locked.pdf” is not correct."
+      }
+    },
+    {
+      "id": "unlock-wrong-unicode-password",
+      "tool": "unlock-pdf",
+      "files": [
+        {
+          "name": "locked-unicode.pdf",
+          "password": "пароль"
+        }
+      ],
+      "options": {},
+      "fails": "WRONG_PASSWORD",
+      "seed": "check:unlock-wrong-unicode-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "WRONG_PASSWORD",
+        "message": "The password for “locked-unicode.pdf” is not correct."
+      }
+    },
+    {
+      "id": "permissions-restrict",
+      "tool": "change-permissions",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "ownerPassword": "admin-only",
+        "allowPrinting": "low",
+        "allowCopying": false,
+        "allowModifying": false
+      },
+      "seed": "check:permissions-restrict",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-permissions.pdf",
+            "size": 3445,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "opensWithPassword": false
+            },
+            "sha256": "833fd7a47992e8853a57cc286ed364f57d7f598af53ad85465f2bd68293637a1"
+          }
+        ],
+        "stats": {
+          "permissions": {
+            "printing": "low",
+            "copying": false,
+            "modifying": false,
+            "annotating": false,
+            "formFilling": false,
+            "assembly": false,
+            "accessibility": true
+          },
+          "opensWithPassword": false,
+          "files": 1,
+          "encryption": "AES-256"
+        },
+        "notes": [
+          "Restrictions are enforced by PDF readers that respect the standard. They discourage, but cannot technically prevent, copying by non-compliant software."
+        ],
+        "nativePeakBytes": 128256
+      }
+    },
+    {
+      "id": "permissions-keep-open-password",
+      "tool": "change-permissions",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {
+        "ownerPassword": "admin-only",
+        "openPassword": "keep"
+      },
+      "seed": "check:permissions-keep-open-password",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-permissions.pdf",
+            "size": 3852,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "opensWithPassword": true
+            },
+            "sha256": "df7393f2d149769e35cb82d5fb6be66a32521f24a5a593580f2ae30604baa6a8"
+          }
+        ],
+        "stats": {
+          "permissions": {
+            "printing": "none",
+            "copying": false,
+            "modifying": false,
+            "annotating": false,
+            "formFilling": false,
+            "assembly": false,
+            "accessibility": true
+          },
+          "opensWithPassword": true,
+          "files": 1,
+          "encryption": "AES-256"
+        },
+        "notes": [
+          "Restrictions are enforced by PDF readers that respect the standard. They discourage, but cannot technically prevent, copying by non-compliant software."
+        ],
+        "nativePeakBytes": 128661
+      }
+    },
+    {
+      "id": "permissions-new-open-password",
+      "tool": "change-permissions",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "restricted.pdf"
+        }
+      ],
+      "options": {
+        "ownerPassword": "admin-only",
+        "openPassword": "set",
+        "userPassword": "open-me",
+        "encryption": "aes128"
+      },
+      "seed": "check:permissions-new-open-password",
+      "inputBytes": 8443,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-permissions.pdf",
+            "size": 3146,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "opensWithPassword": true
+            },
+            "sha256": "d908215345384db3fda1b5a26c964a959e5555e2c5757c2bf240f8adb7b25683"
+          },
+          {
+            "name": "restricted-permissions.pdf",
+            "size": 3610,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "opensWithPassword": true
+            },
+            "sha256": "6fb682212342c098089fc9ff4e5abcf206be8bb7c5425141f68724229b490b69"
+          }
+        ],
+        "stats": {
+          "permissions": {
+            "printing": "none",
+            "copying": false,
+            "modifying": false,
+            "annotating": false,
+            "formFilling": false,
+            "assembly": false,
+            "accessibility": true
+          },
+          "opensWithPassword": true,
+          "files": 2,
+          "encryption": "AES-128"
+        },
+        "notes": [
+          "Restrictions are enforced by PDF readers that respect the standard. They discourage, but cannot technically prevent, copying by non-compliant software."
+        ],
+        "nativePeakBytes": 133060
+      }
+    },
+    {
+      "id": "permissions-no-password",
+      "tool": "change-permissions",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:permissions-no-password",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Enter a permissions password."
+      }
+    },
+    {
+      "id": "permissions-same-passwords",
+      "tool": "change-permissions",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "ownerPassword": "same",
+        "openPassword": "set",
+        "userPassword": "same"
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:permissions-same-passwords",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "The permissions password must be different from the open password. Otherwise anyone who can open the file can also lift the restrictions."
+      }
+    },
+    {
+      "id": "unlock-written-by-mupdf",
+      "tool": "unlock-pdf",
+      "files": [
+        {
+          "name": "locked-by-mupdf.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {},
+      "seed": "check:unlock-written-by-mupdf",
+      "inputBytes": 4622,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-by-mupdf-unlocked.pdf",
+            "size": 2419,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "hadOpenPassword": true
+            },
+            "sha256": "463a2d7e4a971f594ff363e9eddb03d6de509bec1eaa3bdf476c4849a5a2ec52"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 147632
+      }
+    },
+    {
+      "id": "unlock-written-by-mupdf-with-the-owner-password",
+      "tool": "unlock-pdf",
+      "files": [
+        {
+          "name": "locked-by-mupdf.pdf",
+          "password": "0wner!"
+        }
+      ],
+      "options": {},
+      "seed": "check:unlock-written-by-mupdf-with-the-owner-password",
+      "inputBytes": 4622,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-by-mupdf-unlocked.pdf",
+            "size": 2419,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "hadOpenPassword": true
+            },
+            "sha256": "463a2d7e4a971f594ff363e9eddb03d6de509bec1eaa3bdf476c4849a5a2ec52"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 147678
+      }
+    },
+    {
+      "id": "unlock-written-by-mupdf-aes128",
+      "tool": "unlock-pdf",
+      "files": [
+        {
+          "name": "locked-by-mupdf-aes128.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {},
+      "seed": "check:unlock-written-by-mupdf-aes128",
+      "inputBytes": 4380,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-by-mupdf-aes128-unlocked.pdf",
+            "size": 2419,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "hadOpenPassword": true
+            },
+            "sha256": "f66f8e36e56030ae69ec026ad34f020b6848d743ef3d9814c8d14b065e72cff1"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 147889
+      }
+    },
+    {
+      "id": "rotate-written-by-mupdf-streams",
+      "tool": "rotate-pdf",
+      "files": [
+        {
+          "name": "locked-by-mupdf-streams.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {
+        "angle": 90
+      },
+      "seed": "check:rotate-written-by-mupdf-streams",
+      "inputBytes": 4181,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-by-mupdf-streams-rotated.pdf",
+            "size": 3651,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "rotated": 3
+            },
+            "sha256": "5ccb51432de242eb25cf40d0f9ddbd63b02005648882f4337e51d21a4bed4f91"
+          }
+        ],
+        "stats": {
+          "rotatedPages": 3,
+          "files": 1
+        },
+        "notes": [
+          "The result is protected with the same password as the original file."
+        ],
+        "nativePeakBytes": 414222
+      }
+    },
+    {
+      "id": "info-written-by-mupdf",
+      "tool": "document-info",
+      "files": [
+        {
+          "name": "locked-by-mupdf.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {},
+      "seed": "check:info-written-by-mupdf",
+      "inputBytes": 4622,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "pages": 3,
+          "encrypted": true,
+          "metadata": {
+            "Title": "Annual Report",
+            "Author": "Dana Whitfield",
+            "Subject": "Finance",
+            "Keywords": "secret, internal",
+            "Creator": "UnitTest"
+          },
+          "hasXmp": false,
+          "attachments": 0,
+          "repaired": false
+        },
+        "notes": [],
+        "nativePeakBytes": 76029
+      }
+    },
+    {
+      "id": "describe-written-by-mupdf",
+      "tool": "describe-pdf",
+      "files": [
+        {
+          "name": "locked-by-mupdf-streams.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {},
+      "seed": "check:describe-written-by-mupdf",
+      "inputBytes": 4181,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "pages": 3,
+          "protected": true,
+          "repaired": false,
+          "version": "1.7"
+        },
+        "notes": [],
+        "nativePeakBytes": 100701
+      }
+    },
+    {
+      "id": "describe-written-by-mupdf-needs-password",
+      "tool": "describe-pdf",
+      "files": [
+        {
+          "name": "locked-by-mupdf.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "PASSWORD_REQUIRED",
+      "seed": "check:describe-written-by-mupdf-needs-password",
+      "inputBytes": 4622,
+      "expected": {
+        "error": "PASSWORD_REQUIRED",
+        "message": "“locked-by-mupdf.pdf” is password protected. Enter its password to continue."
+      }
+    },
+    {
+      "id": "unlock-written-by-mupdf-wrong-password",
+      "tool": "unlock-pdf",
+      "files": [
+        {
+          "name": "locked-by-mupdf-streams.pdf",
+          "password": "nope"
+        }
+      ],
+      "options": {},
+      "fails": "WRONG_PASSWORD",
+      "seed": "check:unlock-written-by-mupdf-wrong-password",
+      "inputBytes": 4181,
+      "expected": {
+        "error": "WRONG_PASSWORD",
+        "message": "The password for “locked-by-mupdf-streams.pdf” is not correct."
+      }
+    },
+    {
+      "id": "repair-written-by-mupdf-needs-password",
+      "tool": "repair-pdf",
+      "files": [
+        {
+          "name": "locked-by-mupdf.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "PASSWORD_REQUIRED",
+      "seed": "check:repair-written-by-mupdf-needs-password",
+      "inputBytes": 4622,
+      "expected": {
+        "error": "PASSWORD_REQUIRED",
+        "message": "This PDF is password protected. Enter its password to repair it."
+      }
+    },
+    {
+      "id": "unlock-written-by-ghostscript",
+      "tool": "unlock-pdf",
+      "files": [
+        {
+          "name": "locked-by-ghostscript.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {},
+      "seed": "check:unlock-written-by-ghostscript",
+      "inputBytes": 4650,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-by-ghostscript-unlocked.pdf",
+            "size": 4467,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "hadOpenPassword": true
+            },
+            "sha256": "8734ad170f3cbf91b27b8890e949f3d95b90945a7e3e94c7c004d7f4f80f1e7c"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 156287
+      }
+    },
+    {
+      "id": "unlock-written-by-libreoffice",
+      "tool": "unlock-pdf",
+      "files": [
+        {
+          "name": "locked-by-libreoffice.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {},
+      "seed": "check:unlock-written-by-libreoffice",
+      "inputBytes": 34690,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-by-libreoffice-unlocked.pdf",
+            "size": 34091,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "hadOpenPassword": true
+            },
+            "sha256": "cbdd7dacfa4e45890fdef23b74349604a0c73884adf0565a71eabc950db1e6dd"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 205406
+      }
+    },
+    {
+      "id": "merge-files-from-four-writers",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "locked-by-mupdf.pdf",
+          "password": "s3cret!"
+        },
+        {
+          "name": "locked-by-ghostscript.pdf",
+          "password": "s3cret!"
+        },
+        {
+          "name": "locked-by-libreoffice.pdf",
+          "password": "s3cret!"
+        },
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        },
+        {
+          "name": "locked-by-mupdf-streams.pdf",
+          "password": "0wner!"
+        }
+      ],
+      "options": {},
+      "seed": "check:merge-files-from-four-writers",
+      "inputBytes": 53136,
+      "expected": {
+        "outputs": [
+          {
+            "name": "merged.pdf",
+            "size": 34433,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 13
+            },
+            "sha256": "e9fc565be022f0fc2e595c12fe8e337f027ebf92ae11c743ee23c8c4bd4bd72b"
+          }
+        ],
+        "stats": {
+          "pages": 13,
+          "files": 5
+        },
+        "notes": [
+          "At least one input was protected. The merged file is not password protected - use Protect PDF to lock it."
+        ],
+        "nativePeakBytes": 568068
+      }
+    },
+    {
+      "id": "merge-brotli",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "brotli-objects.pdf"
+        },
+        {
+          "name": "brotli-content.pdf"
+        },
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "modules": [
+        "core",
+        "brotli"
+      ],
+      "seed": "check:merge-brotli",
+      "inputBytes": 4856,
+      "expected": {
+        "outputs": [
+          {
+            "name": "merged.pdf",
+            "size": 2840,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 5
+            },
+            "sha256": "2daf013c4b83b1576e59faa61f3d50cc2eb5eefa67d1b50f673f044f391ca035"
+          }
+        ],
+        "stats": {
+          "pages": 5,
+          "files": 3
+        },
+        "notes": [],
+        "nativePeakBytes": 152253
+      }
+    },
+    {
+      "id": "rotate-brotli",
+      "tool": "rotate-pdf",
+      "files": [
+        {
+          "name": "brotli-objects.pdf"
+        }
+      ],
+      "options": {
+        "angle": 180
+      },
+      "modules": [
+        "core",
+        "brotli"
+      ],
+      "seed": "check:rotate-brotli",
+      "inputBytes": 683,
+      "expected": {
+        "outputs": [
+          {
+            "name": "brotli-objects-rotated.pdf",
+            "size": 748,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "rotated": 1
+            },
+            "sha256": "91c1bd771a890601a9e17b5a39d8d6e208218fc2408ffc6a32df31c4a3b8a890"
+          }
+        ],
+        "stats": {
+          "rotatedPages": 1,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 104291
+      }
+    },
+    {
+      "id": "rotate-brotli-content-untouched",
+      "tool": "rotate-pdf",
+      "files": [
+        {
+          "name": "brotli-content.pdf"
+        }
+      ],
+      "options": {
+        "angle": 90
+      },
+      "modules": [
+        "core"
+      ],
+      "seed": "check:rotate-brotli-content-untouched",
+      "inputBytes": 723,
+      "expected": {
+        "outputs": [
+          {
+            "name": "brotli-content-rotated.pdf",
+            "size": 712,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "rotated": 1
+            },
+            "sha256": "a41ce28e3317160f17d2a8a2b587f2fc726f80d2dec7e76d97de97eccfcba029"
+          }
+        ],
+        "stats": {
+          "rotatedPages": 1,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 103637
+      }
+    },
+    {
       "id": "describe-plain",
       "tool": "describe-pdf",
       "files": [
@@ -1312,7 +4779,7 @@
           "version": "1.7"
         },
         "notes": [],
-        "nativePeakBytes": 4396700
+        "nativePeakBytes": 4396832
       }
     },
     {
@@ -1336,7 +4803,62 @@
           "version": "1.7"
         },
         "notes": [],
-        "nativePeakBytes": 69504
+        "nativePeakBytes": 72864
+      }
+    },
+    {
+      "id": "describe-brotli",
+      "tool": "describe-pdf",
+      "files": [
+        {
+          "name": "brotli-objects.pdf"
+        }
+      ],
+      "options": {},
+      "modules": [
+        "core",
+        "brotli"
+      ],
+      "seed": "check:describe-brotli",
+      "inputBytes": 683,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "pages": 1,
+          "protected": false,
+          "repaired": false,
+          "version": "2.0"
+        },
+        "notes": [],
+        "nativePeakBytes": 72866
+      }
+    },
+    {
+      "id": "describe-unicode-password",
+      "tool": "describe-pdf",
+      "files": [
+        {
+          "name": "locked-unicode.pdf",
+          "password": "пароль-密码"
+        }
+      ],
+      "options": {},
+      "modules": [
+        "core",
+        "saslprep"
+      ],
+      "seed": "check:describe-unicode-password",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "pages": 3,
+          "protected": true,
+          "repaired": false,
+          "version": "1.7"
+        },
+        "notes": [],
+        "nativePeakBytes": 73734
       }
     },
     {
@@ -1372,6 +4894,86 @@
       "expected": {
         "error": "WRONG_PASSWORD",
         "message": "The password for “locked.pdf” is not correct."
+      }
+    },
+    {
+      "id": "info-with-metadata",
+      "tool": "document-info",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:info-with-metadata",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "pages": 3,
+          "encrypted": false,
+          "metadata": {
+            "Title": "Annual Report",
+            "Author": "Dana Whitfield",
+            "Subject": "Finance",
+            "Keywords": "secret, internal",
+            "Creator": "UnitTest"
+          },
+          "hasXmp": false,
+          "attachments": 0,
+          "repaired": false
+        },
+        "notes": [],
+        "nativePeakBytes": 60557
+      }
+    },
+    {
+      "id": "info-protected",
+      "tool": "document-info",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {},
+      "seed": "check:info-protected",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "pages": 3,
+          "encrypted": true,
+          "metadata": {
+            "Title": "Annual Report",
+            "Author": "Dana Whitfield",
+            "Subject": "Finance",
+            "Keywords": "secret, internal",
+            "Creator": "UnitTest"
+          },
+          "hasXmp": false,
+          "attachments": 0,
+          "repaired": false
+        },
+        "notes": [],
+        "nativePeakBytes": 72858
+      }
+    },
+    {
+      "id": "info-needs-password",
+      "tool": "document-info",
+      "files": [
+        {
+          "name": "locked.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "PASSWORD_REQUIRED",
+      "seed": "check:info-needs-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "PASSWORD_REQUIRED",
+        "message": "“locked.pdf” is password protected. Enter its password to continue."
       }
     }
   ]

@@ -12,6 +12,13 @@
 //   public/engine/manifest.json              sizes and checksums, for people and for hosts
 //   src/engine/generated/<module>.js|.d.ts   the JavaScript side of each module (bundled with the worker)
 //   src/engine/generated/manifest.ts         the same manifest for the application
+//   public/engine/THIRD-PARTY-LICENSES.txt   the packages from other authors in the modules, with
+//                                            their licence texts (scripts/make-engine-notices.mjs)
+//
+// Checked and recorded, not written:
+//   public/engine/<font>-<checksum>.ttf      the font files for text outside the Latin alphabet
+//                                            (written by scripts/extract-engine-fonts.py, committed)
+//   public/engine/FONT-LICENSES.txt          their licences, which have to travel with them
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -34,7 +41,45 @@ const TARGET = "wasm32-unknown-unknown";
 const MODULES = [
   { name: "core", crate: "paperloom-wasm", artifact: "paperloom_wasm.wasm", profile: "wasm", target: 300_000, limit: 330_000 },
   { name: "images", crate: "paperloom-images", artifact: "paperloom_images.wasm", profile: "wasm-speed", target: 250_000, limit: 270_000 },
+  // Fetched only for text outside the Latin alphabet, together with one of the font files below.
+  { name: "fonts", crate: "paperloom-fonts", artifact: "paperloom_fonts.wasm", profile: "wasm", target: 60_000, limit: 80_000 },
+  // Fetched only for a PDF whose streams are compressed with Brotli.
+  { name: "brotli", crate: "paperloom-brotli", artifact: "paperloom_brotli.wasm", profile: "wasm", target: 90_000, limit: 110_000 },
+  // Fetched only for a password that has characters beyond plain ASCII.
+  { name: "saslprep", crate: "paperloom-saslprep", artifact: "paperloom_saslprep.wasm", profile: "wasm", target: 90_000, limit: 110_000 },
 ];
+
+/**
+ * The font files: unchanged copies of the fonts PyMuPDF and pymupdf-fonts ship (see
+ * scripts/extract-engine-fonts.py and public/engine/FONT-LICENSES.txt). A font is fetched only by
+ * a job that draws characters the fonts built into PDF readers lack; the job then puts the glyphs
+ * it uses into the PDF.
+ */
+const FONTS = [
+  { name: "NotoSans-Regular", sha256: "6b04c8dd65af6b73eb4279472ed1580b29102d6496a377340e80a40cdb3b22c9" },
+  { name: "NotoSans-Bold", sha256: "7c15ac396d2ce6bc33a3b4efacdbd322c9e46376599a725c6f790d8036052cab" },
+  { name: "NotoSans-Italic", sha256: "35600501daadd3e9030ee6ed8098fd3c7f31bfd898ca58da8edf793a3231c48b" },
+  { name: "NotoSans-BoldItalic", sha256: "871c3129a8ba4dcd6b37949c9931f1087ff0434731e6db15798f00fc98808480" },
+  { name: "DroidSansFallback", sha256: "ee38813ea00c3e32add4268fff7fff9e39417b4913cb13be2415164a47807cc2" },
+];
+const FONT_LICENCES = "FONT-LICENSES.txt";
+/** The packages from other authors that are compiled into the modules, with their licence texts. */
+const PACKAGE_LICENCES = "THIRD-PARTY-LICENSES.txt";
+
+/** A font file as it is committed: read, and compared with the checksum above. */
+function readFont(font) {
+  const file = `${font.name}-${font.sha256.slice(0, 16)}.ttf`;
+  const path = join(publicFolder, file);
+  if (!existsSync(path)) {
+    throw new Error(`public/engine/${file} is missing. Write the font files again with scripts/extract-engine-fonts.py.`);
+  }
+  const bytes = readFileSync(path);
+  const checksum = createHash("sha256").update(bytes).digest("hex");
+  if (checksum !== font.sha256) {
+    throw new Error(`public/engine/${file} is not the font this build expects (its checksum is ${checksum}).`);
+  }
+  return { file, bytes };
+}
 
 function run(program, parameters, options = {}) {
   return execFileSync(program, parameters, { cwd: workspace, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], ...options });
@@ -74,7 +119,42 @@ function checkCommitted() {
     console.log(`[build-engine] ${settings.name}: ${entry.file}, ${megabytes(measured.brotliBytes)} compressed${problems.length ? ` - ${problems.join("; ")}` : ", as recorded"}`);
     failed ||= problems.length > 0;
   }
-  const expected = new Set(["manifest.json", ...MODULES.map((settings) => manifest.modules[settings.name].file)]);
+  for (const font of FONTS) {
+    try {
+      const { file, bytes } = readFont(font);
+      const recorded = manifest.fonts?.[font.name];
+      const same = recorded && recorded.file === file && recorded.sha256 === font.sha256 && recorded.bytes === bytes.length;
+      console.log(`[build-engine] font ${font.name}: ${file}, ${megabytes(bytes.length)}${same ? ", as recorded" : " - not what the manifest records"}`);
+      failed ||= !same;
+    } catch (error) {
+      console.log(`[build-engine] font ${font.name}: ${error.message}`);
+      failed = true;
+    }
+  }
+  if (!existsSync(join(publicFolder, FONT_LICENCES))) {
+    console.log(`[build-engine] public/engine/${FONT_LICENCES} is missing: the fonts must not be served without their licences`);
+    failed = true;
+  }
+  // The licence texts of the packages in the modules. Whether the list is complete needs cargo
+  // (`npm run check:licences`); here: it is there, and it names no package the lock file lacks.
+  if (!existsSync(join(publicFolder, PACKAGE_LICENCES))) {
+    console.log(`[build-engine] public/engine/${PACKAGE_LICENCES} is missing: the modules must not be served without the licences of what is in them`);
+    failed = true;
+  } else {
+    const lock = readFileSync(join(workspace, "Cargo.lock"), "utf8");
+    const locked = new Set([...lock.matchAll(/^name = "([^"]+)"\r?\nversion = "([^"]+)"/gm)].map((match) => `${match[1]} ${match[2]}`));
+    const named = [...readFileSync(join(publicFolder, PACKAGE_LICENCES), "utf8").matchAll(/^(\S+ \d\S*)\n {4}Licence:/gm)].map((match) => match[1]);
+    const stale = named.filter((entry) => !locked.has(entry));
+    console.log(`[build-engine] ${PACKAGE_LICENCES}: ${named.length} packages${stale.length ? ` - not in local-engine/Cargo.lock any more: ${stale.join(", ")}` : ", all in the lock file"}`);
+    failed ||= stale.length > 0 || named.length === 0;
+  }
+  const expected = new Set([
+    "manifest.json",
+    FONT_LICENCES,
+    PACKAGE_LICENCES,
+    ...MODULES.map((settings) => manifest.modules[settings.name].file),
+    ...FONTS.map((font) => `${font.name}-${font.sha256.slice(0, 16)}.ttf`),
+  ]);
   for (const name of readdirSync(publicFolder)) {
     if (!expected.has(name)) {
       console.log(`[build-engine] public/engine/${name} is not in the manifest`);
@@ -154,9 +234,24 @@ function withoutLoaderTypes(declarations, name) {
 mkdirSync(publicFolder, { recursive: true });
 mkdirSync(generatedFolder, { recursive: true });
 
-const manifest = { engine: null, built: { rust: rustVersion, wasmBindgen: bindgenVersion, target: TARGET }, modules: {} };
-const kept = new Set(["manifest.json"]);
+const manifest = { engine: null, built: { rust: rustVersion, wasmBindgen: bindgenVersion, target: TARGET }, modules: {}, fonts: {} };
+const kept = new Set(["manifest.json", FONT_LICENCES, PACKAGE_LICENCES]);
 let failed = false;
+
+if (!existsSync(join(publicFolder, FONT_LICENCES))) {
+  throw new Error(`public/engine/${FONT_LICENCES} is missing: the fonts must not be served without their licences.`);
+}
+for (const font of FONTS) {
+  const { file, bytes } = readFont(font);
+  kept.add(file);
+  manifest.fonts[font.name] = {
+    file,
+    ...sizes(bytes),
+    sha256: font.sha256,
+    integrity: `sha256-${createHash("sha256").update(bytes).digest("base64")}`,
+  };
+  console.log(`[build-engine] font ${font.name}: ${file}, ${megabytes(bytes.length)} (Brotli ${megabytes(manifest.fonts[font.name].brotliBytes)})`);
+}
 
 for (const settings of MODULES) {
   console.log(`[build-engine] ${settings.name}: cargo build --profile ${settings.profile} -p ${settings.crate}`);
@@ -219,11 +314,13 @@ for (const name of readdirSync(publicFolder)) {
 writeFileSync(join(publicFolder, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 writeFileSync(
   join(generatedFolder, "manifest.ts"),
-  `// Generated by scripts/build-engine.mjs. Do not edit.\n\n/** The engine modules of this build: where they are, how large they are and what they must hash to. */\nexport const ENGINE_MANIFEST = ${JSON.stringify(manifest, null, 2)} as const;\n\nexport type EngineModuleName = keyof typeof ENGINE_MANIFEST.modules;\n`,
+  `// Generated by scripts/build-engine.mjs. Do not edit.\n\n/** The engine modules of this build: where they are, how large they are and what they must hash to. */\nexport const ENGINE_MANIFEST = ${JSON.stringify(manifest, null, 2)} as const;\n\nexport type EngineModuleName = keyof typeof ENGINE_MANIFEST.modules;\n\n/** The font files for text outside the Latin alphabet. */\nexport type EngineFontName = keyof typeof ENGINE_MANIFEST.fonts;\n`,
 );
 
 if (failed) {
   console.error("[build-engine] A module is above its limit. Make it smaller or split it; the limit is not to be raised.");
   process.exit(1);
 }
+// The licences of what is in the modules travel with them.
+execFileSync(process.execPath, [join(projectRoot, "scripts", "make-engine-notices.mjs")], { stdio: "inherit" });
 console.log("[build-engine] done");

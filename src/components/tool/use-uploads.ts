@@ -1,14 +1,20 @@
 "use client";
 
-/** Upload manager: validates files in the browser, uploads each with progress, and tracks the server ids. */
+/**
+ * The files of a task: checked in the browser, and then either kept where they are - for a tool
+ * that works on this device - or uploaded with progress, for a tool that uses the server.
+ */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import type { DeviceProfile } from "@/engine/limits";
 import { describeKinds, FILE_KINDS, kindForExtension, type FileKind } from "@/lib/file-kinds";
 import { fileExtension, plural } from "@/lib/format";
 import type { PublicLimits } from "@/lib/limits";
+import { sniffBlob } from "@/lib/sniff-content";
 import type { ToolDefinition } from "@/lib/tools/types";
 
 import { ensureVisitor } from "../providers";
+import { localLimits, roundedSize } from "./local-engine";
 
 export interface UploadItem {
   localId: string;
@@ -18,6 +24,8 @@ export interface UploadItem {
   status: "uploading" | "ready" | "error";
   /** 0..1 while uploading. */
   progress: number;
+  /** True for a file that stays on this device: it is never uploaded and has no `uploadId`. */
+  local: boolean;
   uploadId: string | null;
   kind: FileKind | null;
   error: string | null;
@@ -32,14 +40,26 @@ export interface UploadRules {
   maxBytes: number;
   /** Set when the files accompany the main input (watermark image, picture to place, certificate). */
   assetKey?: string;
+  /** The files stay on this device: nothing is uploaded, and the size limit is that of the device. */
+  local?: boolean;
 }
 
-export function uploadRules(tool: ToolDefinition, limits: PublicLimits): UploadRules {
+/**
+ * The rules for the files of a tool. For a tool that works on this device the largest file is
+ * what the device can take (src/engine/limits.ts); until the device is known - on the server, and
+ * for the first render in the browser - that limit is open, and no file can be added yet anyway.
+ */
+export function uploadRules(tool: ToolDefinition, limits: PublicLimits, device: DeviceProfile | null = null): UploadRules {
+  if (tool.execution === "local") {
+    // How many files a server may be given at once is the server's affair; here only the tool's own number counts.
+    return { toolSlug: tool.slug, kinds: tool.accepts, maxFiles: tool.maxFiles, maxBytes: localLimits(tool.slug, device)?.largestBytes ?? Number.POSITIVE_INFINITY, local: true };
+  }
   const configuredFiles = tool.batch ? limits.maxBatchFiles : limits.maxFilesPerTask;
+  const maxFiles = Math.max(tool.minFiles, Math.min(tool.maxFiles, configuredFiles));
   return {
     toolSlug: tool.slug,
     kinds: tool.accepts,
-    maxFiles: Math.max(tool.minFiles, Math.min(tool.maxFiles, configuredFiles)),
+    maxFiles,
     maxBytes: (tool.sizeClass === "office" ? limits.maxOfficeFileMb : limits.maxFileMb) * 1024 * 1024,
   };
 }
@@ -52,10 +72,41 @@ function nextLocalId(): string {
 
 interface Transfer {
   abort: () => void;
-  done: Promise<{ id: string; kind: FileKind }>;
+  /** `id` is the name the server knows the file by; a file that stays on this device has none. */
+  done: Promise<{ id: string | null; kind: FileKind }>;
 }
 
-function sendFile(file: File, rules: UploadRules, assetKey: string | undefined, onProgress: (fraction: number) => void): Transfer {
+/**
+ * A file that stays on this device: nothing is sent anywhere. Only its first bytes are read, to
+ * see that it is what its name says - the check a server makes of an upload.
+ */
+function checkFile(file: File, rules: UploadRules): Transfer {
+  let cancelled = false;
+  const done = sniffBlob(file, rules.kinds).then(
+    (kind) => {
+      if (cancelled) {
+        throw new Error("aborted");
+      }
+      if (!kind) {
+        const expected = rules.kinds.map((candidate) => FILE_KINDS[candidate].label).join(" or ");
+        throw new Error(`“${file.name}” does not contain a valid ${expected}. The file may be damaged or have the wrong extension.`);
+      }
+      return { id: null, kind };
+    },
+    () => {
+      throw new Error(cancelled ? "aborted" : `“${file.name}” could not be read. It may have been moved or deleted since you chose it.`);
+    },
+  );
+  return {
+    abort: () => {
+      cancelled = true;
+    },
+    done,
+  };
+}
+
+/** Upload a file to the server of a development build. Also used when a task of a local tool has to go there. */
+export function sendFile(file: File, rules: Pick<UploadRules, "toolSlug">, assetKey: string | undefined, onProgress: (fraction: number) => void): { abort: () => void; done: Promise<{ id: string; kind: FileKind }> } {
   const request = new XMLHttpRequest();
   let cancelled = false;
   let fail: (error: Error) => void = () => undefined;
@@ -133,7 +184,9 @@ export function useUploads(rules: UploadRules) {
 
   const start = useCallback(
     (item: UploadItem) => {
-      const transfer = sendFile(item.file, rulesRef.current, rulesRef.current.assetKey, (fraction) => patch(item.localId, { progress: fraction }));
+      const transfer: Transfer = item.local
+        ? checkFile(item.file, rulesRef.current)
+        : sendFile(item.file, rulesRef.current, rulesRef.current.assetKey, (fraction) => patch(item.localId, { progress: fraction }));
       requests.current.set(item.localId, transfer);
       transfer.done
         .then((result) => patch(item.localId, { status: "ready", progress: 1, uploadId: result.id, kind: result.kind, error: null }))
@@ -169,7 +222,11 @@ export function useUploads(rules: UploadRules) {
           continue;
         }
         if (file.size > active.maxBytes) {
-          problems.push(`“${file.name}” is larger than the limit of ${Math.round(active.maxBytes / 1024 / 1024)} MB for this tool.`);
+          problems.push(
+            active.local
+              ? `“${file.name}” is too large to be processed on this device with this tool. The limit here is about ${roundedSize(active.maxBytes)}.`
+              : `“${file.name}” is larger than the limit of ${Math.round(active.maxBytes / 1024 / 1024)} MB for this tool.`,
+          );
           continue;
         }
         if (room <= 0) {
@@ -177,7 +234,7 @@ export function useUploads(rules: UploadRules) {
           break;
         }
         room -= 1;
-        accepted.push({ localId: nextLocalId(), file, name: file.name, size: file.size, status: "uploading", progress: 0, uploadId: null, kind, error: null, password: null });
+        accepted.push({ localId: nextLocalId(), file, name: file.name, size: file.size, status: "uploading", progress: 0, local: active.local === true, uploadId: null, kind, error: null, password: null });
       }
       setNotice(problems.length ? [...new Set(problems)].join(" ") : null);
       if (accepted.length) {
@@ -269,6 +326,9 @@ export function useUploads(rules: UploadRules) {
 
   const setPassword = useCallback((localId: string, password: string | null) => patch(localId, { password }), [patch]);
 
+  /** Remember what the server calls a file that was uploaded late, for a task of a local tool that had to go there. */
+  const setUploadId = useCallback((localId: string, uploadId: string) => patch(localId, { uploadId }), [patch]);
+
   /** Forget everything without deleting server files (used after a job, which owns its inputs). */
   const reset = useCallback(() => {
     requests.current.forEach((request) => request.abort());
@@ -303,12 +363,13 @@ export function useUploads(rules: UploadRules) {
       move,
       sortByName,
       setPassword,
+      setUploadId,
       reset,
       uploading: items.some((item) => item.status === "uploading"),
       allReady: items.length > 0 && items.every((item) => item.status === "ready"),
       hasErrors: items.some((item) => item.status === "error"),
     }),
-    [items, notice, add, remove, replace, retry, move, sortByName, setPassword, reset],
+    [items, notice, add, remove, replace, retry, move, sortByName, setPassword, setUploadId, reset],
   );
 }
 

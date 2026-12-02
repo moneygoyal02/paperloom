@@ -1,0 +1,26 @@
+# Takes the place of the crate `stringprep` for the PDF library and for the engine (see
+# [patch.crates-io] in the workspace).
+#
+# A password for AES-256 has to be prepared with SASLprep before it is used. For a password of
+# plain ASCII characters - which is nearly every password - that changes nothing. For any other
+# password it needs the Unicode tables for normalisation: 140 kB of the module every visitor
+# fetches. With this crate in the place of `stringprep`, those tables are only part of a build
+# that asks for them (feature "full"): the native program, and the module of its own that the
+# browser fetches when a password needs it (crates/saslprep).
+[package]
+name = "stringprep"
+description = "Stand-in for stringprep: plain passwords pass, others go to the full implementation when it is there"
+# Above every real 0.1 release, so that it is the one chosen wherever "0.1" is asked for.
+version = "0.1.999"
+edition.workspace = true
+publish.workspace = true
+license = "MIT OR Apache-2.0"
+
+[features]
+# With the real implementation (a copy of stringprep 0.1.5 in src/real) and its tables.
+full = ["dep:unicode-bidi", "dep:unicode-normalization", "dep:unicode-properties"]
+
+[dependencies]
+unicode-bidi = { version = "0.3", optional = true }
+unicode-normalization = { version = "0.1", optional = true }
+unicode-properties = { version = "0.1.1", optional = true }

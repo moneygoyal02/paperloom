@@ -6,6 +6,40 @@
 
 use sha2::{Digest, Sha256};
 
+/// Decodes Brotli data of at most `limit` decoded bytes.
+pub type BrotliDecoder = fn(input: &[u8], limit: usize) -> std::io::Result<Vec<u8>>;
+
+/// Give the engine its Brotli decoder. The decoder is not part of the engine: next to no PDF
+/// needs it, so the browser fetches it as a module of its own when one does.
+pub fn set_brotli_decoder(decoder: BrotliDecoder) {
+    brotli_decompressor::set_decoder(decoder);
+}
+
+/// Prepares a password with SASLprep, or says that it must not be used.
+pub type PasswordPreparer = fn(&str) -> Result<String, ()>;
+
+/// Give the engine the full preparation of passwords. The engine itself prepares passwords of
+/// plain ASCII characters only; the Unicode tables that any other password needs are a module of
+/// their own in the browser. (The native program has them built in, and this changes nothing.)
+pub fn set_password_preparer(preparer: PasswordPreparer) {
+    stringprep::set_preparer(preparer);
+}
+
+/// The names of the modules a job needed since this was last asked and that were not there:
+/// `brotli` for a file with Brotli-compressed streams, `saslprep` for a password beyond plain
+/// ASCII. What the engine made of that job is not to be used: the modules are to be fetched and
+/// given to the engine, and the job run again.
+pub fn modules_wanted() -> Vec<&'static str> {
+    let mut wanted = Vec::new();
+    if brotli_decompressor::take_wanted() {
+        wanted.push("brotli");
+    }
+    if stringprep::take_wanted() {
+        wanted.push("saslprep");
+    }
+    wanted
+}
+
 pub trait RandomSource {
     fn fill(&mut self, buffer: &mut [u8]);
 }
@@ -25,27 +59,33 @@ impl RandomSource for SystemRandom {
 pub struct SeededRandom {
     seed: [u8; 32],
     counter: u64,
-    pool: Vec<u8>,
+    /// The bytes of the current round. They lie here and not in a list of their own: a list that
+    /// is made anew every 32 bytes would be a small block in the middle of the memory that a
+    /// large file has just left (see `kept.rs`).
+    pool: [u8; 32],
+    /// How many bytes of the pool have not been given out yet.
+    left: usize,
 }
 
 impl SeededRandom {
     pub fn new(seed: &str) -> Self {
-        Self { seed: Sha256::digest(seed.as_bytes()).into(), counter: 0, pool: Vec::new() }
+        Self { seed: Sha256::digest(seed.as_bytes()).into(), counter: 0, pool: [0; 32], left: 0 }
     }
 }
 
 impl RandomSource for SeededRandom {
     fn fill(&mut self, buffer: &mut [u8]) {
         for byte in buffer.iter_mut() {
-            if self.pool.is_empty() {
+            if self.left == 0 {
                 let mut hasher = Sha256::new();
                 hasher.update(self.seed);
                 hasher.update(self.counter.to_le_bytes());
                 self.counter += 1;
-                self.pool = hasher.finalize().to_vec();
-                self.pool.reverse();
+                self.pool = hasher.finalize().into();
+                self.left = self.pool.len();
             }
-            *byte = self.pool.pop().unwrap_or(0);
+            *byte = self.pool[self.pool.len() - self.left];
+            self.left -= 1;
         }
     }
 }

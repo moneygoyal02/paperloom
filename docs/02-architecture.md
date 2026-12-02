@@ -2,10 +2,12 @@
 
 The workspace was empty (no existing repository or framework), so the recommended stack is used.
 
-> This document describes the server-side design as it stands after phase 1 of
+> Sections 1 to 8 describe the server-side design as it stands after phase 1 of
 > `docs/08-local-processing-plan.md`: accounts, plans, billing, API keys and history are gone,
-> and every visitor is anonymous. The server itself is transitional - phases 2 to 5 of that plan
-> move the processing into the browser and remove it.
+> and every visitor is anonymous. The server is transitional - phases 2 to 5 of that plan move
+> the processing into the browser and remove it. Since phase 2, sixteen tools run in the browser
+> and no longer use the server; that path is described in section 9. The other thirty tools use
+> the design of sections 1 to 8 unchanged.
 
 ## 1. Overview
 
@@ -77,13 +79,17 @@ db/migrations/           SQL migrations (applied automatically, or npm run db:mi
 docs/                    analysis, architecture, deployment, testing, limitations, local-processing plan
 engine/pdfengine/        Python engine: one module per tool family, `python -m pdfengine`
 engine/tests/            pytest suite (fixtures generated on the fly)
-scripts/                 setup, worker and migration scripts
+local-engine/            Rust workspace of the local engine (section 9)
+public/engine/           its built modules and font files, with a manifest and the licences
+scripts/                 setup, worker and migration scripts; build and checks of the local engine
 src/lib/                 shared by client and server: tool registry, limits, formatting
+src/engine/              the local engine in the page: client, worker pool, worker, limits
 src/server/              db, visitor identity, storage, queue, engine runner, security
 src/app/                 routes: pages and /api handlers
 src/components/          UI: layout, upload, previews, workspaces, options, results
 tests/api/               HTTP integration tests (node:test)
-tests/ui/                browser smoke tests (puppeteer-core)
+tests/engine/            tests of the local engine without a browser, and its reference results
+tests/ui/                browser smoke tests (puppeteer-core) and the walk through the local tools
 ```
 
 ### Reusable building blocks
@@ -154,3 +160,137 @@ The tests behind each item are listed in `docs/05-testing.md`.
 | Installation | With a lock file, npm compiled the database driver despite its bundled binaries, which fails without a C++ toolchain | Install scripts are off in `.npmrc`; `npm run dev` and `npm run build` copy the PDF.js files instead of a postinstall step |
 | Development from another device | Next.js gives its hot-reload connection only to pages on localhost, so a page opened from a phone through the computer's network address loaded but never became interactive | `next.config.ts` allows the computer's own addresses and name in development, plus the hosts in `DEV_ALLOWED_ORIGINS` |
 | Dropping files | The upload box and the page-wide handler both added dropped files | Only the page-wide handler in `src/components/tool/tool-workspace.tsx` takes drops; the box shows that it is a target |
+
+## 9. The local engine (phase 2 of the local-processing plan)
+
+Sixteen of the 46 tools no longer use anything of sections 1 to 7: they run in the visitor's
+browser. This section describes that path as it is built. The plan behind it is
+`docs/09-phase-2-plan.md`; what was measured is in `docs/10-phase-2-verification.md` (the
+foundation, step 2a) and `docs/11-phase-2b-verification.md` (the 16 tools, step 2b).
+
+### 9.1 Overview
+
+```
+Tool page (React)                                  src/components/tool/*
+   |  the registry says where a tool runs          src/lib/tools/registry.ts  (execution: "local" | "server")
+   |
+   |-- server tools: sections 1 to 7, unchanged
+   |
+   `-- local tools
+        |  File objects, options, passwords        nothing is uploaded; files are checked by content in the page
+        v
+   Engine client and worker pool (page)            src/engine/client.ts, pool.ts, limits.ts
+        |  small messages; File and Blob objects are handed over, not copied
+        v
+   Engine worker (one job at a time)               src/engine/worker.ts, jobs.ts, assets.ts, zip.ts
+        |  fetches a module when a job first needs it, checks its checksum, runs the job,
+        |  collects each result as a Blob while it is written
+        v
+   WebAssembly modules, built from Rust            local-engine/  ->  public/engine/<module>-<checksum>.wasm
+        core      every one of the 16 tools        fetched with the first task
+        images    PNG, WebP, GIF, BMP, TIFF        fetched with the first picture that is not a JPEG
+        fonts     cuts a font down to used glyphs  fetched with the first text outside the Latin alphabet,
+                                                   together with the font file that has the characters
+        brotli    decoder for Brotli streams       fetched with the first file whose streams need it
+        saslprep  Unicode rules for passwords      fetched with the first password beyond plain ASCII
+```
+
+The same Rust code is also built as a native program (`local-engine/crates/cli`). It takes the
+job format of the Python engine, so the existing engine tests run against it unchanged
+(`PAPERLOOM_ENGINE=rust`), and its results are the reference the WebAssembly build is compared
+with, byte for byte (`tests/engine/reference/`).
+
+### 9.2 The Rust workspace
+
+```
+local-engine/crates/
+  core             the engine: no browser, file-system or network code
+  wasm             the browser interface of the core (wasm-bindgen)
+  images           picture decoders, a module of its own
+  fonts            font reader and subsetter, a module of its own
+  brotli           the Brotli decoder, a module of its own
+  saslprep         password preparation with its Unicode tables, a module of its own
+  brotli-shim      stand-in for the crate brotli-decompressor (below)
+  stringprep-shim  stand-in for the crate stringprep (below)
+  cli              the native runner for tests and for the reference
+```
+
+Inside the core (`crates/core/src`):
+
+| Part | Files | What it does |
+| --- | --- | --- |
+| A job from first file to last result | `session.rs`, `tools.rs`, `kept.rs` | Every tool is driven the same way: files are added one at a time, and after each file the results that are due are written straight to a receiver. A tool that makes one result per file therefore never holds more than the file it is working on, and a result is never held at all |
+| Reading and writing PDF | `pdf.rs`, `pages.rs`, `outline.rs`, `trailer.rs` | Opening with the answers a visitor needs (password required, wrong password, not a PDF, damaged); page selection and page copies; bookmarks; and the repair of one thing the PDF library cannot read (below) |
+| Protection | `crypt.rs`, `seal.rs`, `protect.rs`, `unlock.rs` | The standard security handler (AES-256 revision 6, AES-128 revision 4) and a writer of its own for protected files: streams are encrypted while they are written. Large streams can be left to the browser's own AES; both routes give the same bytes |
+| The tools | `merge.rs`, `split.rs`, `select.rs`, `rotate.rs`, `stamp.rs`, `text.rs`, `metrics.rs`, `crop.rs`, `repair.rs`, `metadata.rs`, `images.rs` | One module per tool family. Options are read with the rules and messages of the Python engine (`options.rs`) |
+| Surroundings | `host.rs`, `alloc.rs`, `error.rs`, `value.rs` | Random bytes and progress are passed in, so that a seeded job gives the same file everywhere; an allocator that counts and refuses beyond the limit of the task; errors as a code and a sentence |
+
+Three decisions that shape the rest:
+
+- **Results are streamed.** The engine never holds an output file. In the browser the worker
+  collects the pieces into a `Blob`; a merge of 386 MB of input takes 399 MB of WebAssembly
+  memory (it was 784 MB in step 2a, when the result was built inside the engine).
+- **What a job keeps between files lives in one list of bytes** (`kept.rs`): result names, facts,
+  notes. A small string allocated while a file is in memory stays behind when the file is let
+  go, as an island in the middle of what is free - and WebAssembly memory only grows. Ten files
+  of 8 to 32 MB in one task took 104 MB before this and take 70 MB with it; the largest of them
+  alone takes 68 MB.
+- **Two crates of the PDF library's dependency tree are replaced by stand-ins**
+  (`[patch.crates-io]` in `local-engine/Cargo.toml`), so that what few files need is not part of
+  the module every visitor fetches. `brotli-decompressor` (49 kB compressed) is replaced by a
+  stand-in that hands the data to a decoder registered at run time; `stringprep` (its Unicode
+  tables are 58 kB compressed) by one that passes plain passwords and has the real
+  implementation only where the feature `full` asks for it. When a job meets a Brotli stream or
+  a password beyond plain ASCII without the module, the engine says so, the worker fetches the
+  module and runs the job again.
+
+One thing the PDF library cannot read is repaired before a file reaches it. A PDF names the
+description of its protection in its trailer; most programs write that description as an object
+of its own, MuPDF writes it into the trailer itself. Both are allowed, the library reads only
+the first form. `trailer.rs` brings such a file into the first form - in place, without a copy
+of the file - before it is opened. Found in step 2b by a browser test with files MuPDF had
+written (`docs/11-phase-2b-verification.md`, section 7).
+
+### 9.3 Text on pages
+
+Page numbers and text watermarks in the Latin alphabet are drawn with the fonts every PDF reader
+has built in; nothing is added to the file, and the character widths are a table in the core
+(`metrics.rs`, generated by `scripts/make-font-metrics.py`). Any other character needs a font in
+the file. The worker then fetches the fonts module and one of five font files
+(`public/engine/*.ttf`: Noto Sans in four styles for Greek and Cyrillic, Droid Sans Fallback for
+Chinese, Japanese and Korean), the module cuts the file down to the glyphs that are used
+(`crates/fonts`, with a reader of its own for the font tables and the crate `subsetter` for the
+cut), and the core embeds the result. The font files are unchanged copies with their licences
+next to them (`public/engine/FONT-LICENSES.txt`).
+
+### 9.4 The page side
+
+- `src/lib/tools/registry.ts` gives every tool the field `execution`. Sixteen tools are `local`;
+  one of them, Crop PDF, has a mode that still needs the server (`needsServer`: trimming white
+  margins automatically needs to see what a page draws, which comes with phase 3).
+- `src/components/tool/use-uploads.ts`, `use-job.ts`, `result-panel.tsx` and
+  `tool-workspace.tsx` choose between the engine client and the server path by that field. For a
+  local tool a chosen file is checked by content in the page (`src/lib/sniff-content.ts`, the
+  rules of the server) and is ready at once; the task runs in the worker; the result is an
+  address of this tab (`blob:`) and several results become a ZIP archive in the worker.
+- `src/engine/limits.ts` estimates the memory a task will take from the tool and the sizes of
+  its files, and puts the device into a class with a budget. Up to half of the budget the task
+  runs, up to the whole budget the visitor is asked first, above it the task is refused before it
+  starts; the limit of the device is shown next to the file list. The engine's own limit is the
+  second guard.
+- `src/lib/build-texts.ts` holds every sentence that differs between the two builds, so that no
+  page of a static build speaks of a server and no page of a server build promises that nothing
+  is uploaded by a tool that uploads.
+
+### 9.5 Two builds
+
+| Build | Command | Contains |
+| --- | --- | --- |
+| Development and server | `npm run dev`, `npm run build` | All 46 tools: 16 through the local engine, 30 through the server, each marked on its page |
+| Static | `npm run build:static` | The 16 local tools only, as files for any static host. `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a server tool, a server text, an address of another origin or an engine file outside the manifest is in it |
+
+The engine modules are committed under names that carry their checksums, with a manifest
+(`public/engine/manifest.json`), so installing and building need no Rust toolchain.
+`npm run build:engine` builds them again, checks their size budgets and writes
+`public/engine/THIRD-PARTY-LICENSES.txt`, the licences of the packages that are compiled into
+them.

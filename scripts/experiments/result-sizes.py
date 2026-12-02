@@ -7,9 +7,12 @@ The input is the sample files of the engine check, tests/engine/reference/files:
     .venv/Scripts/python.exe ../scripts/experiments/result-sizes.py      (Windows)
     .venv/bin/python ../scripts/experiments/result-sizes.py              (elsewhere)
 
-Prints a table and writes docs/verification/phase-2a/result-sizes.json. The same pages and the same
-text do not mean the same size; this comparison found that the local engine wrote pictures that
-are stored without compression as they were (docs/10-phase-2-verification.md, section 5.8).
+Prints a table and writes docs/verification/phase-2b/result-sizes.json (another file can be named
+as the first argument). The same pages and the same text do not mean the same size: in step 2a
+this comparison found that the local engine wrote pictures that are stored without compression as
+they were, and that a merge of text files came out a third larger than the server engine's
+(docs/10-phase-2-verification.md, section 5.8). Both were closed; the numbers of step 2a are kept
+in docs/verification/phase-2a/result-sizes.json.
 """
 
 import json
@@ -29,43 +32,68 @@ SAMPLES = ROOT / "tests" / "engine" / "reference" / "files"
 BINARY = ROOT / "local-engine" / "target" / "release" / ("paperloom-engine.exe" if sys.platform == "win32" else "paperloom-engine")
 
 
-def python_engine(tool: str, names: list[str], options: dict, folder: Path) -> list[int]:
+def python_engine(tool: str, names: list[str], options: dict, folder: Path, assets: dict | None) -> list[int]:
     runner = conftest.Runner(folder / "python")
-    result = runner.run(tool, [SAMPLES / name for name in names], options)
+    result = runner.run(tool, [SAMPLES / name for name in names], options, assets={key: SAMPLES / name for key, name in (assets or {}).items()} or None)
     return [path.stat().st_size for path in result.paths]
 
 
-def rust_engine(tool: str, names: list[str], options: dict, folder: Path) -> list[int]:
+def rust_engine(tool: str, names: list[str], options: dict, folder: Path, assets: dict | None) -> list[int]:
     out = folder / "rust"
-    payload = {"tool": tool, "options": options, "outputDir": str(out), "seed": "sizes", "inputs": [{"path": str(SAMPLES / name), "name": name} for name in names]}
+    inputs = [{"path": str(SAMPLES / name), "name": name} for name in names]
+    inputs += [{"path": str(SAMPLES / name), "name": name, "role": "asset", "key": key} for key, name in (assets or {}).items()]
+    payload = {"tool": tool, "options": options, "outputDir": str(out), "seed": "sizes", "inputs": inputs}
     completed = subprocess.run([str(BINARY)], input=json.dumps(payload).encode(), capture_output=True, check=False)
     answer = json.loads(completed.stdout.decode().strip().splitlines()[-1])
     return [entry["size"] for entry in answer["outputs"]]
 
 
+PLAN = [{"source": 0, "page": 3}, {"source": 0, "page": 1}, {"source": 0, "page": 2}]
+
+# (tool, files, options, files that are used and not worked on)
 JOBS = [
-    ("protect-pdf", ["report.pdf"], {"password": "x"}),
-    ("protect-pdf", ["mixed-sizes.pdf"], {"password": "x"}),
-    ("protect-pdf", ["large-600-pages.pdf"], {"password": "x"}),
-    ("protect-pdf", ["photos.pdf"], {"password": "x"}),
-    ("protect-pdf", ["scanned.pdf"], {"password": "x"}),
-    ("merge-pdf", ["report.pdf", "appendix.pdf"], {}),
-    ("merge-pdf", ["large-600-pages.pdf", "mixed-sizes.pdf"], {}),
-    ("merge-pdf", ["photos.pdf", "scanned.pdf"], {}),
-    ("jpg-to-pdf", ["landscape.jpg", "phone-photo.jpg"], {}),
-    ("png-to-pdf", ["logo.png", "picture.webp", "banner.gif", "fax.tiff"], {}),
+    ("merge-pdf", ["report.pdf", "appendix.pdf"], {}, None),
+    ("merge-pdf", ["large-600-pages.pdf", "mixed-sizes.pdf"], {}, None),
+    ("merge-pdf", ["large-600-pages.pdf", "large-600-pages.pdf", "large-600-pages.pdf", "large-600-pages.pdf"], {}, None),
+    ("merge-pdf", ["photos.pdf", "scanned.pdf"], {}, None),
+    ("split-pdf", ["large-600-pages.pdf"], {"mode": "fixed", "every": 50}, None),
+    ("split-pdf", ["photos.pdf"], {"mode": "each"}, None),
+    ("remove-pages", ["large-600-pages.pdf"], {"pages": "1-300"}, None),
+    ("extract-pages", ["large-600-pages.pdf"], {"pages": "even"}, None),
+    ("organize-pdf", ["report.pdf"], {"pages": PLAN}, None),
+    ("rotate-pdf", ["large-600-pages.pdf"], {"angle": 90}, None),
+    ("rotate-pdf", ["photos.pdf"], {"angle": 90}, None),
+    ("add-page-numbers", ["large-600-pages.pdf"], {}, None),
+    ("add-page-numbers", ["photos.pdf"], {}, None),
+    ("add-watermark", ["large-600-pages.pdf"], {"type": "text", "text": "DRAFT"}, None),
+    ("add-watermark", ["mixed-sizes.pdf"], {"type": "image", "scale": 25}, {"watermark": "logo.png"}),
+    ("crop-pdf", ["large-600-pages.pdf"], {"mode": "margins", "left": 10, "right": 10}, None),
+    ("repair-pdf", ["large-600-pages.pdf"], {}, None),
+    ("repair-pdf", ["truncated.pdf"], {}, None),
+    ("remove-metadata", ["scanned.pdf"], {}, None),
+    ("protect-pdf", ["report.pdf"], {"password": "x"}, None),
+    ("protect-pdf", ["mixed-sizes.pdf"], {"password": "x"}, None),
+    ("protect-pdf", ["large-600-pages.pdf"], {"password": "x"}, None),
+    ("protect-pdf", ["photos.pdf"], {"password": "x"}, None),
+    ("protect-pdf", ["scanned.pdf"], {"password": "x"}, None),
+    ("unlock-pdf", ["restricted.pdf"], {}, None),
+    ("change-permissions", ["large-600-pages.pdf"], {"ownerPassword": "x", "allowCopying": False}, None),
+    ("jpg-to-pdf", ["landscape.jpg", "phone-photo.jpg"], {}, None),
+    ("png-to-pdf", ["logo.png", "picture.webp", "banner.gif", "fax.tiff"], {}, None),
 ]
 
 rows = []
-print(f"{'job':<58} {'input':>10} {'python':>10} {'rust':>10}  rust/python")
-for tool, names, options in JOBS:
+print(f"{'job':<74} {'input':>10} {'python':>10} {'rust':>10}  rust/python")
+for tool, names, options, assets in JOBS:
     with tempfile.TemporaryDirectory() as scratch:
         folder = Path(scratch)
         before = sum((SAMPLES / name).stat().st_size for name in names)
-        first = sum(python_engine(tool, names, options, folder))
-        second = sum(rust_engine(tool, names, options, folder))
+        first = sum(python_engine(tool, names, options, folder, assets))
+        second = sum(rust_engine(tool, names, options, folder, assets))
         rows.append({"tool": tool, "files": names, "options": options, "inputBytes": before, "serverEngineBytes": first, "localEngineBytes": second})
-        print(f"{tool + ' ' + ' + '.join(names):<58} {before:>10,} {first:>10,} {second:>10,}  {second / first:6.2f}")
+        label = tool + " " + (" + ".join(names) if len(set(names)) > 1 or len(names) == 1 else f"{len(names)} x {names[0]}")
+        print(f"{label:<74} {before:>10,} {first:>10,} {second:>10,}  {second / first:6.2f}")
 
-target = ROOT / "docs" / "verification" / "phase-2a" / "result-sizes.json"
+target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "verification" / "phase-2b" / "result-sizes.json"
+target.parent.mkdir(parents=True, exist_ok=True)
 target.write_text(json.dumps({"note": "Size of the results: today's server engine (Python) and the native build of the local engine (Rust), same input files.", "rows": rows}, indent=2) + "\n", encoding="utf-8", newline="\n")

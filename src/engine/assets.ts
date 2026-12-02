@@ -1,14 +1,15 @@
 /**
- * Fetches the engine's WebAssembly modules. This is the only module of the engine that makes a
- * request (the lint rules in eslint.config.mjs forbid it everywhere else in src/engine), and all
- * it can ask for is a file of this site, by the name recorded in the build's manifest.
+ * Fetches the engine's files: its WebAssembly modules, and the font files for text outside the
+ * Latin alphabet. This is the only module of the engine that makes a request (the lint rules in
+ * eslint.config.mjs forbid it everywhere else in src/engine), and all it can ask for is a file of
+ * this site, by the name recorded in the build's manifest.
  *
- * - Nothing is fetched before a job needs it, and a module is fetched once per worker.
+ * - Nothing is fetched before a job needs it, and a file is fetched once per worker.
  * - The browser checks the file against the checksum of the manifest (Subresource Integrity), so a
  *   module that was changed or cut short on the way is refused instead of run.
  * - No cookies, no referrer and no redirects.
  */
-import { ENGINE_MANIFEST, type EngineModuleName } from "./generated/manifest";
+import { ENGINE_MANIFEST, type EngineFontName, type EngineModuleName } from "./generated/manifest";
 import { EngineError, LOCAL_CODES } from "./protocol";
 
 export interface FetchedModule {
@@ -86,5 +87,56 @@ export async function fetchEngineModule(name: EngineModuleName): Promise<Fetched
     return { module: compiled, file: entry.file, milliseconds: performance.now() - started, streamed: false, transferBytes: transferred(engineFileAddress(name)) };
   } catch (error) {
     throw unavailable(name, error instanceof Error ? error.message : "The module could not be compiled.");
+  }
+}
+
+export function isEngineFont(name: string): name is EngineFontName {
+  return Object.prototype.hasOwnProperty.call(ENGINE_MANIFEST.fonts, name);
+}
+
+export function engineFontAddress(name: EngineFontName): string {
+  return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/engine/${ENGINE_MANIFEST.fonts[name].file}`;
+}
+
+export interface FetchedFont {
+  bytes: Uint8Array;
+  file: string;
+  milliseconds: number;
+  transferBytes: number | null;
+}
+
+/**
+ * A font file for text the fonts built into PDF readers cannot draw. Fetched like a module: by
+ * its name in the manifest, checked against its checksum, without cookies, referrer or redirects.
+ */
+export async function fetchEngineFont(name: EngineFontName): Promise<FetchedFont> {
+  const entry = ENGINE_MANIFEST.fonts[name];
+  const started = performance.now();
+  const failed = (reason: string): EngineError =>
+    new EngineError({
+      code: LOCAL_CODES.engineUnavailable,
+      message: "The font for this text could not be loaded. Check your connection and try again.",
+      detail: { font: name, reason },
+    });
+  let response: Response;
+  try {
+    response = await fetch(engineFontAddress(name), {
+      method: "GET",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      redirect: "error",
+      integrity: entry.integrity,
+    });
+  } catch (error) {
+    throw failed(error instanceof Error ? error.message : "The request failed.");
+  }
+  if (!response.ok) {
+    throw failed(`The server answered ${response.status}.`);
+  }
+  try {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    return { bytes, file: entry.file, milliseconds: performance.now() - started, transferBytes: transferred(engineFontAddress(name)) };
+  } catch (error) {
+    throw failed(error instanceof Error ? error.message : "The file could not be read.");
   }
 }

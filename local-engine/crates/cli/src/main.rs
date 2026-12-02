@@ -5,7 +5,8 @@
 //!
 //! ```json
 //! { "tool": "merge-pdf", "options": {}, "outputDir": "out", "seed": "optional, for reproducible files",
-//!   "inputs": [ { "path": "a.pdf", "name": "a.pdf", "password": null } ] }
+//!   "inputs": [ { "path": "a.pdf", "name": "a.pdf", "password": null },
+//!               { "path": "logo.png", "name": "logo.png", "role": "asset", "key": "watermark" } ] }
 //! ```
 //!
 //! Exit codes: 0 for a result, 2 for an error the visitor can act on, 3 for anything else.
@@ -13,12 +14,9 @@
 use std::io::Read;
 use std::path::PathBuf;
 
-use paperloom_core::images::{inspect_jpeg, is_jpeg, too_many_pixels, unreadable_image, ImageOptions, ImagesJob, JpegProblem, RasterFrame};
-use paperloom_core::merge::{MergeJob, MergeOptions};
-use paperloom_core::options::opt_bool;
-use paperloom_core::protect::{ProtectJob, ProtectOptions};
+use paperloom_core::images::{inspect_jpeg, is_jpeg, too_many_pixels, unreadable_image, JpegProblem, RasterFrame};
 use paperloom_core::value::map_to_json;
-use paperloom_core::{alloc, EngineError, Env, InputFile, JobResult, Outcome, Value};
+use paperloom_core::{alloc, EngineError, Env, InputFile, JobResult, Outcome, Picture, Session, Value};
 use serde_json::Value as Json;
 
 fn to_value(json: &Json) -> Value {
@@ -35,10 +33,19 @@ fn to_value(json: &Json) -> Value {
     }
 }
 
+struct Source {
+    path: PathBuf,
+    name: String,
+    password: Option<String>,
+    /// For a file that is used, not worked on: what it is used as.
+    key: Option<String>,
+}
+
 struct Request {
     tool: String,
     options: Vec<(String, Value)>,
-    inputs: Vec<(PathBuf, String, Option<String>)>,
+    inputs: Vec<Source>,
+    assets: Vec<Source>,
     output_dir: PathBuf,
     seed: Option<String>,
     bulk_threshold: Option<usize>,
@@ -50,10 +57,8 @@ fn read_request(payload: &Json) -> Outcome<Request> {
         _ => Vec::new(),
     };
     let mut inputs = Vec::new();
+    let mut assets = Vec::new();
     for entry in payload.get("inputs").and_then(Json::as_array).map(Vec::as_slice).unwrap_or(&[]) {
-        if entry.get("role").and_then(Json::as_str).unwrap_or("main") != "main" {
-            continue;
-        }
         let path = PathBuf::from(entry.get("path").and_then(Json::as_str).unwrap_or_default());
         let name = entry
             .get("name")
@@ -61,84 +66,139 @@ fn read_request(payload: &Json) -> Outcome<Request> {
             .map(str::to_string)
             .unwrap_or_else(|| path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default());
         let password = entry.get("password").and_then(Json::as_str).filter(|password| !password.is_empty()).map(str::to_string);
-        inputs.push((path, name, password));
+        let key = entry.get("key").and_then(Json::as_str).map(str::to_string);
+        let source = Source { path, name, password, key };
+        if entry.get("role").and_then(Json::as_str).unwrap_or("main") == "main" {
+            inputs.push(source);
+        } else {
+            assets.push(source);
+        }
     }
     Ok(Request {
         tool: payload.get("tool").and_then(Json::as_str).unwrap_or_default().to_string(),
         options,
         inputs,
+        assets,
         output_dir: PathBuf::from(payload.get("outputDir").and_then(Json::as_str).unwrap_or(".")),
         seed: payload.get("seed").and_then(Json::as_str).map(str::to_string),
         bulk_threshold: payload.get("bulkThreshold").and_then(Json::as_u64).map(|threshold| threshold as usize),
     })
 }
 
-fn load(path: &PathBuf, name: &str, password: &Option<String>) -> Outcome<InputFile> {
-    let bytes = std::fs::read(path)
+fn load(source: &Source) -> Outcome<InputFile> {
+    let bytes = std::fs::read(&source.path)
         .map_err(|_| EngineError::new("INTERNAL", "An uploaded file is no longer available. Please upload it again."))?;
-    Ok(InputFile { name: name.to_string(), bytes, password: password.clone() })
+    Ok(InputFile { name: source.name.clone(), bytes, password: source.password.clone() })
 }
 
-fn run(request: &Request) -> Outcome<JobResult> {
-    let env = Env::new(request.seed.as_deref(), Box::new(|_, _| {}));
-    let expected = request.inputs.len();
-    match request.tool.as_str() {
-        "merge-pdf" => {
-            let options = MergeOptions { file_bookmarks: opt_bool(&request.options, "fileBookmarks", false) };
-            let mut job = MergeJob::new(options, expected, env);
-            for (path, name, password) in &request.inputs {
-                job.add(load(path, name, password)?)?;
-            }
-            job.finish()
+/// A picture as the engine takes it: a JPEG file as it is, any other format as pixels.
+fn picture(name: &str, index: usize, bytes: Vec<u8>) -> Outcome<Picture> {
+    match if is_jpeg(&bytes) { inspect_jpeg(&bytes).map(|_| ()) } else { Err(JpegProblem::NotJpeg) } {
+        Ok(()) => Ok(Picture::Jpeg(bytes)),
+        Err(JpegProblem::Damaged) | Err(JpegProblem::NeedsDecoding) => Err(unreadable_image(name, index)),
+        Err(JpegProblem::NotJpeg) => {
+            let frames = paperloom_images::decode(&bytes).map_err(|problem| match problem {
+                paperloom_images::DecodeError::Unreadable => unreadable_image(name, index),
+                paperloom_images::DecodeError::TooManyPixels => too_many_pixels(name),
+            })?;
+            Ok(Picture::Frames(
+                frames
+                    .into_iter()
+                    .map(|frame| RasterFrame {
+                        width: frame.width,
+                        height: frame.height,
+                        components: frame.components,
+                        samples: frame.samples,
+                        alpha: frame.alpha,
+                        dpi: frame.dpi,
+                    })
+                    .collect(),
+            ))
         }
-        "protect-pdf" => {
-            let mut job = ProtectJob::new(ProtectOptions::from_options(&request.options)?, expected, env);
-            for (path, name, password) in &request.inputs {
-                job.prepare(load(path, name, password)?, request.bulk_threshold)?;
-                for index in 0..job.bulk_count() {
-                    job.bulk_encrypt_locally(index)?;
-                }
-                job.finish_file()?;
-            }
-            job.finish()
-        }
-        "jpg-to-pdf" | "png-to-pdf" => {
-            let mut job = ImagesJob::new(ImageOptions::from_options(&request.options)?, expected, env);
-            for (index, (path, name, password)) in request.inputs.iter().enumerate() {
-                let input = load(path, name, password)?;
-                match if is_jpeg(&input.bytes) { inspect_jpeg(&input.bytes).map(|_| ()) } else { Err(JpegProblem::NotJpeg) } {
-                    Ok(()) => job.add_jpeg(input)?,
-                    Err(JpegProblem::Damaged) | Err(JpegProblem::NeedsDecoding) => return Err(unreadable_image(name, index)),
-                    Err(JpegProblem::NotJpeg) => {
-                        let frames = paperloom_images::decode(&input.bytes).map_err(|problem| match problem {
-                            paperloom_images::DecodeError::Unreadable => unreadable_image(name, index),
-                            paperloom_images::DecodeError::TooManyPixels => too_many_pixels(name),
-                        })?;
-                        let frames = frames
-                            .into_iter()
-                            .map(|frame| RasterFrame {
-                                width: frame.width,
-                                height: frame.height,
-                                components: frame.components,
-                                samples: frame.samples,
-                                alpha: frame.alpha,
-                                dpi: frame.dpi,
-                            })
-                            .collect();
-                        job.add_frames(name, frames)?;
-                    }
-                }
-            }
-            job.finish()
-        }
-        // A question, not a tool: what the interface asks about a file before a task starts.
-        "describe-pdf" => {
-            let (path, name, password) = request.inputs.first().ok_or_else(|| EngineError::invalid("No file was given."))?;
-            let facts = paperloom_core::pdf::describe_pdf(&load(path, name, password)?)?;
-            Ok(JobResult { outputs: Vec::new(), stats: facts, notes: Vec::new() })
-        }
-        other => Err(EngineError::invalid(format!("Unknown tool “{other}”."))),
     }
+}
+
+/// The folder with the font files of the engine: the one named by PAPERLOOM_FONTS, or
+/// `public/engine` of the project this program was built in.
+fn font_folder() -> Option<PathBuf> {
+    if let Some(folder) = std::env::var_os("PAPERLOOM_FONTS").map(PathBuf::from) {
+        return Some(folder);
+    }
+    let program = std::env::current_exe().ok()?;
+    program.ancestors().map(|folder| folder.join("public").join("engine")).find(|folder| folder.is_dir())
+}
+
+/// A font file by its name: `NotoSans-Regular` is `NotoSans-Regular-<checksum>.ttf` in the folder.
+fn font_file(name: &str) -> Option<Vec<u8>> {
+    let folder = font_folder()?;
+    let prefix = format!("{name}-");
+    let mut candidates: Vec<PathBuf> = std::fs::read_dir(&folder)
+        .ok()?
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|path| path.extension().is_some_and(|extension| extension == "ttf"))
+        .filter(|path| path.file_stem().and_then(|stem| stem.to_str()).is_some_and(|stem| stem == name || stem.strip_prefix(&prefix).is_some_and(|rest| rest.len() == 16)))
+        .collect();
+    candidates.sort();
+    std::fs::read(candidates.first()?).ok()
+}
+
+/// The results that are due, each into a buffer of its own.
+fn drain(session: &mut Session, files: &mut Vec<Vec<u8>>) -> Outcome<()> {
+    while session.next()? {
+        // Without a caller that encrypts, the engine encrypts every stream itself while it writes.
+        let mut file = Vec::new();
+        session.write(&mut file)?;
+        files.push(file);
+    }
+    Ok(())
+}
+
+fn run(request: &Request) -> Outcome<(JobResult, Vec<Vec<u8>>)> {
+    let env = Env::new(request.seed.as_deref(), Box::new(|_, _| {}));
+
+    // Questions, not tools: what the interface asks about a file before a task starts.
+    if request.tool == "describe-pdf" || request.tool == "document-info" {
+        let source = request.inputs.first().ok_or_else(|| EngineError::invalid("No file was given."))?;
+        let mut input = load(source)?;
+        input.prepare();
+        let facts = if request.tool == "describe-pdf" { paperloom_core::pdf::describe_pdf(&input)? } else { paperloom_core::metadata::document_info(&input)? };
+        return Ok((JobResult { outputs: Vec::new(), stats: facts, notes: Vec::new() }, Vec::new()));
+    }
+
+    let mut session = Session::new(&request.tool, &request.options, request.inputs.len(), env)?;
+    session.set_bulk_threshold(request.bulk_threshold);
+    let pictures = matches!(request.tool.as_str(), "jpg-to-pdf" | "png-to-pdf");
+    let mut files = Vec::new();
+
+    // Text outside the Latin alphabet: the engine names a font file, and gets it cut down to the
+    // characters it asked for.
+    while let Some((file, characters)) = session.font_wanted() {
+        let prepared = font_file(file).and_then(|bytes| paperloom_fonts::prepare(&bytes, &characters, file).ok());
+        session.font(prepared.as_deref())?;
+    }
+
+    for source in &request.assets {
+        let bytes = std::fs::read(&source.path)
+            .map_err(|_| EngineError::new("INTERNAL", "An uploaded file is no longer available. Please upload it again."))?;
+        let key = source.key.as_deref().unwrap_or_default();
+        let picture = picture(&source.name, 0, bytes).map_err(|_| paperloom_core::tools::unusable_asset(key, &source.name))?;
+        session.asset(key, &source.name, picture)?;
+    }
+    for (index, source) in request.inputs.iter().enumerate() {
+        let input = load(source)?;
+        if pictures {
+            match picture(&input.name, index, input.bytes)? {
+                Picture::Jpeg(bytes) => session.add(InputFile { name: input.name, bytes, password: None })?,
+                frames => session.picture(&input.name, frames)?,
+            }
+        } else {
+            session.add(input)?;
+        }
+        drain(&mut session, &mut files)?;
+    }
+    session.complete();
+    drain(&mut session, &mut files)?;
+    Ok((session.finish()?, files))
 }
 
 fn error_line(error: &EngineError) -> String {
@@ -152,7 +212,14 @@ fn error_line(error: &EngineError) -> String {
 
 fn main() {
     if std::env::args().any(|argument| argument == "--version") {
-        println!("{}; {}", paperloom_core::ENGINE_VERSION, paperloom_images::IMAGES_VERSION);
+        println!(
+            "{}; {}; {}; {}; {}",
+            paperloom_core::ENGINE_VERSION,
+            paperloom_images::IMAGES_VERSION,
+            paperloom_fonts::FONTS_VERSION,
+            paperloom_brotli::BROTLI_VERSION,
+            paperloom_saslprep::SASLPREP_VERSION
+        );
         return;
     }
     let mut text = String::new();
@@ -164,13 +231,15 @@ fn main() {
         }
     };
 
+    paperloom_core::host::set_brotli_decoder(paperloom_brotli::decode);
     let outcome = read_request(&payload).and_then(|request| {
         alloc::reset_peak();
-        let result = run(&request)?;
+        let (result, files) = run(&request)?;
+        let peak = alloc::peak();
         std::fs::create_dir_all(&request.output_dir).map_err(EngineError::internal)?;
         let mut outputs = Vec::new();
-        for output in &result.outputs {
-            std::fs::write(request.output_dir.join(&output.name), &output.bytes).map_err(EngineError::internal)?;
+        for (output, bytes) in result.outputs.iter().zip(&files) {
+            std::fs::write(request.output_dir.join(&output.name), bytes).map_err(EngineError::internal)?;
             let mut entry = vec![
                 ("file".to_string(), Value::from(output.name.as_str())),
                 ("name".to_string(), Value::from(output.name.as_str())),
@@ -185,7 +254,7 @@ fn main() {
             ("outputs".to_string(), Value::List(outputs)),
             ("stats".to_string(), Value::Map(result.stats)),
             ("notes".to_string(), Value::List(result.notes.into_iter().map(Value::from).collect())),
-            ("peakMemory".to_string(), Value::from(alloc::peak())),
+            ("peakMemory".to_string(), Value::from(peak)),
         ]))
     });
 

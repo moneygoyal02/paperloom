@@ -9,9 +9,9 @@ import { join } from "node:path";
 
 import { installHostReports, type HostReports } from "../../src/engine/failures";
 import { ENGINE_MANIFEST } from "../../src/engine/generated/manifest";
-import type { Core, CoreMemory, Images, ImagesMemory, JobHost } from "../../src/engine/jobs";
+import type { Brotli, BrotliMemory, Core, CoreMemory, Fonts, FontsMemory, Images, ImagesMemory, JobHost, Saslprep, SaslprepMemory } from "../../src/engine/jobs";
 import type { CheckCase, CheckManifest } from "../../src/components/engine-check/types";
-import type { JobFile } from "../../src/engine/protocol";
+import type { EngineModule, JobFile } from "../../src/engine/protocol";
 
 export type { CheckCase, CheckManifest };
 
@@ -56,7 +56,7 @@ export async function sha256(blob: Blob): Promise<string> {
     .digest("hex");
 }
 
-function moduleFromDisk(name: "core" | "images"): WebAssembly.Module {
+function moduleFromDisk(name: EngineModule): WebAssembly.Module {
   const entry = ENGINE_MANIFEST.modules[name];
   const bytes = readFileSync(join(PROJECT_ROOT, "public", "engine", entry.file));
   const checksum = createHash("sha256").update(bytes).digest("hex");
@@ -74,10 +74,27 @@ export interface NodeEngine {
   progress: Array<{ fraction: number; message: string }>;
 }
 
+/** A font file of the build, read from disk and compared with the manifest like a module. */
+function fontFromDisk(name: string): Uint8Array {
+  const entry = (ENGINE_MANIFEST.fonts as Record<string, { file: string; sha256: string } | undefined>)[name];
+  if (!entry) {
+    throw new Error(`The manifest of the engine lists no font called ${name}.`);
+  }
+  const bytes = readFileSync(join(PROJECT_ROOT, "public", "engine", entry.file));
+  if (createHash("sha256").update(bytes).digest("hex") !== entry.sha256) {
+    throw new Error(`public/engine/${entry.file} does not have the checksum of the manifest.`);
+  }
+  return new Uint8Array(bytes);
+}
+
 export function nodeEngine(): NodeEngine {
   const reports = installHostReports();
   let core: { bindings: Core; memory: CoreMemory } | null = null;
   let images: { bindings: Images; memory: ImagesMemory } | null = null;
+  let fonts: { bindings: Fonts; memory: FontsMemory } | null = null;
+  let brotli: { bindings: Brotli; memory: BrotliMemory } | null = null;
+  let saslprep: { bindings: Saslprep; memory: SaslprepMemory } | null = null;
+  const fontFiles = new Map<string, Uint8Array>();
   const loaded: string[] = [];
   const progress: Array<{ fraction: number; message: string }> = [];
   const host: JobHost = {
@@ -97,11 +114,44 @@ export function nodeEngine(): NodeEngine {
       }
       return images;
     },
+    async fonts() {
+      if (!fonts) {
+        const bindings = (await import("../../src/engine/generated/fonts.js")) as unknown as Fonts;
+        fonts = { bindings, memory: bindings.initSync({ module: moduleFromDisk("fonts") }) };
+        loaded.push("fonts");
+      }
+      return fonts;
+    },
+    async brotli() {
+      if (!brotli) {
+        const bindings = (await import("../../src/engine/generated/brotli.js")) as unknown as Brotli;
+        brotli = { bindings, memory: bindings.initSync({ module: moduleFromDisk("brotli") }) };
+        loaded.push("brotli");
+      }
+      return brotli;
+    },
+    async saslprep() {
+      if (!saslprep) {
+        const bindings = (await import("../../src/engine/generated/saslprep.js")) as unknown as Saslprep;
+        saslprep = { bindings, memory: bindings.initSync({ module: moduleFromDisk("saslprep") }) };
+        loaded.push("saslprep");
+      }
+      return saslprep;
+    },
+    async fontFile(name) {
+      let bytes = fontFiles.get(name);
+      if (!bytes) {
+        bytes = fontFromDisk(name);
+        fontFiles.set(name, bytes);
+        loaded.push(`font:${name}`);
+      }
+      return bytes;
+    },
     progress(fraction, message) {
       progress.push({ fraction, message });
     },
     alive() {},
-    memoryBytes: () => (core?.memory.memory.buffer.byteLength ?? 0) + (images?.memory.memory.buffer.byteLength ?? 0),
+    memoryBytes: () => [core, images, fonts, brotli, saslprep].reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0),
     modules: () => [...loaded],
     loadLog: () => ({ milliseconds: 0, loaded: [...loaded], transferBytes: loaded.map(() => null) }),
   };

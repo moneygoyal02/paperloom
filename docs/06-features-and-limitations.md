@@ -2,9 +2,9 @@
 
 Everything listed under "Completed" is covered by an automated test that checks the produced file or the visible behaviour, not merely a status code, except for the few interface details named under "Testing gaps". The test evidence is in `docs/05-testing.md`.
 
-This page describes the application after phase 1 of `docs/08-local-processing-plan.md`: it is free, has no accounts, and still processes files on the server. Phases 2 to 5 of that plan move the processing into the browser; section 6 of the plan lists what version 1 of the local application will and will not contain.
+This page describes the application after phase 2 of `docs/08-local-processing-plan.md`: it is free, has no accounts, and **16 of its 46 tools process files in the visitor's browser** - the ten tools of "Organize PDF", Remove metadata, JPG to PDF, PNG to PDF, Protect PDF, Unlock PDF and Change permissions. The other 30 still process files on the server; phases 3 to 5 of that plan move them as well, and section 6 of the plan lists what version 1 of the local application will and will not contain.
 
-Nothing on this page changed with step 2a of phase 2, which built and verified the foundation of the local engine without moving a tool to it: every tool still processes files on the server. What exists of the local engine, and its own limits, is at the end of this page.
+What a tool does is the same wherever it runs: the 16 local tools pass the tests that were written for their server versions (`docs/05-testing.md`). What differs for a visitor, and the limits of the local tools, is in two sections of their own below: "Tools that run in the browser" and "The local tools".
 
 ## Completed features
 
@@ -87,17 +87,31 @@ Nothing on this page changed with step 2a of phase 2, which built and verified t
 ### Interface
 
 - Homepage with navigation and mega menu, hero upload with a tool chooser, popular tools, searchable tool directory in six categories, features, how it works, FAQ, footer.
-- A dedicated page per tool: title, description, drag-and-drop upload, file picker, per-file upload progress, previews, options, action button, progress with queue position, result with download, summary and notes, "process another file", "continue with" another tool, delete now. How-to steps, FAQ and related tools below.
+- A dedicated page per tool: title, description, drag-and-drop upload, file picker, per-file upload progress, previews, options, action button, progress with queue position, result with download, summary and notes, "process another file", "continue with" another tool, delete now. How-to steps, FAQ and related tools below. (A tool that runs in the browser has nothing to upload, no queue and nothing to delete: see "Tools that run in the browser".)
 - Upload handling: drag and drop anywhere on the page, multiple files, type and size checks in the browser and again on the server, remove, replace, retry, reorder.
 - PDF previews with PDF.js: thumbnails, full-size viewer with page navigation and zoom, page selection (click, Shift-click, typed ranges), rotation, reordering, deletion, password prompt for protected files.
 - Responsive layout for phones, tablets and desktops; the action button is pinned to the bottom of the screen on small devices. The editor, the crop frame and form pages are fitted to the width of the screen, and the editor's toolbar wraps so that every control stays reachable.
 - Clear states for validation errors, failed tasks ("nothing was changed" is shown differently from a real failure), expired files, limits reached.
 - Pages: all tools, security, privacy policy, terms, not found.
 
+### Tools that run in the browser
+
+The 16 tools named at the top of this page (`docs/09-phase-2-plan.md`, section 3.1). On their pages:
+
+- A chosen file is ready at once: nothing is uploaded. The page checks the kind of a file from its content, as the server does.
+- The work is done by a WebAssembly engine in a background worker of the page. The part of the engine every tool needs is fetched with the first task (0.28 MB compressed); four further parts and five font files are fetched only by the task that needs them - a picture that is not a JPEG, text outside the Latin alphabet, a file compressed in a new way, a password beyond plain letters, digits and signs.
+- The page says that the files stay on the device, shows the largest file this device can take, asks before a task that would use more than half of the memory it allows itself, and refuses one that would use more than all of it. A running task can be cancelled.
+- The result exists in the browser tab until it is downloaded or the tab is closed. Several results are packed into a ZIP archive in the browser. "Continue with" hands a result to another tool without leaving the device when that tool is local too.
+- Page numbers and text watermarks in Greek, Cyrillic, Chinese, Japanese and Korean are drawn with fonts that are put into the file, cut down to the characters used.
+- Protected files written by other programs are opened: tested with files protected by qpdf, MuPDF, Ghostscript and LibreOffice, with RC4, AES-128 and AES-256.
+- A merged file, and one arranged from the pages of several files, keeps the form fields of its pages as fields that can be filled in. Fields that have the same name in two files get names of their own, so that each keeps its value; the result says so.
+
+In a build without a server (`npm run build:static`) these 16 tools are the whole application: a site of plain files that any host can serve - the 16 tool pages, the homepage, the list of tools, privacy, security, terms and the engine check - with a Content-Security-Policy in every page. In the build with a server every tool page says where its files are processed.
+
 ### Server
 
 - Asynchronous processing: database-backed queue (first come, first served), bounded concurrency, progress reporting, time limit per task, inline or separate worker processes, recovery of interrupted tasks after a restart.
-- Batches: 23 tools process several files in one task, each file with its own result (files with equal names get distinct result names), downloadable one by one or as a ZIP. The Office files of one task share a single LibreOffice start-up profile.
+- Batches: 23 tools process several files in one task, each file with its own result (files with equal names get distinct result names), downloadable one by one or as a ZIP - on the server, or in the browser for those of them that are local. The Office files of one task share a single LibreOffice start-up profile.
 - Temporary storage outside the web root under generated names; automatic deletion after a configurable period; immediate deletion on request.
 - File validation by content for every supported family; size limit enforced while the upload is streaming.
 - Ownership on every request: files and tasks are reachable only by the browser that created them.
@@ -140,27 +154,26 @@ Nothing on this page changed with step 2a of phase 2, which built and verified t
 
 ### Testing gaps
 
-- Browsers: the interface was driven automatically in headless Chrome 139 on Windows at desktop, tablet and phone sizes. Firefox, Safari and real phones were not tested. On the emulated phone, taps (selecting pages, choosing a tool, placing text) were sent as touch events; dragging with a finger (reordering pages, moving and resizing elements, drawing) is implemented but was exercised with mouse events only.
+- Browsers: the interface as a whole was driven automatically in headless Chrome 139 on Windows at desktop, tablet and phone sizes. The 16 local tools were also run in Edge, Brave, Firefox and a WebKit build for Windows (`docs/11-phase-2b-verification.md`). Safari and real phones were not tested, and the 30 server tools not in Firefox. On the emulated phone, taps (selecting pages, choosing a tool, placing text) were sent as touch events; dragging with a finger (reordering pages, moving and resizing elements, drawing) is implemented but was exercised with mouse events only.
 - Size: the largest files used in tests are a 600-page document and scanned documents of about 12 MB. Files of several hundred megabytes were not tried; the configured limit (1 GB by default) describes what the server accepts, not what was measured.
 - Platforms: everything was run on Windows 11. The Linux instructions follow the same code paths but were not executed.
 - Accessibility: focus styles, labels, keyboard access to dialogs and to drag-and-drop ordering are implemented; no formal audit or screen-reader test was done.
 - Load: no load test with many simultaneous users was run.
 - Interface details without a check of their own: retrying a failed upload, the upload progress bar on a slow connection (the samples upload at once), the queue position shown while a task waits, and the message for files that have expired.
 
-### The local engine so far (phase 2, step 2a)
+### The local tools
 
-Built and verified, but not yet used by any tool (`docs/10-phase-2-verification.md`):
+Measured on computers only (`docs/11-phase-2b-verification.md`). Nothing here was tried on a phone, in Safari, or on a real host over HTTPS; those checks are deferred.
 
-- A Rust engine with Merge, Protect and images to PDF, compiled to WebAssembly, that gives byte for byte the files of its native build in Chrome, Edge, Brave, Firefox and a WebKit build for Windows; a worker pool; memory limits; a static build with a strict Content-Security-Policy; a page that checks all of this in any browser (`/engine-check`).
-
-Limits of that foundation, as measured:
-
-- **Not verified** on any phone, in Safari, or on a real host over HTTPS. The memory classes for phones are assumptions.
-- **Memory**: a file is held in memory whole, twice (once read, once written). Picture files need 2 to 4 times their size as WebAssembly memory, text-dense files up to 10.5 times. On the largest device class (2 GB for the engine) a merge runs without a question up to about 420 MB of input and is refused above about 850 MB; a 32-bit WebAssembly memory ends at 4 GB whatever the device.
-- **The estimate** that warns before a task starts is made for picture files. A large text-dense file can pass it and then be stopped by the engine's own limit, with a clear message and without harm.
-- **Merged text documents are about 1.3 times the size of today's results**: an object that occurs in several source files (the same font, say) is not merged into one yet. Protected files and files made from pictures are the same size as today's or smaller.
-- **Streams compressed with Brotli** (a recent extension of PDF) are decoded today; the decoder is planned to become a module of its own, to keep the core small.
+- **The size of a file is limited by the device, not by a server.** A file is held in memory whole while it is worked on. A tool that changes one file at a time takes twice the size of its largest file (measured: 2.03 times), however many files the task has; Merge and Organize take the sum of their files and the largest of them once more; JPEG pictures take their own size once. For pictures that are not JPEG the page reckons with twelve times the size of the files, because a picture is much larger decoded than stored. The page allows itself 2 GB on a large computer, 1 GB where the browser does not say how large the computer is (Firefox, Safari), and 256 to 512 MB on a phone. With 2 GB a file of up to 440 MB runs without a question and one above 900 MB is refused; with 1 GB the two figures are 220 and 440 MB, on the smallest phone class 45 and 100 MB. A 32-bit WebAssembly memory ends at 4 GB whatever the device.
+- **The limits for phones are assumptions.** They are conservative on purpose, and the page says so: "a cautious limit for phones" in the memory line of a task, and on the security page. They become final when they have been tried on real phones.
+- **Files that consist of text and structure, not of pictures, need more memory than the estimate says**: 5 to 9 times their size, because every object of the file is held as a tree. Such files are small - 19,200 pages of text are 16 MB and took 81 MB - so the estimate is not built around them. A large one can pass the estimate and is then stopped by the engine's own limit, with a clear message and without harm to the page.
+- **Trimming white margins automatically (Crop PDF)** needs to see what a page draws. Until phase 3 that mode uses the server in the build that has one, and is absent from the static build; the drawn frame and fixed margins are local.
+- **Characters no font here has** - Arabic, Hebrew, the scripts of India, emoji - are left out of page numbers and text watermarks, and the result names them. The fonts are Noto Sans (Latin, Greek, Cyrillic) and Droid Sans Fallback (Chinese, Japanese, Korean).
+- **A result is gone when the tab is closed.** There is nothing to delete and nothing to come back to.
+- **A task that takes the whole tab down cannot be caught.** If the browser or the system ends the page for lack of memory, the page notices on its next visit, says so once, and allows itself less from then on (it keeps the size and the date, nothing else). On computers this was only produced on purpose.
 - **Hosts that cannot send response headers** leave the engine's worker without a policy of its own; the lock-down in the worker still applies.
+- **The other 30 tools** still upload files to the server of a build that has one, and their pages say so.
 
 ### Removed in phase 1
 

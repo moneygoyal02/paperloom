@@ -1,8 +1,9 @@
 //! The engine as a browser worker sees it.
 //!
-//! A job is an object that is fed its files one at a time and then finished. File data crosses the
-//! boundary in pieces (`InputBuffer`), so the page never needs a second complete copy, and results
-//! are taken out one file at a time.
+//! Every tool is driven through one object, `Session`: it is fed its files one at a time, and
+//! after each file the results that are due are written - piece by piece into the worker's hands,
+//! so that the engine never holds a file it has written. File data crosses the boundary in pieces
+//! on the way in as well (`InputBuffer`), so nothing ever needs a second complete copy.
 //!
 //! Errors a visitor can act on are thrown as a JSON text with `code`, `message` and `detail`.
 //! Anything else that is thrown - a WebAssembly `RuntimeError` - means this instance must not be
@@ -12,14 +13,13 @@
 
 use std::cell::RefCell;
 
-use js_sys::{Array, Function, Object};
-use paperloom_core::images::{self, ImageOptions, ImagesJob, JpegProblem, RasterFrame};
-use paperloom_core::merge::{MergeJob, MergeOptions};
-use paperloom_core::options::opt_bool;
-use paperloom_core::protect::{ProtectJob, ProtectOptions};
+use js_sys::{Array, Function, Object, Uint8Array};
+use paperloom_core::images::{self, JpegProblem, RasterFrame};
+use paperloom_core::pdf::Sink;
 use paperloom_core::value::map_to_json;
-use paperloom_core::{alloc, crypt, EngineError, Env, InputFile, JobResult, Value};
+use paperloom_core::{alloc, crypt, EngineError, Env, InputFile, Outcome, Picture, Value};
 use wasm_bindgen::prelude::*;
+use wasm_bindgen::JsCast;
 
 #[wasm_bindgen]
 extern "C" {
@@ -124,7 +124,56 @@ pub fn engine_version() -> String {
     paperloom_core::ENGINE_VERSION.to_string()
 }
 
-// --------------------------------------------------------------------------- files in and out
+// --------------------------------------------------------------------------- the Brotli decoder
+
+thread_local! {
+    static BROTLI: RefCell<Option<Function>> = const { RefCell::new(None) };
+}
+
+fn decode_brotli(input: &[u8], limit: usize) -> std::io::Result<Vec<u8>> {
+    let decoder = BROTLI.with(|decoder| decoder.borrow().clone()).ok_or_else(|| std::io::Error::other("no Brotli decoder"))?;
+    let decoded = decoder
+        .call2(&JsValue::NULL, &Uint8Array::from(input), &JsValue::from_f64(limit as f64))
+        .map_err(|_| std::io::Error::other("the data could not be decoded"))?;
+    let decoded: Uint8Array = decoded.dyn_into().map_err(|_| std::io::Error::other("the decoder gave no data"))?;
+    Ok(decoded.to_vec())
+}
+
+/// Give the engine its Brotli decoder: a function `(data, limit)` that answers with the decoded
+/// bytes or throws. The decoder is a module of its own; see `modulesWanted`.
+#[wasm_bindgen(js_name = setBrotliDecoder)]
+pub fn set_brotli_decoder(decoder: Function) {
+    BROTLI.with(|held| *held.borrow_mut() = Some(decoder));
+    paperloom_core::host::set_brotli_decoder(decode_brotli);
+}
+
+thread_local! {
+    static PREPARER: RefCell<Option<Function>> = const { RefCell::new(None) };
+}
+
+fn prepare_password(password: &str) -> Result<String, ()> {
+    let preparer = PREPARER.with(|preparer| preparer.borrow().clone()).ok_or(())?;
+    preparer.call1(&JsValue::NULL, &JsValue::from_str(password)).ok().and_then(|prepared| prepared.as_string()).ok_or(())
+}
+
+/// Give the engine the full preparation of passwords: a function `(password)` that answers with
+/// the prepared password or throws. It is a module of its own; see `modulesWanted`.
+#[wasm_bindgen(js_name = setPasswordPreparer)]
+pub fn set_password_preparer(preparer: Function) {
+    PREPARER.with(|held| *held.borrow_mut() = Some(preparer));
+    paperloom_core::host::set_password_preparer(prepare_password);
+}
+
+/// The modules a job needed since this was last asked and that were not there, as a list of
+/// names separated by commas: `brotli`, `saslprep`. When it is not empty, what the engine made
+/// of the job is not to be used: the modules are to be fetched and given to the engine
+/// (`setBrotliDecoder`, `setPasswordPreparer`), and the job run again.
+#[wasm_bindgen(js_name = modulesWanted)]
+pub fn modules_wanted() -> String {
+    paperloom_core::host::modules_wanted().join(",")
+}
+
+// --------------------------------------------------------------------------- files in
 
 /// A file on its way into the engine, filled piece by piece.
 #[wasm_bindgen]
@@ -137,7 +186,9 @@ impl InputBuffer {
     /// `expected` is the size of the file; the space is taken once.
     #[wasm_bindgen(constructor)]
     pub fn new(expected: usize) -> InputBuffer {
-        InputBuffer { bytes: Vec::with_capacity(expected) }
+        // With room for what a protected file may get added at its end (see `trailer.rs` of
+        // the core), so that the file does not have to move for it.
+        InputBuffer { bytes: Vec::with_capacity(expected + paperloom_core::trailer::ROOM_FOR_PROTECTION) }
     }
 
     pub fn append(&mut self, chunk: &[u8]) {
@@ -162,18 +213,215 @@ impl InputBuffer {
     }
 }
 
-/// What a finished job gives back. The files are taken out one at a time.
+// --------------------------------------------------------------------------- questions
+
+/// Whether a PDF can be opened (with this password, if it needs one) and what is in it, as JSON:
+/// `pages`, `protected`, `repaired`, `version`. Throws `PASSWORD_REQUIRED`, `WRONG_PASSWORD` or
+/// `CORRUPT_FILE` like a job would.
+#[wasm_bindgen(js_name = describePdf)]
+pub fn describe_pdf(name: String, data: InputBuffer, password: Option<String>) -> Result<String, JsValue> {
+    let mut input = InputFile { name, bytes: data.bytes, password };
+    input.prepare();
+    paperloom_core::pdf::describe_pdf(&input)
+        .map(|facts| map_to_json(&facts))
+        .map_err(thrown)
+}
+
+/// What a PDF says about itself, as JSON: `pages`, `metadata` (title, author and so on), `hasXmp`.
+#[wasm_bindgen(js_name = documentInfo)]
+pub fn document_info(name: String, data: InputBuffer, password: Option<String>) -> Result<String, JsValue> {
+    let mut input = InputFile { name, bytes: data.bytes, password };
+    input.prepare();
+    paperloom_core::metadata::document_info(&input)
+        .map(|facts| map_to_json(&facts))
+        .map_err(thrown)
+}
+
+// --------------------------------------------------------------------------- a job
+
+/// Hands the pieces of a file that is being written to two functions of the worker.
+struct Receiver<'a> {
+    piece: &'a Function,
+    external: &'a Function,
+    /// What a function of the worker threw; it is thrown on as it is.
+    thrown: Option<JsValue>,
+}
+
+impl Receiver<'_> {
+    fn pass(&mut self, result: Result<JsValue, JsValue>) -> Outcome<()> {
+        result.map(|_| ()).map_err(|error| {
+            self.thrown = Some(error);
+            EngineError::internal("the receiver of the file failed")
+        })
+    }
+}
+
+impl Sink for Receiver<'_> {
+    fn write(&mut self, bytes: &[u8]) -> Outcome<()> {
+        // A copy in the worker's own memory: nothing outside the engine ever points into it.
+        let result = self.piece.call1(&JsValue::NULL, &Uint8Array::from(bytes));
+        self.pass(result)
+    }
+
+    fn external(&mut self, index: usize, length: usize) -> Outcome<()> {
+        let result = self.external.call2(&JsValue::NULL, &JsValue::from_f64(index as f64), &JsValue::from_f64(length as f64));
+        self.pass(result)
+    }
+}
+
+/// One job, for any tool:
+///
+/// 1. while `fontWanted()` names a font file: prepare it with the fonts module and hand it in (`font`);
+/// 2. hand in the files that are used but not worked on (`assetJpeg`, `assetFrames`);
+/// 3. for every file: `add` (or `pushFrame` and `addFrames` for a decoded picture), then write
+///    what is due: `while (next()) { ...; write(...) }`;
+/// 4. `complete()`, write what is due once more, and `finish()`.
+///
+/// Between `next` and `write` the large streams of a protected file may be encrypted by the
+/// worker with the platform's cipher (`bulk...`); the engine encrypts the rest while it writes.
 #[wasm_bindgen]
-pub struct JobOutcome {
-    result: JobResult,
+pub struct Session {
+    session: paperloom_core::Session,
+    frames: Vec<RasterFrame>,
 }
 
 #[wasm_bindgen]
-impl JobOutcome {
-    /// Statistics, notes and what is known about each file, as JSON.
-    pub fn summary(&self) -> String {
-        let outputs = self
-            .result
+impl Session {
+    #[wasm_bindgen(constructor)]
+    pub fn new(tool: &str, options: &JsValue, expected: usize, seed: Option<String>, progress: Function) -> Result<Session, JsValue> {
+        let options = entries_from_js(options, 0);
+        let session = paperloom_core::Session::new(tool, &options, expected, environment(seed, progress)).map_err(thrown)?;
+        Ok(Session { session, frames: Vec::new() })
+    }
+
+    /// Streams of at least this many bytes of a protected result are offered to the caller for
+    /// encryption; a negative number offers none.
+    #[wasm_bindgen(js_name = setBulkThreshold)]
+    pub fn set_bulk_threshold(&mut self, threshold: f64) {
+        self.session.set_bulk_threshold((threshold >= 0.0).then_some(threshold as usize));
+    }
+
+    /// The name of a font file the job needs for characters the built-in fonts lack.
+    #[wasm_bindgen(js_name = fontWanted)]
+    pub fn font_wanted(&self) -> Option<String> {
+        self.session.font_wanted().map(|(file, _)| file.to_string())
+    }
+
+    /// The characters the font file that `fontWanted` names is needed for.
+    #[wasm_bindgen(js_name = fontCharacters)]
+    pub fn font_characters(&self) -> String {
+        self.session.font_wanted().map(|(_, characters)| characters).unwrap_or_default()
+    }
+
+    /// The font that was asked for, as the fonts module prepared it.
+    pub fn font(&mut self, prepared: &[u8]) -> Result<(), JsValue> {
+        self.session.font(Some(prepared)).map_err(thrown)
+    }
+
+    pub fn add(&mut self, name: String, data: InputBuffer, password: Option<String>) -> Result<(), JsValue> {
+        self.session.add(InputFile { name, bytes: data.bytes, password }).map_err(thrown)
+    }
+
+    /// One decoded frame of the picture that `addFrames` or `assetFrames` will take; the pixel
+    /// data comes from the decoder module, already compressed.
+    #[wasm_bindgen(js_name = pushFrame)]
+    pub fn push_frame(&mut self, width: u32, height: u32, components: u8, dpi_x: f64, dpi_y: f64, samples: Vec<u8>, alpha: Option<Vec<u8>>) {
+        self.frames.push(RasterFrame { width, height, components, samples, alpha, dpi: (dpi_x, dpi_y) });
+    }
+
+    /// Add the picture whose frames were pushed.
+    #[wasm_bindgen(js_name = addFrames)]
+    pub fn add_frames(&mut self, name: String) -> Result<(), JsValue> {
+        let frames = std::mem::take(&mut self.frames);
+        self.session.picture(&name, Picture::Frames(frames)).map_err(thrown)
+    }
+
+    /// A JPEG file that is used, not worked on - the picture of a watermark. Check it with
+    /// `InputBuffer.inspectJpeg` first.
+    #[wasm_bindgen(js_name = assetJpeg)]
+    pub fn asset_jpeg(&mut self, key: String, name: String, data: InputBuffer) -> Result<(), JsValue> {
+        self.session.asset(&key, &name, Picture::Jpeg(data.bytes)).map_err(thrown)
+    }
+
+    /// The same for a picture whose frames were pushed.
+    #[wasm_bindgen(js_name = assetFrames)]
+    pub fn asset_frames(&mut self, key: String, name: String) -> Result<(), JsValue> {
+        let frames = std::mem::take(&mut self.frames);
+        self.session.asset(&key, &name, Picture::Frames(frames)).map_err(thrown)
+    }
+
+    /// Every file has been added.
+    pub fn complete(&mut self) {
+        self.session.complete();
+    }
+
+    /// Prepare the next result. True when there is one; it then has to be written with `write`.
+    pub fn next(&mut self) -> Result<bool, JsValue> {
+        self.session.next().map_err(thrown)
+    }
+
+    /// True when the result that is ready will be written protected.
+    #[wasm_bindgen(js_name = currentProtected)]
+    pub fn current_protected(&self) -> bool {
+        self.session.protected()
+    }
+
+    /// How many streams of the result that is ready the caller may encrypt.
+    #[wasm_bindgen(js_name = bulkCount)]
+    pub fn bulk_count(&self) -> usize {
+        self.session.bulk_count()
+    }
+
+    #[wasm_bindgen(js_name = bulkKey)]
+    pub fn bulk_key(&self, index: usize) -> Vec<u8> {
+        self.session.bulk_key(index).to_vec()
+    }
+
+    #[wasm_bindgen(js_name = bulkIv)]
+    pub fn bulk_iv(&self, index: usize) -> Vec<u8> {
+        self.session.bulk_iv(index).to_vec()
+    }
+
+    /// Where the content of a stream sits in the engine's memory. The address is only good until
+    /// the next call into the engine.
+    #[wasm_bindgen(js_name = bulkPointer)]
+    pub fn bulk_pointer(&self, index: usize) -> usize {
+        self.session.bulk_plaintext(index).as_ptr() as usize
+    }
+
+    #[wasm_bindgen(js_name = bulkLength)]
+    pub fn bulk_length(&self, index: usize) -> usize {
+        self.session.bulk_plaintext(index).len()
+    }
+
+    /// The caller has encrypted stream `index` and keeps its `length` bytes until the file is
+    /// written; the engine lets go of the stream's content.
+    #[wasm_bindgen(js_name = bulkTaken)]
+    pub fn bulk_taken(&mut self, index: usize, length: usize) -> Result<(), JsValue> {
+        self.session.bulk_taken(index, length).map_err(thrown)
+    }
+
+    /// Write the result that is ready. `piece(bytes)` is called with every piece of the file, in
+    /// order; `external(index, length)` where the stream the caller encrypted belongs.
+    pub fn write(&mut self, piece: &Function, external: &Function) -> Result<(), JsValue> {
+        let mut receiver = Receiver { piece, external, thrown: None };
+        let written = self.session.write(&mut receiver);
+        match (written, receiver.thrown) {
+            (Ok(()), _) => Ok(()),
+            (Err(_), Some(error)) => Err(error),
+            (Err(error), None) => Err(thrown(error)),
+        }
+    }
+
+    /// How many results have been written.
+    pub fn written(&self) -> usize {
+        self.session.written()
+    }
+
+    /// The end of the job: statistics, notes and what is known about each file, as JSON.
+    pub fn finish(self) -> Result<String, JsValue> {
+        let result = self.session.finish().map_err(thrown)?;
+        let outputs = result
             .outputs
             .iter()
             .map(|output| {
@@ -186,190 +434,11 @@ impl JobOutcome {
                 Value::Map(entry)
             })
             .collect();
-        map_to_json(&[
+        Ok(map_to_json(&[
             ("outputs".to_string(), Value::List(outputs)),
-            ("stats".to_string(), Value::Map(self.result.stats.clone())),
-            ("notes".to_string(), Value::List(self.result.notes.iter().map(|note| Value::from(note.as_str())).collect())),
-        ])
-    }
-
-    /// The bytes of one file. They leave the engine: a second call for the same file gives nothing,
-    /// and so does a call for a file that was taken from its session while the job ran.
-    #[wasm_bindgen(js_name = takeOutput)]
-    pub fn take_output(&mut self, index: usize) -> Vec<u8> {
-        self.result.outputs.get_mut(index).map(paperloom_core::Output::take).unwrap_or_default()
-    }
-}
-
-// --------------------------------------------------------------------------- questions
-
-/// Whether a PDF can be opened (with this password, if it needs one) and what is in it, as JSON:
-/// `pages`, `protected`, `repaired`, `version`. Throws `PASSWORD_REQUIRED`, `WRONG_PASSWORD` or
-/// `CORRUPT_FILE` like a job would.
-#[wasm_bindgen(js_name = describePdf)]
-pub fn describe_pdf(name: String, data: InputBuffer, password: Option<String>) -> Result<String, JsValue> {
-    paperloom_core::pdf::describe_pdf(&InputFile { name, bytes: data.bytes, password })
-        .map(|facts| map_to_json(&facts))
-        .map_err(thrown)
-}
-
-// --------------------------------------------------------------------------- merge
-
-#[wasm_bindgen]
-pub struct MergeSession {
-    job: MergeJob,
-}
-
-#[wasm_bindgen]
-impl MergeSession {
-    #[wasm_bindgen(constructor)]
-    pub fn new(options: &JsValue, expected: usize, seed: Option<String>, progress: Function) -> MergeSession {
-        let options = entries_from_js(options, 0);
-        let options = MergeOptions { file_bookmarks: opt_bool(&options, "fileBookmarks", false) };
-        MergeSession { job: MergeJob::new(options, expected, environment(seed, progress)) }
-    }
-
-    pub fn add(&mut self, name: String, data: InputBuffer, password: Option<String>) -> Result<(), JsValue> {
-        self.job.add(InputFile { name, bytes: data.bytes, password }).map_err(thrown)
-    }
-
-    pub fn finish(self) -> Result<JobOutcome, JsValue> {
-        self.job.finish().map(|result| JobOutcome { result }).map_err(thrown)
-    }
-}
-
-// --------------------------------------------------------------------------- protect
-
-/// Protects one file after the other. For each: `prepare`, then every stream that was left out is
-/// either handed in encrypted (`bulkStore`) or encrypted here (`bulkEncryptLocally`), then
-/// `finishFile`.
-#[wasm_bindgen]
-pub struct ProtectSession {
-    job: ProtectJob,
-}
-
-#[wasm_bindgen]
-impl ProtectSession {
-    #[wasm_bindgen(constructor)]
-    pub fn new(options: &JsValue, expected: usize, seed: Option<String>, progress: Function) -> Result<ProtectSession, JsValue> {
-        let options = ProtectOptions::from_options(&entries_from_js(options, 0)).map_err(thrown)?;
-        Ok(ProtectSession { job: ProtectJob::new(options, expected, environment(seed, progress)) })
-    }
-
-    /// Streams of `bulk_threshold` bytes or more are left for the caller; a negative number leaves none.
-    pub fn prepare(&mut self, name: String, data: InputBuffer, password: Option<String>, bulk_threshold: f64) -> Result<(), JsValue> {
-        let threshold = (bulk_threshold >= 0.0).then_some(bulk_threshold as usize);
-        self.job.prepare(InputFile { name, bytes: data.bytes, password }, threshold).map_err(thrown)
-    }
-
-    #[wasm_bindgen(js_name = bulkCount)]
-    pub fn bulk_count(&self) -> usize {
-        self.job.bulk_count()
-    }
-
-    #[wasm_bindgen(js_name = bulkKey)]
-    pub fn bulk_key(&self, index: usize) -> Vec<u8> {
-        self.job.bulk_key(index).to_vec()
-    }
-
-    #[wasm_bindgen(js_name = bulkIv)]
-    pub fn bulk_iv(&self, index: usize) -> Vec<u8> {
-        self.job.bulk_iv(index).to_vec()
-    }
-
-    /// Where the content of a stream sits in the engine's memory. The address is only good until
-    /// the next call into the engine.
-    #[wasm_bindgen(js_name = bulkPointer)]
-    pub fn bulk_pointer(&self, index: usize) -> usize {
-        self.job.bulk_plaintext(index).as_ptr() as usize
-    }
-
-    #[wasm_bindgen(js_name = bulkLength)]
-    pub fn bulk_length(&self, index: usize) -> usize {
-        self.job.bulk_plaintext(index).len()
-    }
-
-    #[wasm_bindgen(js_name = bulkStore)]
-    pub fn bulk_store(&mut self, index: usize, ciphertext: &[u8]) -> Result<(), JsValue> {
-        self.job.bulk_store(index, ciphertext).map_err(thrown)
-    }
-
-    #[wasm_bindgen(js_name = bulkEncryptLocally)]
-    pub fn bulk_encrypt_locally(&mut self, index: usize) -> Result<(), JsValue> {
-        self.job.bulk_encrypt_locally(index).map_err(thrown)
-    }
-
-    #[wasm_bindgen(js_name = finishFile)]
-    pub fn finish_file(&mut self) -> Result<(), JsValue> {
-        self.job.finish_file().map_err(thrown)
-    }
-
-    #[wasm_bindgen(js_name = finishedCount)]
-    pub fn finished_count(&self) -> usize {
-        self.job.finished_count()
-    }
-
-    /// The bytes of the file that was finished last. Taking each file as soon as it is finished
-    /// keeps the engine from holding all results of a task at once.
-    #[wasm_bindgen(js_name = takeFinished)]
-    pub fn take_finished(&mut self) -> Vec<u8> {
-        self.job.take_finished()
-    }
-
-    pub fn finish(self) -> Result<JobOutcome, JsValue> {
-        self.job.finish().map(|result| JobOutcome { result }).map_err(thrown)
-    }
-}
-
-// --------------------------------------------------------------------------- images
-
-#[wasm_bindgen]
-pub struct ImagesSession {
-    job: ImagesJob,
-    frames: Vec<RasterFrame>,
-}
-
-#[wasm_bindgen]
-impl ImagesSession {
-    #[wasm_bindgen(constructor)]
-    pub fn new(options: &JsValue, expected: usize, seed: Option<String>, progress: Function) -> Result<ImagesSession, JsValue> {
-        let options = ImageOptions::from_options(&entries_from_js(options, 0)).map_err(thrown)?;
-        Ok(ImagesSession { job: ImagesJob::new(options, expected, environment(seed, progress)), frames: Vec::new() })
-    }
-
-    /// Add a JPEG file as it is. Check it with `InputBuffer.inspectJpeg` first.
-    #[wasm_bindgen(js_name = addJpeg)]
-    pub fn add_jpeg(&mut self, name: String, data: InputBuffer) -> Result<(), JsValue> {
-        self.job.add_jpeg(InputFile { name, bytes: data.bytes, password: None }).map_err(thrown)
-    }
-
-    /// One decoded frame of the picture that `addFrames` will add; the pixel data comes from the
-    /// decoder module, already compressed.
-    #[wasm_bindgen(js_name = pushFrame)]
-    pub fn push_frame(&mut self, width: u32, height: u32, components: u8, dpi_x: f64, dpi_y: f64, samples: Vec<u8>, alpha: Option<Vec<u8>>) {
-        self.frames.push(RasterFrame { width, height, components, samples, alpha, dpi: (dpi_x, dpi_y) });
-    }
-
-    #[wasm_bindgen(js_name = addFrames)]
-    pub fn add_frames(&mut self, name: String) -> Result<(), JsValue> {
-        let frames = std::mem::take(&mut self.frames);
-        self.job.add_frames(&name, frames).map_err(thrown)
-    }
-
-    /// How many files are finished: one for each picture when every picture gets a PDF of its own.
-    #[wasm_bindgen(js_name = finishedCount)]
-    pub fn finished_count(&self) -> usize {
-        self.job.finished_count()
-    }
-
-    /// The bytes of the file that was finished last.
-    #[wasm_bindgen(js_name = takeFinished)]
-    pub fn take_finished(&mut self) -> Vec<u8> {
-        self.job.take_finished()
-    }
-
-    pub fn finish(self) -> Result<JobOutcome, JsValue> {
-        self.job.finish().map(|result| JobOutcome { result }).map_err(thrown)
+            ("stats".to_string(), Value::Map(result.stats)),
+            ("notes".to_string(), Value::List(result.notes.into_iter().map(Value::from).collect())),
+        ]))
     }
 }
 
@@ -377,6 +446,12 @@ impl ImagesSession {
 #[wasm_bindgen(js_name = unreadableImage)]
 pub fn unreadable_image(name: &str, index: usize, too_many_pixels: bool) -> JsValue {
     thrown(if too_many_pixels { images::too_many_pixels(name) } else { images::unreadable_image(name, index) })
+}
+
+/// The error for a file that cannot be used as what it was given for, such as a watermark that is no picture.
+#[wasm_bindgen(js_name = unusableAsset)]
+pub fn unusable_asset(key: &str, name: &str) -> JsValue {
+    thrown(paperloom_core::tools::unusable_asset(key, name))
 }
 
 // --------------------------------------------------------------------------- diagnostics
@@ -405,6 +480,24 @@ pub fn diagnostic_allocate(megabytes: f64) -> f64 {
 #[wasm_bindgen(js_name = diagnosticRelease)]
 pub fn diagnostic_release() {
     HELD.with(|held| held.borrow_mut().clear());
+}
+
+/// Everything the engine holds right now, as a list of [address, size] in the order of the
+/// addresses: for looking into fragmentation (scripts/experiments/trace-allocations.mjs).
+#[cfg(feature = "trace-alloc")]
+#[wasm_bindgen(js_name = diagnosticHeld)]
+pub fn diagnostic_held() -> String {
+    let blocks = alloc::held_blocks(20_000);
+    let mut text = String::with_capacity(blocks.len() * 24 + 2);
+    text.push('[');
+    for (index, (address, size)) in blocks.iter().enumerate() {
+        if index > 0 {
+            text.push(',');
+        }
+        text.push_str(&format!("[{address},{size}]"));
+    }
+    text.push(']');
+    text
 }
 
 /// Fail the way a defect in the engine would.

@@ -1,8 +1,27 @@
 ﻿[workspace]
 resolver = "2"
-members = ["crates/core", "crates/images", "crates/wasm", "crates/cli"]
+members = [
+    "crates/core",
+    "crates/images",
+    "crates/fonts",
+    "crates/brotli",
+    "crates/brotli-shim",
+    "crates/saslprep",
+    "crates/stringprep-shim",
+    "crates/wasm",
+    "crates/cli",
+]
 # The browser bindings only make sense for the WebAssembly target; they are built by name.
-default-members = ["crates/core", "crates/images", "crates/cli"]
+default-members = [
+    "crates/core",
+    "crates/images",
+    "crates/fonts",
+    "crates/brotli",
+    "crates/brotli-shim",
+    "crates/saslprep",
+    "crates/stringprep-shim",
+    "crates/cli",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -22,6 +41,20 @@ getrandom = "0.4"
 flate2 = "1.1"
 wasm-bindgen = "=0.2.130"
 js-sys = "0.3"
+
+# Two crates the PDF library depends on are replaced by stand-ins, so that what only few files
+# need is not part of the module every visitor fetches (docs/09-phase-2-plan.md, section 8):
+#
+# - `brotli-decompressor` reads streams compressed with Brotli, which next to no PDF uses yet.
+#   The stand-in has no decoder; the real one is a module of its own (crates/brotli) that is
+#   registered with the stand-in when a file needs it.
+# - `stringprep` prepares passwords for AES-256 and brings 140 kB of Unicode tables that only a
+#   password beyond plain ASCII needs. The stand-in passes plain passwords and has the real
+#   implementation only in a build that asks for it: the native program, and the module of its
+#   own that the browser fetches when a password needs it (crates/saslprep).
+[patch.crates-io]
+brotli-decompressor = { path = "crates/brotli-shim" }
+stringprep = { path = "crates/stringprep-shim" }
 
 [profile.release]
 opt-level = 3

@@ -1,23 +1,41 @@
 //! The Paperloom engine: PDF operations that run the same way in a browser worker and natively.
 //!
 //! Nothing here touches a file system, a network or a browser interface. A job is fed its input
-//! files one at a time, so that a file's bytes can be let go as soon as they have been read, and it
-//! hands back complete output files with a few statistics and notes for the visitor.
+//! files one at a time, so that a file's bytes can be let go as soon as they have been read, and
+//! every result is handed to its receiver while it is written (see `session.rs`).
 
 pub mod alloc;
+pub mod crop;
 pub mod crypt;
 pub mod error;
+pub mod forms;
 pub mod host;
 pub mod images;
+pub mod kept;
 pub mod merge;
+pub mod metadata;
+pub mod metrics;
 pub mod options;
 pub mod outline;
+pub mod pages;
 pub mod pdf;
 pub mod protect;
+pub mod repair;
+pub mod rotate;
+pub mod seal;
+pub mod select;
+pub mod session;
+pub mod split;
+pub mod stamp;
+pub mod text;
+pub mod tools;
+pub mod trailer;
+pub mod unlock;
 pub mod value;
 
 pub use error::{EngineError, Outcome};
 pub use host::Env;
+pub use session::{JobResult, OutputInfo, Picture, Session};
 pub use value::Value;
 
 /// The version reported to the page, so that a report can say which engine produced it.
@@ -30,69 +48,59 @@ pub struct InputFile {
     pub password: Option<String>,
 }
 
-/// One file handed back.
-pub struct Output {
-    pub name: String,
-    pub mime: &'static str,
-    /// The file. Empty once it has been handed on with [`Output::take`]: a job with several
-    /// results gives each file away as soon as it is finished, so that the engine never holds
-    /// more than the file it is working on.
-    pub bytes: Vec<u8>,
-    /// The size of the file, also after its bytes have been handed on.
-    pub size: usize,
-    /// Facts about this file, such as its number of pages.
-    pub extra: Vec<(String, Value)>,
-}
-
-impl Output {
-    pub fn pdf(name: String, bytes: Vec<u8>, pages: usize) -> Self {
-        Self { name, mime: PDF_MIME, size: bytes.len(), bytes, extra: vec![("pages".to_string(), Value::from(pages))] }
+impl InputFile {
+    /// To be called once for every file that comes in, before anything reads it: a protected
+    /// file that describes its protection inside its trailer is brought into the form the PDF
+    /// library reads (`trailer.rs`). Nothing happens to any other file.
+    pub fn prepare(&mut self) {
+        trailer::give_protection_an_object(&mut self.bytes);
     }
-
-    /// Hand the bytes on. What stays is the description of the file.
-    pub fn take(&mut self) -> Vec<u8> {
-        std::mem::take(&mut self.bytes)
-    }
-}
-
-/// Everything a finished job gives back.
-pub struct JobResult {
-    pub outputs: Vec<Output>,
-    pub stats: Vec<(String, Value)>,
-    pub notes: Vec<String>,
 }
 
 pub const PDF_MIME: &str = "application/pdf";
 
-/// The name without its last extension: `report.final.pdf` gives `report.final`.
-pub fn stem(name: &str) -> &str {
-    match name.rfind('.') {
+/// The name without its last extension, made safe as part of a file name: `report.final.pdf`
+/// gives `report.final`. Characters no file system accepts become an underscore.
+pub fn stem(name: &str) -> String {
+    let base = match name.rfind('.') {
         Some(position) if position > 0 => &name[..position],
         _ => name,
-    }
-}
-
-/// Gives every output its own name: a second `report.pdf` becomes `report (2).pdf`.
-#[derive(Default)]
-pub struct OutputNames {
-    taken: Vec<String>,
-}
-
-impl OutputNames {
-    pub fn unique(&mut self, wanted: &str) -> String {
-        let mut candidate = wanted.to_string();
-        let mut counter = 2;
-        while self.taken.iter().any(|name| name.eq_ignore_ascii_case(&candidate)) {
-            let (base, extension) = match wanted.rfind('.') {
-                Some(position) if position > 0 => (&wanted[..position], &wanted[position..]),
-                _ => (wanted, ""),
-            };
-            candidate = format!("{base} ({counter}){extension}");
-            counter += 1;
+    };
+    let mut cleaned = String::with_capacity(base.len());
+    let mut replaced = false;
+    for character in base.chars() {
+        if (character as u32) < 0x20 || "<>:\"/\\|?*".contains(character) {
+            if !replaced {
+                cleaned.push('_');
+            }
+            replaced = true;
+        } else {
+            cleaned.push(character);
+            replaced = false;
         }
-        self.taken.push(candidate.clone());
-        candidate
     }
+    let trimmed: String = cleaned.trim_matches(|character| matches!(character, ' ' | '.' | '_')).chars().take(120).collect();
+    if trimmed.is_empty() {
+        "document".to_string()
+    } else {
+        trimmed
+    }
+}
+
+/// A name for an output that none of the earlier ones has: a second `report.pdf` becomes
+/// `report (2).pdf`. `taken` answers whether a name is in use already.
+pub fn unique_name(wanted: &str, taken: impl Fn(&str) -> bool) -> String {
+    let mut candidate = wanted.to_string();
+    let mut counter = 2;
+    while taken(&candidate) {
+        let (base, extension) = match wanted.rfind('.') {
+            Some(position) if position > 0 => (&wanted[..position], &wanted[position..]),
+            _ => (wanted, ""),
+        };
+        candidate = format!("{base} ({counter}){extension}");
+        counter += 1;
+    }
+    candidate
 }
 
 /// "1 file", "3 files".
@@ -111,11 +119,19 @@ mod tests {
     #[test]
     fn stems_and_unique_names() {
         assert_eq!(stem("report.final.pdf"), "report.final");
-        assert_eq!(stem(".hidden"), ".hidden");
+        assert_eq!(stem(".hidden"), "hidden");
         assert_eq!(stem("plain"), "plain");
-        let mut names = OutputNames::default();
-        assert_eq!(names.unique("a.pdf"), "a.pdf");
-        assert_eq!(names.unique("A.pdf"), "A (2).pdf");
-        assert_eq!(names.unique("a.pdf"), "a (3).pdf");
+        assert_eq!(stem("a/b\\c:d.pdf"), "a_b_c_d");
+        assert_eq!(stem("  ...pdf"), "document");
+        assert_eq!(stem("Résumé – 履歴書.pdf"), "Résumé – 履歴書");
+        let mut names: Vec<String> = Vec::new();
+        let mut next = |wanted: &str| {
+            let name = unique_name(wanted, |candidate| names.iter().any(|taken| taken.eq_ignore_ascii_case(candidate)));
+            names.push(name.clone());
+            name
+        };
+        assert_eq!(next("a.pdf"), "a.pdf");
+        assert_eq!(next("A.pdf"), "A (2).pdf");
+        assert_eq!(next("a.pdf"), "a (3).pdf");
     }
 }

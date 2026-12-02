@@ -1,16 +1,18 @@
 /**
- * The engine as the interface uses it: run a tool on files, ask about a file, cancel.
+ * The engine as the interface uses it: run a tool on files, ask about a file, pack results, cancel.
  *
- * In step 2a the check page is its only caller. In step 2b the four seams of the interface
- * (use-uploads, use-job, result-panel and the caller of /api/inspect) choose between this client
- * and the server path by the tool's entry in the registry.
+ * Its callers are the four seams of the interface (use-uploads, use-job, result-panel and the
+ * document information of the workspace), which choose between this client and the server path
+ * by the tool's entry in the registry, and the check page.
  */
 import { applyLearnedLimit, assess, classifyDevice, estimatePeakBytes, noteTaskEnd, noteTaskStart, readDeviceHints, readLearnedLimit, type DeviceProfile, type Verdict } from "./limits";
 import { EnginePool, type PoolSettings, type PoolSnapshot, type TaskHandle, type WorkerLike } from "./pool";
-import { EngineError, LOCAL_CODES, type DiagnosticCommand, type EngineTool, type JobFile, type JobRequest, type JobResult, type WorkerRequest } from "./protocol";
+import { EngineError, LOCAL_CODES, isEngineQuestion, type DiagnosticCommand, type EngineQuestion, type EngineTool, type JobAsset, type JobFile, type JobRequest, type JobResult, type WorkerRequest } from "./protocol";
 
 export interface RunSettings {
   onProgress?: (fraction: number, message: string) => void;
+  /** Files that are used, not worked on: the picture of a watermark. */
+  assets?: JobAsset[];
   /** The visitor has seen the warning for a task between half and the whole of the device budget. */
   accepted?: boolean;
   /** Tests and the check page only. */
@@ -121,6 +123,7 @@ export class EngineClient {
     const job: JobRequest = {
       tool,
       files,
+      assets: settings.assets,
       options,
       // The engine itself refuses to take more than the device budget, whatever the estimate said.
       memoryLimit: settings.memoryLimit ?? this.profile.budgetBytes,
@@ -128,7 +131,7 @@ export class EngineClient {
       cipher: settings.cipher,
       bulkThreshold: settings.bulkThreshold,
     };
-    const question = tool === "describe-pdf";
+    const question = isEngineQuestion(tool);
     if (!question) {
       noteTaskStart(tool, admission.estimateBytes);
     }
@@ -148,10 +151,23 @@ export class EngineClient {
     return { done, cancel: handle.cancel };
   }
 
-  /** Can this PDF be opened, with this password, and how many pages has it? Goes before waiting tasks. */
-  describe(file: JobFile): Running<Record<string, unknown>> {
-    const running = this.run("describe-pdf", [file], {});
+  /**
+   * A question about one file, which goes before waiting tasks: "describe-pdf" - can it be opened,
+   * with this password, and how many pages has it - or "document-info" - what does it say about itself.
+   */
+  ask(question: EngineQuestion, file: JobFile): Running<Record<string, unknown>> {
+    const running = this.run(question, [file], {});
     return { done: running.done.then((result) => result.stats), cancel: running.cancel };
+  }
+
+  describe(file: JobFile): Running<Record<string, unknown>> {
+    return this.ask("describe-pdf", file);
+  }
+
+  /** Several results as one ZIP archive, put together in a worker without copying the files. */
+  zip(files: Array<{ name: string; blob: Blob }>): Running<Blob> {
+    const handle = this.pool.submit<{ blob: Blob }>({ kind: "task", parts: [{ message: (id): WorkerRequest => ({ type: "zip", id, files }), estimateBytes: 0 }] });
+    return { done: handle.done.then((results) => results[0].blob), cancel: handle.cancel };
   }
 
   /** A measurement for the check page. */

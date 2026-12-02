@@ -5,16 +5,20 @@
  * The tool's registry entry decides which workspace view and which option fields are shown.
  */
 import clsx from "clsx";
-import { ArrowRight, FileUp, Info, LockKeyhole } from "lucide-react";
+import { ArrowRight, FileUp, Info, LockKeyhole, MonitorSmartphone, Server } from "lucide-react";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { assess, estimatePeakBytes } from "@/engine/limits";
+import { isLocalTool } from "@/engine/protocol";
+import { STATIC_BUILD } from "@/lib/build-target";
 import { formatRetention, plural } from "@/lib/format";
 import { formatMegabytes } from "@/lib/limits";
+import { needsServer } from "@/lib/tools/registry";
 import type { AssetField, ToolDefinition } from "@/lib/tools/types";
 
 import { PdfViewerModal } from "../pdf/pdf-viewer-modal";
 import { api, useLimits, usePendingFiles } from "../providers";
-import { Alert, Button, ProgressBar, Spinner } from "../ui";
+import { Alert, Button, Modal, ProgressBar, Spinner } from "../ui";
 import { CropView } from "./crop-view";
 import { Dropzone } from "./dropzone";
 import { EditorView } from "./editor-view";
@@ -23,6 +27,7 @@ import { FormsView } from "./forms-view";
 import { HtmlSource } from "./html-source";
 import { defaultValues, formProblem, OptionsForm, submittedValues, type AssetItems, type FieldValues } from "./options-form";
 import { PagesView } from "./pages-view";
+import { engineClient, interruptedTask, localLimits, roundedSize, useDeviceProfile } from "./local-engine";
 import { PasswordPrompt } from "./password-prompt";
 import { ResultPanel } from "./result-panel";
 import { useJob } from "./use-job";
@@ -38,20 +43,50 @@ function selectLabel(tool: ToolDefinition, many: boolean): string {
 }
 const GENTLE_CODES = new Set(["NOTHING_TO_DO", "NO_TEXT", "NO_FORM_FIELDS"]);
 
+/** A picture that accompanies a task on this device - a watermark - may be this large. */
+const LOCAL_ASSET_BYTES = 50 * 1024 * 1024;
+
+/**
+ * Where this tool works, in one line. A tool that uses the server is said to do so wherever a
+ * server exists; a build without a server holds no such tool.
+ */
+function PlaceNote({ local, className }: { local: boolean; className?: string }) {
+  return local ? (
+    <p className={clsx("flex items-center justify-center gap-1.5 text-center text-xs text-slate-500", className)} data-testid="place-note" data-place="device">
+      <MonitorSmartphone className="size-3.5 shrink-0" aria-hidden /> Works on this device. Your files are not uploaded.
+    </p>
+  ) : (
+    <p className={clsx("flex items-center justify-center gap-1.5 text-center text-xs text-amber-700", className)} data-testid="place-note" data-place="server">
+      <Server className="size-3.5 shrink-0" aria-hidden /> This tool still sends your files to the server of this development build.
+    </p>
+  );
+}
+
 export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   const limits = useLimits();
   const pending = usePendingFiles();
   const workspace = tool.workspace;
   const isHtml = workspace.type === "html";
+  /** The tool works on this device. One of its tasks may still go to the server: see `needsServer`. */
+  const local = tool.execution === "local";
+  const device = useDeviceProfile();
+  const deviceLimits = useMemo(() => localLimits(tool.slug, device), [tool.slug, device]);
 
-  const rules = useMemo(() => uploadRules(tool, limits), [tool, limits]);
+  const rules = useMemo(() => uploadRules(tool, limits, device), [tool, limits, device]);
   const uploads = useUploads(rules);
   const pdfStates = usePdfDocuments(uploads.items, tool.accepts.includes("pdf"));
 
   const assetField = useMemo(() => tool.fields.find((field): field is AssetField => field.type === "asset"), [tool]);
   const assetRules = useMemo(
-    () => ({ toolSlug: tool.slug, kinds: assetField?.kinds ?? [], maxFiles: 1, maxBytes: limits.maxOfficeFileMb * 1024 * 1024, assetKey: assetField?.assetKey }),
-    [tool.slug, assetField, limits.maxOfficeFileMb],
+    () => ({
+      toolSlug: tool.slug,
+      kinds: assetField?.kinds ?? [],
+      maxFiles: 1,
+      maxBytes: local ? LOCAL_ASSET_BYTES : limits.maxOfficeFileMb * 1024 * 1024,
+      assetKey: assetField?.assetKey,
+      local,
+    }),
+    [tool.slug, assetField, limits.maxOfficeFileMb, local],
   );
   const assetUploads = useUploads(assetRules);
   const assetItem = assetUploads.items[0];
@@ -79,11 +114,20 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   const [preview, setPreview] = useState<{ localId: string; page: number; rotation: number } | null>(null);
   const [draggingOver, setDraggingOver] = useState(false);
   const [metadata, setMetadata] = useState<Record<string, string> | null>(null);
+  const [interrupted, setInterrupted] = useState(false);
   const dragDepth = useRef(0);
+
+  // A task that the browser ended together with the page - most likely for want of memory - is
+  // said once, on the next page of a tool that works on this device.
+  useEffect(() => {
+    if (local && interruptedTask()) {
+      setInterrupted(true);
+    }
+  }, [local]);
 
   const items = uploads.items;
   const phase = job.state.phase;
-  const busy = phase === "starting" || phase === "running";
+  const busy = phase === "starting" || phase === "running" || phase === "confirm";
   const hasFiles = items.length > 0;
 
   // Files handed over from the homepage or from another tool's result.
@@ -165,23 +209,30 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   const firstItem = items[0];
   const firstState = firstItem ? pdfStates[firstItem.localId] : undefined;
   const wantsInfo = workspace.type === "files" && workspace.showDocumentInfo === true;
+  const firstFile = firstItem?.file;
+  const firstReady = firstItem?.status === "ready";
   useEffect(() => {
     setMetadata(null);
-    if (!wantsInfo || !firstItem?.uploadId || firstState?.status !== "ready") {
+    if (!wantsInfo || !firstFile || !firstReady || firstState?.status !== "ready" || (!local && !firstItem?.uploadId)) {
       return;
     }
     let cancelled = false;
-    api<{ metadata: Record<string, string>; hasXmp: boolean }>("/api/inspect", { body: { uploadId: firstItem.uploadId, password: firstItem.password ?? undefined, action: "info" } })
+    // The same question either way: what does this file say about itself? A tool that works on
+    // this device asks the local engine; the file stays where it is.
+    const asked = local
+      ? engineClient().then((client) => client.ask("document-info", { blob: firstFile, name: firstFile.name, password: firstItem?.password ?? undefined }).done as Promise<{ metadata?: Record<string, string>; hasXmp?: boolean }>)
+      : api<{ metadata: Record<string, string>; hasXmp: boolean }>("/api/inspect", { body: { uploadId: firstItem?.uploadId, password: firstItem?.password ?? undefined, action: "info" } });
+    asked
       .then((info) => {
         if (!cancelled) {
-          setMetadata({ ...info.metadata, ...(info.hasXmp ? { "XMP metadata": "present" } : {}) });
+          setMetadata({ ...(info.metadata ?? {}), ...(info.hasXmp ? { "XMP metadata": "present" } : {}) });
         }
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [wantsInfo, firstItem?.uploadId, firstItem?.password, firstState?.status]);
+  }, [wantsInfo, local, firstFile, firstReady, firstItem?.uploadId, firstItem?.password, firstState?.status]);
 
   // When the engine reports a password problem, ask again for that file.
   useEffect(() => {
@@ -209,15 +260,33 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
     if (items.length < tool.minFiles) {
       fileProblem = workspace.type === "compare" ? "Add the second PDF to compare." : `Add at least ${plural(tool.minFiles, "file")}.`;
     } else if (uploads.uploading) {
-      fileProblem = "Files are still uploading.";
+      fileProblem = local ? "Files are still being checked." : "Files are still uploading.";
     } else if (uploads.hasErrors) {
-      fileProblem = "Remove or retry the files that failed to upload.";
+      fileProblem = local ? "Remove the files that cannot be used." : "Remove or retry the files that failed to upload.";
     }
   }
   const optionProblem = formProblem(tool, values, assets);
   const certificateOnly = tool.slug === "sign-pdf" && assetItem?.status === "ready";
   const payloadProblem = payload.ready || certificateOnly ? null : payload.hint;
-  const problem = fileProblem ?? optionProblem ?? payloadProblem;
+
+  // The one task of a local tool that still goes to the server says so before it is started.
+  const goesToServer = local && needsServer(tool.slug, { ...values, ...payload.options });
+  // How much memory the task would take on this device, against what the device may give it:
+  // up to half runs, up to the whole asks first, more is refused before anything is read.
+  const totalBytes = items.reduce((sum, item) => sum + item.size, 0);
+  const meter = useMemo(() => {
+    if (!local || goesToServer || !device || totalBytes === 0 || !isLocalTool(tool.slug)) {
+      return null;
+    }
+    const estimateBytes = estimatePeakBytes(
+      tool.slug,
+      items.map((item) => item.size),
+    );
+    return { estimateBytes, budgetBytes: device.budgetBytes, verdict: assess(estimateBytes, device.budgetBytes) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the sizes of the files are what counts, not the list itself
+  }, [local, goesToServer, device, totalBytes, items.length, tool.slug]);
+  const sizeProblem = meter?.verdict === "refuse" ? "These files are too large for this device." : null;
+  const problem = fileProblem ?? sizeProblem ?? optionProblem ?? payloadProblem;
 
   const submit = () => {
     // The ref holds what the view reported last, even if the state copy is a frame behind.
@@ -230,12 +299,9 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
       return;
     }
     const sendsFiles = !isHtml || (current.options.source as { type?: string } | undefined)?.type === "file";
-    const files = sendsFiles ? items.filter((item) => item.uploadId).map((item) => ({ id: item.uploadId as string, ...(item.password ? { password: item.password } : {}) })) : [];
-    const jobAssets: Record<string, string> = { ...current.assets };
-    if (assetField && assetItem?.uploadId && assets[assetField.key]) {
-      jobAssets[assetField.assetKey] = assetItem.uploadId;
-    }
-    void job.start({ tool: tool.slug, files, assets: jobAssets, options: { ...submittedValues(tool, values, assets), ...current.options } });
+    const files = sendsFiles ? items.filter((item) => item.status === "ready" && (item.local || item.uploadId)) : [];
+    const jobAssets = assetField && assetItem?.status === "ready" && assets[assetField.key] ? { [assetField.assetKey]: assetItem } : {};
+    void job.start({ tool, files, assets: jobAssets, uploadedAssets: { ...current.assets }, options: { ...submittedValues(tool, values, assets), ...current.options } });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -266,26 +332,73 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
     return <ResultPanel tool={tool} job={job.state.job} retentionMinutes={limits.retentionMinutes} onRestart={restart} />;
   }
 
+  if (job.state.phase === "confirm") {
+    // Between half and the whole of what this device may give a task: it may work, it may not.
+    const waiting = job.state;
+    return (
+      <Modal
+        open
+        onClose={job.reset}
+        title="Large for this device"
+        footer={
+          <>
+            <Button variant="secondary" onClick={job.reset} data-testid="large-cancel">
+              Cancel
+            </Button>
+            <Button onClick={() => void job.start({ ...waiting.request, accepted: true })} data-testid="large-confirm">
+              Process anyway
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm leading-6 text-slate-700" data-testid="large-warning">
+          These files are large for this device. The task would need about <strong>{roundedSize(waiting.estimateBytes)}</strong> of memory, and this device is given <strong>{roundedSize(waiting.budgetBytes)}</strong> for a task.
+        </p>
+        <p className="mt-3 text-sm leading-6 text-slate-700">It may work. It may also fail, or slow the device down while it runs. Nothing happens to your files either way: they are only read.</p>
+      </Modal>
+    );
+  }
+
   if (busy) {
     const running = job.state.phase === "running" ? job.state.job : null;
     const queued = running?.status === "queued";
+    const starting = job.state.phase === "starting" ? job.state.message : undefined;
+    // A task on this device can be stopped: its worker is ended. A task on the server runs to its end.
+    const stoppable = running?.local === true;
     return (
       <div className="mx-auto max-w-xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-card animate-rise" data-testid="progress-panel" aria-live="polite">
         <Spinner className="mx-auto size-10 text-brand-600" />
         <h2 className="mt-5 text-2xl font-bold tracking-tight text-slate-950">{tool.busyLabel}…</h2>
-        <p className="mt-2 min-h-6 text-slate-600">{queued ? (running?.queuePosition ? `Waiting in the queue: ${plural(running.queuePosition, "task")} ahead of you.` : "Waiting for a free worker.") : (running?.message ?? "Starting")}</p>
+        <p className="mt-2 min-h-6 text-slate-600">{queued ? (running?.queuePosition ? `Waiting in the queue: ${plural(running.queuePosition, "task")} ahead of you.` : "Waiting for a free worker.") : (running?.message ?? starting ?? "Starting")}</p>
         <div className="mt-6">
           <ProgressBar value={running?.progress ?? 0} indeterminate={!running || queued || running.progress <= 0.01} />
         </div>
         <p className="mt-2 text-sm tabular-nums text-slate-500">{running && !queued && running.progress > 0.01 ? `${Math.round(running.progress * 100)}%` : " "}</p>
         <p className="mt-4 text-xs text-slate-500">Keep this page open. Large files can take a few minutes.</p>
+        {stoppable ? (
+          <Button variant="secondary" className="mt-5" onClick={job.cancel} data-testid="cancel-task">
+            Cancel
+          </Button>
+        ) : null}
       </div>
     );
   }
 
   const failure = job.state.phase === "failed" ? job.state.error : null;
   const passwordFailure = failure && (failure.code === "PASSWORD_REQUIRED" || failure.code === "WRONG_PASSWORD");
-  const limitsText = `up to ${plural(rules.maxFiles, "file")}, ${formatMegabytes(Math.round(rules.maxBytes / 1024 / 1024))} each`;
+  // What the device can take is shown once the device is known (after the first render in the browser).
+  const limitsText = local
+    ? deviceLimits
+      ? `up to ${plural(rules.maxFiles, "file")}, about ${roundedSize(deviceLimits.largestBytes)} ${deviceLimits.basis === "sum" && rules.maxFiles > 1 ? "in total" : "each"} on this device`
+      : `up to ${plural(rules.maxFiles, "file")}`
+    : `up to ${plural(rules.maxFiles, "file")}, ${formatMegabytes(Math.round(rules.maxBytes / 1024 / 1024))} each`;
+  // In a build with a server the visitor is told, tool by tool, where the files go.
+  const placeNote = STATIC_BUILD ? null : <PlaceNote local={local} className="mt-2" />;
+  const interruptedNote = interrupted ? (
+    <Alert tone="warning" title="The last task did not finish" className="mx-auto mb-4 max-w-2xl" onClose={() => setInterrupted(false)}>
+      <span data-testid="interrupted-note">The browser ended the page while a task was running, most likely because the device ran out of memory. The limit for this device has been lowered, so that a task of that size is refused instead of tried.</span>
+    </Alert>
+  ) : null;
 
   // Shown over the whole page while files are dragged across it: a drop anywhere adds them.
   const dropOverlay = draggingOver ? (
@@ -300,6 +413,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   if (!hasFiles && !isHtml) {
     return (
       <div>
+        {interruptedNote}
         <Dropzone
           kinds={tool.accepts}
           multiple={rules.maxFiles > 1}
@@ -313,9 +427,16 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
             {uploads.notice}
           </Alert>
         ) : null}
-        <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500">
-          <LockKeyhole className="size-3.5" aria-hidden /> Files are private to you and deleted automatically after {formatRetention(limits.retentionMinutes)}.
-        </p>
+        {local ? (
+          <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500" data-testid="privacy-line">
+            <LockKeyhole className="size-3.5" aria-hidden /> Your files stay on this device. They are processed in your browser and never uploaded.
+          </p>
+        ) : (
+          <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-slate-500" data-testid="privacy-line">
+            <LockKeyhole className="size-3.5" aria-hidden /> Files are private to you and deleted automatically after {formatRetention(limits.retentionMinutes)}.
+          </p>
+        )}
+        {placeNote}
         {dropOverlay}
       </div>
     );
@@ -368,6 +489,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
 
   return (
     <div className="pb-24 lg:pb-0">
+      {interruptedNote}
       {failure && !passwordFailure ? (
         <Alert tone={GENTLE_CODES.has(failure.code) ? "warning" : "error"} title={GENTLE_CODES.has(failure.code) ? "Nothing was changed" : "The task could not be completed"} className="mb-4" onClose={job.reset}>
           <span data-testid="job-error">{failure.message}</span>
@@ -385,10 +507,14 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
             <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <span className="min-w-0 truncate font-semibold text-slate-900">{singleItem.name}</span>
               {singleItem.status === "uploading" ? (
-                <span className="flex w-40 items-center gap-2">
-                  <ProgressBar value={singleItem.progress} />
-                  <span className="text-xs tabular-nums text-slate-600">{Math.round(singleItem.progress * 100)}%</span>
-                </span>
+                singleItem.local ? (
+                  <span className="text-xs text-slate-600">Checking…</span>
+                ) : (
+                  <span className="flex w-40 items-center gap-2">
+                    <ProgressBar value={singleItem.progress} />
+                    <span className="text-xs tabular-nums text-slate-600">{Math.round(singleItem.progress * 100)}%</span>
+                  </span>
+                )
               ) : singleItem.status === "error" ? (
                 <span className="font-medium text-red-600">
                   {singleItem.error}{" "}
@@ -397,7 +523,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
                   </button>
                 </span>
               ) : (
-                <span className="text-emerald-700">Uploaded</span>
+                <span className="text-emerald-700">{singleItem.local ? "Ready" : "Uploaded"}</span>
               )}
               <button type="button" disabled={busy} className="ml-auto font-semibold text-brand-700 hover:underline disabled:opacity-40" onClick={() => uploads.remove(singleItem.localId)}>
                 Choose another file
@@ -441,6 +567,19 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
             <p className="mt-3 min-h-5 text-center text-sm text-slate-600" data-testid="action-hint">
               {problem ?? (lockedItems.length ? "A file still needs its password." : "")}
             </p>
+            {meter ? (
+              <div className="mt-3 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200" data-testid="device-meter" data-verdict={meter.verdict}>
+                <p className="text-xs leading-5 text-slate-600">
+                  Memory for this task: about <strong className="text-slate-900">{roundedSize(meter.estimateBytes)}</strong> of the {roundedSize(meter.budgetBytes)} this device may give it{device?.provisional ? " (a cautious limit for phones)" : ""}.
+                </p>
+                <div className="mt-2">
+                  <ProgressBar value={meter.estimateBytes / meter.budgetBytes} tone={meter.verdict === "run" ? "emerald" : meter.verdict === "warn" ? "brand" : "red"} />
+                </div>
+                {meter.verdict === "warn" ? <p className="mt-2 text-xs font-medium text-amber-700">Large for this device: you are asked before it starts.</p> : null}
+                {meter.verdict === "refuse" ? <p className="mt-2 text-xs font-medium text-red-700">Too large for this device. Use fewer or smaller files.</p> : null}
+              </div>
+            ) : null}
+            {STATIC_BUILD ? null : <PlaceNote local={local && !goesToServer} className="mt-3" />}
           </div>
         </aside>
       </div>

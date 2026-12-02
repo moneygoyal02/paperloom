@@ -9,16 +9,27 @@ import { Providers } from "@/components/providers";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { STATIC_BUILD } from "@/lib/build-target";
-import { APP_NAME, SITE_DESCRIPTION } from "@/lib/site";
+import { ALL_LOCAL, SITE_DESCRIPTION } from "@/lib/build-texts";
+import { APP_NAME } from "@/lib/site";
 import { TOOLS } from "@/lib/tools/registry";
 
+const TITLE = ALL_LOCAL ? `${APP_NAME} - PDF tools that work on your device` : `${APP_NAME} - Every PDF tool in one place`;
+
+/**
+ * The address the site is reached at, for links that have to be complete (the canonical address
+ * of a page). A build with a server knows it from APP_URL. A static build can be put on any host:
+ * it knows its address only if APP_URL is given when it is built, and otherwise writes no such
+ * link - an address that points at the computer of whoever built it would be worse than none.
+ */
+const SITE_ADDRESS = process.env.APP_URL || (STATIC_BUILD ? null : "http://localhost:3000");
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
-  title: { default: `${APP_NAME} - Every PDF tool in one place`, template: `%s | ${APP_NAME}` },
+  ...(SITE_ADDRESS ? { metadataBase: new URL(SITE_ADDRESS) } : {}),
+  title: { default: TITLE, template: `%s | ${APP_NAME}` },
   description: SITE_DESCRIPTION,
   applicationName: APP_NAME,
   icons: { icon: "/icon.svg" },
-  openGraph: { title: `${APP_NAME} - Every PDF tool in one place`, description: SITE_DESCRIPTION, type: "website", siteName: APP_NAME },
+  openGraph: { title: TITLE, description: SITE_DESCRIPTION, type: "website", siteName: APP_NAME },
 };
 
 export const viewport: Viewport = {
@@ -39,9 +50,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </a>
           <SiteHeader />
           {STATIC_BUILD && TOOLS.length === 0 ? (
-            // Step 2a: the static build exists to verify the local engine and has no tools yet.
+            // A static build without a single local tool: it can only check the engine.
             <p className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-950" data-verification-build>
-              Verification build of the local engine - the PDF tools are not part of it yet.{" "}
+              Verification build of the local engine - it holds no PDF tools.{" "}
               <Link href="/engine-check" className="font-semibold underline">
                 Engine check
               </Link>

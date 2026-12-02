@@ -12,7 +12,7 @@ import { test } from "node:test";
 
 import { knownFailure } from "../../src/engine/failures";
 import { runJob } from "../../src/engine/jobs";
-import type { JobRequest, JobResult } from "../../src/engine/protocol";
+import { ENGINE_TOOLS, type JobRequest, type JobResult } from "../../src/engine/protocol";
 import { nodeEngine, readCheckManifest, sampleFile, sha256, type CheckCase } from "./node-host";
 
 const manifest = readCheckManifest();
@@ -22,6 +22,7 @@ function request(entry: CheckCase, cipher?: "platform" | "engine"): JobRequest {
   return {
     tool: entry.tool,
     files: entry.files.map((file) => sampleFile(file.name, file.password)),
+    assets: (entry.assets ?? []).map((asset) => ({ key: asset.key, name: asset.name, blob: sampleFile(asset.name).blob })),
     options: entry.options,
     memoryLimit: 0,
     seed: entry.seed,
@@ -44,9 +45,26 @@ async function compare(entry: CheckCase, result: JobResult): Promise<void> {
   }
 }
 
+/** The modules a case fetched: it must end with all it names, and must not have fetched any other. */
+function checkModules(entry: CheckCase, loadedBefore: string[]): void {
+  if (!entry.modules) {
+    return;
+  }
+  const modules = (names: string[]): string[] => names.filter((name) => !name.startsWith("font:"));
+  const fetched = modules(engine.loaded).filter((name) => !loadedBefore.includes(name));
+  assert.deepEqual(
+    fetched.filter((name) => !entry.modules?.includes(name)),
+    [],
+    `the case fetched a module it does not need (it names ${entry.modules.join(", ")})`,
+  );
+  for (const name of entry.modules) {
+    assert.ok(engine.loaded.includes(name), `the case names the module "${name}", which was not fetched`);
+  }
+}
+
 for (const entry of manifest.cases) {
   test(`${entry.id}: ${entry.fails ? `fails with ${entry.fails}` : "gives the files of the native engine"}`, async () => {
-    const loadedBefore = engine.loaded.length;
+    const loadedBefore = [...engine.loaded];
     engine.reports.reset();
     if (entry.fails) {
       let thrown: unknown = null;
@@ -60,32 +78,48 @@ for (const entry of manifest.cases) {
       assert.equal(failure.code, entry.expected.error);
       assert.equal(engine.reports.outOfMemory, null);
       assert.equal(engine.reports.panic, null);
+      checkModules(entry, loadedBefore);
       return;
     }
 
     const result = await runJob(request(entry), engine.host);
     await compare(entry, result);
     assert.equal(result.metrics.inputBytes, entry.inputBytes);
+    checkModules(entry, loadedBefore);
 
-    if (entry.tool === "protect-pdf") {
-      // The platform's AES (here: Node's) and the engine's own AES have to give the same file.
+    if (entry.tool === "protect-pdf" || entry.tool === "change-permissions") {
+      assert.equal(result.metrics.cipher, "platform", "the result of this tool is always protected");
+    }
+    if (entry.bulk) {
+      assert.ok(result.metrics.platformStreams > 0, "no stream was large enough to be left to the platform cipher");
+    }
+    if (result.metrics.cipher !== "none") {
+      // Whatever tool wrote a protected file: the platform's AES (here: Node's) and the engine's
+      // own AES have to give the same file.
       assert.equal(result.metrics.cipher, "platform");
-      if (entry.bulk) {
-        assert.ok(result.metrics.platformStreams > 0, "no stream was large enough to be left to the platform cipher");
-      }
       const byEngine = await runJob(request(entry, "engine"), engine.host);
       assert.equal(byEngine.metrics.cipher, "engine");
       assert.equal(byEngine.metrics.platformStreams, 0);
       await compare(entry, byEngine);
     }
-
-    if (entry.modules && !entry.modules.includes("images")) {
-      // JPEG files must not make the worker fetch the decoders.
-      assert.deepEqual(engine.loaded.slice(loadedBefore).filter((name) => name === "images"), []);
-      assert.ok(!engine.loaded.includes("images") || loadedBefore > 0, "the decoders were loaded for a JPEG");
-    }
   });
 }
+
+test("every tool of the local engine has a case that gives files and a case that is refused", () => {
+  for (const tool of ENGINE_TOOLS) {
+    const cases = manifest.cases.filter((entry) => entry.tool === tool);
+    assert.ok(cases.some((entry) => !entry.fails), `${tool} has no case that gives a result`);
+    // Pictures become pages whatever the options; every other tool has something it must refuse.
+    assert.ok(cases.some((entry) => entry.fails), `${tool} has no case that must fail`);
+  }
+});
+
+test("the modules that only some jobs need are named by the cases that need them", () => {
+  for (const name of ["images", "fonts", "brotli", "saslprep"]) {
+    assert.ok(manifest.cases.some((entry) => entry.modules?.includes(name)), `no case needs the module "${name}"`);
+    assert.ok(engine.loaded.includes(name), `the module "${name}" was never fetched`);
+  }
+});
 
 test("the engine reports its progress and ends at 1", async () => {
   engine.progress.length = 0;

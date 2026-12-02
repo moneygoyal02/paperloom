@@ -1,0 +1,15 @@
+# Takes the place of the crate `brotli-decompressor` for the PDF library (see [patch.crates-io] in
+# the workspace). The real decoder is 49 kB of the module every visitor fetches, for a kind of
+# compression that almost no PDF uses yet. With this crate in its place, the decoder is a module
+# of its own (crates/brotli) that is fetched when a file needs it.
+[package]
+name = "brotli-decompressor"
+description = "Stand-in for brotli-decompressor: hands Brotli data to a decoder that is registered at run time"
+# Above every real 5.x release, so that it is the one chosen wherever "5" is asked for.
+version = "5.999.0"
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+name = "brotli_decompressor"
+path = "src/lib.rs"

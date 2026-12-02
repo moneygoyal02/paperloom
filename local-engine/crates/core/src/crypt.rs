@@ -11,7 +11,7 @@
 
 use aes::cipher::block_padding::Pkcs7;
 use aes::cipher::{BlockModeDecrypt, BlockModeEncrypt, KeyInit, KeyIvInit};
-use lopdf::{Dictionary, Document, Object, ObjectId, StringFormat};
+use lopdf::{Dictionary, Object, ObjectId, StringFormat};
 use md5::{Digest as _, Md5};
 use sha2::{Sha256, Sha384, Sha512};
 
@@ -356,15 +356,62 @@ impl SecurityHandler {
     }
 }
 
-/// A stream left for the caller to encrypt.
-pub struct BulkItem {
-    pub object: ObjectId,
-    pub key: Vec<u8>,
-    pub iv: [u8; BLOCK_SIZE],
-    pub done: bool,
+/// AES in CBC mode over a long piece of data, some blocks at a time.
+pub enum CbcStream {
+    Aes128(Aes128CbcEncryptor),
+    Aes256(Aes256CbcEncryptor),
 }
 
-fn encrypt_string(bytes: &mut Vec<u8>, key: &[u8], env: &mut Env) {
+impl CbcStream {
+    pub fn new(key: &[u8], iv: &[u8; BLOCK_SIZE]) -> Self {
+        match key.len() {
+            16 => {
+                let key: &[u8; 16] = key.try_into().expect("checked length");
+                CbcStream::Aes128(Aes128CbcEncryptor::new(key.into(), iv.into()))
+            }
+            32 => {
+                let key: &[u8; 32] = key.try_into().expect("checked length");
+                CbcStream::Aes256(Aes256CbcEncryptor::new(key.into(), iv.into()))
+            }
+            other => panic!("an AES key has 16 or 32 bytes, not {other}"),
+        }
+    }
+
+    /// Encrypt whole blocks where they are.
+    pub fn blocks(&mut self, data: &mut [u8]) {
+        for chunk in data.chunks_exact_mut(BLOCK_SIZE) {
+            match self {
+                CbcStream::Aes128(cipher) => cipher.encrypt_block(block(chunk)),
+                CbcStream::Aes256(cipher) => cipher.encrypt_block(block(chunk)),
+            }
+        }
+    }
+}
+
+/// How much is encrypted at a time when a stream is written.
+const PIECE: usize = 64 * 1024;
+
+/// Encrypt `plaintext` with PKCS#7 padding and hand the ciphertext on in pieces, without ever
+/// holding all of it. The pieces together are what [`aes_cbc_encrypt`] returns.
+pub fn encrypt_in_pieces<E>(key: &[u8], iv: &[u8; BLOCK_SIZE], plaintext: &[u8], mut emit: impl FnMut(&[u8]) -> Result<(), E>) -> Result<(), E> {
+    let mut cipher = CbcStream::new(key, iv);
+    let whole = plaintext.len() / BLOCK_SIZE * BLOCK_SIZE;
+    let mut scratch = vec![0u8; PIECE.min(whole)];
+    for piece in plaintext[..whole].chunks(PIECE) {
+        let scratch = &mut scratch[..piece.len()];
+        scratch.copy_from_slice(piece);
+        cipher.blocks(scratch);
+        emit(scratch)?;
+    }
+    let rest = &plaintext[whole..];
+    let mut last = [(BLOCK_SIZE - rest.len()) as u8; BLOCK_SIZE];
+    last[..rest.len()].copy_from_slice(rest);
+    cipher.blocks(&mut last);
+    emit(&last)
+}
+
+/// Replace a string by its encrypted form: a vector of its own, then the ciphertext.
+pub fn encrypt_string(bytes: &mut Vec<u8>, key: &[u8], env: &mut Env) {
     let iv: [u8; BLOCK_SIZE] = env.random_bytes();
     let mut encrypted = iv.to_vec();
     encrypted.extend_from_slice(&aes_cbc_encrypt(key, &iv, bytes));
@@ -376,7 +423,7 @@ fn is_signature(dictionary: &Dictionary) -> bool {
     dictionary.has_type(b"Sig") || dictionary.has_type(b"DocTimeStamp") || (dictionary.has(b"ByteRange") && dictionary.has(b"Contents"))
 }
 
-fn encrypt_dictionary(dictionary: &mut Dictionary, key: &[u8], env: &mut Env) {
+pub fn encrypt_dictionary(dictionary: &mut Dictionary, key: &[u8], env: &mut Env) {
     let signature = is_signature(dictionary);
     for (name, value) in dictionary.iter_mut() {
         if signature && name == b"Contents" {
@@ -386,7 +433,8 @@ fn encrypt_dictionary(dictionary: &mut Dictionary, key: &[u8], env: &mut Env) {
     }
 }
 
-fn encrypt_value(value: &mut Object, key: &[u8], env: &mut Env) {
+/// Encrypt every string inside a value. Streams are not touched here: they are encrypted while they are written.
+pub fn encrypt_value(value: &mut Object, key: &[u8], env: &mut Env) {
     match value {
         Object::String(bytes, _) => encrypt_string(bytes, key, env),
         Object::Array(items) => {
@@ -400,76 +448,8 @@ fn encrypt_value(value: &mut Object, key: &[u8], env: &mut Env) {
 }
 
 /// True when a stream says that its content is not to be encrypted with the file's filter.
-fn opts_out(stream: &lopdf::Stream) -> bool {
+pub fn opts_out(stream: &lopdf::Stream) -> bool {
     stream.filters().map(|filters| filters.contains(&&b"Crypt"[..])).unwrap_or(false)
-}
-
-/// Encrypt every string and stream of the document in place.
-///
-/// A stream of `bulk_threshold` bytes or more is not encrypted here. Its key and vector are
-/// returned, and its content stays as it is until [`store_bulk`] or [`encrypt_bulk_locally`] is
-/// called for it. With `None` everything is encrypted here.
-pub fn encrypt_objects(document: &mut Document, handler: &SecurityHandler, env: &mut Env, bulk_threshold: Option<usize>) -> Vec<BulkItem> {
-    let mut bulk = Vec::new();
-    for (&id, object) in document.objects.iter_mut() {
-        let key = handler.object_key(id);
-        match object {
-            Object::Stream(stream) => {
-                // A cross-reference stream is never encrypted, nor are the strings in its dictionary.
-                if stream.dict.has_type(b"XRef") {
-                    continue;
-                }
-                let keeps_content = opts_out(stream);
-                encrypt_dictionary(&mut stream.dict, &key, env);
-                if keeps_content {
-                    continue;
-                }
-                let iv: [u8; BLOCK_SIZE] = env.random_bytes();
-                if bulk_threshold.is_some_and(|threshold| stream.content.len() >= threshold) {
-                    bulk.push(BulkItem { object: id, key, iv, done: false });
-                } else {
-                    let mut encrypted = iv.to_vec();
-                    encrypted.extend_from_slice(&aes_cbc_encrypt(&key, &iv, &stream.content));
-                    stream.set_content(encrypted);
-                }
-            }
-            other => encrypt_value(other, &key, env),
-        }
-    }
-    bulk
-}
-
-/// The content of a stream that was left for the caller.
-pub fn bulk_plaintext<'a>(document: &'a Document, item: &BulkItem) -> &'a [u8] {
-    match document.objects.get(&item.object) {
-        Some(Object::Stream(stream)) if !item.done => &stream.content,
-        _ => &[],
-    }
-}
-
-/// Put the ciphertext the caller produced in place of the content.
-pub fn store_bulk(document: &mut Document, item: &mut BulkItem, ciphertext: &[u8]) -> Outcome<()> {
-    let Some(Object::Stream(stream)) = document.objects.get_mut(&item.object) else {
-        return Err(EngineError::internal("a stream to be encrypted has disappeared"));
-    };
-    if item.done {
-        return Err(EngineError::internal("a stream was encrypted twice"));
-    }
-    if ciphertext.len() != padded_length(stream.content.len()) {
-        return Err(EngineError::internal("the encrypted stream has the wrong length"));
-    }
-    let mut encrypted = Vec::with_capacity(BLOCK_SIZE + ciphertext.len());
-    encrypted.extend_from_slice(&item.iv);
-    encrypted.extend_from_slice(ciphertext);
-    stream.set_content(encrypted);
-    item.done = true;
-    Ok(())
-}
-
-/// Encrypt a stream that was left for the caller with the implementation in this module.
-pub fn encrypt_bulk_locally(document: &mut Document, item: &mut BulkItem) -> Outcome<()> {
-    let ciphertext = aes_cbc_encrypt(&item.key, &item.iv, bulk_plaintext(document, item));
-    store_bulk(document, item, &ciphertext)
 }
 
 #[cfg(test)]
@@ -503,6 +483,22 @@ mod tests {
             assert_eq!(aes_cbc_decrypt(&key, &iv, &ciphertext).unwrap(), plaintext);
         }
         assert!(aes_cbc_decrypt(&[1u8; 32], &iv, &aes_cbc_encrypt(&key, &iv, b"secret")).map_or(true, |plain| plain != b"secret"));
+    }
+
+    #[test]
+    fn encrypting_in_pieces_gives_the_same_as_encrypting_at_once() {
+        let key = [0x42u8; 32];
+        let iv = [0x24u8; BLOCK_SIZE];
+        for length in [0usize, 1, 15, 16, 17, 4096, PIECE - 1, PIECE, PIECE + 1, 3 * PIECE + 5] {
+            let plain: Vec<u8> = (0..length).map(|index| (index * 7 + 3) as u8).collect();
+            let mut pieces = Vec::new();
+            encrypt_in_pieces::<()>(&key, &iv, &plain, |piece| {
+                pieces.extend_from_slice(piece);
+                Ok(())
+            })
+            .unwrap();
+            assert_eq!(pieces, aes_cbc_encrypt(&key, &iv, &plain), "length {length}");
+        }
     }
 
     #[test]

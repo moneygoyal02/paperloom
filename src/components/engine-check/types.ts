@@ -9,13 +9,15 @@ export interface CheckCase {
   id: string;
   tool: EngineTool;
   files: Array<{ name: string; password?: string }>;
+  /** Files that are used, not worked on: the picture of a watermark. */
+  assets?: Array<{ key: string; name: string }>;
   options: Record<string, unknown>;
   seed: string;
   /** The error code the case has to end with. */
   fails?: string;
   /** The case has streams large enough for the platform's own AES. */
   bulk?: boolean;
-  /** The engine modules the case may load. */
+  /** The engine modules the case needs: it ends with all of them fetched, and fetches no other. */
   modules?: string[];
   inputBytes: number;
   expected: {

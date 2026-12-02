@@ -3,18 +3,34 @@
  *
  * - The lock-down runs first (first import).
  * - No engine module is fetched until a job needs it: the core with the first job, the picture
- *   decoders with the first picture that is not a JPEG.
+ *   decoders with the first picture that is not a JPEG, a font with the first text outside the
+ *   Latin alphabet, the Brotli decoder and the password preparation with the first file or
+ *   password that needs them.
  * - One job at a time; the pool sees to that.
  * - An error the engine reports on purpose is passed on as it is. Anything else - a trap, a panic,
  *   memory that ran out - marks this worker as unusable (`fatal`), and the pool replaces it.
  */
 import "./lockdown-worker";
 
-import { fetchEngineModule } from "./assets";
+import { fetchEngineFont, fetchEngineModule, isEngineFont } from "./assets";
 import { installHostReports, knownFailure, unexpectedFailure } from "./failures";
 import { ENGINE_MANIFEST } from "./generated/manifest";
-import { hasPlatformCipher, runJob, type Core, type CoreMemory, type Images, type ImagesMemory, type JobHost } from "./jobs";
-import { LOCAL_CODES, type DiagnosticCommand, type WorkerAnswer, type WorkerRequest } from "./protocol";
+import {
+  hasPlatformCipher,
+  runJob,
+  type Brotli,
+  type BrotliMemory,
+  type Core,
+  type CoreMemory,
+  type Fonts,
+  type FontsMemory,
+  type Images,
+  type ImagesMemory,
+  type JobHost,
+  type Saslprep,
+  type SaslprepMemory,
+} from "./jobs";
+import { EngineError, LOCAL_CODES, type DiagnosticCommand, type EngineModule, type WorkerAnswer, type WorkerRequest } from "./protocol";
 import { buildZip } from "./zip";
 
 interface WorkerScope {
@@ -33,43 +49,83 @@ scope.addEventListener("securitypolicyviolation", () => {
 
 // --------------------------------------------------------------------------- modules, fetched when needed
 
-let core: { bindings: Core; memory: CoreMemory } | null = null;
-let images: { bindings: Images; memory: ImagesMemory } | null = null;
+interface Held<Bindings> {
+  bindings: Bindings;
+  memory: { memory: WebAssembly.Memory };
+}
+
+/** What this worker holds. Nothing is here until a job needs it. */
+const held: { core?: Held<Core>; images?: Held<Images>; fonts?: Held<Fonts>; brotli?: Held<Brotli>; saslprep?: Held<Saslprep> } = {};
+const fontFiles = new Map<string, Uint8Array>();
 let loadLog = { milliseconds: 0, loaded: [] as string[], transferBytes: [] as Array<number | null> };
 /** True once the engine stopped unexpectedly: its memory may be in any state. */
 let broken = false;
 
+/**
+ * Fetch a module and start it. The JavaScript side of each module is a script of its own, which
+ * the bundler fetches here and not before.
+ */
+async function load<Bindings extends { initSync(module: { module: WebAssembly.Module }): { memory: WebAssembly.Memory } }>(name: EngineModule, bindings: () => Promise<Bindings>): Promise<Held<Bindings>> {
+  const fetched = await fetchEngineModule(name);
+  const side = await bindings();
+  const loaded = { bindings: side, memory: side.initSync({ module: fetched.module }) };
+  loadLog.milliseconds += fetched.milliseconds;
+  loadLog.loaded.push(fetched.file);
+  loadLog.transferBytes.push(fetched.transferBytes);
+  return loaded;
+}
+
 async function needCore(): Promise<{ bindings: Core; memory: CoreMemory }> {
-  if (!core) {
-    const fetched = await fetchEngineModule("core");
-    // The JavaScript side of the module is a script of its own, fetched here and not before.
-    const bindings = await import("./generated/core");
-    core = { bindings, memory: bindings.initSync({ module: fetched.module }) };
-    loadLog.milliseconds += fetched.milliseconds;
-    loadLog.loaded.push(fetched.file);
-    loadLog.transferBytes.push(fetched.transferBytes);
-  }
-  return core;
+  held.core ??= await load("core", () => import("./generated/core"));
+  return held.core as { bindings: Core; memory: CoreMemory };
 }
 
 async function needImages(): Promise<{ bindings: Images; memory: ImagesMemory }> {
-  if (!images) {
-    const fetched = await fetchEngineModule("images");
-    const bindings = await import("./generated/images");
-    images = { bindings, memory: bindings.initSync({ module: fetched.module }) };
-    loadLog.milliseconds += fetched.milliseconds;
-    loadLog.loaded.push(fetched.file);
-    loadLog.transferBytes.push(fetched.transferBytes);
+  held.images ??= await load("images", () => import("./generated/images"));
+  return held.images as { bindings: Images; memory: ImagesMemory };
+}
+
+async function needFonts(): Promise<{ bindings: Fonts; memory: FontsMemory }> {
+  held.fonts ??= await load("fonts", () => import("./generated/fonts"));
+  return held.fonts as { bindings: Fonts; memory: FontsMemory };
+}
+
+async function needBrotli(): Promise<{ bindings: Brotli; memory: BrotliMemory }> {
+  held.brotli ??= await load("brotli", () => import("./generated/brotli"));
+  return held.brotli as { bindings: Brotli; memory: BrotliMemory };
+}
+
+async function needSaslprep(): Promise<{ bindings: Saslprep; memory: SaslprepMemory }> {
+  held.saslprep ??= await load("saslprep", () => import("./generated/saslprep"));
+  return held.saslprep as { bindings: Saslprep; memory: SaslprepMemory };
+}
+
+const LOADERS: Record<EngineModule, () => Promise<unknown>> = { core: needCore, images: needImages, fonts: needFonts, brotli: needBrotli, saslprep: needSaslprep };
+
+/** A font file for text outside the Latin alphabet. Kept for the next job of this worker. */
+async function fontFile(name: string): Promise<Uint8Array> {
+  const known = fontFiles.get(name);
+  if (known) {
+    return known;
   }
-  return images;
+  if (!isEngineFont(name)) {
+    throw new EngineError({ code: LOCAL_CODES.engineUnavailable, message: "The font for this text is not part of this build.", detail: { font: name } });
+  }
+  const fetched = await fetchEngineFont(name);
+  fontFiles.set(name, fetched.bytes);
+  loadLog.milliseconds += fetched.milliseconds;
+  loadLog.loaded.push(fetched.file);
+  loadLog.transferBytes.push(fetched.transferBytes);
+  return fetched.bytes;
 }
 
 function memoryBytes(): number {
-  return (core?.memory.memory.buffer.byteLength ?? 0) + (images?.memory.memory.buffer.byteLength ?? 0);
+  return Object.values(held).reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0);
 }
 
 function heldModules(): string[] {
-  return [...(core ? [ENGINE_MANIFEST.modules.core.file] : []), ...(images ? [ENGINE_MANIFEST.modules.images.file] : [])];
+  const names = Object.keys(held) as EngineModule[];
+  return names.filter((name) => held[name]).map((name) => ENGINE_MANIFEST.modules[name].file);
 }
 
 // --------------------------------------------------------------------------- signs of life
@@ -80,6 +136,10 @@ function hostFor(id: number): JobHost {
   return {
     core: needCore,
     images: needImages,
+    fonts: needFonts,
+    brotli: needBrotli,
+    saslprep: needSaslprep,
+    fontFile,
     progress(fraction, message) {
       const now = performance.now();
       // At most ten messages a second; the last step always goes out.
@@ -110,8 +170,12 @@ async function diagnose(diagnostic: DiagnosticCommand): Promise<unknown> {
       return {
         modules: heldModules(),
         memoryBytes: memoryBytes(),
-        engineVersion: core ? core.bindings.engineVersion() : null,
-        imagesVersion: images ? images.bindings.imagesVersion() : null,
+        engineVersion: held.core ? held.core.bindings.engineVersion() : null,
+        imagesVersion: held.images ? held.images.bindings.imagesVersion() : null,
+        fontsVersion: held.fonts ? held.fonts.bindings.fontsVersion() : null,
+        brotliVersion: held.brotli ? held.brotli.bindings.brotliVersion() : null,
+        saslprepVersion: held.saslprep ? held.saslprep.bindings.saslprepVersion() : null,
+        fontFiles: [...fontFiles.keys()],
         closed: (globalThis as unknown as { __paperloomClosed?: string[] }).__paperloomClosed ?? [],
         policyViolations,
         secureContext: typeof isSecureContext === "boolean" ? isSecureContext : null,
@@ -120,11 +184,7 @@ async function diagnose(diagnostic: DiagnosticCommand): Promise<unknown> {
       };
     }
     case "load": {
-      if (diagnostic.module === "core") {
-        await needCore();
-      } else {
-        await needImages();
-      }
+      await LOADERS[diagnostic.module]();
       return { loaded: loadLog.loaded, milliseconds: loadLog.milliseconds, modules: heldModules() };
     }
     case "allocate": {
@@ -261,7 +321,10 @@ scope.onmessage = (event) => {
   const work: Promise<WorkerAnswer> =
     request.type === "run"
       ? runJob(request.job, hostFor(id)).then((result) => ({ type: "done", id, result }))
-      : diagnose(request.diagnostic).then((value) => ({ type: "diagnosed", id, value, memoryBytes: memoryBytes() }));
+      : request.type === "zip"
+        ? // The archive is put together from the results as they are; the engine is not needed for it.
+          buildZip(request.files).then((blob) => ({ type: "diagnosed", id, value: { blob, size: blob.size }, memoryBytes: memoryBytes() }))
+        : diagnose(request.diagnostic).then((value) => ({ type: "diagnosed", id, value, memoryBytes: memoryBytes() }));
   work
     .then((answer) => scope.postMessage(answer))
     .catch((thrown: unknown) => {

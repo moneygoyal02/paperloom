@@ -156,10 +156,13 @@ writeFileSync(
     "/*",
     ...HEADERS.map(([name, value]) => `  ${name}: ${value}`),
     "",
-    "# Files under /_next/static and /engine have their content in their name and never change.",
+    "# Files under /_next/static, and the modules and fonts under /engine, have their content in their name and never change.",
+    "# (The manifest and the licence texts under /engine keep their names from build to build, so they are not in this list.)",
     "/_next/static/*",
     "  Cache-Control: public, max-age=31536000, immutable",
-    "/engine/*",
+    "/engine/*.wasm",
+    "  Cache-Control: public, max-age=31536000, immutable",
+    "/engine/*.ttf",
     "  Cache-Control: public, max-age=31536000, immutable",
     "",
   ].join("\n"),
@@ -173,7 +176,8 @@ writeFileSync(
       headers: [
         { source: "/(.*)", headers: HEADERS.map(([key, value]) => ({ key, value })) },
         { source: "/_next/static/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
-        { source: "/engine/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+        { source: "/engine/(.*)\\.wasm", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+        { source: "/engine/(.*)\\.ttf", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       ],
     },
     null,
@@ -222,9 +226,45 @@ for (const [name, entry] of Object.entries(ENGINE_MANIFEST.modules)) {
   }
   notes.push(`engine module ${name}: ${(compressed / 1_000_000).toFixed(3)} MB compressed (target ${(entry.budget.targetBrotliBytes / 1_000_000).toFixed(2)}, limit ${(entry.budget.limitBrotliBytes / 1_000_000).toFixed(2)})`);
 }
-const strangers = readdirSync(join(out, "engine")).filter((name) => name !== "manifest.json" && !Object.values(ENGINE_MANIFEST.modules).some((entry) => entry.file === name));
+// The font files for text outside the Latin alphabet: fetched by name when such text is typed.
+for (const [name, entry] of Object.entries(ENGINE_MANIFEST.fonts)) {
+  const path = join(out, "engine", entry.file);
+  if (!existsSync(path)) {
+    problems.push(`The font file ${entry.file} is missing from the build.`);
+    continue;
+  }
+  if (createHash("sha256").update(readFileSync(path)).digest("hex") !== entry.sha256) {
+    problems.push(`The font file ${entry.file} is not the file of the manifest.`);
+  }
+  notes.push(`font ${name}: ${(entry.bytes / 1_000_000).toFixed(2)} MB (${(entry.brotliBytes / 1_000_000).toFixed(2)} MB compressed), fetched only for text that needs it`);
+}
+const FONT_LICENCES = "FONT-LICENSES.txt";
+if (!existsSync(join(out, "engine", FONT_LICENCES))) {
+  problems.push(`The licences of the font files (public/engine/${FONT_LICENCES}) are missing from the build; the fonts may only be passed on together with them.`);
+}
+// The packages from other authors that are compiled into the modules: their licences ask that the texts travel with them.
+const PACKAGE_LICENCES = "THIRD-PARTY-LICENSES.txt";
+if (!existsSync(join(out, "engine", PACKAGE_LICENCES))) {
+  problems.push(`The licences of the packages in the engine modules (public/engine/${PACKAGE_LICENCES}) are missing from the build; npm run build:engine writes them.`);
+}
+const engineFiles = new Set(["manifest.json", FONT_LICENCES, PACKAGE_LICENCES, ...Object.values(ENGINE_MANIFEST.modules).map((entry) => entry.file), ...Object.values(ENGINE_MANIFEST.fonts).map((entry) => entry.file)]);
+const strangers = readdirSync(join(out, "engine")).filter((name) => !engineFiles.has(name));
 if (strangers.length > 0) {
   problems.push(`out/engine holds files that are not in the manifest: ${strangers.join(", ")}`);
+}
+
+// 2b. No page offers what only a server could do, or speaks of one.
+for (const page of pages) {
+  const text = readFileSync(page, "utf8");
+  for (const [phrase, why] of [
+    ["Auto-trim", "the automatic mode of Crop PDF still needs the server"],
+    ["still sends your files to the server", "the note of a tool that uses the server"],
+    ["This choice still uses the server", "the note of a choice that uses the server"],
+  ] as const) {
+    if (text.includes(phrase)) {
+      problems.push(`${web(page)} contains “${phrase}” (${why}); a static build has no server.`);
+    }
+  }
 }
 
 // 3. No address of another origin in what the site runs or shows.
@@ -247,13 +287,27 @@ const KNOWN_TEXTS: Record<string, string> = {
   x: "a placeholder in core-js' test of the browser's URL class",
   n: "a placeholder base Next.js uses to take a path apart",
   "127.0.0.1": "the engine check: the address its probes try to reach to show that they cannot (nothing listens there)",
+  "scripts.sil.org": "the address of the Open Font License, inside the licence text that accompanies the font files",
 };
+// The site's own address, where it was given when the build was made: the canonical links of its pages.
+const ownHost = process.env.APP_URL ? new URL(process.env.APP_URL).host.toLowerCase() : null;
+if (ownHost) {
+  if (/^(localhost|127\.|\[::1\])/.test(ownHost)) {
+    problems.push(`APP_URL names this computer (${ownHost}); a static build would carry links to it. Give the address the site will have, or leave APP_URL unset.`);
+  }
+  KNOWN_TEXTS[ownHost] = "the address of this site, given as APP_URL when it was built: the canonical links of its pages";
+}
 const ADDRESS = /\bhttps?:\/\/([a-z0-9.-]+)/gi;
 const foreign = new Map<string, Set<string>>();
 for (const file of files) {
   const path = web(file);
   // Test data: the sample PDFs contain addresses of their own (names of metadata vocabularies).
   if (path.startsWith("/check-samples/") || !/\.(html|js|mjs|css|txt|json|svg)$/.test(file) || statSync(file).size > 8_000_000) {
+    continue;
+  }
+  // The licence texts of some eighty packages name where each licence and each project can be
+  // found. The file is plain text that no page loads and nothing runs.
+  if (path === `/engine/${PACKAGE_LICENCES}`) {
     continue;
   }
   for (const match of readFileSync(file, "utf8").matchAll(ADDRESS)) {

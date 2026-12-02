@@ -11,7 +11,8 @@
 //
 // A sample file the reference already holds is kept, so that results stay comparable from one
 // commit to the next. A new one is taken from the sample files of the server engine's test suite
-// (which needs that engine's Python environment). To replace a sample, delete it from
+// (which needs that engine's Python environment); three are not from that suite and are written
+// by scripts of their own (see below). To replace a sample, delete it from
 // tests/engine/reference/files first.
 //
 // If the results are the committed ones, the manifest is left as it is: making the reference again
@@ -23,7 +24,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { BULK_THRESHOLD, CASES, SAMPLES } from "./engine-check-cases.mjs";
+import { BULK_THRESHOLD, CASES, OTHER_WRITERS, SAMPLES } from "./engine-check-cases.mjs";
+import { BROTLI_SAMPLES, writeBrotliSamples } from "./make-brotli-samples.mjs";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const windows = process.platform === "win32";
@@ -43,15 +45,46 @@ if (!binary) {
 
 // The sample files: kept where the reference has them, taken from the test suite where it has not.
 mkdirSync(referenceFiles, { recursive: true });
+const python = join(projectRoot, "engine", ".venv", windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
+const UNICODE_SAMPLE = "locked-unicode.pdf";
+const ownScripts = new Set([...Object.keys(BROTLI_SAMPLES), UNICODE_SAMPLE, ...OTHER_WRITERS]);
 const missing = SAMPLES.filter((name) => !existsSync(join(referenceFiles, name)));
 if (missing.length > 0) {
-  if (missing.some((name) => !existsSync(join(exportedSamples, name)))) {
+  const fromSuite = missing.filter((name) => !ownScripts.has(name));
+  if (fromSuite.some((name) => !existsSync(join(exportedSamples, name)))) {
     console.log("[check:reference] writing sample files with the server engine's test suite");
-    const python = join(projectRoot, "engine", ".venv", windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
     execFileSync(python, ["-m", "pytest", "tests/export_samples.py", "-q"], { cwd: join(projectRoot, "engine"), stdio: "inherit", env: { ...process.env, SAMPLES_DIR: exportedSamples } });
   }
-  for (const name of missing) {
+  for (const name of fromSuite) {
     copyFileSync(join(exportedSamples, name), join(referenceFiles, name));
+  }
+  // Streams compressed with Brotli: no program at hand writes them, so the files are put together by hand.
+  writeBrotliSamples(referenceFiles, missing.filter((name) => name in BROTLI_SAMPLES));
+  // A password beyond plain ASCII, set by another program (qpdf) than the engine that has to open it.
+  if (missing.includes(UNICODE_SAMPLE)) {
+    execFileSync(python, [join(projectRoot, "scripts", "make-unicode-password-sample.py"), join(referenceFiles, "report.pdf"), referenceFiles], { stdio: "inherit" });
+  }
+  // Files that other programs protected: MuPDF (in the server engine's Python environment), and
+  // Ghostscript and LibreOffice, taken from tools/ or from the PATH. They are only needed here,
+  // once: the samples are kept.
+  const fromOthers = missing.filter((name) => OTHER_WRITERS.includes(name));
+  if (fromOthers.length > 0) {
+    const tool = (inTools, onPath) => (existsSync(join(projectRoot, "tools", ...inTools)) ? join(projectRoot, "tools", ...inTools) : onPath);
+    execFileSync(
+      python,
+      [
+        join(projectRoot, "scripts", "make-other-writers-samples.py"),
+        join(referenceFiles, "report.pdf"),
+        referenceFiles,
+        "--ghostscript",
+        tool(["ghostscript", "bin", "gswin64c.exe"], "gs"),
+        "--libreoffice",
+        tool(["libreoffice", "program", "soffice.com"], "soffice"),
+        "--only",
+        ...fromOthers,
+      ],
+      { stdio: "inherit" },
+    );
   }
   console.log(`[check:reference] new sample files: ${missing.join(", ")}`);
 }
@@ -78,7 +111,10 @@ const cases = CASES.map((entry) => {
     outputDir,
     seed,
     ...(entry.bulk ? { bulkThreshold: BULK_THRESHOLD } : {}),
-    inputs: entry.files.map((input) => ({ path: join(referenceFiles, input.name), name: input.name, password: input.password ?? null })),
+    inputs: [
+      ...entry.files.map((input) => ({ path: join(referenceFiles, input.name), name: input.name, password: input.password ?? null })),
+      ...(entry.assets ?? []).map((asset) => ({ path: join(referenceFiles, asset.name), name: asset.name, role: "asset", key: asset.key })),
+    ],
   };
   const completed = spawnSync(binary, [], { input: JSON.stringify(request), encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   const answer = JSON.parse(completed.stdout.trim().split("\n").pop());

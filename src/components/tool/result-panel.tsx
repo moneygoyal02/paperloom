@@ -2,7 +2,7 @@
 
 /** The screen after a task: download, what happened, and what to do next. */
 import clsx from "clsx";
-import { ArrowRight, CircleCheck, Clock, Download, FileText, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowRight, CircleCheck, Clock, Download, FileText, MonitorSmartphone, RotateCcw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
@@ -274,11 +274,15 @@ export function ResultPanel({ tool, job, retentionMinutes, onRestart }: ResultPa
     setWorking(next.slug);
     setProblem(null);
     try {
-      const response = await fetch(firstPdf.url);
-      if (!response.ok) {
-        throw new Error("The file is no longer available.");
+      // A result that was made on this device is at hand; one on the server is fetched.
+      let blob = firstPdf.blob;
+      if (!blob) {
+        const response = await fetch(firstPdf.url);
+        if (!response.ok) {
+          throw new Error("The file is no longer available.");
+        }
+        blob = await response.blob();
       }
-      const blob = await response.blob();
       pending.put([new File([blob], firstPdf.name, { type: "application/pdf" })]);
       router.push(`/${next.slug}`);
     } catch (error) {
@@ -299,13 +303,19 @@ export function ResultPanel({ tool, job, retentionMinutes, onRestart }: ResultPa
             <p className="mt-2 text-slate-600">The uploaded files and the results have been deleted from the server.</p>
           ) : (
             <>
-              <ButtonLink href={result.downloadUrl ?? outputs[0].url} variant="primary" size="lg" className="mt-6 h-16 px-10 text-lg" download>
+              <ButtonLink href={result.downloadUrl ?? outputs[0].url} variant="primary" size="lg" className="mt-6 h-16 px-10 text-lg" download={result.downloadName ?? true} data-testid="download-all">
                 <Download className="size-5" aria-hidden />
                 {single ? `Download ${outputs[0].name.split(".").pop()?.toUpperCase() ?? "file"}` : `Download all (${outputs.length} files, ZIP)`}
               </ButtonLink>
-              <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
-                <Clock className="size-3.5" aria-hidden /> Available for {formatRetention(retentionMinutes)}, then deleted automatically.
-              </p>
+              {job.local ? (
+                <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500" data-testid="result-place">
+                  <MonitorSmartphone className="size-3.5" aria-hidden /> Made on this device. The {single ? "file exists" : "files exist"} in this tab only: download {single ? "it" : "them"} before you close or reload the page.
+                </p>
+              ) : (
+                <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500" data-testid="result-place">
+                  <Clock className="size-3.5" aria-hidden /> Available for {formatRetention(retentionMinutes)}, then deleted automatically.
+                </p>
+              )}
             </>
           )}
         </div>
@@ -335,7 +345,7 @@ export function ResultPanel({ tool, job, retentionMinutes, onRestart }: ResultPa
                     <span className="block truncate text-sm font-medium text-slate-900">{output.name}</span>
                     <span className="block text-xs text-slate-500">{outputDetail(output)}</span>
                   </span>
-                  <a href={output.url} download className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50" data-testid="output-link">
+                  <a href={output.url} download={output.name} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50" data-testid="output-link">
                     <Download className="size-4" aria-hidden /> Download
                   </a>
                 </li>
@@ -354,7 +364,8 @@ export function ResultPanel({ tool, job, retentionMinutes, onRestart }: ResultPa
           <Button variant="secondary" onClick={onRestart} data-testid="restart">
             <RotateCcw className="size-4" aria-hidden /> Process another file
           </Button>
-          {!deleted ? (
+          {/* A result that was made on this device was never anywhere else: there is nothing to delete but this tab's copy, which goes with "Process another file". */}
+          {!deleted && !job.local ? (
             <Button variant="ghost" loading={working === "delete"} onClick={deleteNow} className="text-red-700 hover:bg-red-50">
               <Trash2 className="size-4" aria-hidden /> Delete files now
             </Button>

@@ -3,7 +3,7 @@ import { formatRetention } from "./format";
 /** Site-wide constants. The product name can be changed with NEXT_PUBLIC_APP_NAME. */
 export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Paperloom";
 
-export const SITE_DESCRIPTION = "Merge, split, compress, convert, edit, sign and protect PDF files. 46 free online PDF tools that process your documents privately and delete them automatically.";
+// What the site says about itself depends on where its tools work: see build-texts.ts.
 
 /**
  * How long files are kept, as text for server-rendered pages ("2 hours").

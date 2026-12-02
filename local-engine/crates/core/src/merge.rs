@@ -3,146 +3,159 @@
 use lopdf::{dictionary, Document, Object, ObjectId};
 
 use crate::error::{EngineError, Outcome};
-use crate::host::Env;
+use crate::forms::{form_of, Forms};
+use crate::options::{opt_bool, Options};
 use crate::outline::{read_outline, write_outline, OutlineEntry};
-use crate::pdf::{compress_plain_streams, new_file_id, open_pdf, repaired_note, save_pdf, self_contained_page};
-use crate::{stem, InputFile, JobResult, Output, Value};
-
-#[derive(Debug, Clone, Default)]
-pub struct MergeOptions {
-    /// Add a bookmark for each file, with the file's own bookmarks underneath.
-    pub file_bookmarks: bool,
-}
+use crate::pdf::{compress_plain_streams, later_version, new_file_id, open_pdf, self_contained_page};
+use crate::session::{Context, Draft, Tool};
+use crate::{stem, InputFile, Value};
 
 /// Files are added one at a time; each is let go as soon as its pages have been taken over.
-pub struct MergeJob {
-    options: MergeOptions,
-    env: Env,
-    expected: usize,
+pub struct Merge {
+    /// Add a bookmark for each file, with the file's own bookmarks underneath.
+    file_bookmarks: bool,
     merged: Document,
     pages: Vec<ObjectId>,
     next_id: u32,
     outline: Vec<OutlineEntry>,
+    /// The fields of the files that can be filled in.
+    forms: Forms,
     files: usize,
-    protected_input: bool,
-    repaired: Vec<String>,
+    written: bool,
 }
 
-impl MergeJob {
-    /// `expected` is the number of files that will be added; it is only used for progress.
-    pub fn new(options: MergeOptions, expected: usize, env: Env) -> Self {
+impl Merge {
+    pub fn new(options: &Options) -> Self {
         Self {
-            options,
-            env,
-            expected,
+            file_bookmarks: opt_bool(options, "fileBookmarks", false),
             merged: Document::with_version("1.7"),
             pages: Vec::new(),
             next_id: 1,
             outline: Vec::new(),
+            forms: Forms::default(),
             files: 0,
-            protected_input: false,
-            repaired: Vec::new(),
+            written: false,
         }
     }
+}
 
-    pub fn add(&mut self, input: InputFile) -> Outcome<()> {
+/// Bring the objects of `document` into `target`, with numbers of their own, and return its pages.
+/// The catalog, the page tree and the outline stay behind; the pages can stand on their own. What
+/// the catalog says about the fields of a form is noted in `forms` before it goes.
+pub fn take_over(target: &mut Document, next_id: &mut u32, mut document: Document, forms: &mut Forms) -> Outcome<Vec<ObjectId>> {
+    target.version = later_version(&target.version, &document.version);
+    document.renumber_objects_with(*next_id);
+    *next_id = document.max_id + 1;
+    let page_ids: Vec<ObjectId> = document.get_pages().into_values().collect();
+    forms.add(form_of(&document));
+
+    // Size, rotation and resources may sit on parent nodes that do not come along.
+    let mut moved_pages = Vec::with_capacity(page_ids.len());
+    for &page in &page_ids {
+        moved_pages.push((page, self_contained_page(&document, page)?));
+    }
+    for (id, object) in std::mem::take(&mut document.objects) {
+        let kind = object.type_name().unwrap_or(b"");
+        if kind == b"Catalog" || kind == b"Pages" || kind == b"Page" || kind == b"Outlines" {
+            continue;
+        }
+        target.objects.insert(id, object);
+    }
+    for (id, mut page) in moved_pages {
+        page.remove(b"Parent");
+        target.objects.insert(id, Object::Dictionary(page));
+    }
+    target.max_id = next_id.saturating_sub(1);
+    Ok(page_ids)
+}
+
+/// Give `document` a page tree with these pages and a catalog, and a fresh identifier. The
+/// fields that the pages show are listed again, so that they can still be filled in.
+pub fn assemble(document: &mut Document, pages: &[ObjectId], outline: &[OutlineEntry], forms: Forms, cx: &mut Context) -> Outcome<()> {
+    let tree = document.new_object_id();
+    for &page in pages {
+        document.get_dictionary_mut(page).map_err(EngineError::internal)?.set("Parent", tree);
+    }
+    document.objects.insert(
+        tree,
+        Object::Dictionary(dictionary! {
+            "Type" => "Pages",
+            "Kids" => pages.iter().map(|&page| Object::Reference(page)).collect::<Vec<_>>(),
+            "Count" => pages.len() as i64,
+        }),
+    );
+    let mut catalog = dictionary! { "Type" => "Catalog", "Pages" => tree };
+    if let Some(outlines) = write_outline(document, outline) {
+        catalog.set("Outlines", outlines);
+    }
+    let (form, renamed) = forms.write(document, pages);
+    if let Some(form) = form {
+        catalog.set("AcroForm", form);
+    }
+    if renamed > 0 {
+        cx.note("Form fields with the same name in more than one file were given names of their own, so that each keeps what was filled in.");
+    }
+    let catalog = document.add_object(catalog);
+    document.trailer.set("Root", catalog);
+    let identifier = new_file_id(&mut cx.env);
+    document.trailer.set("ID", identifier);
+    Ok(())
+}
+
+impl Tool for Merge {
+    fn add(&mut self, cx: &mut Context, input: InputFile) -> Outcome<()> {
         let opened = open_pdf(&input, self.files)?;
         let name = input.name;
         drop(input.bytes);
-
+        cx.opened(&name, &opened);
+        if opened.was_protected {
+            cx.note("At least one input was protected. The merged file is not password protected - use Protect PDF to lock it.");
+        }
         let mut document = opened.document;
         compress_plain_streams(&mut document);
-        self.protected_input |= opened.was_protected;
-        if opened.repaired {
-            self.repaired.push(name.clone());
-        }
 
-        // Give this file's objects numbers of their own before they join the others.
-        document.renumber_objects_with(self.next_id);
-        self.next_id = document.max_id + 1;
-        let page_ids: Vec<ObjectId> = document.get_pages().into_values().collect();
+        // The bookmarks are read before the file's objects get their new numbers ... and so are
+        // the pages they open: both are found again by position.
+        let before: Vec<ObjectId> = document.get_pages().into_values().collect();
+        let entries = read_outline(&document, &before);
+        let positions: Vec<Option<usize>> = entries.iter().map(|entry| entry.page.and_then(|page| before.iter().position(|&known| known == page))).collect();
 
-        let level_shift = if self.options.file_bookmarks {
-            self.outline.push(OutlineEntry { level: 1, title: stem(&name).to_string(), page: page_ids.first().copied() });
+        let page_ids = take_over(&mut self.merged, &mut self.next_id, document, &mut self.forms)?;
+        let level_shift = if self.file_bookmarks {
+            self.outline.push(OutlineEntry { level: 1, title: stem(&name), page: page_ids.first().copied() });
             1
         } else {
             0
         };
-        for entry in read_outline(&document, &page_ids) {
-            self.outline.push(OutlineEntry { level: entry.level + level_shift, ..entry });
+        for (entry, position) in entries.into_iter().zip(positions) {
+            self.outline.push(OutlineEntry { level: entry.level + level_shift, title: entry.title, page: position.and_then(|position| page_ids.get(position).copied()) });
         }
-
-        // Size, rotation and resources may sit on parent nodes that do not come along.
-        let mut moved_pages = Vec::with_capacity(page_ids.len());
-        for &page in &page_ids {
-            moved_pages.push((page, self_contained_page(&document, page)?));
-        }
-
-        for (id, object) in std::mem::take(&mut document.objects) {
-            let kind = object.type_name().unwrap_or(b"");
-            // The catalog and the page tree are built anew; the old outline is rewritten from its entries.
-            if kind == b"Catalog" || kind == b"Pages" || kind == b"Page" || kind == b"Outlines" {
-                continue;
-            }
-            self.merged.objects.insert(id, object);
-        }
-        for (id, page) in moved_pages {
-            self.merged.objects.insert(id, Object::Dictionary(page));
-            self.pages.push(id);
-        }
+        self.pages.extend(page_ids);
 
         self.files += 1;
-        let total = self.expected.max(self.files);
-        self.env.report(0.9 * self.files as f64 / total as f64, &format!("Merged {} of {} files", self.files, total));
+        let total = cx.expected.max(self.files);
+        cx.progress(0.9 * self.files as f64 / total as f64, &format!("Merged {} of {} files", self.files, total));
         Ok(())
     }
 
-    pub fn finish(mut self) -> Outcome<JobResult> {
+    fn next(&mut self, cx: &mut Context) -> Outcome<Option<Draft>> {
+        if !cx.complete || self.written {
+            return Ok(None);
+        }
         if self.files < 2 {
             return Err(EngineError::invalid("Add at least two PDF files to merge."));
         }
-        self.env.report(0.93, "Writing the merged PDF");
+        self.written = true;
+        cx.progress(0.93, "Writing the merged PDF");
+        let mut merged = std::mem::replace(&mut self.merged, Document::with_version("1.7"));
+        assemble(&mut merged, &self.pages, &self.outline, std::mem::take(&mut self.forms), cx)?;
+        Ok(Some(Draft::new("merged.pdf".to_string(), merged, self.pages.len())))
+    }
 
-        self.merged.max_id = self.next_id.saturating_sub(1);
-        let pages_id = self.merged.new_object_id();
-        for &page in &self.pages {
-            self.merged.get_dictionary_mut(page).map_err(EngineError::internal)?.set("Parent", pages_id);
+    fn end(&mut self, _cx: &mut Context) -> Outcome<Vec<(String, Value)>> {
+        if self.files < 2 {
+            return Err(EngineError::invalid("Add at least two PDF files to merge."));
         }
-        self.merged.objects.insert(
-            pages_id,
-            Object::Dictionary(dictionary! {
-                "Type" => "Pages",
-                "Kids" => self.pages.iter().map(|&page| Object::Reference(page)).collect::<Vec<_>>(),
-                "Count" => self.pages.len() as i64,
-            }),
-        );
-
-        let mut catalog = dictionary! { "Type" => "Catalog", "Pages" => pages_id };
-        if let Some(outlines) = write_outline(&mut self.merged, &self.outline) {
-            catalog.set("Outlines", outlines);
-        }
-        let catalog_id = self.merged.add_object(catalog);
-        self.merged.trailer.set("Root", catalog_id);
-        let identifier = new_file_id(&mut self.env);
-        self.merged.trailer.set("ID", identifier);
-
-        self.merged.prune_objects();
-        let bytes = save_pdf(&mut self.merged)?;
-
-        let mut notes = Vec::new();
-        if self.protected_input {
-            notes.push(
-                "At least one input was protected. The merged file is not password protected - use Protect PDF to lock it."
-                    .to_string(),
-            );
-        }
-        notes.extend(repaired_note(&self.repaired));
-        self.env.report(1.0, "Done");
-
-        Ok(JobResult {
-            outputs: vec![Output::pdf("merged.pdf".to_string(), bytes, self.pages.len())],
-            stats: vec![("pages".to_string(), Value::from(self.pages.len())), ("files".to_string(), Value::from(self.files))],
-            notes,
-        })
+        Ok(vec![("pages".to_string(), Value::from(self.pages.len())), ("files".to_string(), Value::from(self.files))])
     }
 }

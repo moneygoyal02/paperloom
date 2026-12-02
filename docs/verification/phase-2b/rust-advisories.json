@@ -1,0 +1,6 @@
+{
+  "checked": "2026-12-02T16:54:57.595Z",
+  "database": "https://api.osv.dev (includes the RustSec advisory database)",
+  "packages": 101,
+  "findings": []
+}

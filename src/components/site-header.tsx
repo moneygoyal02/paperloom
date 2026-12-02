@@ -7,7 +7,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/cn";
-import { CATEGORIES, getTool, toolsInCategory } from "@/lib/tools/registry";
+import { ACTIVE_CATEGORIES, getTool, toolsInCategory } from "@/lib/tools/registry";
+import type { ToolCategory } from "@/lib/tools/types";
 
 import { Logo } from "./logo";
 import { CATEGORY_ACCENTS, ToolIcon } from "./tool-icon";
@@ -20,7 +21,7 @@ const QUICK_LINKS = [
   { href: "/compress-pdf", label: "Compress PDF" },
 ].filter((link) => getTool(link.href.slice(1)) !== undefined);
 
-function MegaMenu({ categories, onNavigate }: { categories: typeof CATEGORIES; onNavigate: () => void }) {
+function MegaMenu({ categories, onNavigate }: { categories: ToolCategory[]; onNavigate: () => void }) {
   return (
     <div className="grid gap-x-6 gap-y-5 p-6" style={{ gridTemplateColumns: `repeat(${categories.length}, minmax(0, 1fr))` }}>
       {categories.map((category) => (
@@ -83,7 +84,8 @@ export function SiteHeader() {
     };
   }, [drawer]);
 
-  const convertCategories = CATEGORIES.filter((category) => category.id === "to-pdf" || category.id === "from-pdf");
+  // Only the categories that have a tool in this build are shown.
+  const convertCategories = ACTIVE_CATEGORIES.filter((category) => category.id === "to-pdf" || category.id === "from-pdf");
   const navButton = "inline-flex h-9 items-center gap-1 rounded-lg px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950";
 
   return (
@@ -100,9 +102,11 @@ export function SiteHeader() {
               {link.label}
             </Link>
           ))}
-          <button type="button" className={clsx(navButton, menu === "convert" && "bg-slate-100")} aria-expanded={menu === "convert"} onClick={() => setMenu(menu === "convert" ? null : "convert")}>
-            Convert <ChevronDown className={clsx("size-4 transition-transform", menu === "convert" && "rotate-180")} />
-          </button>
+          {convertCategories.length > 0 ? (
+            <button type="button" className={clsx(navButton, menu === "convert" && "bg-slate-100")} aria-expanded={menu === "convert"} onClick={() => setMenu(menu === "convert" ? null : "convert")}>
+              Convert <ChevronDown className={clsx("size-4 transition-transform", menu === "convert" && "rotate-180")} />
+            </button>
+          ) : null}
           <button type="button" className={clsx(navButton, menu === "all" && "bg-slate-100")} aria-expanded={menu === "all"} onClick={() => setMenu(menu === "all" ? null : "all")}>
             <LayoutGrid className="size-4" /> All tools <ChevronDown className={clsx("size-4 transition-transform", menu === "all" && "rotate-180")} />
           </button>
@@ -127,7 +131,7 @@ export function SiteHeader() {
       {menu === "all" || menu === "convert" ? (
         <div className="absolute inset-x-0 top-16 hidden border-b border-slate-200 bg-white shadow-lift animate-rise lg:block">
           <div className={clsx("container-page", menu === "convert" && "max-w-2xl")}>
-            <MegaMenu categories={menu === "all" ? CATEGORIES : convertCategories} onNavigate={() => setMenu(null)} />
+            <MegaMenu categories={menu === "all" ? ACTIVE_CATEGORIES : convertCategories} onNavigate={() => setMenu(null)} />
           </div>
         </div>
       ) : null}
@@ -147,7 +151,7 @@ export function SiteHeader() {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto px-3 py-3">
-              {CATEGORIES.map((category) => (
+              {ACTIVE_CATEGORIES.map((category) => (
                 <div key={category.id} className="border-b border-slate-100">
                   <button type="button" className="flex w-full items-center justify-between px-2 py-3 text-left text-sm font-semibold text-slate-900" aria-expanded={openCategory === category.id} onClick={() => setOpenCategory(openCategory === category.id ? null : category.id)}>
                     <span className="flex items-center gap-2">

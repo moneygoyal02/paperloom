@@ -8,6 +8,8 @@
 // - Addresses without ".html" work (/tools gives tools.html), as on those hosts.
 // - Answers GET and HEAD only. Anything else is refused - and written to the log, where the tests
 //   look for it: the static site must never send one.
+// - The log holds, for every request, its address, its headers and the beginning of anything that
+//   was sent with it, so that a test can search all of it for what must never leave a device.
 // - Compresses text files, so that the sizes seen in a browser are those of a real host.
 import { createReadStream, existsSync, readFileSync, statSync, appendFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -27,6 +29,9 @@ const port = Number(option("port", process.env.PORT || "4173"));
 const host = option("host", "127.0.0.1");
 const logFile = option("log", "");
 const withHeaders = !process.argv.includes("--no-headers");
+
+/** How much of a request body the log keeps. */
+const BODY_KEPT = 1024 * 1024;
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -104,7 +109,7 @@ function log(entry) {
 
 const server = createServer((request, response) => {
   const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
-  const entry = { time: new Date().toISOString(), method: request.method, path: url.pathname, query: url.search, bodyBytes: 0, status: 0, agent: request.headers["user-agent"] ?? "" };
+  const entry = { time: new Date().toISOString(), method: request.method, path: url.pathname, query: url.search, bodyBytes: 0, status: 0, agent: request.headers["user-agent"] ?? "", headers: request.headers };
   const finish = (status) => {
     entry.status = status;
     log(entry);
@@ -119,11 +124,16 @@ const server = createServer((request, response) => {
   }
 
   if (request.method !== "GET" && request.method !== "HEAD") {
-    // Count what was sent, so that the log shows it, and refuse.
+    // Count what was sent and keep its beginning, so that the log shows it, and refuse.
+    const kept = [];
     request.on("data", (chunk) => {
+      if (entry.bodyBytes < BODY_KEPT) {
+        kept.push(chunk.subarray(0, BODY_KEPT - entry.bodyBytes));
+      }
       entry.bodyBytes += chunk.length;
     });
     request.on("end", () => {
+      entry.bodySample = Buffer.concat(kept).toString("base64");
       response.writeHead(405, { Allow: "GET, HEAD", "Content-Type": "text/plain; charset=utf-8" });
       response.end("This site only serves files.\n");
       finish(405);

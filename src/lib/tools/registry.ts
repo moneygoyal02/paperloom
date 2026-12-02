@@ -458,7 +458,7 @@ const ENTRIES: ToolEntry[] = [
     category: "organize",
     icon: "Crop",
     tagline: "Trim margins or keep a selected area.",
-    description: "Draw the area to keep, trim fixed margins, or let the tool trim white margins automatically.",
+    description: STATIC_BUILD ? "Draw the area to keep, or trim fixed margins from every side." : "Draw the area to keep, trim fixed margins, or let the tool trim white margins automatically.",
     accepts: ["pdf"],
     minFiles: 1,
     maxFiles: 1,
@@ -473,7 +473,8 @@ const ENTRIES: ToolEntry[] = [
         choices: [
           { value: "box", label: "Draw area", hint: "Drag the frame on the page." },
           { value: "margins", label: "Trim margins", hint: "Cut a fixed amount from each side." },
-          { value: "auto", label: "Auto-trim", hint: "Remove white space around the content." },
+          // Not local yet (see `needsServer`): a build without a server does not offer it.
+          ...(STATIC_BUILD ? [] : [{ value: "auto", label: "Auto-trim", hint: "Remove white space around the content. This choice still uses the server." }]),
         ],
         default: "box",
       },
@@ -496,7 +497,7 @@ const ENTRIES: ToolEntry[] = [
     actionLabel: "Crop PDF",
     busyLabel: "Cropping pages",
     doneTitle: "Your PDF has been cropped",
-    steps: ["Select the PDF.", "Drag the frame around the area to keep, or choose margins or auto-trim.", "Press Crop PDF and download the result."],
+    steps: ["Select the PDF.", STATIC_BUILD ? "Drag the frame around the area to keep, or choose margins." : "Drag the frame around the area to keep, or choose margins or auto-trim.", "Press Crop PDF and download the result."],
     faq: [{ question: "Is the cropped-away content deleted?", answer: "Cropping hides everything outside the frame in every PDF reader, but the hidden content still exists in the file. Use Redact PDF to delete content permanently." }],
     next: ["compress-pdf", "organize-pdf"],
   },
@@ -1584,10 +1585,40 @@ const ENTRIES: ToolEntry[] = [
  * The tools that process files in the visitor's browser, with the local engine (src/engine).
  * Every other tool uses the server of a development build until its phase has moved it.
  *
- * Step 2a of the local-processing plan moves none: it builds and verifies the foundation
- * (docs/09-phase-2-plan.md). Step 2b adds the 16 tools of phase 2 here, one line each.
+ * These are the 16 tools of phase 2 of the local-processing plan (docs/09-phase-2-plan.md,
+ * section 3.1): everything that rearranges, marks or protects a PDF without having to draw it.
+ * One part of one of them is not local yet - see `needsServer` below.
  */
-export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([]);
+export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([
+  "merge-pdf",
+  "split-pdf",
+  "remove-pages",
+  "extract-pages",
+  "organize-pdf",
+  "rotate-pdf",
+  "add-page-numbers",
+  "add-watermark",
+  "crop-pdf",
+  "repair-pdf",
+  "remove-metadata",
+  "jpg-to-pdf",
+  "png-to-pdf",
+  "protect-pdf",
+  "unlock-pdf",
+  "change-permissions",
+]);
+
+/**
+ * True for a task of a local tool that the local engine cannot do yet and that therefore goes to
+ * the server of a development build.
+ *
+ * There is one: trimming white margins automatically (Crop PDF, "Auto-trim") has to see what a
+ * page draws, and drawing pages comes to the local engine in phase 3. A static build has no
+ * server, so it does not offer that choice at all (see the entry of crop-pdf).
+ */
+export function needsServer(slug: string, options: Record<string, unknown>): boolean {
+  return slug === "crop-pdf" && options.mode === "auto";
+}
 
 /**
  * These never become local: their quality is not good enough for version 1 of the local
@@ -1642,6 +1673,9 @@ export function registryProblems(): string[] {
  * build. Pages, menus, counts and searches all read this list.
  */
 export const TOOLS: ToolDefinition[] = STATIC_BUILD ? ALL_TOOLS.filter((tool) => tool.execution === "local" && !tool.neverLocal) : ALL_TOOLS;
+
+/** The categories that have a tool in this build. A static build holds the local tools only, so some are empty there. */
+export const ACTIVE_CATEGORIES: ToolCategory[] = CATEGORIES.filter((category) => TOOLS.some((tool) => tool.category === category.id));
 
 // --------------------------------------------------------------------------- lookups
 

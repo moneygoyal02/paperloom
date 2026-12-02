@@ -4,6 +4,7 @@ import { FileUp, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type DragEvent } from "react";
 
+import { ACCEPTED_KINDS, ACCEPTED_KINDS_SHORT } from "@/lib/build-texts";
 import { cn } from "@/lib/cn";
 import { FILE_KINDS, type FileKind } from "@/lib/file-kinds";
 import { fileExtension, formatBytes, plural } from "@/lib/format";
@@ -16,8 +17,9 @@ import { Alert, Modal } from "../ui";
 
 function detectKind(file: File): FileKind | null {
   const extension = fileExtension(file.name);
-  for (const kind of Object.keys(FILE_KINDS) as FileKind[]) {
-    if (kind !== "certificate" && FILE_KINDS[kind].extensions.includes(extension)) {
+  // Only the kinds a tool of this build takes: a static build holds the local tools only.
+  for (const kind of ACCEPTED_KINDS) {
+    if (FILE_KINDS[kind].extensions.includes(extension)) {
       return kind;
     }
   }
@@ -58,7 +60,7 @@ export function HeroUpload() {
     }
     const kinds = new Set(incoming.map(detectKind));
     if (kinds.has(null)) {
-      setError("Some of these files are not supported. Use PDF, images, Word, Excel, PowerPoint, HTML, TXT or EPUB files.");
+      setError(`Some of these files are not supported. Supported here: ${ACCEPTED_KINDS_SHORT}.`);
       return;
     }
     if (kinds.size > 1) {
@@ -108,7 +110,7 @@ export function HeroUpload() {
         <button type="button" onClick={() => input.current?.click()} className="mt-5 inline-flex h-14 items-center justify-center rounded-2xl bg-brand-600 px-9 text-lg font-bold text-white shadow-md transition hover:bg-brand-700 hover:shadow-lg active:scale-[0.98]">
           Select files
         </button>
-        <p className="mt-3 text-sm text-slate-600">or drop files here. PDF, images, Word, Excel, PowerPoint, HTML, TXT and EPUB are supported.</p>
+        <p className="mt-3 text-sm text-slate-600">or drop files here. {ACCEPTED_KINDS_SHORT} are supported.</p>
         <input
           ref={input}
           type="file"

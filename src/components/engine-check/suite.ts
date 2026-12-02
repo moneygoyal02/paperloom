@@ -26,9 +26,10 @@ import {
   TASK_NOTE_KEY,
   type DeviceProfile,
 } from "@/engine/limits";
-import { EngineError, LOCAL_CODES, type JobFile, type JobResult } from "@/engine/protocol";
+import { EngineError, LOCAL_CODES, type EngineModule, type EngineTool, type JobAsset, type JobFile, type JobResult } from "@/engine/protocol";
 import { STATIC_BUILD } from "@/lib/build-target";
 
+import { syntheticPdf } from "./big-file";
 import { sha256, sha256Plain } from "./sha256";
 import type { CheckCase, CheckEntry, CheckManifest, CheckReport, CheckSection, CheckStatus } from "./types";
 
@@ -161,6 +162,11 @@ class Samples {
     return Promise.all(entries.map(async (entry) => ({ blob: await this.blob(entry.name), name: entry.name, password: entry.password })));
   }
 
+  /** The files a case uses without working on them: the picture of a watermark. */
+  async assets(entries: Array<{ key: string; name: string }> = []): Promise<JobAsset[]> {
+    return Promise.all(entries.map(async (entry) => ({ key: entry.key, name: entry.name, blob: await this.blob(entry.name) })));
+  }
+
   async repeated(name: string, count: number): Promise<JobFile[]> {
     const blob = await this.blob(name);
     return Array.from({ length: count }, () => ({ blob, name }));
@@ -218,18 +224,50 @@ interface Context {
   files: Record<string, Blob>;
   /** Violations of the Content-Security-Policy seen by the page since the check started. */
   violations: Array<{ directive: string; blocked: string }>;
+  /** The cases whose result came out protected, as the section of the results saw them. */
+  protectedCases: Set<string>;
 }
 
 type SectionRun = (context: Context, record: Recorder) => Promise<void>;
 
-function runCase(context: Context, client: EngineClient, entry: CheckCase, cipher?: "platform" | "engine"): Promise<JobResult> {
-  return context.samples.files(entry.files).then((files) =>
-    withTimeout(
-      client.run(entry.tool, files, entry.options, { seed: entry.seed, cipher, bulkThreshold: context.samples.manifest.bulkThreshold, accepted: true }).done,
-      120_000,
-      entry.id,
-    ),
+async function runCase(context: Context, client: EngineClient, entry: CheckCase, cipher?: "platform" | "engine"): Promise<JobResult> {
+  const files = await context.samples.files(entry.files);
+  const assets = await context.samples.assets(entry.assets);
+  return withTimeout(
+    client.run(entry.tool, files, entry.options, { assets, seed: entry.seed, cipher, bulkThreshold: context.samples.manifest.bulkThreshold, accepted: true }).done,
+    120_000,
+    entry.id,
   );
+}
+
+const MODULE_NAMES = Object.keys(ENGINE_MANIFEST.modules) as EngineModule[];
+const FONT_FILES: string[] = Object.values(ENGINE_MANIFEST.fonts).map((font) => font.file);
+const moduleFile = (name: EngineModule): string => ENGINE_MANIFEST.modules[name].file;
+
+/** The modules among the files a job fetched, by name. */
+function modulesAmong(files: string[]): EngineModule[] {
+  return MODULE_NAMES.filter((name) => files.includes(moduleFile(name)));
+}
+
+/**
+ * A case that names its modules has to end with all of them there and must not have fetched any
+ * other: a JPEG does not bring in the picture decoders, plain text no font, a file without Brotli
+ * streams no Brotli decoder, a plain password no password preparation.
+ */
+function moduleProblems(entry: CheckCase, result: JobResult): string[] {
+  if (!entry.modules) {
+    return [];
+  }
+  const problems: string[] = [];
+  const needless = modulesAmong(result.metrics.modulesLoaded).filter((name) => !entry.modules?.includes(name));
+  if (needless.length) {
+    problems.push(`fetched without need: ${needless.join(", ")}`);
+  }
+  const missing = entry.modules.filter((name) => !result.metrics.modules.includes(moduleFile(name as EngineModule)));
+  if (missing.length) {
+    problems.push(`ended without the module ${missing.join(", ")}`);
+  }
+  return problems;
 }
 
 const environment: SectionRun = async (context, record) => {
@@ -311,9 +349,65 @@ const loading: SectionRun = async (context, record) => {
   });
   const fourth = await runCase(context, context.client, context.samples.find("pictures-one-pdf-each"));
   record.expect("After that nothing more is fetched", fourth.metrics.modulesLoaded.length === 0, JSON.stringify(fourth.metrics.modulesLoaded));
+  let tasks = 4;
+
+  // The three other modules arrive the same way: with the first job that needs them, and once.
+  const fetchedBy = async (id: string): Promise<JobResult> => {
+    tasks += 1;
+    return runCase(context, context.client, context.samples.find(id));
+  };
+  const what = (result: JobResult): Record<string, unknown> => ({
+    files: result.metrics.modulesLoaded,
+    fetchMilliseconds: Math.round(result.metrics.loadMilliseconds),
+    bytesOverTheNetwork: result.metrics.modulesLoadedBytes.map((bytes) => bytes ?? "not reported by this browser"),
+  });
+
+  const latin = await fetchedBy("numbers-template");
+  record.expect("Page numbers in Latin letters fetch nothing: every PDF reader has the fonts for them", latin.metrics.modulesLoaded.length === 0, JSON.stringify(latin.metrics.modulesLoaded));
+  const otherAlphabets = await fetchedBy("numbers-other-alphabets");
+  const firstFonts = otherAlphabets.metrics.modulesLoaded.filter((file) => FONT_FILES.includes(file));
+  record.expect(
+    "The first text in another alphabet fetches the font module and the fonts it needs, and nothing else",
+    JSON.stringify(modulesAmong(otherAlphabets.metrics.modulesLoaded)) === JSON.stringify(["fonts"]) && firstFonts.length >= 1 && firstFonts.length === otherAlphabets.metrics.modulesLoaded.length - 1,
+    JSON.stringify(otherAlphabets.metrics.modulesLoaded),
+    { ...what(otherAlphabets), bytesOfTheModule: ENGINE_MANIFEST.modules.fonts.bytes, bytesAtTheHighestCompression: ENGINE_MANIFEST.modules.fonts.brotliBytes },
+  );
+  const boldText = await fetchedBy("watermark-other-alphabets");
+  const secondFonts = boldText.metrics.modulesLoaded;
+  record.expect(
+    "Bold text fetches the bold font only: the module and the fonts that are there are not fetched again",
+    secondFonts.length >= 1 && secondFonts.every((file) => FONT_FILES.includes(file) && !firstFonts.includes(file)),
+    JSON.stringify(secondFonts),
+    what(boldText),
+  );
+  const sameAlphabets = await fetchedBy("numbers-other-alphabets");
+  record.expect("The same text again fetches nothing", sameAlphabets.metrics.modulesLoaded.length === 0, JSON.stringify(sameAlphabets.metrics.modulesLoaded));
+
+  const untouched = await fetchedBy("rotate-brotli-content-untouched");
+  record.expect("A file whose Brotli streams the job does not read fetches no decoder", untouched.metrics.modulesLoaded.length === 0, JSON.stringify(untouched.metrics.modulesLoaded));
+  const packed = await fetchedBy("rotate-brotli");
+  record.expect("The first Brotli stream that has to be read fetches the Brotli decoder, and only that", JSON.stringify(packed.metrics.modulesLoaded) === JSON.stringify([moduleFile("brotli")]), JSON.stringify(packed.metrics.modulesLoaded), {
+    ...what(packed),
+    bytesOfTheModule: ENGINE_MANIFEST.modules.brotli.bytes,
+    bytesAtTheHighestCompression: ENGINE_MANIFEST.modules.brotli.brotliBytes,
+  });
+  const packedAgain = await fetchedBy("merge-brotli");
+  record.expect("The next such file fetches nothing", packedAgain.metrics.modulesLoaded.length === 0, JSON.stringify(packedAgain.metrics.modulesLoaded));
+
+  const plainPassword = await fetchedBy("protect-aes256");
+  record.expect("A password of plain letters, digits and signs fetches nothing", plainPassword.metrics.modulesLoaded.length === 0, JSON.stringify(plainPassword.metrics.modulesLoaded));
+  const otherPassword = await fetchedBy("protect-unicode-password");
+  record.expect("The first password with other characters fetches the password preparation, and only that", JSON.stringify(otherPassword.metrics.modulesLoaded) === JSON.stringify([moduleFile("saslprep")]), JSON.stringify(otherPassword.metrics.modulesLoaded), {
+    ...what(otherPassword),
+    bytesOfTheModule: ENGINE_MANIFEST.modules.saslprep.bytes,
+    bytesAtTheHighestCompression: ENGINE_MANIFEST.modules.saslprep.brotliBytes,
+  });
+  const otherPasswordAgain = await fetchedBy("unlock-unicode-password");
+  record.expect("The next such password fetches nothing", otherPasswordAgain.metrics.modulesLoaded.length === 0, JSON.stringify(otherPasswordAgain.metrics.modulesLoaded));
+  record.expect("The worker ends with all five modules, each fetched once", JSON.stringify(otherPasswordAgain.metrics.modules.slice().sort()) === JSON.stringify(MODULE_NAMES.map(moduleFile).sort()), JSON.stringify(otherPasswordAgain.metrics.modules));
 
   const snapshot = context.client.snapshot();
-  record.expect("All four tasks ran in one worker", snapshot.created === 1 && snapshot.alive <= 1, JSON.stringify(snapshot));
+  record.expect(`All ${tasks} tasks ran in one worker`, snapshot.created === 1 && snapshot.alive <= 1, JSON.stringify(snapshot));
   const later = performance
     .getEntriesByType("resource")
     .map((entry) => entry.name)
@@ -336,8 +430,9 @@ const results: SectionRun = async (context, record) => {
       }
       const result = await runCase(context, context.client, entry);
       const problems = await differences(entry, result);
-      if (entry.modules && !entry.modules.includes("images") && result.metrics.modulesLoaded.includes(ENGINE_MANIFEST.modules.images.file)) {
-        problems.push("the picture decoders were fetched for a JPEG");
+      problems.push(...moduleProblems(entry, result));
+      if (result.metrics.cipher !== "none") {
+        context.protectedCases.add(entry.id);
       }
       record.expect(`${entry.id}: identical to the native engine`, problems.length === 0, problems.join("; "), {
         milliseconds: Math.round(result.metrics.milliseconds),
@@ -352,7 +447,23 @@ const results: SectionRun = async (context, record) => {
 
   // Times: five runs of five jobs, in a worker that already holds the engine.
   const timings: Record<string, { bestMilliseconds: number; medianMilliseconds: number; inputMegabytes: number; outputMegabytes: number }> = {};
-  for (const id of ["merge-600-pages-x4", "merge-pictures", "protect-pictures-aes256", "jpg-a4-margin", "png-webp-gif-tiff"]) {
+  const timed = [
+    "merge-600-pages-x4",
+    "merge-pictures",
+    "protect-pictures-aes256",
+    "jpg-a4-margin",
+    "png-webp-gif-tiff",
+    "split-600-pages-by-50",
+    "split-by-size",
+    "extract-from-600-pages",
+    "numbers-600-pages",
+    "numbers-other-alphabets",
+    "watermark-picture",
+    "metadata-several-files",
+    "protect-600-pages",
+    "describe-plain",
+  ];
+  for (const id of timed) {
     const entry = context.samples.find(id);
     const times: number[] = [];
     let last: JobResult | null = null;
@@ -369,13 +480,18 @@ const results: SectionRun = async (context, record) => {
     };
   }
   record.note("Times of five runs each (reading the files, the engine, and handing back the result)", timings);
+  const tools = new Set<EngineTool>(cases.filter((entry) => !entry.fails).map((entry) => entry.tool));
+  record.note("Tools and questions with at least one case that gives a result", [...tools].sort(), `${tools.size} in all`);
   const snapshot = context.client.snapshot();
   record.expect("Refused jobs did not cost a worker", (snapshot.endings["engine failure"] ?? 0) === 0 && (snapshot.endings["out of memory"] ?? 0) === 0, JSON.stringify(snapshot));
 };
 
 const cipher: SectionRun = async (context, record) => {
   const platform = typeof crypto !== "undefined" && typeof crypto.subtle?.encrypt === "function";
-  for (const entry of context.samples.manifest.cases.filter((candidate) => candidate.tool === "protect-pdf" && !candidate.fails)) {
+  // Every case that writes a protected file: the two tools that always do, and the cases the
+  // section of the results saw doing it (a locked file that is turned, numbered or cut keeps its lock).
+  const writesProtected = (candidate: CheckCase): boolean => !candidate.fails && (candidate.tool === "protect-pdf" || candidate.tool === "change-permissions" || context.protectedCases.has(candidate.id));
+  for (const entry of context.samples.manifest.cases.filter(writesProtected)) {
     try {
       const byEngine = await runCase(context, context.client, entry, "engine");
       const engineProblems = await differences(entry, byEngine);
@@ -529,6 +645,7 @@ const memory: SectionRun = async (context, record) => {
   interface Measurement {
     job: string;
     inputMegabytes: number;
+    largestFileMegabytes: number;
     memoryMegabytes: number;
     countedPeakMegabytes: number;
     factor: number;
@@ -536,16 +653,20 @@ const memory: SectionRun = async (context, record) => {
     milliseconds: number;
   }
   const measurements: Measurement[] = [];
-  const measure = async (job: string, tool: "merge-pdf" | "protect-pdf" | "jpg-to-pdf" | "png-to-pdf", files: JobFile[], covered: boolean): Promise<JobResult | null> => {
+  /** Run one job in a fresh worker. `covered` says whether the estimate of the page has to hold for it. */
+  const measure = async (job: string, tool: EngineTool, files: JobFile[], options: Record<string, unknown>, covered: boolean): Promise<Measurement | null> => {
     try {
-      const result = await withTimeout(fresh.run(tool, files, tool === "protect-pdf" ? { password: "check" } : {}, { accepted: true, seed: "memory", memoryLimit: 0 }).done, 180_000, job);
-      const estimate = estimatePeakBytes(
-        tool,
-        files.map((file) => file.blob.size),
-      );
+      const sizes = files.map((file) => file.blob.size);
+      const estimate = estimatePeakBytes(tool, sizes);
+      if (assess(estimate, context.profile.budgetBytes) === "refuse") {
+        record.skip(job, `Estimated at ${megabytes(estimate)} MB, which is more than this device class is given (${megabytes(context.profile.budgetBytes)} MB).`);
+        return null;
+      }
+      const result = await withTimeout(fresh.run(tool, files, options, { accepted: true, seed: "memory", memoryLimit: 0 }).done, 180_000, job);
       const measurement: Measurement = {
         job,
         inputMegabytes: megabytes(result.metrics.inputBytes),
+        largestFileMegabytes: megabytes(Math.max(...sizes)),
         memoryMegabytes: megabytes(result.metrics.memoryBytes),
         countedPeakMegabytes: megabytes(result.metrics.enginePeakBytes),
         factor: Math.round((result.metrics.memoryBytes / result.metrics.inputBytes) * 100) / 100,
@@ -558,40 +679,96 @@ const memory: SectionRun = async (context, record) => {
       } else {
         record.note(`${job}: not covered by the estimate (text and structure, no pictures)`, measurement, "Guarded by the engine's own limit instead.");
       }
-      return result;
+      return measurement;
     } catch (error) {
       record.expect(`${job}: runs`, false, describe(error));
       return null;
     }
   };
-  await measure("merge 2 picture files (16 MB)", "merge-pdf", await samples.repeated("photos.pdf", 2), true);
-  await measure("merge 8 picture files (64 MB)", "merge-pdf", await samples.repeated("photos.pdf", 8), true);
-  await measure("merge 8 scans (93 MB)", "merge-pdf", await samples.repeated("scanned.pdf", 8), true);
-  await measure("protect a picture file (8 MB)", "protect-pdf", await samples.repeated("photos.pdf", 1), true);
-  await measure("protect a scan (12 MB)", "protect-pdf", await samples.repeated("scanned.pdf", 1), true);
-  await measure("protect 8 picture files in one task (64 MB)", "protect-pdf", await samples.repeated("photos.pdf", 8), true);
-  await measure("merge 8 text files of 600 pages (4 MB)", "merge-pdf", await samples.repeated("large-600-pages.pdf", 8), false);
-  await measure("20 JPEG pictures into one PDF (0.4 MB)", "jpg-to-pdf", await samples.repeated("landscape.jpg", 20), true);
-  await measure("100 JPEG pictures into one PDF (1.8 MB)", "jpg-to-pdf", await samples.repeated("landscape.jpg", 100), true);
-  await measure("400 JPEG pictures into one PDF (7.4 MB)", "jpg-to-pdf", await samples.repeated("landscape.jpg", 400), true);
-  await measure("a fax TIFF of 2 pages into a PDF (1.4 MB)", "png-to-pdf", await samples.repeated("fax.tiff", 1), true);
-  await measure("8 fax TIFF files into one PDF (11.5 MB)", "png-to-pdf", await samples.repeated("fax.tiff", 8), true);
+  /** Large files that have nothing in common: copies of one file would be stored once. */
+  let made = 0;
+  const large = (megabytesEach: number, count = 1): JobFile[] =>
+    Array.from({ length: count }, () => {
+      made += 1;
+      return { blob: syntheticPdf(megabytesEach, made), name: `large-${megabytesEach}-${made}.pdf` };
+    });
+  const password = { password: "check" };
+
+  // Several files into one result: all of them are held, and the one being read a second time.
+  await measure("merge 2 picture files (16 MB)", "merge-pdf", await samples.repeated("photos.pdf", 2), {}, true);
+  await measure("merge 8 picture files (64 MB)", "merge-pdf", await samples.repeated("photos.pdf", 8), {}, true);
+  await measure("merge 8 scans (93 MB)", "merge-pdf", await samples.repeated("scanned.pdf", 8), {}, true);
+  await measure("merge 4 different files of 16 MB", "merge-pdf", large(16, 4), {}, true);
+  await measure("organize: pages of a picture file and a scan (20 MB)", "organize-pdf", await samples.files([{ name: "photos.pdf" }, { name: "scanned.pdf" }]), { pages: [{ source: 1, page: 1 }, { source: 0, page: 2 }, { blank: true }, { source: 0, page: 1 }] }, true);
+  await measure("merge 8 text files of 600 pages (4 MB)", "merge-pdf", await samples.repeated("large-600-pages.pdf", 8), {}, false);
+
+  // One file at a time: what the largest file needs, however many files there are.
+  const single = await measure("protect a picture file (8 MB)", "protect-pdf", await samples.repeated("photos.pdf", 1), password, true);
+  await measure("protect a scan (12 MB)", "protect-pdf", await samples.repeated("scanned.pdf", 1), password, true);
+  const eight = await measure("protect 8 picture files in one task (64 MB)", "protect-pdf", await samples.repeated("photos.pdf", 8), password, true);
+  const sixteen = await measure("protect 16 picture files in one task (129 MB)", "protect-pdf", await samples.repeated("photos.pdf", 16), password, true);
+  // Small and large in turn: a job that kept something small from every file would leave holes of every size.
+  const mixedSizes = [4, 16, 6, 14, 8, 12, 16];
+  const mixed = await measure(`protect ${mixedSizes.length} different files of ${mixedSizes.join(", ")} MB in one task`, "protect-pdf", mixedSizes.flatMap((megabytesEach) => large(megabytesEach)), password, true);
+  const largestAlone = await measure("protect one file of 16 MB", "protect-pdf", large(16), password, true);
+  await measure("split a picture file into its pages (8 MB)", "split-pdf", await samples.repeated("photos.pdf", 1), { mode: "each" }, true);
+  await measure("page numbers in other alphabets on a picture file (8 MB)", "add-page-numbers", await samples.repeated("photos.pdf", 1), { template: "Страница {n} / 頁" }, true);
+  await measure("a watermark on a scan (12 MB)", "add-watermark", await samples.repeated("scanned.pdf", 1), { type: "text", text: "DRAFT", rotation: 45 }, true);
+  await measure("repair a scan (12 MB)", "repair-pdf", await samples.repeated("scanned.pdf", 1), {}, true);
+  await measure("rotate 600 pages of text (0.5 MB)", "rotate-pdf", await samples.repeated("large-600-pages.pdf", 1), { angle: 90 }, false);
+  const oneLarge: Array<Measurement | null> = [
+    await measure("protect one file of 64 MB", "protect-pdf", large(64), password, true),
+    await measure("rotate one file of 64 MB", "rotate-pdf", large(64), { angle: 90 }, true),
+    await measure("split one file of 64 MB into its pages", "split-pdf", large(64), { mode: "each" }, true),
+    await measure("page numbers on one file of 64 MB", "add-page-numbers", large(64), {}, true),
+  ];
+
+  // Pictures.
+  await measure("20 JPEG pictures into one PDF (0.4 MB)", "jpg-to-pdf", await samples.repeated("landscape.jpg", 20), {}, true);
+  await measure("100 JPEG pictures into one PDF (1.8 MB)", "jpg-to-pdf", await samples.repeated("landscape.jpg", 100), {}, true);
+  await measure("400 JPEG pictures into one PDF (7.4 MB)", "jpg-to-pdf", await samples.repeated("landscape.jpg", 400), {}, true);
+  await measure("a fax TIFF of 3 pages into a PDF (1.4 MB)", "png-to-pdf", await samples.repeated("fax.tiff", 1), {}, true);
+  await measure("8 fax TIFF files into one PDF (11.5 MB)", "png-to-pdf", await samples.repeated("fax.tiff", 8), {}, true);
+
   if (context.settings.heavy) {
-    // One large file for Protect: the result of a merge, used as the next job's input.
-    const merged = await measure("merge 8 picture files again, to get one file of 64 MB", "merge-pdf", await samples.repeated("photos.pdf", 8), true);
-    if (merged) {
-      await measure("protect one picture file of 64 MB", "protect-pdf", [{ blob: merged.outputs[0].blob, name: "merged.pdf" }], true);
-    }
-    await measure("merge 24 picture files (193 MB)", "merge-pdf", await samples.repeated("photos.pdf", 24), true);
-    await measure("merge 48 picture files (386 MB)", "merge-pdf", await samples.repeated("photos.pdf", 48), true);
-    await measure("merge 32 text files of 600 pages (16 MB)", "merge-pdf", await samples.repeated("large-600-pages.pdf", 32), false);
+    oneLarge.push(await measure("protect one file of 128 MB", "protect-pdf", large(128), password, true));
+    await measure("protect 3 different files of 64 MB in one task", "protect-pdf", large(64, 3), password, true);
+    await measure("merge 2 different files of 64 MB", "merge-pdf", large(64, 2), {}, true);
+    await measure("merge 8 different files of 32 MB", "merge-pdf", large(32, 8), {}, true);
+    await measure("merge a file of 8 MB with one of 120 MB", "merge-pdf", [...large(8), ...large(120)], {}, true);
+    await measure("merge 24 picture files (193 MB)", "merge-pdf", await samples.repeated("photos.pdf", 24), {}, true);
+    await measure("merge 48 picture files (386 MB)", "merge-pdf", await samples.repeated("photos.pdf", 48), {}, true);
+    await measure("merge 32 text files of 600 pages (16 MB)", "merge-pdf", await samples.repeated("large-600-pages.pdf", 32), {}, false);
   } else {
     record.skip("Jobs of several hundred megabytes", "Left out on this run (add ?heavy=1 to include them).");
   }
-  const several = measurements.find((entry) => entry.job.startsWith("protect 8"));
-  const single = measurements.find((entry) => entry.job.startsWith("protect a picture file"));
-  if (several && single) {
-    record.expect("Eight files in one task need no more than one file", several.memoryMegabytes <= single.memoryMegabytes * 1.25 + 2, `${several.memoryMegabytes} MB for eight, ${single.memoryMegabytes} MB for one`);
+
+  if (single && eight && sixteen) {
+    record.expect(
+      "A task with many files needs what its largest file needs: eight and sixteen files take no more than one",
+      eight.memoryMegabytes <= single.memoryMegabytes * 1.1 + 1 && sixteen.memoryMegabytes <= single.memoryMegabytes * 1.1 + 1,
+      `${sixteen.memoryMegabytes} MB for sixteen, ${eight.memoryMegabytes} MB for eight, ${single.memoryMegabytes} MB for one`,
+      { oneFile: single.memoryMegabytes, eightFiles: eight.memoryMegabytes, sixteenFiles: sixteen.memoryMegabytes },
+    );
+  }
+  if (mixed && largestAlone) {
+    record.expect(
+      "Files of different sizes, small and large in turn, need what the largest of them needs alone",
+      mixed.memoryMegabytes <= largestAlone.memoryMegabytes * 1.1 + 1,
+      `${mixed.memoryMegabytes} MB for the seven files, ${largestAlone.memoryMegabytes} MB for the largest alone`,
+      { sevenFiles: mixed.memoryMegabytes, largestAlone: largestAlone.memoryMegabytes },
+    );
+  }
+  // The design goal for a tool that works on one document: twice the file and a fixed part.
+  const goals = oneLarge.filter((entry): entry is Measurement => entry !== null);
+  if (goals.length) {
+    const beyond = goals.filter((entry) => entry.memoryMegabytes > 2 * entry.largestFileMegabytes + 16);
+    record.expect(
+      "A large file needs no more than twice its size and a fixed 16 MB",
+      beyond.length === 0,
+      beyond.map((entry) => `${entry.job}: ${entry.memoryMegabytes} MB for ${entry.largestFileMegabytes} MB`).join("; "),
+      goals.map((entry) => ({ job: entry.job, fileMegabytes: entry.largestFileMegabytes, memoryMegabytes: entry.memoryMegabytes, timesTheFile: Math.round((entry.memoryMegabytes / entry.largestFileMegabytes) * 100) / 100 })),
+    );
   }
   record.note("Workers used for the measurements", fresh.snapshot());
 
@@ -604,21 +781,24 @@ const memory: SectionRun = async (context, record) => {
     describe(limited),
     detail,
   );
-  // The same limit approached step by step: how far a merge gets with 256 MB, and what happens then.
+  // The same limit approached step by step: how far a merge gets with 96 MB, and what happens then.
   const steps: Array<{ files: number; inputMegabytes: number; outcome: string }> = [];
-  for (const count of [8, 12, 16, 20, 24]) {
+  for (const count of [4, 8, 12, 16]) {
     const input = await samples.repeated("photos.pdf", count);
-    const outcome = await failureOf(withTimeout(fresh.run("merge-pdf", input, {}, { accepted: true, memoryLimit: 256 * MB }).done, 120_000, `the merge of ${count} files`));
+    const outcome = await failureOf(withTimeout(fresh.run("merge-pdf", input, {}, { accepted: true, memoryLimit: 96 * MB }).done, 120_000, `the merge of ${count} files`));
     steps.push({ files: count, inputMegabytes: megabytes(count * input[0].blob.size), outcome: outcome === null ? "done" : codeOf(outcome) });
   }
   const lastDone = steps.filter((entry) => entry.outcome === "done").at(-1);
   const firstRefused = steps.find((entry) => entry.outcome !== "done");
   record.expect(
-    "With a limit of 256 MB, merges work up to a size and are refused cleanly beyond it - none ends in between",
+    "With a limit of 96 MB, merges work up to a size and are refused cleanly beyond it - none ends in between",
     Boolean(lastDone) && Boolean(firstRefused) && steps.every((entry) => entry.outcome === "done" || entry.outcome === LOCAL_CODES.outOfMemory) && steps.findIndex((entry) => entry.outcome !== "done") === steps.filter((entry) => entry.outcome === "done").length,
     JSON.stringify(steps),
     { lastThatWorked: lastDone, firstRefused, steps },
   );
+  // A tool of step 2b at its limit: the engine refuses, the worker is replaced, nothing is half done.
+  const numbered = await failureOf(withTimeout(fresh.run("add-page-numbers", await samples.repeated("photos.pdf", 1), {}, { accepted: true, memoryLimit: 12 * MB }).done, 120_000, "page numbers with a limit"));
+  record.expect("Page numbers on a file that needs more than the limit end the same way", codeOf(numbered) === LOCAL_CODES.outOfMemory, describe(numbered), numbered instanceof EngineError ? numbered.detail : undefined);
 
   const afterLimit = await failureOf(
     fresh.run("merge-pdf", await samples.files(samples.find("merge-two").files), {}, { seed: samples.find("merge-two").seed }).done.then(async (result) => {
@@ -631,21 +811,33 @@ const memory: SectionRun = async (context, record) => {
   record.expect("After that the page works on, with a new worker", afterLimit === null && (fresh.snapshot().endings["out of memory"] ?? 0) >= 2, afterLimit ? describe(afterLimit) : JSON.stringify(fresh.snapshot()));
   fresh.dispose();
 
-  // Admission before a task starts, on the smallest device class.
+  // Admission before a task starts, on the smallest device class. Only the sizes of the files count.
   const phone = classifyDevice({ mobile: true });
   const small = new EngineClient({ profile: phone });
-  const eight = await samples.repeated("photos.pdf", 8);
-  const forty = await samples.repeated("photos.pdf", 40);
-  const warned = small.admit("merge-pdf", eight);
-  const refused = small.admit("merge-pdf", forty);
+  const ofSize = (megabytesEach: number, count = 1): JobFile[] => Array.from({ length: count }, (_, index) => ({ blob: { size: megabytesEach * MB } as Blob, name: `file-${index + 1}.pdf` }));
+  const budget = { budgetMegabytes: Math.round(phone.budgetBytes / MB), provisional: phone.provisional };
+  const sixteenPhotos = await samples.repeated("photos.pdf", 16);
+  const fortyPhotos = await samples.repeated("photos.pdf", 40);
+  const calm = small.admit("merge-pdf", await samples.repeated("photos.pdf", 8));
+  const warned = small.admit("merge-pdf", sixteenPhotos);
+  const refused = small.admit("merge-pdf", fortyPhotos);
   record.expect(
-    "On the smallest phone class a 64 MB merge asks first and a 322 MB merge is refused",
-    warned.verdict === "warn" && refused.verdict === "refuse" && assess(warned.estimateBytes, phone.budgetBytes) === "warn",
-    `${warned.verdict} / ${refused.verdict}`,
-    { budgetMegabytes: Math.round(phone.budgetBytes / MB), estimatesMegabytes: [megabytes(warned.estimateBytes), megabytes(refused.estimateBytes)], provisional: phone.provisional },
+    "On the smallest phone class a merge of 64 MB runs, one of 129 MB asks first and one of 322 MB is refused",
+    calm.verdict === "run" && warned.verdict === "warn" && refused.verdict === "refuse" && assess(warned.estimateBytes, phone.budgetBytes) === "warn",
+    `${calm.verdict} / ${warned.verdict} / ${refused.verdict}`,
+    { ...budget, estimatesMegabytes: [megabytes(calm.estimateBytes), megabytes(warned.estimateBytes), megabytes(refused.estimateBytes)] },
   );
-  const unasked = await failureOf(small.run("merge-pdf", eight, {}).done);
-  const tooLarge = await failureOf(small.run("merge-pdf", forty, {}, { accepted: true }).done);
+  const manySmall = small.admit("protect-pdf", ofSize(8, 20));
+  const oneLarger = small.admit("protect-pdf", ofSize(64));
+  const oneTooLarge = small.admit("protect-pdf", ofSize(128));
+  record.expect(
+    "There, a tool that works on one file at a time takes twenty files of 8 MB, asks first for one of 64 MB and refuses one of 128 MB",
+    manySmall.verdict === "run" && oneLarger.verdict === "warn" && oneTooLarge.verdict === "refuse",
+    `${manySmall.verdict} / ${oneLarger.verdict} / ${oneTooLarge.verdict}`,
+    { ...budget, estimatesMegabytes: [megabytes(manySmall.estimateBytes), megabytes(oneLarger.estimateBytes), megabytes(oneTooLarge.estimateBytes)] },
+  );
+  const unasked = await failureOf(small.run("merge-pdf", sixteenPhotos, {}).done);
+  const tooLarge = await failureOf(small.run("merge-pdf", fortyPhotos, {}, { accepted: true }).done);
   record.expect(
     "Neither starts a worker: the first needs the visitor's consent, the second is refused whatever the visitor says",
     codeOf(unasked) === LOCAL_CODES.tooLarge && (unasked as EngineError).detail.needsConfirmation === true && codeOf(tooLarge) === LOCAL_CODES.tooLarge && (tooLarge as EngineError).detail.needsConfirmation === false && small.snapshot().created === 0,
@@ -810,28 +1002,41 @@ const network: SectionRun = async (context, record) => {
   context.violations.length = 0;
 };
 
-const download: SectionRun = async (context, record) => {
-  const entry = context.samples.find("protect-several");
-  const result = await runCase(context, context.client, entry);
-  const zipped = await withTimeout(context.client.diagnose<{ blob: Blob; size: number }>({ command: "zip", files: result.outputs.map((output) => ({ name: output.name, blob: output.blob })) }).done, 60_000, "the archive");
-  const bytes = new Uint8Array(await zipped.blob.arrayBuffer());
+/** How many files a ZIP archive lists, or -1 if it does not end as an archive does. */
+async function archiveEntries(archive: Blob): Promise<number> {
+  const bytes = new Uint8Array(await archive.arrayBuffer());
   const view = new DataView(bytes.buffer);
   const end = bytes.length - 22;
-  const count = end >= 0 && view.getUint32(end, true) === 0x06054b50 ? view.getUint16(end + 10, true) : -1;
+  return end >= 0 && view.getUint32(end, true) === 0x06054b50 ? view.getUint16(end + 10, true) : -1;
+}
+
+const download: SectionRun = async (context, record) => {
+  // The way the tools do it: the results of one task go to a worker, which hands back one archive.
+  const entry = context.samples.find("protect-several");
+  const result = await runCase(context, context.client, entry);
+  const zipped = await withTimeout(context.client.zip(result.outputs.map((output) => ({ name: output.name, blob: output.blob }))).done, 60_000, "the archive");
+  const count = await archiveEntries(zipped);
   const payload = result.outputs.reduce((sum, output) => sum + output.size, 0);
-  record.expect("Several results become one ZIP archive, built in the worker", count === result.outputs.length && zipped.blob.type === "application/zip", `${count} entries for ${result.outputs.length} files`, {
+  record.expect("Several results become one ZIP archive, built in the worker", count === result.outputs.length && zipped.type === "application/zip", `${count} entries for ${result.outputs.length} files`, {
     files: result.outputs.map((output) => output.name),
-    archiveBytes: zipped.blob.size,
-    bookkeepingBytes: zipped.blob.size - payload,
+    archiveBytes: zipped.size,
+    bookkeepingBytes: zipped.size - payload,
+  });
+  // A file cut into its pages: many small results.
+  const pages = await runCase(context, context.client, context.samples.find("split-600-pages-by-50"));
+  const pagesArchive = await withTimeout(context.client.zip(pages.outputs.map((output) => ({ name: output.name, blob: output.blob }))).done, 60_000, "the archive of the parts");
+  record.expect("The parts of a split file become one archive too", (await archiveEntries(pagesArchive)) === pages.outputs.length && pages.outputs.length > 1, `${await archiveEntries(pagesArchive)} entries for ${pages.outputs.length} files`, {
+    files: pages.outputs.length,
+    archiveBytes: pagesArchive.size,
   });
   // A result is offered through an address that only this tab knows, and that can be withdrawn.
-  const address = URL.createObjectURL(zipped.blob);
+  const address = URL.createObjectURL(zipped);
   const fetched = await fetch(address).then((response) => response.blob());
-  record.expect("A result can be read back through its address in this tab", fetched.size === zipped.blob.size && (await sha256(fetched)) === (await sha256(zipped.blob)));
+  record.expect("A result can be read back through its address in this tab", fetched.size === zipped.size && (await sha256(fetched)) === (await sha256(zipped)));
   URL.revokeObjectURL(address);
   const gone = await failureOf(fetch(address));
   record.expect("Once withdrawn, the address gives nothing", gone !== null, "the address still works");
-  context.files["results.zip"] = zipped.blob;
+  context.files["results.zip"] = zipped;
   context.files[result.outputs[0].name] = result.outputs[0].blob;
 };
 
@@ -1009,7 +1214,7 @@ export async function runEngineCheck(settings: SuiteSettings): Promise<CheckOutc
     document.removeEventListener("securitypolicyviolation", onViolation);
     return { report, files };
   }
-  const context: Context = { settings, samples, profile, client, files, violations };
+  const context: Context = { settings, samples, profile, client, files, violations, protectedCases: new Set() };
 
   const chosen = SECTIONS.filter((section) => (settings.only ? settings.only.includes(section.id) : !section.optional));
   for (const section of chosen) {

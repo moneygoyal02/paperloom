@@ -25,17 +25,33 @@ export function Button({ variant = "primary", size = "md", loading = false, clas
   );
 }
 
-export function ButtonLink({ href, variant = "primary", size = "md", className, children, ...rest }: { href: string; variant?: ButtonVariant; size?: ButtonSize; className?: string; children: ReactNode; download?: boolean | string; prefetch?: boolean }) {
+export function ButtonLink({
+  href,
+  variant = "primary",
+  size = "md",
+  className,
+  children,
+  ...rest
+}: {
+  href: string;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+  children: ReactNode;
+  download?: boolean | string;
+  prefetch?: boolean;
+  "data-testid"?: string;
+}) {
   const external = href.startsWith("/api/") || rest.download !== undefined;
   if (external) {
     return (
-      <a href={href} className={buttonClass(variant, size, className)} download={rest.download}>
+      <a href={href} className={buttonClass(variant, size, className)} download={rest.download} data-testid={rest["data-testid"]}>
         {children}
       </a>
     );
   }
   return (
-    <Link href={href} className={buttonClass(variant, size, className)} prefetch={rest.prefetch}>
+    <Link href={href} className={buttonClass(variant, size, className)} prefetch={rest.prefetch} data-testid={rest["data-testid"]}>
       {children}
     </Link>
   );

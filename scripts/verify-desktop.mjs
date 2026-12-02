@@ -9,24 +9,33 @@
 // "--" of `npm run verify:desktop -- --browsers ...`, and the default browsers would run instead.
 //
 // For every browser it serves the static build with the response headers a host would send
-// (out/_headers), opens the site's ordinary pages and then the engine check, and keeps three records
-// of what the browser asked for:
+// (out/_headers), opens the site's ordinary pages, runs the engine check, and then uses every local
+// tool the way a visitor does (tests/ui/local-tools.mjs), with files that carry markers. It keeps
+// three records of what the browser asked for:
 //
 //   (a) the browser's own record of requests, including those of workers, where the browser gives one;
-//   (b) the log of the file server: everything that reached this site;
+//   (b) the log of the file server: everything that reached this site, with headers;
 //   (c) a listener on another port: everything addressed to another origin.
 //
-// Allowed is: GET, for a file of the build, without a body. Anything else fails the run, and (c)
-// has to stay empty. The report of each browser is written to docs/verification/phase-2a/.
+// Allowed is: GET, for a file of the build, without a body. Anything else fails the run, (c) has
+// to stay empty, and no marker may occur in any address, header or body. Before any browser runs,
+// the records are shown to see a leak: by requests the script sends itself, and by the same walk
+// on a tool that still uses the server (`npm run build` has to be the last server build for that;
+// --no-control leaves it out and says so in the report).
+//
+// The report of each browser is written to docs/verification/phase-2b/ (--out for another folder).
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, request as httpRequest } from "node:http";
+import { createServer as createNetServer } from "node:net";
 import { cpus, release, tmpdir, totalmem, version as osVersion } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import puppeteer from "puppeteer-core";
+
+import { LOCAL_TOOL_SLUGS, prepareLocalFiles, resultFolders, SCENARIOS, Ui } from "../tests/ui/local-tools.mjs";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(projectRoot, "out");
@@ -39,7 +48,7 @@ function option(name, fallback) {
 const flag = (name) => process.argv.includes(`--${name}`);
 
 const wanted = option("browsers", "chrome,edge,brave").split(",").filter(Boolean);
-const target = option("out", join(projectRoot, "docs", "verification", "phase-2a"));
+const target = option("out", join(projectRoot, "docs", "verification", "phase-2b"));
 const port = Number(option("port", "4173"));
 const sinkPort = Number(option("sink-port", "4174"));
 const heavy = !flag("light");
@@ -151,6 +160,62 @@ if (!control.ok) {
   process.exit(1);
 }
 sinkHits.length = 0;
+
+// --------------------------------------------------------------------------- markers
+
+// Every file of the walk through the tools has a name that occurs nowhere else and carries random
+// strings in its text and in its details; the passwords and the texts that are typed are such
+// strings too (tests/ui/make_local_files.py). None of them may occur in anything a browser sends:
+// as it is, in small letters, as hexadecimal, as Base64 or as two-byte characters.
+const walksTheTools = !flag("no-tools");
+const marked = walksTheTools ? prepareLocalFiles({ markers: true }) : null;
+
+function formsOf(value) {
+  const bytes = Buffer.from(value, "latin1");
+  const forms = [
+    [value, "as it is"],
+    [value.toLowerCase(), "in small letters"],
+    [bytes.toString("hex"), "as hexadecimal"],
+    [bytes.toString("hex").toUpperCase(), "as hexadecimal"],
+    [Buffer.from(value, "utf16le").toString("latin1"), "as two-byte characters"],
+  ];
+  // Base64, wherever the text starts in what was encoded: the characters that this text alone decides.
+  for (const lead of [0, 1, 2]) {
+    const encoded = Buffer.concat([Buffer.alloc(lead), bytes]).toString("base64");
+    forms.push([encoded.slice(Math.ceil((lead * 8) / 6), Math.floor(((lead + bytes.length) * 8) / 6)), "as Base64"]);
+  }
+  return forms;
+}
+const MARKER_FORMS = (marked?.markers ?? []).flatMap((marker) => formsOf(marker.value).map(([text, form]) => ({ text, form, what: marker.what })));
+
+/** Where a marker occurs in what was sent; empty when nowhere. `sent` is a list of { where, text }. */
+function findMarkers(sent) {
+  const found = new Set();
+  for (const piece of sent) {
+    for (const marker of MARKER_FORMS) {
+      if (piece.text.includes(marker.text)) {
+        found.add(`${marker.what}, ${marker.form}, in ${piece.where}`);
+      }
+    }
+  }
+  return [...found];
+}
+
+function unescaped(address) {
+  try {
+    return decodeURIComponent(address);
+  } catch {
+    return address;
+  }
+}
+const headerLines = (headers) => Object.entries(headers ?? {}).map(([name, value]) => `${name}: ${Array.isArray(value) ? value.join(", ") : value}`);
+/** Everything the browser says it sent with a request, as one text. */
+const sentByBrowser = (request) => ({ where: `the browser's record of ${request.method} ${request.url.slice(0, 120)}`, text: [request.method, request.url, unescaped(request.url), ...headerLines(request.headers), request.body ?? ""].join("\n") });
+/** Everything the server received with a request, as one text. */
+const sentToServer = (entry) => ({
+  where: `the server's log of ${entry.method} ${entry.path}`,
+  text: [entry.method, `${entry.path}${entry.query}`, unescaped(`${entry.path}${entry.query}`), ...headerLines(entry.headers), Buffer.from(entry.bodySample ?? "", "base64").toString("latin1")].join("\n"),
+});
 
 // --------------------------------------------------------------------------- helpers
 
@@ -317,11 +382,16 @@ function observe(page, record) {
     }
   };
   page.on("request", (request) => {
+    const body = ask(() => request.postData(), null) ?? null;
     const entry = {
+      time: Date.now(),
       method: ask(() => request.method(), "GET"),
       url: request.url(),
       type: ask(() => request.resourceType(), "unknown"),
-      hasBody: Boolean(ask(() => request.postData(), null)),
+      hasBody: Boolean(body) || Boolean(ask(() => request.hasPostData(), false)),
+      // Kept for the search for markers: everything the browser says it sent.
+      headers: ask(() => request.headers(), {}) ?? {},
+      body: typeof body === "string" ? body : body ? Buffer.from(body).toString("latin1") : "",
       stopped: null,
     };
     entries.set(request, entry);
@@ -360,18 +430,18 @@ function isStoppedByPolicy(request) {
 }
 
 /** What is wrong with the browser's own record of requests; empty when nothing is. */
-function judgeRequests(requests) {
+function judgeRequests(requests, origin = site) {
   const problems = [];
   for (const request of requests) {
     const url = new URL(request.url);
     if (url.protocol === "blob:" || url.protocol === "data:" || url.protocol === "about:") {
       continue;
     }
-    if (url.origin !== site && isStoppedByPolicy(request)) {
+    if (url.origin !== origin && isStoppedByPolicy(request)) {
       // One of the check's own attempts, stopped by the browser before anything was sent.
       continue;
     }
-    if (url.origin !== site) {
+    if (url.origin !== origin) {
       problems.push(`${request.method} ${request.url}: another origin`);
     } else if (request.method !== "GET" || request.hasBody) {
       problems.push(`${request.method} ${url.pathname}: not a plain GET`);
@@ -394,6 +464,213 @@ async function waitForCheck(page, minutes) {
     }
     await sleep(500);
   }
+}
+
+// --------------------------------------------------------------------------- the walk can see an upload
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = createNetServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const { port: found } = probe.address();
+      probe.close(() => resolve(found));
+    });
+  });
+}
+
+/**
+ * The control of docs/09-phase-2-plan.md, section 7.3: a test that cannot see a leak proves nothing.
+ *
+ * The same walk and the same records are pointed at a tool that still uses the server - in the
+ * build with a server, which runs behind a small forwarder that keeps the log the file server of
+ * the static build keeps. The file carries markers like the files of the real walk. The records
+ * have to report the upload, and the search has to find the markers in it.
+ */
+async function controlOnAServerTool(browserId) {
+  const outcome = { tool: "linearize-pdf", build: "the build with a server (npm run build), behind a forwarder that logs every request", browser: BROWSERS[browserId].name, ok: false };
+  const serverPort = await freePort();
+  const forwarderPort = await freePort();
+  const origin = `http://localhost:${forwarderPort}`;
+  const dataFolder = mkdtempSync(join(tmpdir(), "paperloom-control-"));
+  const child = spawn(process.execPath, ["server.mjs"], {
+    cwd: projectRoot,
+    env: {
+      ...process.env,
+      NODE_ENV: "production",
+      NEXT_TELEMETRY_DISABLED: "1",
+      PORT: String(serverPort),
+      HOST: "127.0.0.1",
+      APP_URL: origin,
+      DATA_DIR: dataFolder,
+      APP_SECRET: "control-test-secret-0123456789-abcdefghijklmnopqrstuvwxyz",
+      QUEUE_MODE: "inline",
+      TRUST_PROXY: "false",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: true,
+  });
+  let output = "";
+  child.stdout.on("data", (chunk) => (output += chunk));
+  child.stderr.on("data", (chunk) => (output += chunk));
+
+  // The forwarder: passes every request on unchanged and writes down what the file server writes down.
+  const log = [];
+  const forwarder = createServer((request, response) => {
+    const chunks = [];
+    request.on("data", (chunk) => chunks.push(chunk));
+    request.on("end", () => {
+      const body = Buffer.concat(chunks);
+      const url = new URL(request.url ?? "/", origin);
+      log.push({ time: new Date().toISOString(), method: request.method, path: url.pathname, query: url.search, bodyBytes: body.length, headers: request.headers, bodySample: body.subarray(0, 1024 * 1024).toString("base64") });
+      const passedOn = httpRequest({ host: "127.0.0.1", port: serverPort, method: request.method, path: request.url, headers: request.headers }, (answer) => {
+        response.writeHead(answer.statusCode ?? 502, answer.headers);
+        answer.pipe(response);
+      });
+      passedOn.on("error", () => {
+        response.writeHead(502);
+        response.end();
+      });
+      passedOn.end(body);
+    });
+  });
+  await new Promise((resolve) => forwarder.listen(forwarderPort, "127.0.0.1", resolve));
+
+  let driver = null;
+  try {
+    const deadline = Date.now() + 60_000;
+    for (;;) {
+      if (child.exitCode !== null) {
+        throw new Error(`the build with a server did not start: ${output.trim().split("\n").pop() ?? ""} - run \`npm run build\` after \`npm run build:static\``);
+      }
+      if (await fetch(`http://127.0.0.1:${serverPort}/api/health`).then((answer) => answer.ok, () => false)) {
+        break;
+      }
+      if (Date.now() > deadline) {
+        throw new Error("the build with a server did not answer within a minute");
+      }
+      await sleep(200);
+    }
+    driver = await launch(browserId);
+    const record = newRecord();
+    const page = await driver.newPage();
+    observe(page, record);
+    const ui = new Ui(page, { kind: driver.kind, base: origin });
+    await ui.open("/linearize-pdf");
+    await ui.upload([marked.files.report]);
+    await ui.wait(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]')?.textContent.trim() === "Uploaded");
+    await ui.start();
+    outcome.taskEndedWith = (await ui.outcome()).state;
+    await sleep(500);
+    await page.close().catch(() => undefined);
+
+    outcome.browserRecordFlags = judgeRequests(record.requests, origin).filter((problem) => /not a plain GET/.test(problem));
+    outcome.serverLogFlags = judgeServerLog(log).filter((problem) => /not a GET/.test(problem));
+    outcome.markersFound = findMarkers([...record.requests.map(sentByBrowser), ...log.map(sentToServer)]);
+    const uploadSeenByBrowser = outcome.browserRecordFlags.some((problem) => /\/api\/uploads/.test(problem));
+    const uploadSeenByServer = outcome.serverLogFlags.some((problem) => /\/api\/uploads.*with a body of \d+ bytes/.test(problem));
+    const nameFound = outcome.markersFound.some((found) => /the name of the file used as report/.test(found));
+    const contentFound = outcome.markersFound.some((found) => /(the title|the author|a line of text).*the file used as report.*the server's log/.test(found));
+    outcome.ok = uploadSeenByBrowser && uploadSeenByServer && nameFound && contentFound;
+    outcome.seen = { uploadInTheBrowsersRecord: uploadSeenByBrowser, uploadInTheServersLog: uploadSeenByServer, nameOfTheFile: nameFound, contentOfTheFile: contentFound };
+  } catch (error) {
+    outcome.error = String(error?.message ?? error).slice(0, 400);
+  } finally {
+    await driver?.close().catch(() => undefined);
+    forwarder.close();
+    await new Promise((resolve) => {
+      if (child.exitCode !== null) {
+        resolve();
+        return;
+      }
+      child.once("exit", resolve);
+      if (windows) {
+        spawnSync("taskkill", ["/T", "/F", "/PID", String(child.pid)], { windowsHide: true });
+      } else {
+        child.kill("SIGTERM");
+      }
+    });
+    rmSync(dataFolder, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });
+  }
+  return outcome;
+}
+
+// --------------------------------------------------------------------------- the tools, used like a visitor
+
+/**
+ * What a page may still fetch once files have been chosen: an engine module or a font file under
+ * its hashed name; a script of the build that is loaded when it is needed (the engine's worker and
+ * the loaders of its modules, PDF.js for the previews with its own data files); a part of the
+ * typeface the pages are set in (the browser fetches the letters of an alphabet when text in that
+ * alphabet first appears on screen - a file name, or the text typed for a watermark); and the
+ * router's data for a page of this site that a link on the page leads to. All of them are files
+ * of the build, the same for every visitor, asked for with GET and without a body - which the
+ * three records check for every request, before and after. What such a request can tell the host
+ * is that this part of the site was needed, not which file, name or text needed it
+ * (docs/11-phase-2b-verification.md). Anything else after that moment fails the walk.
+ */
+const AFTER_THE_FILES = [
+  { what: "engine module or font", test: /^\/engine\/[A-Za-z]+(-[A-Za-z]+)?-[0-9a-f]{16}\.(wasm|ttf)$/ },
+  { what: "script of the build", test: /^\/_next\/static\/[^?]+\.js$/ },
+  { what: "part of the pages' typeface", test: /^\/_next\/static\/media\/inter-[a-z-]+\.[\w-]+\.woff2$/ },
+  { what: "PDF.js and its data", test: /^\/pdfjs\/[^?]+$/ },
+  { what: "router data of a page of the site", test: /^\/[^?]*\.txt\?_rsc=[\w-]+$/ },
+];
+
+async function walkTheTools(driver, id) {
+  const folders = resultFolders(join(work, `results-${id}`));
+  const outcomes = [];
+  for (const scenario of SCENARIOS) {
+    const record = newRecord();
+    const outcome = { id: scenario.id, tool: scenario.tool, title: scenario.title, covers: scenario.covers, status: "pass" };
+    const logStart = readServerLog().length;
+    const sinkStart = sinkHits.length;
+    let chosenAt = null;
+    let page = null;
+    const started = Date.now();
+    try {
+      page = await driver.newPage();
+      observe(page, record);
+      const ui = new Ui(page, {
+        kind: driver.kind,
+        base: site,
+        onFilesChosen: () => {
+          chosenAt ??= Date.now();
+        },
+      });
+      outcome.told = await scenario.run(ui, { files: marked.files, secrets: marked.secrets, folder: folders, saveByClick: driver.saveByClick });
+    } catch (error) {
+      outcome.status = "fail";
+      outcome.error = String(error?.message ?? error).slice(0, 600);
+    }
+    outcome.milliseconds = Date.now() - started;
+    // What is still on its way arrives in the records before they are read.
+    await sleep(400);
+    const log = readServerLog().slice(logStart);
+    outcome.requests = { seenByTheBrowser: record.requests.length, seenByTheServer: log.length };
+    outcome.problems = [...new Set([...judgeRequests(record.requests), ...judgeServerLog(log)])];
+    const later =
+      chosenAt === null
+        ? []
+        : [
+            ...record.requests
+              .filter((request) => request.time >= chosenAt)
+              .map((request) => new URL(request.url))
+              .filter((url) => !["blob:", "data:", "about:"].includes(url.protocol))
+              .map((url) => `${url.pathname}${url.search}`),
+            ...log.filter((entry) => Date.parse(entry.time) >= chosenAt).map((entry) => `${entry.path}${entry.query}`),
+          ];
+    outcome.fetchedAfterTheFilesWereChosen = [...new Set(later)].sort();
+    outcome.notAllowedAfterTheFilesWereChosen = outcome.fetchedAfterTheFilesWereChosen.filter((address) => !AFTER_THE_FILES.some((kind) => kind.test.test(address)));
+    outcome.markers = findMarkers([...record.requests.map(sentByBrowser), ...log.map(sentToServer)]);
+    outcome.otherOrigin = sinkHits.slice(sinkStart).map((hit) => `${hit.method} ${hit.url}`);
+    outcome.console = record.console.filter((line) => line.startsWith("error"));
+    outcome.pageErrors = [...record.errors, ...record.crashes];
+    outcomes.push(outcome);
+    await page?.close().catch(() => undefined);
+    console.log(`[verify] ${id}:   ${outcome.status === "pass" ? "ok  " : "FAIL"} ${scenario.title}${outcome.error ? ` - ${outcome.error.split("\n")[0]}` : ""}`);
+  }
+  return outcomes;
 }
 
 async function verify(id) {
@@ -425,7 +702,7 @@ async function verify(id) {
     const visitor = await driver.newPage();
     observe(visitor, ordinary);
     const links = new Set();
-    for (const path of ["/", "/tools", "/privacy", "/security", "/terms", "/verification-build", "/engine-check"]) {
+    for (const path of ["/", "/tools", "/privacy", "/security", "/terms", "/engine-check", "/merge-pdf", "/add-watermark"]) {
       await visitor.goto(`${site}${path}`, { waitUntil: driver.kind === "playwright" ? "networkidle" : "networkidle0", timeout: 60_000 });
       for (const href of await visitor.evaluate(() => Array.from(document.querySelectorAll("a[href]"), (link) => link.getAttribute("href")))) {
         links.add(href);
@@ -440,17 +717,27 @@ async function verify(id) {
       return url.origin !== site || !isBuiltFile(url.pathname);
     });
     step("No link of the site leads to a page that is not in the build, or to another site", dead.length === 0, dead.slice(0, 8).join(", "), { linksChecked: links.size });
+    // The build holds the local tools and no other: every tool the pages link to is one of them, and each of them has its page.
+    const linkedTools = [...links].map((href) => new URL(href, site).pathname.slice(1)).filter((slug) => /^[a-z0-9]+(-[a-z0-9]+)+$/.test(slug) && !["engine-check", "verification-build"].includes(slug));
+    const foreignTools = [...new Set(linkedTools)].filter((slug) => !LOCAL_TOOL_SLUGS.includes(slug));
+    const missingTools = LOCAL_TOOL_SLUGS.filter((slug) => !builtFiles.has(`/${slug}.html`) || !linkedTools.includes(slug));
+    const serverTools = ["compress-pdf", "pdf-to-word", "pdf-to-excel", "pdf-to-pdfa", "word-to-pdf", "edit-pdf", "sign-pdf", "html-to-pdf"].filter((slug) => builtFiles.has(`/${slug}.html`));
+    step(`The build holds the ${LOCAL_TOOL_SLUGS.length} local tools and no other tool`, foreignTools.length === 0 && missingTools.length === 0 && serverTools.length === 0, `not local: ${[...foreignTools, ...serverTools].join(", ")}; missing: ${missingTools.join(", ")}`, { tools: LOCAL_TOOL_SLUGS });
+    await visitor.goto(`${site}/crop-pdf`, { waitUntil: driver.kind === "playwright" ? "networkidle" : "networkidle0", timeout: 60_000 });
+    const toolPage = await visitor.evaluate(() => ({ text: document.body.textContent, placeNotes: document.querySelectorAll('[data-testid="place-note"]').length, privacy: document.querySelector('[data-testid="privacy-line"]')?.textContent.trim() ?? "" }));
+    step("A tool page says that files stay on the device, and offers nothing that would need a server", /stay on this device/.test(toolPage.privacy) && toolPage.placeNotes === 0 && !/Auto-trim|development build|uploaded to the server/i.test(toolPage.text), toolPage.privacy);
     // Moving between pages inside the application (its router fetches the next page's data).
     await visitor.goto(`${site}/`, { waitUntil: driver.kind === "playwright" ? "networkidle" : "networkidle0", timeout: 60_000 });
-    await visitor.evaluate(() => document.querySelector('a[href="/engine-check"]')?.click());
+    await visitor.evaluate(() => document.querySelector('main a[href="/split-pdf"]')?.click());
     await sleep(1500);
     const routed = await visitor.evaluate(() => window.location.pathname);
-    step("Moving between pages works under the policy", routed === "/engine-check", routed);
+    step("Moving between pages works under the policy", routed === "/split-pdf", routed);
     const policyFacts = await visitor.evaluate(() => ({
       meta: document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute("content") ?? null,
       closed: window.__paperloomClosed ?? null,
       firstScriptIsLockdown: (document.querySelector("script")?.textContent ?? "").includes("lockdown"),
-      hydrated: Boolean(document.querySelector("[data-engine-check]")),
+      // The upload area names the limit of the device only once the page's scripts have run.
+      hydrated: Boolean(document.querySelector('[data-testid="file-input"]')) && /on this device/.test(document.querySelector("main")?.textContent ?? ""),
     }));
     step("Every page carries its policy, and the lock-down is its first script", Boolean(policyFacts.meta) && policyFacts.firstScriptIsLockdown && Array.isArray(policyFacts.closed), JSON.stringify(policyFacts.closed));
     step("The pages come alive (their scripts pass the policy)", policyFacts.hydrated === true);
@@ -550,6 +837,66 @@ async function verify(id) {
       }
     }
     await page.close().catch(() => undefined);
+
+    // ----------------------------------------------------------------------- 3b. every local tool, used like a visitor
+    if (walksTheTools) {
+      const walkLogStart = readServerLog().length;
+      const walkSinkStart = sinkHits.length;
+      const outcomes = await walkTheTools(driver, id);
+      result.tools = outcomes;
+      const failed = outcomes.filter((outcome) => outcome.status !== "pass");
+      const covered = new Set(outcomes.filter((outcome) => outcome.status === "pass" && (outcome.told?.outputs?.length ?? 0) > 0).map((outcome) => outcome.tool));
+      const withoutRun = LOCAL_TOOL_SLUGS.filter((slug) => !covered.has(slug));
+      step(`Each of the ${LOCAL_TOOL_SLUGS.length} local tools runs from choosing files to reading the result`, withoutRun.length === 0, `no complete run for: ${withoutRun.join(", ")}`, {
+        runs: outcomes.length,
+        results: outcomes.reduce((sum, outcome) => sum + (outcome.told?.outputs?.length ?? 0), 0),
+        seconds: Math.round(outcomes.reduce((sum, outcome) => sum + outcome.milliseconds, 0) / 1000),
+      });
+      step("Every run of the walk passes: password prompt, damaged file, batch, ZIP download, cancelling, the limit of the device", failed.length === 0, failed.map((outcome) => `${outcome.id}: ${outcome.error}`).join(" | "), {
+        runs: outcomes.map((outcome) => ({ id: outcome.id, tool: outcome.tool, status: outcome.status, covers: outcome.covers, milliseconds: outcome.milliseconds })),
+      });
+      const leaks = outcomes.flatMap((outcome) => outcome.problems.map((problem) => `${outcome.id}: ${problem}`));
+      step("While the tools are used, records (a) and (b) hold nothing but GET requests for files of the build, none with a body", leaks.length === 0, leaks.slice(0, 6).join(" | "), {
+        requestsSeenByTheBrowser: outcomes.reduce((sum, outcome) => sum + outcome.requests.seenByTheBrowser, 0),
+        requestsSeenByTheServer: outcomes.reduce((sum, outcome) => sum + outcome.requests.seenByTheServer, 0),
+      });
+      const late = outcomes.flatMap((outcome) => outcome.notAllowedAfterTheFilesWereChosen.map((address) => `${outcome.id}: ${address}`));
+      const kinds = Object.fromEntries(AFTER_THE_FILES.map((kind) => [kind.what, [...new Set(outcomes.flatMap((outcome) => outcome.fetchedAfterTheFilesWereChosen.filter((address) => kind.test.test(address))))].sort()]));
+      step("After the files are chosen, a page fetches only engine modules and fonts, scripts of the build, and data of the site's own pages", late.length === 0, late.slice(0, 6).join(" | "), kinds);
+      const found = outcomes.flatMap((outcome) => outcome.markers.map((marker) => `${outcome.id}: ${marker}`));
+      step(`None of the ${marked.markers.length} markers - names, text, details and passwords of the files, and what was typed - occurs in any address, header or body`, found.length === 0, found.slice(0, 6).join(" | "), {
+        markers: marked.markers.length,
+        formsSearchedFor: MARKER_FORMS.length,
+        piecesSearched: outcomes.reduce((sum, outcome) => sum + outcome.requests.seenByTheBrowser + outcome.requests.seenByTheServer, 0),
+      });
+      const elsewhere = sinkHits.slice(walkSinkStart);
+      step("While the tools are used, record (c) stays empty: nothing reaches another origin", elsewhere.length === 0, JSON.stringify(elsewhere.slice(0, 3)));
+      const noisy = outcomes.flatMap((outcome) => [...outcome.console, ...outcome.pageErrors].map((line) => `${outcome.id}: ${line}`));
+      step("The walk causes no error in a page and no violation of the policy", noisy.length === 0, noisy.slice(0, 5).join(" | "));
+
+      // What is left in the browser when the tools have been used and their pages are closed.
+      const keeper = await driver.newPage();
+      await keeper.goto(`${site}/merge-pdf`, { waitUntil: "load", timeout: 60_000 });
+      const kept = await keeper.evaluate(async () => {
+        const entries = (store) => Object.fromEntries(Array.from({ length: store.length }, (_, index) => [store.key(index), store.getItem(store.key(index))]));
+        return {
+          localStorage: entries(localStorage),
+          sessionStorage: entries(sessionStorage),
+          cookies: document.cookie,
+          databases: typeof indexedDB.databases === "function" ? (await indexedDB.databases()).map((database) => database.name) : null,
+          caches: typeof caches === "undefined" ? null : await caches.keys().catch(() => null),
+          serviceWorkers: navigator.serviceWorker ? (await navigator.serviceWorker.getRegistrations().catch(() => [])).length : 0,
+        };
+      });
+      await keeper.close().catch(() => undefined);
+      const keptText = JSON.stringify(kept);
+      const keptMarkers = findMarkers([{ where: "the browser's storage", text: keptText }]);
+      const empty = Object.keys(kept.localStorage).length === 0 && Object.keys(kept.sessionStorage).length === 0 && kept.cookies === "" && (kept.databases ?? []).length === 0 && (kept.caches ?? []).length === 0 && kept.serviceWorkers === 0;
+      step("After the walk the browser keeps nothing: no stored note, cookie, database, cache or service worker, and no trace of a file", empty && keptMarkers.length === 0, keptText.slice(0, 300), kept);
+      result.toolsNetwork = { serverRequests: readServerLog().length - walkLogStart, otherOrigin: elsewhere.length, markersFound: found.length };
+    } else {
+      step("The walk through the local tools", null, "left out on this run (--no-tools)");
+    }
 
     // ----------------------------------------------------------------------- 4. memory until the browser refuses
     {
@@ -662,6 +1009,27 @@ async function verify(id) {
 }
 
 // --------------------------------------------------------------------------- run
+
+// Before any browser is judged: the walk and its records, on a tool that uses the server, see the upload.
+if (walksTheTools && !flag("no-control")) {
+  // In the first browser of the run that is there, so that its own record (a) is the one shown to see the upload.
+  const controlBrowser = wanted.find((id) => BROWSERS[id] && (id === "webkit" ? option("playwright", "") !== "" : existsSync(BROWSERS[id].path)));
+  if (!controlBrowser) {
+    control.serverTool = { ok: false, error: "none of the browsers of this run was found, so the control could not be made" };
+  } else {
+    console.log(`[verify] control on a tool that uses the server, in ${BROWSERS[controlBrowser].name} ...`);
+    control.serverTool = await controlOnAServerTool(controlBrowser);
+  }
+  console.log(`[verify] control: ${control.serverTool.ok ? `the walk sees the upload of a server tool (${control.serverTool.serverLogFlags.length} requests with a body in the server's log, ${control.serverTool.markersFound.length} marker hits)` : `THE WALK DID NOT REPORT THE UPLOAD OF A SERVER TOOL: ${JSON.stringify(control.serverTool).slice(0, 900)}`}`);
+  if (!control.serverTool.ok) {
+    server.kill();
+    sinkServer.close();
+    process.exit(1);
+  }
+} else if (walksTheTools) {
+  control.serverTool = { ok: null, skipped: "--no-control: the walk was not shown to see an upload on this run" };
+  console.log("[verify] control on a server tool: LEFT OUT (--no-control)");
+}
 
 const summary = [];
 try {

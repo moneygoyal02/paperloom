@@ -5,10 +5,48 @@
  * itself and answers with `Blob`s. No file content ever passes through the page's own memory.
  */
 
-/** The tools the engine can run in this step, plus one question the interface asks about a file. */
-export type EngineTool = "merge-pdf" | "protect-pdf" | "jpg-to-pdf" | "png-to-pdf" | "describe-pdf";
+/** The tools that run on the visitor's device (docs/09-phase-2-plan.md, section 3.1). */
+export const LOCAL_TOOLS = [
+  "merge-pdf",
+  "split-pdf",
+  "remove-pages",
+  "extract-pages",
+  "organize-pdf",
+  "rotate-pdf",
+  "add-page-numbers",
+  "add-watermark",
+  "crop-pdf",
+  "repair-pdf",
+  "remove-metadata",
+  "jpg-to-pdf",
+  "png-to-pdf",
+  "protect-pdf",
+  "unlock-pdf",
+  "change-permissions",
+] as const;
 
-export const ENGINE_TOOLS: readonly EngineTool[] = ["merge-pdf", "protect-pdf", "jpg-to-pdf", "png-to-pdf", "describe-pdf"];
+export type LocalTool = (typeof LOCAL_TOOLS)[number];
+
+/** What the interface asks about a file before a task: can it be opened, and what does it say about itself. */
+export const ENGINE_QUESTIONS = ["describe-pdf", "document-info"] as const;
+
+export type EngineQuestion = (typeof ENGINE_QUESTIONS)[number];
+
+/** Everything the engine can be asked to do. */
+export type EngineTool = LocalTool | EngineQuestion;
+
+export const ENGINE_TOOLS: readonly EngineTool[] = [...LOCAL_TOOLS, ...ENGINE_QUESTIONS];
+
+export function isLocalTool(tool: string): tool is LocalTool {
+  return (LOCAL_TOOLS as readonly string[]).includes(tool);
+}
+
+export function isEngineQuestion(tool: string): tool is EngineQuestion {
+  return (ENGINE_QUESTIONS as readonly string[]).includes(tool);
+}
+
+/** The modules of the engine. Only `core` is needed by every job; the others are fetched by the job that needs them. */
+export type EngineModule = "core" | "images" | "fonts" | "brotli" | "saslprep";
 
 export interface JobFile {
   blob: Blob;
@@ -16,9 +54,18 @@ export interface JobFile {
   password?: string;
 }
 
+/** A file that is used, not worked on: the picture of a watermark. */
+export interface JobAsset {
+  /** What it is used as: "watermark". */
+  key: string;
+  blob: Blob;
+  name: string;
+}
+
 export interface JobRequest {
   tool: EngineTool;
   files: JobFile[];
+  assets?: JobAsset[];
   options: Record<string, unknown>;
   /** The most the engine may hold during this job, in bytes. Zero means no limit of its own. */
   memoryLimit: number;
@@ -82,7 +129,7 @@ export interface EngineFailure {
 /** Measurements and probes for the check page. They never touch a visitor's file. */
 export type DiagnosticCommand =
   | { command: "state" }
-  | { command: "load"; module: "core" | "images" }
+  | { command: "load"; module: EngineModule }
   | { command: "allocate"; megabytes: number; limitBytes?: number }
   | { command: "release" }
   | { command: "fail" }
@@ -92,7 +139,11 @@ export type DiagnosticCommand =
   | { command: "network" ; foreign: string }
   | { command: "zip"; files: Array<{ name: string; blob: Blob }> };
 
-export type WorkerRequest = { type: "run"; id: number; job: JobRequest } | { type: "diagnostic"; id: number; diagnostic: DiagnosticCommand };
+export type WorkerRequest =
+  | { type: "run"; id: number; job: JobRequest }
+  /** Several results as one archive. The answer is `diagnosed` with `{ blob, size }`. */
+  | { type: "zip"; id: number; files: Array<{ name: string; blob: Blob }> }
+  | { type: "diagnostic"; id: number; diagnostic: DiagnosticCommand };
 
 export type WorkerAnswer =
   | { type: "progress"; id: number; fraction: number; message: string }

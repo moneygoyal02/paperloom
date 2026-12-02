@@ -4,22 +4,32 @@
  *   npm run build && npm run test:ui
  *
  * It starts its own production server on a free port with a private data folder,
- * walks through the pages on desktop, tablet and phone sizes, runs real tasks
- * through the interface (upload, options, progress, result, download) and checks
- * each result by sending it back to the server's PDF inspector. Screenshots are
- * written to tests/ui/screenshots. Any browser console error fails the run.
+ * walks through the pages on desktop, tablet and phone sizes, and runs real tasks
+ * through the interface (files, options, progress, result, download).
+ *
+ * A tool either works on the visitor's device or still uses the server of this build
+ * (src/lib/tools/registry.ts). The result of a server tool is sent back to the server's PDF
+ * inspector. The result of a local tool exists in the browser tab only: it is read from there
+ * and looked at in this process, with the same inspector called directly - and the test fails
+ * if the page of a local tool sent anything at all (tests/ui/local-tools.mjs holds these runs,
+ * which scripts/verify-desktop.mjs repeats on the static build in every desktop browser).
+ *
+ * Screenshots are written to tests/ui/screenshots. Any browser console error fails the run.
  *
  * Environment: CHROME_PATH (browser to use), PAPERLOOM_URL (test a running server instead),
  * ONLY (run only the checks whose name contains this text, e.g. ONLY=crop).
  */
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import puppeteer from "puppeteer-core";
+
+import { LOCAL_TOOL_SLUGS, prepareLocalFiles, resultFolders, SCENARIOS, Ui } from "./local-tools.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const SAMPLES = path.join(ROOT, "tests", ".tmp", "samples");
@@ -172,6 +182,11 @@ async function newPage(viewport = "desktop") {
     await page.setUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1");
   }
   page.setDefaultTimeout(45_000);
+  // Everything the page asks for, for the check that a tool that works on the device sends nothing.
+  page.sent = [];
+  page.on("request", (request) => {
+    page.sent.push({ method: request.method(), url: request.url(), body: Boolean(request.hasPostData?.() || request.postData()) });
+  });
   const expected = new Set();
   page.expectFailure = (pattern) => expected.add(pattern);
   page.on("console", (message) => {
@@ -281,22 +296,89 @@ async function runTool(page, timeout = 180_000) {
   }
 }
 
-/** Send the first result file back to the server's inspector, from inside the page (same cookies). */
+/**
+ * The engine's inspector, called in this process: what /api/inspect answers, for a file on disk.
+ * The result of a local tool never reaches a server, so the server cannot be asked about it.
+ */
+function inspectFile(file, action, extra = {}) {
+  const python = path.join(ROOT, "engine", ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
+  const job = { action: "inspect", inspect: action, inputs: [{ path: file, name: path.basename(file), kind: "pdf", role: "main", password: extra.password ?? null }], options: extra, outputDir: path.dirname(file) };
+  const completed = spawnSync(python, ["-X", "utf8", "-m", "pdfengine"], { cwd: path.join(ROOT, "engine"), input: JSON.stringify(job), encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const messages = completed.stdout
+    .split("\n")
+    .filter((line) => line.trim().startsWith("{"))
+    .map((line) => JSON.parse(line));
+  const answer = messages.find((message) => message.event === "result");
+  if (answer) {
+    return answer.data;
+  }
+  const failure = messages.find((message) => message.event === "error");
+  return { error: { code: failure?.code ?? "INTERNAL", message: failure?.message ?? (completed.stderr || "the inspector gave no answer").trim().split("\n").pop() } };
+}
+
+/**
+ * Look at a result file. One that a server tool made is sent back to the server's inspector, from
+ * inside the page (same cookies). One that a local tool made is read out of the tab - its address
+ * starts with "blob:" - and inspected in this process; `local` tells which it was.
+ */
 async function inspectResult(page, action = "info", extra = {}, index = 0) {
-  return page.evaluate(
-    async (inspection, more, position) => {
-      const link = document.querySelectorAll('[data-testid="output-link"]')[position];
-      const file = await fetch(link.getAttribute("href"));
-      const blob = await file.blob();
-      const head = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
-      const sent = await fetch("/api/uploads?tool=merge-pdf", { method: "POST", headers: { "X-File-Name": "check.pdf", "Content-Type": "application/octet-stream" }, body: blob });
-      const uploaded = await sent.json();
-      const response = await fetch("/api/inspect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ uploadId: uploaded.id, action: inspection, ...more }) });
-      return { status: file.status, disposition: file.headers.get("content-disposition"), magic: String.fromCharCode(...head), size: blob.size, inspect: await response.json() };
-    },
-    action,
-    extra,
-    index,
+  const link = await page.evaluate((position) => {
+    const anchor = document.querySelectorAll('[data-testid="output-link"]')[position];
+    return { address: anchor.getAttribute("href"), name: anchor.getAttribute("download") };
+  }, index);
+  if (!link.address.startsWith("blob:")) {
+    const checked = await page.evaluate(
+      async (inspection, more, position) => {
+        const anchor = document.querySelectorAll('[data-testid="output-link"]')[position];
+        const file = await fetch(anchor.getAttribute("href"));
+        const blob = await file.blob();
+        const head = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
+        const sent = await fetch("/api/uploads?tool=compress-pdf", { method: "POST", headers: { "X-File-Name": "check.pdf", "Content-Type": "application/octet-stream" }, body: blob });
+        const uploaded = await sent.json();
+        const response = await fetch("/api/inspect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ uploadId: uploaded.id, action: inspection, ...more }) });
+        return { status: file.status, disposition: file.headers.get("content-disposition"), magic: String.fromCharCode(...head), size: blob.size, inspect: await response.json() };
+      },
+      action,
+      extra,
+      index,
+    );
+    return { ...checked, local: false, name: /filename="([^"]+)"/.exec(checked.disposition ?? "")?.[1] ?? link.name };
+  }
+  const data = await page.evaluate(async (address) => {
+    const bytes = new Uint8Array(await (await fetch(address)).arrayBuffer());
+    let text = "";
+    for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+      text += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+    }
+    return btoa(text);
+  }, link.address);
+  const bytes = Buffer.from(data, "base64");
+  const folder = mkdtempSync(path.join(tmpdir(), "paperloom-result-"));
+  try {
+    const file = path.join(folder, "result.pdf");
+    writeFileSync(file, bytes);
+    return { status: 200, disposition: null, local: true, name: link.name, magic: bytes.subarray(0, 5).toString("latin1"), size: bytes.length, inspect: inspectFile(file, action, extra) };
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+/** Where the result says it is, and whether the page of a local tool kept everything to itself. */
+async function assertMadeOnThisDevice(page, label) {
+  const place = await page.$eval('[data-testid="result-place"]', (element) => element.textContent.trim());
+  assert.match(place, /Made on this device/, `${label}: the result says “${place}”`);
+  const addresses = await page.$$eval('[data-testid="output-link"], [data-testid="download-all"]', (links) => links.map((link) => link.getAttribute("href")));
+  assert.ok(addresses.length > 0 && addresses.every((address) => address.startsWith("blob:")), `${label}: results are offered at ${addresses.join(", ")}`);
+  assertNothingSent(page, label);
+}
+
+/** A page that only ever asked for files: no request with a body, none that is not a GET, none to the task routes of the server. */
+function assertNothingSent(page, label) {
+  const sent = page.sent.filter((request) => !/^(blob|data):/.test(request.url) && (request.method !== "GET" || request.body || /\/api\/(uploads|jobs|inspect)/.test(request.url)));
+  assert.deepEqual(
+    sent.map((request) => `${request.method} ${new URL(request.url).pathname}`),
+    [],
+    `${label}: the page sent something`,
   );
 }
 
@@ -501,16 +583,16 @@ const OTHER_PAGES = ["/", "/tools", "/security", "/privacy", "/terms"];
 
 /** One workspace of every kind, with what has to be on screen before it is judged. */
 const PHONE_WORKSPACES = [
-  { tool: "/merge-pdf", files: ["report.pdf", "appendix.pdf"], ready: () => [...document.querySelectorAll('[data-testid="file-card"]')].filter((card) => card.textContent.includes("Uploaded")).length === 2 },
-  { tool: "/add-watermark", files: ["report.pdf"], ready: () => Boolean(document.querySelector('[data-testid="file-card"]')?.textContent.includes("Uploaded")) },
-  { tool: "/remove-metadata", files: ["report.pdf"], ready: () => Boolean(document.querySelector('[data-testid="file-card"]')?.textContent.includes("Uploaded")) },
+  { tool: "/merge-pdf", files: ["report.pdf", "appendix.pdf"], ready: () => [...document.querySelectorAll('[data-testid="file-card"]')].filter((card) => card.querySelector('[data-testid="file-ready"]')).length === 2 },
+  { tool: "/add-watermark", files: ["report.pdf"], ready: () => Boolean(document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]')) },
+  { tool: "/remove-metadata", files: ["report.pdf"], ready: () => Boolean(document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]')) },
   { tool: "/organize-pdf", files: ["report.pdf"], ready: () => document.querySelectorAll('[data-testid="page-card"] canvas').length === 3 },
   { tool: "/rotate-pdf", files: ["mixed-sizes.pdf"], ready: () => document.querySelectorAll('[data-testid="page-card"] canvas').length === 12 },
   { tool: "/crop-pdf", files: ["report.pdf"], ready: () => Boolean(document.querySelector('[data-testid="crop-frame"]')) },
   { tool: "/edit-pdf", files: ["report.pdf"], ready: () => document.querySelector('[data-testid="editor-overlay"]') !== null && document.querySelector("canvas")?.width > 100 },
   { tool: "/redact-pdf", files: ["customer-letter.pdf"], ready: () => document.querySelector('[data-testid="editor-overlay"]') !== null && document.querySelector("canvas")?.width > 100 },
   { tool: "/fill-pdf-forms", files: ["form.pdf"], ready: () => Boolean(document.querySelector('[data-field="full_name"]')) },
-  { tool: "/compare-pdf", files: ["report.pdf", "appendix.pdf"], ready: () => [...document.querySelectorAll('[data-testid="file-card"]')].filter((card) => card.textContent.includes("Uploaded")).length === 2 },
+  { tool: "/compare-pdf", files: ["report.pdf", "appendix.pdf"], ready: () => [...document.querySelectorAll('[data-testid="file-card"]')].filter((card) => card.querySelector('[data-testid="file-ready"]')).length === 2 },
   { tool: "/html-to-pdf", files: [], ready: () => Boolean(document.querySelector('[data-testid="html-tab-url"]')) },
 ];
 
@@ -596,6 +678,7 @@ async function phones() {
     await assertPinnedAction(page, "remove pages");
     await shot(page, "mobile-remove-pages");
     await runTool(page);
+    await assertMadeOnThisDevice(page, "remove pages on a phone");
     const checked = await inspectResult(page, "info");
     assert.equal(checked.inspect.pages, 10);
     await page.close();
@@ -646,15 +729,36 @@ async function phones() {
     await page.waitForSelector('[data-testid="mobile-drawer"]');
     await page.click('button[aria-label="Close menu"]');
 
+    // A tool that works on the device needs no secure context: workers and WebAssembly are enough.
     await upload(page, ["report.pdf", "appendix.pdf"]);
-    await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="file-card"]')].filter((card) => card.textContent.includes("Uploaded") && card.querySelector("canvas")).length === 2, { timeout: 60_000 });
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="file-card"]')].filter((card) => card.querySelector('[data-testid="file-ready"]') && card.querySelector("canvas")).length === 2, { timeout: 60_000 });
     await runTool(page);
+    await assertMadeOnThisDevice(page, "merge through a plain HTTP address");
     const checked = await inspectResult(page, "info");
-    assert.equal(checked.status, 200);
-    assert.equal(checked.inspect.pages, 5, "the two files were merged and the result can be downloaded through this address");
+    assert.equal(checked.inspect.pages, 5, "the two files were merged on the device");
 
-    // The upload, the task and the download above all depended on the visitor cookie and the same-site
-    // check accepting the address the visitor really uses.
+    // Here the browser offers no AES of its own (crypto.subtle is missing), so the engine encrypts by itself.
+    await page.goto(`${base}/protect-pdf`, { waitUntil: "networkidle2" });
+    assert.equal(await page.evaluate(() => typeof crypto.subtle), "undefined", "this address has no crypto.subtle");
+    await upload(page, ["report.pdf"]);
+    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'), { timeout: 60_000 });
+    await (await page.$('aside input[type="password"]')).type("typed on plain HTTP");
+    await page.type('aside input[aria-label^="Repeat"]', "typed on plain HTTP");
+    await runTool(page);
+    await assertMadeOnThisDevice(page, "protect through a plain HTTP address");
+    assert.equal((await inspectResult(page, "info")).inspect.error?.code, "PASSWORD_REQUIRED", "the file was encrypted without the browser's own AES");
+    assert.equal((await inspectResult(page, "info", { password: "typed on plain HTTP" })).inspect.pages, 3, "and opens with the password that was typed");
+
+    // A tool that still uses the server: the upload, the task and the download all depend on the
+    // visitor cookie and the same-site check accepting the address the visitor really uses.
+    await page.goto(`${base}/linearize-pdf`, { waitUntil: "networkidle2" });
+    await upload(page, ["report.pdf"]);
+    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'), { timeout: 60_000 });
+    await runTool(page);
+    const served = await inspectResult(page, "info");
+    assert.equal(served.status, 200);
+    assert.equal(served.local, false);
+    assert.equal(served.inspect.pages, 3, "the file went to the server and the result can be downloaded through this address");
     assert.equal(new URL(page.url()).hostname, NETWORK_NAME, "the visitor stays on the address they came through");
     await page.close();
   });
@@ -673,9 +777,10 @@ async function coreTools() {
     assert.equal(await page.$$eval('[role="dialog"] .grid button', (buttons) => buttons.length), 1, "the list is filtered to the matching tool");
     await Promise.all([page.waitForNavigation(), clickText(page, '[role="dialog"] button', "Merge PDF")]);
     await page.waitForFunction(() => document.querySelectorAll('[data-testid="file-card"]').length === 2);
-    await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="file-card"]')].every((card) => card.textContent.includes("Uploaded") && card.querySelector("canvas")));
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="file-card"]')].every((card) => card.querySelector('[data-testid="file-ready"]') && card.querySelector("canvas")));
     const names = () => page.$$eval('[data-testid="file-card"]', (cards) => cards.map((card) => card.querySelector("p").textContent.trim()));
     assert.deepEqual(await names(), ["report.pdf", "appendix.pdf"]);
+    assert.deepEqual(await page.$$eval('[data-testid="file-ready"]', (marks) => marks.map((mark) => mark.textContent.trim())), ["Ready", "Ready"], "files handed over from the homepage are ready at once: nothing is uploaded");
     assert.ok((await page.$$eval('[data-testid="file-card"]', (cards) => cards.map((card) => card.textContent))).every((text) => /\d pages/.test(text)), "page counts are shown");
 
     // Drag the second card in front of the first.
@@ -687,10 +792,11 @@ async function coreTools() {
     await shot(page, "desktop-merge-files");
     await runTool(page);
     await shot(page, "desktop-merge-result");
+    await assertMadeOnThisDevice(page, "merge");
     const checked = await inspectResult(page, "search", { terms: ["Beta page 1", "Alpha page 1"] });
-    assert.equal(checked.status, 200);
+    assert.equal(checked.local, true, "the merged file exists in this tab only");
     assert.equal(checked.magic, "%PDF-");
-    assert.match(checked.disposition, /^attachment/);
+    assert.match(checked.name, /\.pdf$/, "the download carries a file name");
     const pageOf = (text) => checked.inspect.matches.find((match) => match.text.includes(text))?.page;
     assert.equal(pageOf("Beta page 1"), 1, "the dragged order was used");
     assert.equal(pageOf("Alpha page 1"), 3);
@@ -749,6 +855,7 @@ async function coreTools() {
     await page.waitForFunction(() => !document.body.textContent.includes("that exist in this document"));
     await shot(page, "desktop-remove-pages");
     await runTool(page);
+    await assertMadeOnThisDevice(page, "remove pages");
     const checked = await inspectResult(page, "info");
     assert.equal(checked.inspect.pages, 8);
     await page.close();
@@ -774,6 +881,7 @@ async function coreTools() {
     await page.waitForFunction(() => document.querySelectorAll('[data-testid="page-card"]').length === 2);
     await shot(page, "desktop-organize");
     await runTool(page);
+    await assertMadeOnThisDevice(page, "organize");
     const info = await inspectResult(page, "info");
     assert.equal(info.inspect.pages, 2);
     assert.equal(info.inspect.pageSizes[1][2], 90, "the rotation was applied");
@@ -789,7 +897,7 @@ async function coreTools() {
     const page = await newPage("mobile");
     await open(page, "/compress-pdf");
     await upload(page, ["photos.pdf"]);
-    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"]')?.textContent.includes("Uploaded"), { timeout: 60_000 });
+    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'), { timeout: 60_000 });
     await clickText(page, "label", "Extreme");
     await assertNoOverflow(page, "compress workspace on a phone");
     await shot(page, "mobile-compress-workspace");
@@ -820,6 +928,7 @@ async function coreTools() {
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => !document.querySelector("#pdf-password") && document.querySelector('[data-testid="file-card"] canvas'));
     await runTool(page);
+    await assertMadeOnThisDevice(page, "unlock");
     const checked = await inspectResult(page, "info");
     assert.equal(checked.inspect.encrypted, false);
     assert.equal(checked.inspect.pages, 3);
@@ -831,6 +940,7 @@ async function coreTools() {
     await open(page, "/rotate-pdf");
     await upload(page, ["not-really.pdf"]);
     await page.waitForFunction(() => /damaged|could not be (opened|read)|not a (real|valid) PDF/i.test(document.querySelector("main").textContent), { timeout: 60_000 });
+    assertNothingSent(page, "a damaged file in a local tool");
     await shot(page, "desktop-damaged-file");
     await page.close();
   });
@@ -908,7 +1018,7 @@ async function coreTools() {
         x,
         y,
       );
-    const uploaded = (count) => page.waitForFunction((expected) => [...document.querySelectorAll('[data-testid="file-card"]')].filter((card) => card.textContent.includes("Uploaded")).length === expected, { timeout: 60_000 }, count);
+    const uploaded = (count) => page.waitForFunction((expected) => [...document.querySelectorAll('[data-testid="file-card"]')].filter((card) => card.querySelector('[data-testid="file-ready"]')).length === expected, { timeout: 60_000 }, count);
 
     await carry(["report.pdf", "appendix.pdf"]);
     const box = await centreOf(page, "main button");
@@ -933,6 +1043,7 @@ async function coreTools() {
     await sleep(500);
     assert.equal((await page.$$('[data-testid="file-card"]')).length, 3);
     await runTool(page);
+    await assertMadeOnThisDevice(page, "merge of dropped files");
     const checked = await inspectResult(page, "info");
     assert.equal(checked.inspect.pages, 17, "the three dropped files were merged: 3 + 2 + 12 pages");
     await page.close();
@@ -942,7 +1053,7 @@ async function coreTools() {
     const page = await newPage("desktop");
     await open(page, "/linearize-pdf");
     await upload(page, ["report.pdf"]);
-    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"]')?.textContent.includes("Uploaded"));
+    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'));
     await runTool(page);
     const passedOn = await page.evaluate(async () => {
       const heading = [...document.querySelectorAll('[data-testid="result-panel"] p')].find((paragraph) => paragraph.textContent.trim() === "Continue with this file");
@@ -956,7 +1067,7 @@ async function coreTools() {
     assert.match(passedOn.fileName, /^report.*\.pdf$/, `unexpected result name “${passedOn.fileName}”`);
     await page.waitForFunction(() => location.pathname !== "/linearize-pdf", { timeout: 30_000 });
     await page.waitForFunction(
-      () => [...document.querySelectorAll('[data-testid="file-card"]')].some((card) => card.textContent.includes("Uploaded")) || document.querySelector('[data-testid="page-card"] canvas, [data-testid="editor-overlay"], [data-testid="crop-frame"]'),
+      () => [...document.querySelectorAll('[data-testid="file-card"]')].some((card) => card.querySelector('[data-testid="file-ready"]')) || document.querySelector('[data-testid="page-card"] canvas, [data-testid="editor-overlay"], [data-testid="crop-frame"]'),
       { timeout: 60_000 },
     );
     assert.ok((await page.$eval("main", (main) => main.textContent)).includes(passedOn.fileName), `“${passedOn.fileName}” is loaded in the next tool (${passedOn.tool})`);
@@ -965,7 +1076,7 @@ async function coreTools() {
     // Second task, then "Delete files now": the result must be gone from the server, not just from the page.
     await open(page, "/linearize-pdf");
     await upload(page, ["appendix.pdf"]);
-    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"]')?.textContent.includes("Uploaded"));
+    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'));
     await runTool(page);
     const link = await page.$eval('[data-testid="output-link"]', (anchor) => anchor.getAttribute("href"));
     assert.equal(await page.evaluate(async (target) => (await fetch(target)).status, link), 200);
@@ -975,6 +1086,161 @@ async function coreTools() {
     page.expectFailure(/404|410|\/api\/jobs\//);
     const after = await page.evaluate(async (target) => (await fetch(target)).status, link);
     assert.ok(after === 404 || after === 410, `a deleted result still answers ${after}`);
+    await page.close();
+  });
+}
+
+// --------------------------------------------------------------------------- the tools that work on the device
+
+async function localTools() {
+  await step("every tool that works on the device has a run from files to result", async () => {
+    const covered = new Set(SCENARIOS.map((scenario) => scenario.tool));
+    assert.deepEqual(
+      LOCAL_TOOL_SLUGS.filter((slug) => !covered.has(slug)),
+      [],
+      "tools without a run",
+    );
+    for (const wanted of ["password prompt", "damaged file", "batch", "ZIP download", "cancel", "memory estimate, warning and refusal"]) {
+      assert.ok(SCENARIOS.some((scenario) => scenario.covers.includes(wanted)), `no run covers: ${wanted}`);
+    }
+  });
+
+  // The files of these runs are made only if one of the runs is wanted (ONLY=... leaves most out).
+  const smallScreens = (viewport) => `on this device, ${viewport} size: merge, split, rotate, page numbers, protect, unlock`;
+  const names = [...SCENARIOS.map((scenario) => `on this device: ${scenario.title}`), smallScreens("tablet"), smallScreens("mobile")];
+  const wanted = names.some((name) => !process.env.ONLY || name.toLowerCase().includes(process.env.ONLY.toLowerCase()));
+  const prepared = wanted ? prepareLocalFiles() : null;
+  const folders = resultFolders(path.join(ROOT, "tests", ".tmp", "local-results"));
+  const kit = prepared ? { files: prepared.files, secrets: prepared.secrets, folder: folders } : null;
+
+  for (const scenario of SCENARIOS) {
+    await step(`on this device: ${scenario.title}`, async () => {
+      const page = await newPage("desktop");
+      const ui = new Ui(page, { kind: "puppeteer", base: server.url });
+      await scenario.run(ui, kit);
+      assertNothingSent(page, scenario.id);
+      await page.close();
+    });
+  }
+
+  // The same workflows where the options are below the files and the action button is pinned to the screen.
+  const onSmallScreens = ["merge", "split-zip", "rotate-batch", "page-numbers", "protect", "unlock-password-prompt"];
+  for (const viewport of ["tablet", "mobile"]) {
+    await step(smallScreens(viewport), async () => {
+      const page = await newPage(viewport);
+      const ui = new Ui(page, { kind: "puppeteer", base: server.url });
+      for (const id of onSmallScreens) {
+        const scenario = SCENARIOS.find((candidate) => candidate.id === id);
+        await scenario.run(ui, { ...kit, folder: (name) => folders(`${viewport}-${name}`) });
+        await assertNoOverflow(page, `the result of ${id} at ${viewport} size`);
+      }
+      assertNothingSent(page, `local tools at ${viewport} size`);
+      await shot(page, `${viewport}-local-result`);
+      await page.close();
+    });
+  }
+
+  await step("all 46 tool pages say where they work: 16 on this device, 30 on the server of this build", async () => {
+    const page = await newPage("desktop");
+    await open(page, "/tools");
+    const tools = await page.evaluate(
+      (others) => [...new Set([...document.querySelectorAll("main a[href^='/']")].map((link) => link.getAttribute("href")))].filter((href) => /^\/[a-z0-9-]+$/.test(href) && !others.includes(href)),
+      OTHER_PAGES,
+    );
+    assert.equal(tools.length, 46);
+    const places = {};
+    for (const tool of tools) {
+      await open(page, tool);
+      places[tool.slice(1)] = await page.evaluate(() => ({
+        place: document.querySelector('[data-testid="place-note"]')?.getAttribute("data-place") ?? null,
+        note: document.querySelector('[data-testid="place-note"]')?.textContent.trim() ?? "",
+        privacy: document.querySelector('[data-testid="privacy-line"]')?.textContent.trim() ?? "",
+      }));
+    }
+    const onDevice = Object.keys(places).filter((slug) => places[slug].place === "device");
+    assert.deepEqual(onDevice.sort(), [...LOCAL_TOOL_SLUGS].sort(), "the tools that say they work on this device");
+    for (const [slug, said] of Object.entries(places)) {
+      if (LOCAL_TOOL_SLUGS.includes(slug)) {
+        assert.match(said.note, /Works on this device\. Your files are not uploaded\./, slug);
+        assert.match(said.privacy, /stay on this device.*never uploaded/, slug);
+      } else if (slug !== "html-to-pdf") {
+        // HTML to PDF has no upload box on its first screen; its note comes with the options.
+        assert.equal(said.place, "server", `${slug} does not say that it uses the server`);
+        assert.match(said.note, /still sends your files to the server of this development build/, slug);
+        assert.doesNotMatch(said.privacy, /stay on this device|never uploaded/, slug);
+      }
+    }
+    assertNothingSent(page, "opening the tool pages");
+    await page.close();
+  });
+
+  await step("crop, automatic trimming: the one task of a local tool that still uses the server says so, and uploads only when it starts", async () => {
+    const page = await newPage("desktop");
+    await open(page, "/crop-pdf");
+    await upload(page, ["report.pdf"]);
+    await page.waitForSelector('[data-testid="crop-frame"]');
+    assert.equal(await page.$eval('aside [data-testid="place-note"]', (note) => note.getAttribute("data-place")), "device");
+    await clickText(page, "aside label", "Auto-trim");
+    await page.waitForFunction(() => document.querySelector('aside [data-testid="place-note"]')?.getAttribute("data-place") === "server");
+    assertNothingSent(page, "choosing the automatic mode");
+    await shot(page, "desktop-crop-automatic");
+    await runTool(page);
+    const uploads = page.sent.filter((request) => request.method === "POST" && /\/api\/uploads/.test(request.url));
+    assert.equal(uploads.length, 1, "the file was uploaded once, when the task started");
+    assert.match(await page.$eval('[data-testid="result-place"]', (element) => element.textContent), /Available for/, "the result is on the server and says so");
+    const checked = await inspectResult(page, "info");
+    assert.equal(checked.local, false);
+    const [width, height] = checked.inspect.pageSizes[0];
+    assert.ok(width < 560 && height < 400, `the white margins were trimmed (the page is ${width} x ${height})`);
+    await page.close();
+  });
+
+  await step("a result is passed on: between local tools without a request, to a server tool by uploading it, and back by downloading it", async () => {
+    const page = await newPage("desktop");
+    const merged = async () => {
+      await open(page, "/merge-pdf");
+      await upload(page, ["report.pdf", "appendix.pdf"]);
+      await page.waitForFunction(() => document.querySelectorAll('[data-testid="file-card"] [data-testid="file-ready"]').length === 2, { timeout: 60_000 });
+      await runTool(page);
+      return page.$eval('[data-testid="output-link"]', (link) => link.getAttribute("download"));
+    };
+    const nextCard = (state) =>
+      page.waitForFunction((wanted) => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]')?.textContent.trim() === wanted, { timeout: 60_000 }, state);
+
+    // 1. Local to local: the file is handed over inside the tab.
+    let name = await merged();
+    await clickText(page, '[data-testid="result-panel"] button', "Add page numbers");
+    await page.waitForFunction(() => location.pathname === "/add-page-numbers", { timeout: 30_000 });
+    await nextCard("Ready");
+    assert.ok((await page.$eval("main", (main) => main.textContent)).includes(name), `“${name}” is loaded in the next tool`);
+    await runTool(page);
+    await assertMadeOnThisDevice(page, "merge, then page numbers");
+    assert.equal((await inspectResult(page, "info")).inspect.pages, 5);
+
+    // 2. Local to server: the visitor chose a tool that uses the server, and the file is uploaded for it.
+    name = await merged();
+    assertNothingSent(page, "before a server tool is chosen");
+    await clickText(page, '[data-testid="result-panel"] button', "Compress PDF");
+    await page.waitForFunction(() => location.pathname === "/compress-pdf", { timeout: 30_000 });
+    assert.equal(await page.$eval('[data-testid="place-note"]', (note) => note.getAttribute("data-place")), "server", "the next tool says that it uses the server");
+    await nextCard("Uploaded");
+    assert.equal(page.sent.filter((request) => request.method === "POST" && /\/api\/uploads/.test(request.url)).length, 1, "the merged file was uploaded once");
+    await runTool(page);
+    assert.match(await page.$eval('[data-testid="result-place"]', (element) => element.textContent), /Available for/);
+
+    // 3. Server to local: the result is fetched into the tab - one download - and stays there.
+    page.sent.length = 0;
+    await clickText(page, '[data-testid="result-panel"] button', "Protect PDF");
+    await page.waitForFunction(() => location.pathname === "/protect-pdf", { timeout: 30_000 });
+    await nextCard("Ready");
+    const fetched = page.sent.filter((request) => /\/api\//.test(request.url) && !/\/api\/session/.test(request.url));
+    assert.ok(fetched.length === 1 && fetched[0].method === "GET" && /\/api\/jobs\/[^/]+\/files\/0/.test(fetched[0].url), `the result was downloaded from the server once: ${fetched.map((request) => `${request.method} ${new URL(request.url).pathname}`).join(", ")}`);
+    page.sent.length = 0;
+    await (await page.$('aside input[type="password"]')).type("passed on and protected");
+    await page.type('aside input[aria-label^="Repeat"]', "passed on and protected");
+    await runTool(page);
+    await assertMadeOnThisDevice(page, "compress, then protect");
+    assert.equal((await inspectResult(page, "info", { password: "passed on and protected" })).inspect.pages, 5);
     await page.close();
   });
 }
@@ -1139,6 +1405,7 @@ async function editingTools() {
     await drag(page, handle, { x: frame.x + frame.width * 0.6, y: frame.y + frame.height * 0.5 });
     await shot(page, "desktop-crop");
     await runTool(page);
+    await assertMadeOnThisDevice(page, "crop with a frame");
     const checked = await inspectResult(page, "info");
     const [width, height] = checked.inspect.pageSizes[0];
     assert.ok(width < 595 * 0.75 && height < 842 * 0.65, `the page is still ${width} x ${height}`);
@@ -1197,7 +1464,7 @@ async function editingTools() {
     const page = await newPage("desktop");
     await open(page, "/protect-pdf");
     await upload(page, ["report.pdf"]);
-    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"]')?.textContent.includes("Uploaded"));
+    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'));
     assert.ok(await page.$eval('[data-testid="action-button"]', (button) => button.disabled), "no password yet");
     const fields = await page.$$('aside input[type="password"]');
     await fields[0].type("a long enough password");
@@ -1208,9 +1475,10 @@ async function editingTools() {
     await page.waitForFunction(() => !document.body.textContent.includes("The passwords do not match"));
     await shot(page, "desktop-protect");
     await runTool(page);
-    page.expectFailure(/422/); // the inspector is expected to refuse the protected result without its password
+    await assertMadeOnThisDevice(page, "protect");
     const checked = await inspectResult(page, "info");
     assert.equal(checked.inspect.error?.code, "PASSWORD_REQUIRED", "the result needs the password to open");
+    assert.equal((await inspectResult(page, "info", { password: "a long enough password" })).inspect.pages, 3, "and opens with the password that was typed");
     await page.close();
   });
 }
@@ -1233,7 +1501,7 @@ async function noAccounts() {
     // A whole task without ever being asked to sign in, and without a quota line under the button.
     await open(page, "/linearize-pdf");
     await upload(page, ["report.pdf"]);
-    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"]')?.textContent.includes("Uploaded"), { timeout: 60_000 });
+    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'), { timeout: 60_000 });
     const sidebar = await page.$eval("aside", (aside) => aside.textContent);
     assert.doesNotMatch(sidebar, /tasks left|plan\b|account/i, "the options panel mentions no quota, plan or account");
     await shot(page, "desktop-no-account-workspace");
@@ -1267,6 +1535,7 @@ async function main() {
     await pagesAndLayout();
     await phones();
     await coreTools();
+    await localTools();
     await editingTools();
     await noAccounts();
   } finally {

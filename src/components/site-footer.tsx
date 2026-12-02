@@ -1,7 +1,8 @@
 import Link from "next/link";
 
+import { FOOTER_LINE } from "@/lib/build-texts";
 import { APP_NAME } from "@/lib/site";
-import { CATEGORIES, toolsInCategory } from "@/lib/tools/registry";
+import { ACTIVE_CATEGORIES, toolsInCategory } from "@/lib/tools/registry";
 
 import { Logo } from "./logo";
 
@@ -23,9 +24,9 @@ export function SiteFooter() {
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
           <div className="sm:col-span-2 xl:col-span-2">
             <Logo light />
-            <p className="mt-4 max-w-xs text-sm leading-6 text-slate-400">Every PDF tool you need in one place, free and without an account. Files are processed privately and deleted automatically.</p>
+            <p className="mt-4 max-w-xs text-sm leading-6 text-slate-400">{FOOTER_LINE}</p>
           </div>
-          {CATEGORIES.map((category) => (
+          {ACTIVE_CATEGORIES.map((category) => (
             <div key={category.id}>
               <p className="text-xs font-bold uppercase tracking-wider text-slate-200">{category.title}</p>
               <ul className="mt-3 space-y-2">

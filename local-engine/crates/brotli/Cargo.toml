@@ -1,0 +1,18 @@
+[package]
+name = "paperloom-brotli"
+description = "The Brotli decoder, for the few PDF files whose streams are compressed with it"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# A module of its own in the browser, fetched only when a file needs it.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# The real decoder. Version 4, so that it is not replaced by the stand-in that the workspace puts
+# in the place of version 5 for the PDF library (crates/brotli-shim).
+brotli-decompressor = "4.0"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen.workspace = true

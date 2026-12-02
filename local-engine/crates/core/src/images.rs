@@ -9,8 +9,9 @@ use lopdf::{dictionary, Dictionary, Document, Object, ObjectId, Stream};
 use crate::error::{EngineError, Outcome};
 use crate::host::Env;
 use crate::options::{opt_bool, opt_str, Options};
-use crate::pdf::{new_file_id, real, save_pdf};
-use crate::{stem, InputFile, JobResult, Output, OutputNames, Value};
+use crate::pdf::{new_file_id, real};
+use crate::session::{Context, Draft, Picture, Tool};
+use crate::{stem, InputFile, Value};
 
 /// The longest side a PDF page may have, in points.
 pub const MAX_PAGE_SIDE: f64 = 14400.0;
@@ -65,6 +66,7 @@ impl ImageOptions {
 }
 
 /// A decoded picture: rows of pixels, already packed for the PDF.
+#[derive(Clone)]
 pub struct RasterFrame {
     pub width: u32,
     pub height: u32,
@@ -267,7 +269,7 @@ fn number(value: f64) -> String {
 
 /// The matrix that draws a picture into the rectangle at (`x`, `y`) of `width` x `height`,
 /// turned or mirrored as the EXIF orientation asks.
-fn placement(orientation: u8, x: f64, y: f64, width: f64, height: f64) -> [f64; 6] {
+pub fn placement(orientation: u8, x: f64, y: f64, width: f64, height: f64) -> [f64; 6] {
     match orientation {
         2 => [-width, 0.0, 0.0, height, x + width, y],
         3 => [-width, 0.0, 0.0, -height, x + width, y + height],
@@ -333,7 +335,7 @@ impl Builder {
         self.pages.push(page);
     }
 
-    fn finish(mut self, env: &mut Env) -> Outcome<(Vec<u8>, usize)> {
+    fn finish(mut self, env: &mut Env) -> (Document, usize) {
         let count = self.pages.len();
         self.document.objects.insert(
             self.pages_id,
@@ -346,114 +348,98 @@ impl Builder {
         let catalog = self.document.add_object(dictionary! { "Type" => "Catalog", "Pages" => self.pages_id });
         self.document.trailer.set("Root", catalog);
         self.document.trailer.set("ID", new_file_id(env));
-        Ok((save_pdf(&mut self.document)?, count))
+        (self.document, count)
     }
 }
 
-/// Pictures are added one at a time, in the order of the pages.
-pub struct ImagesJob {
-    options: ImageOptions,
-    env: Env,
-    expected: usize,
-    names: OutputNames,
-    combined: Option<Builder>,
-    outputs: Vec<Output>,
-    sources: usize,
-    first_name: Option<String>,
-}
-
-impl ImagesJob {
-    pub fn new(options: ImageOptions, expected: usize, env: Env) -> Self {
-        let combined = options.merge.then(Builder::new);
-        Self { options, env, expected, names: OutputNames::default(), combined, outputs: Vec::new(), sources: 0, first_name: None }
-    }
-
-    /// Add a JPEG file as it is. The caller has checked it with [`inspect_jpeg`].
-    pub fn add_jpeg(&mut self, input: InputFile) -> Outcome<()> {
-        let info = inspect_jpeg(&input.bytes).map_err(|_| unreadable_image(&input.name, self.sources))?;
-        if u64::from(info.width) * u64::from(info.height) > MAX_PIXELS {
-            return Err(too_many_pixels(&input.name));
-        }
-        let color_space = match info.components {
-            1 => "DeviceGray",
-            3 => "DeviceRGB",
-            _ => "DeviceCMYK",
-        };
-        let mut dictionary = dictionary! {
-            "Type" => "XObject",
-            "Subtype" => "Image",
-            "Width" => i64::from(info.width),
-            "Height" => i64::from(info.height),
-            "ColorSpace" => color_space,
-            "BitsPerComponent" => 8,
-            "Filter" => "DCTDecode",
-        };
-        if info.components == 4 && info.adobe {
-            dictionary.set("Decode", (0..4).flat_map(|_| [Object::Integer(1), Object::Integer(0)]).collect::<Vec<_>>());
-        }
-        let sideways = matches!(info.orientation, 5..=8);
-        let (pixels, dpi) = if sideways {
-            ((f64::from(info.height), f64::from(info.width)), (info.dpi.1, info.dpi.0))
-        } else {
-            ((f64::from(info.width), f64::from(info.height)), info.dpi)
-        };
-        let name = input.name;
-        let stream = Stream::new(dictionary, input.bytes).with_compression(false);
-        self.add_source(&name, |builder, options| {
-            let image = builder.document.add_object(stream);
-            builder.add_page(image, pixels, dpi, info.orientation, options);
-        })
-    }
-
-    /// Add a picture that the decoder module has turned into pixels; several frames give several pages.
-    pub fn add_frames(&mut self, name: &str, frames: Vec<RasterFrame>) -> Outcome<()> {
-        if frames.is_empty() {
-            return Err(unreadable_image(name, self.sources));
-        }
-        for frame in &frames {
-            if frame.width == 0 || frame.height == 0 || !matches!(frame.components, 1 | 3) {
-                return Err(unreadable_image(name, self.sources));
-            }
-            if u64::from(frame.width) * u64::from(frame.height) > MAX_PIXELS {
-                return Err(too_many_pixels(name));
-            }
-        }
-        self.add_source(name, |builder, options| {
-            for frame in frames {
-                let mut dictionary = dictionary! {
+/// An image as a PDF holds it: the picture itself, and a mask where it is transparent.
+pub fn image_object(document: &mut Document, frame: RasterFrame) -> ObjectId {
+    let mut dictionary = dictionary! {
+        "Type" => "XObject",
+        "Subtype" => "Image",
+        "Width" => i64::from(frame.width),
+        "Height" => i64::from(frame.height),
+        "ColorSpace" => if frame.components == 1 { "DeviceGray" } else { "DeviceRGB" },
+        "BitsPerComponent" => 8,
+        "Filter" => "FlateDecode",
+    };
+    if let Some(alpha) = frame.alpha {
+        let mask = document.add_object(
+            Stream::new(
+                dictionary! {
                     "Type" => "XObject",
                     "Subtype" => "Image",
                     "Width" => i64::from(frame.width),
                     "Height" => i64::from(frame.height),
-                    "ColorSpace" => if frame.components == 1 { "DeviceGray" } else { "DeviceRGB" },
+                    "ColorSpace" => "DeviceGray",
                     "BitsPerComponent" => 8,
                     "Filter" => "FlateDecode",
-                };
-                if let Some(alpha) = frame.alpha {
-                    let mask = builder.document.add_object(
-                        Stream::new(
-                            dictionary! {
-                                "Type" => "XObject",
-                                "Subtype" => "Image",
-                                "Width" => i64::from(frame.width),
-                                "Height" => i64::from(frame.height),
-                                "ColorSpace" => "DeviceGray",
-                                "BitsPerComponent" => 8,
-                                "Filter" => "FlateDecode",
-                            },
-                            alpha,
-                        )
-                        .with_compression(false),
-                    );
-                    dictionary.set("SMask", mask);
-                }
-                let image = builder.document.add_object(Stream::new(dictionary, frame.samples).with_compression(false));
-                builder.add_page(image, (f64::from(frame.width), f64::from(frame.height)), usable_dpi(Some(frame.dpi)), 1, options);
-            }
-        })
+                },
+                alpha,
+            )
+            .with_compression(false),
+        );
+        dictionary.set("SMask", mask);
+    }
+    document.add_object(Stream::new(dictionary, frame.samples).with_compression(false))
+}
+
+/// A JPEG file as a PDF holds it: the file as it is. `None` for a file a PDF cannot hold.
+pub fn jpeg_object(document: &mut Document, bytes: Vec<u8>) -> Option<(ObjectId, JpegInfo)> {
+    let info = inspect_jpeg(&bytes).ok()?;
+    let color_space = match info.components {
+        1 => "DeviceGray",
+        3 => "DeviceRGB",
+        _ => "DeviceCMYK",
+    };
+    let mut dictionary = dictionary! {
+        "Type" => "XObject",
+        "Subtype" => "Image",
+        "Width" => i64::from(info.width),
+        "Height" => i64::from(info.height),
+        "ColorSpace" => color_space,
+        "BitsPerComponent" => 8,
+        "Filter" => "DCTDecode",
+    };
+    if info.components == 4 && info.adobe {
+        dictionary.set("Decode", (0..4).flat_map(|_| [Object::Integer(1), Object::Integer(0)]).collect::<Vec<_>>());
+    }
+    Some((document.add_object(Stream::new(dictionary, bytes).with_compression(false)), info))
+}
+
+/// True when the frames a decoder handed over can be used.
+pub fn check_frames(name: &str, index: usize, frames: &[RasterFrame]) -> Outcome<()> {
+    if frames.is_empty() {
+        return Err(unreadable_image(name, index));
+    }
+    for frame in frames {
+        if frame.width == 0 || frame.height == 0 || !matches!(frame.components, 1 | 3) {
+            return Err(unreadable_image(name, index));
+        }
+        if u64::from(frame.width) * u64::from(frame.height) > MAX_PIXELS {
+            return Err(too_many_pixels(name));
+        }
+    }
+    Ok(())
+}
+
+/// Pictures are added one at a time, in the order of the pages.
+pub struct Images {
+    options: ImageOptions,
+    combined: Option<Builder>,
+    combined_pages: Option<usize>,
+    due: Option<Draft>,
+    sources: usize,
+    first_name: Option<String>,
+}
+
+impl Images {
+    pub fn new(options: &Options) -> Outcome<Self> {
+        let options = ImageOptions::from_options(options)?;
+        Ok(Self { options, combined: options.merge.then(Builder::new), combined_pages: None, due: None, sources: 0, first_name: None })
     }
 
-    fn add_source(&mut self, name: &str, add_pages: impl FnOnce(&mut Builder, &ImageOptions)) -> Outcome<()> {
+    fn add_source(&mut self, cx: &mut Context, name: &str, add_pages: impl FnOnce(&mut Builder, &ImageOptions)) {
         if self.first_name.is_none() {
             self.first_name = Some(name.to_string());
         }
@@ -462,46 +448,79 @@ impl ImagesJob {
             None => {
                 let mut builder = Builder::new();
                 add_pages(&mut builder, &self.options);
-                let (bytes, pages) = builder.finish(&mut self.env)?;
-                let name = self.names.unique(&format!("{}.pdf", stem(name)));
-                self.outputs.push(Output::pdf(name, bytes, pages));
+                let (document, pages) = builder.finish(&mut cx.env);
+                self.due = Some(Draft::new(format!("{}.pdf", stem(name)), document, pages));
             }
         }
         self.sources += 1;
-        let total = self.expected.max(self.sources);
-        self.env.report(0.92 * self.sources as f64 / total as f64, &format!("Added {} of {} images", self.sources, total));
+        let total = cx.expected.max(self.sources);
+        cx.progress(0.92 * self.sources as f64 / total as f64, &format!("Added {} of {} images", self.sources, total));
+    }
+}
+
+impl Tool for Images {
+    /// A JPEG file, which goes into the PDF as it is.
+    fn add(&mut self, cx: &mut Context, input: InputFile) -> Outcome<()> {
+        let info = inspect_jpeg(&input.bytes).map_err(|_| unreadable_image(&input.name, self.sources))?;
+        if u64::from(info.width) * u64::from(info.height) > MAX_PIXELS {
+            return Err(too_many_pixels(&input.name));
+        }
+        let sideways = matches!(info.orientation, 5..=8);
+        let (pixels, dpi) = if sideways {
+            ((f64::from(info.height), f64::from(info.width)), (info.dpi.1, info.dpi.0))
+        } else {
+            ((f64::from(info.width), f64::from(info.height)), info.dpi)
+        };
+        let (name, bytes) = (input.name, input.bytes);
+        self.add_source(cx, &name, |builder, options| {
+            if let Some((image, _)) = jpeg_object(&mut builder.document, bytes) {
+                builder.add_page(image, pixels, dpi, info.orientation, options);
+            }
+        });
         Ok(())
     }
 
-    /// How many files are finished: one for each picture when every picture gets a PDF of its own.
-    pub fn finished_count(&self) -> usize {
-        self.outputs.len()
+    /// A picture that the decoder module has turned into pixels; several frames give several pages.
+    fn picture(&mut self, cx: &mut Context, name: &str, picture: Picture) -> Outcome<()> {
+        let frames = match picture {
+            Picture::Frames(frames) => frames,
+            Picture::Jpeg(bytes) => return self.add(cx, InputFile { name: name.to_string(), bytes, password: None }),
+        };
+        check_frames(name, self.sources, &frames)?;
+        self.add_source(cx, name, |builder, options| {
+            for frame in frames {
+                let (size, dpi) = ((f64::from(frame.width), f64::from(frame.height)), usable_dpi(Some(frame.dpi)));
+                let image = image_object(&mut builder.document, frame);
+                builder.add_page(image, size, dpi, 1, options);
+            }
+        });
+        Ok(())
     }
 
-    /// The bytes of the file that was finished last. They leave the engine; the result of the job
-    /// still describes the file.
-    pub fn take_finished(&mut self) -> Vec<u8> {
-        self.outputs.last_mut().map(Output::take).unwrap_or_default()
+    fn next(&mut self, cx: &mut Context) -> Outcome<Option<Draft>> {
+        if let Some(draft) = self.due.take() {
+            return Ok(Some(draft));
+        }
+        if !cx.complete || self.sources == 0 {
+            return Ok(None);
+        }
+        let Some(builder) = self.combined.take() else { return Ok(None) };
+        let (document, pages) = builder.finish(&mut cx.env);
+        self.combined_pages = Some(pages);
+        let name = if self.sources == 1 { format!("{}.pdf", stem(self.first_name.as_deref().unwrap_or("images"))) } else { "images.pdf".to_string() };
+        Ok(Some(Draft::new(name, document, pages)))
     }
 
-    pub fn finish(mut self) -> Outcome<JobResult> {
+    fn end(&mut self, _cx: &mut Context) -> Outcome<Vec<(String, Value)>> {
         if self.sources == 0 {
             return Err(EngineError::invalid("Add at least one image."));
         }
         let mut stats = Vec::new();
-        if let Some(builder) = self.combined.take() {
-            let (bytes, pages) = builder.finish(&mut self.env)?;
-            let name = if self.sources == 1 {
-                format!("{}.pdf", stem(self.first_name.as_deref().unwrap_or("images")))
-            } else {
-                "images.pdf".to_string()
-            };
-            self.outputs.push(Output::pdf(name, bytes, pages));
+        if let Some(pages) = self.combined_pages {
             stats.push(("pages".to_string(), Value::from(pages)));
         }
         stats.push(("images".to_string(), Value::from(self.sources)));
-        self.env.report(1.0, "Done");
-        Ok(JobResult { outputs: self.outputs, stats, notes: Vec::new() })
+        Ok(stats)
     }
 }
 

@@ -1,0 +1,1106 @@
+{
+  "checked": "2026-12-02T16:54:56.364Z",
+  "accepted": [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "Unlicense",
+    "0BSD",
+    "CC0-1.0",
+    "BSL-1.0"
+  ],
+  "licenceTexts": [
+    "public/engine/THIRD-PARTY-LICENSES.txt",
+    "public/engine/FONT-LICENSES.txt"
+  ],
+  "modules": {
+    "core": {
+      "builtFrom": "paperloom-wasm",
+      "file": "core-a5174f3b104cc4e3.wasm",
+      "bytes": 870798,
+      "brotliBytes": 277940,
+      "packages": [
+        "adler2 2.0.1",
+        "aes 0.9.4",
+        "bitflags 2.13.2",
+        "block-buffer 0.12.1",
+        "block-padding 0.4.2",
+        "brotli-decompressor 5.999.0",
+        "cbc 0.2.1",
+        "cfg-if 1.0.5",
+        "chacha20 0.10.2",
+        "cipher 0.5.2",
+        "const-oid 0.10.3",
+        "cpubits 0.1.1",
+        "crc32fast 1.5.6",
+        "crypto-common 0.2.2",
+        "digest 0.11.3",
+        "ecb 0.2.1",
+        "encoding_rs 0.8.44",
+        "equivalent 1.0.3",
+        "flate2 1.1.11",
+        "futures-core 0.3.34",
+        "futures-task 0.3.34",
+        "futures-util 0.3.34",
+        "getrandom 0.4.3",
+        "hashbrown 0.17.2",
+        "hybrid-array 0.4.15",
+        "indexmap 2.14.2",
+        "inout 0.2.6",
+        "itoa 1.0.19",
+        "js-sys 0.3.107",
+        "log 0.4.35",
+        "lopdf 0.47.0",
+        "md-5 0.11.0",
+        "memchr 2.8.3",
+        "miniz_oxide 0.9.1",
+        "nom 8.0.0",
+        "paperloom-core 0.1.0",
+        "paperloom-wasm 0.1.0",
+        "pin-project-lite 0.2.18",
+        "rand 0.10.4",
+        "rand_core 0.10.1",
+        "rangemap 1.9.0",
+        "scopeguard 1.2.0",
+        "sha2 0.11.3",
+        "simd-adler32 0.3.10",
+        "slab 0.4.12",
+        "stringprep 0.1.999",
+        "thiserror 2.0.21",
+        "typenum 1.20.1",
+        "unicode-ident 1.0.27",
+        "wasm-bindgen 0.2.130",
+        "wasm-bindgen-shared 0.2.130",
+        "weezl 0.2.1"
+      ]
+    },
+    "images": {
+      "builtFrom": "paperloom-images",
+      "file": "images-d3ea9c4e6176e8ba.wasm",
+      "bytes": 853013,
+      "brotliBytes": 235287,
+      "packages": [
+        "adler2 2.0.1",
+        "bitflags 2.13.2",
+        "bytemuck 1.25.2",
+        "byteorder-lite 0.1.0",
+        "cfg-if 1.0.5",
+        "color_quant 1.1.0",
+        "crc32fast 1.5.6",
+        "fax 0.2.7",
+        "fdeflate 0.3.7",
+        "flate2 1.1.11",
+        "gif 0.14.2",
+        "half 2.7.1",
+        "image 0.25.10",
+        "image-webp 0.2.5",
+        "miniz_oxide 0.8.9",
+        "miniz_oxide 0.9.1",
+        "moxcms 0.8.1",
+        "num-traits 0.2.19",
+        "paperloom-images 0.1.0",
+        "png 0.18.1",
+        "pxfm 0.1.30",
+        "quick-error 2.0.1",
+        "simd-adler32 0.3.10",
+        "tiff 0.11.3",
+        "unicode-ident 1.0.27",
+        "wasm-bindgen 0.2.130",
+        "wasm-bindgen-shared 0.2.130",
+        "weezl 0.1.12",
+        "zerocopy 0.8.66",
+        "zune-core 0.5.4",
+        "zune-jpeg 0.5.15"
+      ]
+    },
+    "fonts": {
+      "builtFrom": "paperloom-fonts",
+      "file": "fonts-6b7068265dee4f25.wasm",
+      "bytes": 153758,
+      "brotliBytes": 59940,
+      "packages": [
+        "cfg-if 1.0.5",
+        "paperloom-fonts 0.1.0",
+        "rustc-hash 2.1.3",
+        "subsetter 0.2.6",
+        "unicode-ident 1.0.27",
+        "wasm-bindgen 0.2.130",
+        "wasm-bindgen-shared 0.2.130"
+      ]
+    },
+    "brotli": {
+      "builtFrom": "paperloom-brotli",
+      "file": "brotli-5fd846e33e61948e.wasm",
+      "bytes": 207151,
+      "brotliBytes": 59221,
+      "packages": [
+        "alloc-no-stdlib 2.0.4",
+        "alloc-stdlib 0.2.4",
+        "brotli-decompressor 4.0.3",
+        "cfg-if 1.0.5",
+        "paperloom-brotli 0.1.0",
+        "unicode-ident 1.0.27",
+        "wasm-bindgen 0.2.130",
+        "wasm-bindgen-shared 0.2.130"
+      ]
+    },
+    "saslprep": {
+      "builtFrom": "paperloom-saslprep",
+      "file": "saslprep-b4e162475a47ac35.wasm",
+      "bytes": 167986,
+      "brotliBytes": 64233,
+      "packages": [
+        "cfg-if 1.0.5",
+        "paperloom-saslprep 0.1.0",
+        "stringprep 0.1.999",
+        "tinyvec 1.13.3",
+        "unicode-bidi 0.3.18",
+        "unicode-ident 1.0.27",
+        "unicode-normalization 0.1.26",
+        "unicode-properties 0.1.5",
+        "wasm-bindgen 0.2.130",
+        "wasm-bindgen-shared 0.2.130"
+      ]
+    }
+  },
+  "shippedInTheBrowserModules": [
+    {
+      "name": "adler2",
+      "version": "2.0.1",
+      "licence": "0BSD OR MIT OR Apache-2.0",
+      "repository": "https://github.com/oyvindln/adler2",
+      "modules": [
+        "core",
+        "images"
+      ]
+    },
+    {
+      "name": "aes",
+      "version": "0.9.4",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/block-ciphers",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "alloc-no-stdlib",
+      "version": "2.0.4",
+      "licence": "BSD-3-Clause",
+      "repository": "https://github.com/dropbox/rust-alloc-no-stdlib",
+      "modules": [
+        "brotli"
+      ]
+    },
+    {
+      "name": "alloc-stdlib",
+      "version": "0.2.4",
+      "licence": "BSD-3-Clause",
+      "repository": "https://github.com/dropbox/rust-alloc-no-stdlib",
+      "modules": [
+        "brotli"
+      ]
+    },
+    {
+      "name": "bitflags",
+      "version": "2.13.2",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/bitflags/bitflags",
+      "modules": [
+        "core",
+        "images"
+      ]
+    },
+    {
+      "name": "block-buffer",
+      "version": "0.12.1",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/utils",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "block-padding",
+      "version": "0.4.2",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/utils",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "brotli-decompressor",
+      "version": "4.0.3",
+      "licence": "BSD-3-Clause/MIT",
+      "repository": "https://github.com/dropbox/rust-brotli-decompressor",
+      "modules": [
+        "brotli"
+      ]
+    },
+    {
+      "name": "bytemuck",
+      "version": "1.25.2",
+      "licence": "Zlib OR Apache-2.0 OR MIT",
+      "repository": "https://github.com/Lokathor/bytemuck",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "byteorder-lite",
+      "version": "0.1.0",
+      "licence": "Unlicense OR MIT",
+      "repository": "https://github.com/image-rs/byteorder-lite",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "cbc",
+      "version": "0.2.1",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/block-modes",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "cfg-if",
+      "version": "1.0.5",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-lang/cfg-if",
+      "modules": [
+        "core",
+        "images",
+        "fonts",
+        "brotli",
+        "saslprep"
+      ]
+    },
+    {
+      "name": "chacha20",
+      "version": "0.10.2",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/stream-ciphers",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "cipher",
+      "version": "0.5.2",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/traits",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "color_quant",
+      "version": "1.1.0",
+      "licence": "MIT",
+      "repository": "https://github.com/image-rs/color_quant.git",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "const-oid",
+      "version": "0.10.3",
+      "licence": "Apache-2.0 OR MIT",
+      "repository": "https://github.com/RustCrypto/formats",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "cpubits",
+      "version": "0.1.1",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/utils",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "crc32fast",
+      "version": "1.5.6",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/srijs/rust-crc32fast",
+      "modules": [
+        "core",
+        "images"
+      ]
+    },
+    {
+      "name": "crypto-common",
+      "version": "0.2.2",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/traits",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "digest",
+      "version": "0.11.3",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/traits",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "ecb",
+      "version": "0.2.1",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/block-modes",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "encoding_rs",
+      "version": "0.8.44",
+      "licence": "(Apache-2.0 OR MIT) AND BSD-3-Clause",
+      "repository": "https://github.com/hsivonen/encoding_rs",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "equivalent",
+      "version": "1.0.3",
+      "licence": "Apache-2.0 OR MIT",
+      "repository": "https://github.com/indexmap-rs/equivalent",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "fax",
+      "version": "0.2.7",
+      "licence": "MIT",
+      "repository": "https://github.com/pdf-rs/fax",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "fdeflate",
+      "version": "0.3.7",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/image-rs/fdeflate",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "flate2",
+      "version": "1.1.11",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-lang/flate2-rs",
+      "modules": [
+        "core",
+        "images"
+      ]
+    },
+    {
+      "name": "futures-core",
+      "version": "0.3.34",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-lang/futures-rs",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "futures-task",
+      "version": "0.3.34",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-lang/futures-rs",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "futures-util",
+      "version": "0.3.34",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-lang/futures-rs",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "getrandom",
+      "version": "0.4.3",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-random/getrandom",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "gif",
+      "version": "0.14.2",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/image-rs/image-gif",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "half",
+      "version": "2.7.1",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/VoidStarKat/half-rs",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "hashbrown",
+      "version": "0.17.2",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-lang/hashbrown",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "hybrid-array",
+      "version": "0.4.15",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/hybrid-array",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "image",
+      "version": "0.25.10",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/image-rs/image",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "image-webp",
+      "version": "0.2.5",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/image-rs/image-webp",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "indexmap",
+      "version": "2.14.2",
+      "licence": "Apache-2.0 OR MIT",
+      "repository": "https://github.com/indexmap-rs/indexmap",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "inout",
+      "version": "0.2.6",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/utils",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "itoa",
+      "version": "1.0.19",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/dtolnay/itoa",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "js-sys",
+      "version": "0.3.107",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "log",
+      "version": "0.4.35",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-lang/log",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "lopdf",
+      "version": "0.47.0",
+      "licence": "MIT",
+      "repository": "https://github.com/J-F-Liu/lopdf.git",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "md-5",
+      "version": "0.11.0",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/hashes",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "memchr",
+      "version": "2.8.3",
+      "licence": "Unlicense OR MIT",
+      "repository": "https://github.com/BurntSushi/memchr",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "miniz_oxide",
+      "version": "0.8.9",
+      "licence": "MIT OR Zlib OR Apache-2.0",
+      "repository": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "miniz_oxide",
+      "version": "0.9.1",
+      "licence": "MIT OR Zlib OR Apache-2.0",
+      "repository": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide",
+      "modules": [
+        "core",
+        "images"
+      ]
+    },
+    {
+      "name": "moxcms",
+      "version": "0.8.1",
+      "licence": "BSD-3-Clause OR Apache-2.0",
+      "repository": "https://github.com/awxkee/moxcms.git",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "nom",
+      "version": "8.0.0",
+      "licence": "MIT",
+      "repository": "https://github.com/rust-bakery/nom",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "num-traits",
+      "version": "0.2.19",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-num/num-traits",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "pin-project-lite",
+      "version": "0.2.18",
+      "licence": "Apache-2.0 OR MIT",
+      "repository": "https://github.com/taiki-e/pin-project-lite",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "png",
+      "version": "0.18.1",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/image-rs/image-png",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "pxfm",
+      "version": "0.1.30",
+      "licence": "BSD-3-Clause OR Apache-2.0",
+      "repository": "https://github.com/awxkee/pxfm",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "quick-error",
+      "version": "2.0.1",
+      "licence": "MIT/Apache-2.0",
+      "repository": "http://github.com/tailhook/quick-error",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "rand",
+      "version": "0.10.4",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-random/rand",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "rand_core",
+      "version": "0.10.1",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-random/rand_core",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "rangemap",
+      "version": "1.9.0",
+      "licence": "MIT/Apache-2.0",
+      "repository": "https://github.com/jeffparsons/rangemap",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "rustc-hash",
+      "version": "2.1.3",
+      "licence": "Apache-2.0 OR MIT",
+      "repository": "https://github.com/rust-lang/rustc-hash",
+      "modules": [
+        "fonts"
+      ]
+    },
+    {
+      "name": "scopeguard",
+      "version": "1.2.0",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/bluss/scopeguard",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "sha2",
+      "version": "0.11.3",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/hashes",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "simd-adler32",
+      "version": "0.3.10",
+      "licence": "MIT",
+      "repository": "https://github.com/mcountryman/simd-adler32",
+      "modules": [
+        "core",
+        "images"
+      ]
+    },
+    {
+      "name": "slab",
+      "version": "0.4.12",
+      "licence": "MIT",
+      "repository": "https://github.com/tokio-rs/slab",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "subsetter",
+      "version": "0.2.6",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/typst/subsetter",
+      "modules": [
+        "fonts"
+      ]
+    },
+    {
+      "name": "thiserror",
+      "version": "2.0.21",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/dtolnay/thiserror",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "tiff",
+      "version": "0.11.3",
+      "licence": "MIT",
+      "repository": "https://github.com/image-rs/image-tiff",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "tinyvec",
+      "version": "1.13.3",
+      "licence": "Zlib OR Apache-2.0 OR MIT",
+      "repository": "https://github.com/Lokathor/tinyvec",
+      "modules": [
+        "saslprep"
+      ]
+    },
+    {
+      "name": "typenum",
+      "version": "1.20.1",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/paholg/typenum",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "unicode-bidi",
+      "version": "0.3.18",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/servo/unicode-bidi",
+      "modules": [
+        "saslprep"
+      ]
+    },
+    {
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "licence": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "repository": "https://github.com/dtolnay/unicode-ident",
+      "modules": [
+        "core",
+        "images",
+        "fonts",
+        "brotli",
+        "saslprep"
+      ]
+    },
+    {
+      "name": "unicode-normalization",
+      "version": "0.1.26",
+      "licence": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "repository": "https://github.com/unicode-rs/unicode-normalization",
+      "modules": [
+        "saslprep"
+      ]
+    },
+    {
+      "name": "unicode-properties",
+      "version": "0.1.5",
+      "licence": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "repository": "https://github.com/unicode-rs/unicode-properties",
+      "modules": [
+        "saslprep"
+      ]
+    },
+    {
+      "name": "wasm-bindgen",
+      "version": "0.2.130",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/wasm-bindgen/wasm-bindgen",
+      "modules": [
+        "core",
+        "images",
+        "fonts",
+        "brotli",
+        "saslprep"
+      ]
+    },
+    {
+      "name": "wasm-bindgen-shared",
+      "version": "0.2.130",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared",
+      "modules": [
+        "core",
+        "images",
+        "fonts",
+        "brotli",
+        "saslprep"
+      ]
+    },
+    {
+      "name": "weezl",
+      "version": "0.1.12",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/image-rs/weezl",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "weezl",
+      "version": "0.2.1",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/image-rs/weezl",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "zerocopy",
+      "version": "0.8.66",
+      "licence": "BSD-2-Clause OR Apache-2.0 OR MIT",
+      "repository": "https://github.com/google/zerocopy",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "zune-core",
+      "version": "0.5.4",
+      "licence": "MIT OR Apache-2.0 OR Zlib",
+      "repository": "https://github.com/etemesi254/zune-image",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "zune-jpeg",
+      "version": "0.5.15",
+      "licence": "MIT OR Apache-2.0 OR Zlib",
+      "repository": "https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg",
+      "modules": [
+        "images"
+      ]
+    }
+  ],
+  "onlyWhileTheModulesAreBuilt": [
+    {
+      "name": "bumpalo",
+      "version": "3.20.4",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/fitzgen/bumpalo",
+      "modules": [
+        "core",
+        "images",
+        "fonts",
+        "brotli",
+        "saslprep"
+      ]
+    },
+    {
+      "name": "multiversion_no_op",
+      "version": "1.0.0",
+      "licence": "Apache-2.0 OR MIT",
+      "repository": "https://github.com/hsivonen/multiversion_no_op",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "proc-macro2",
+      "version": "1.0.107",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/dtolnay/proc-macro2",
+      "modules": [
+        "core",
+        "images",
+        "fonts",
+        "brotli",
+        "saslprep"
+      ]
+    },
+    {
+      "name": "quote",
+      "version": "1.0.47",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/dtolnay/quote",
+      "modules": [
+        "core",
+        "images",
+        "fonts",
+        "brotli",
+        "saslprep"
+      ]
+    },
+    {
+      "name": "syn",
+      "version": "2.0.119",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/dtolnay/syn",
+      "modules": [
+        "images"
+      ]
+    },
+    {
+      "name": "syn",
+      "version": "3.0.10",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/dtolnay/syn",
+      "modules": [
+        "core",
+        "images",
+        "fonts",
+        "brotli",
+        "saslprep"
+      ]
+    },
+    {
+      "name": "thiserror-impl",
+      "version": "2.0.21",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/dtolnay/thiserror",
+      "modules": [
+        "core"
+      ]
+    },
+    {
+      "name": "wasm-bindgen-macro",
+      "version": "0.2.130",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro",
+      "modules": [
+        "core",
+        "images",
+        "fonts",
+        "brotli",
+        "saslprep"
+      ]
+    },
+    {
+      "name": "wasm-bindgen-macro-support",
+      "version": "0.2.130",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/wasm-bindgen/wasm-bindgen/tree/main/crates/macro-support",
+      "modules": [
+        "core",
+        "images",
+        "fonts",
+        "brotli",
+        "saslprep"
+      ]
+    },
+    {
+      "name": "zerocopy-derive",
+      "version": "0.8.66",
+      "licence": "BSD-2-Clause OR Apache-2.0 OR MIT",
+      "repository": "https://github.com/google/zerocopy",
+      "modules": [
+        "images"
+      ]
+    }
+  ],
+  "onlyInTheNativeTestRunner": [
+    {
+      "name": "core_detect",
+      "version": "1.0.0",
+      "licence": "MIT/Apache-2.0",
+      "repository": "https://github.com/thomcc/core_detect"
+    },
+    {
+      "name": "cpufeatures",
+      "version": "0.3.1",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RustCrypto/utils"
+    },
+    {
+      "name": "serde_core",
+      "version": "1.0.229",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/serde-rs/serde"
+    },
+    {
+      "name": "serde_json",
+      "version": "1.0.154",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/serde-rs/json"
+    },
+    {
+      "name": "simdutf8",
+      "version": "0.1.5",
+      "licence": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rusticstuff/simdutf8"
+    },
+    {
+      "name": "zmij",
+      "version": "1.0.23",
+      "licence": "MIT",
+      "repository": "https://github.com/dtolnay/zmij"
+    }
+  ],
+  "copiesOfCodeFromElsewhere": [
+    {
+      "package": "stringprep",
+      "folder": "local-engine/crates/stringprep-shim",
+      "holds": "a copy of the crate stringprep 0.1.5 in src/real, compiled only with the feature \"full\" (the native program and the module saslprep)",
+      "from": "https://github.com/sfackler/rust-stringprep",
+      "licence": "MIT OR Apache-2.0",
+      "texts": [
+        "local-engine/crates/stringprep-shim/src/real/LICENSE-MIT",
+        "local-engine/crates/stringprep-shim/src/real/LICENSE-APACHE"
+      ],
+      "compiledInto": [
+        "saslprep"
+      ]
+    }
+  ],
+  "fonts": [
+    {
+      "name": "NotoSans-Regular",
+      "family": "Noto Sans",
+      "file": "NotoSans-Regular-6b04c8dd65af6b73.ttf",
+      "bytes": 455188,
+      "brotliBytes": 189547,
+      "licence": "OFL-1.1",
+      "text": "public/engine/FONT-LICENSES.txt"
+    },
+    {
+      "name": "NotoSans-Bold",
+      "family": "Noto Sans",
+      "file": "NotoSans-Bold-7c15ac396d2ce6bc.ttf",
+      "bytes": 455164,
+      "brotliBytes": 186609,
+      "licence": "OFL-1.1",
+      "text": "public/engine/FONT-LICENSES.txt"
+    },
+    {
+      "name": "NotoSans-Italic",
+      "family": "Noto Sans",
+      "file": "NotoSans-Italic-35600501daadd3e9.ttf",
+      "bytes": 470472,
+      "brotliBytes": 191140,
+      "licence": "OFL-1.1",
+      "text": "public/engine/FONT-LICENSES.txt"
+    },
+    {
+      "name": "NotoSans-BoldItalic",
+      "family": "Noto Sans",
+      "file": "NotoSans-BoldItalic-871c3129a8ba4dcd.ttf",
+      "bytes": 471004,
+      "brotliBytes": 189698,
+      "licence": "OFL-1.1",
+      "text": "public/engine/FONT-LICENSES.txt"
+    },
+    {
+      "name": "DroidSansFallback",
+      "family": "Droid Sans Fallback",
+      "file": "DroidSansFallback-ee38813ea00c3e32.ttf",
+      "bytes": 3556308,
+      "brotliBytes": 1319172,
+      "licence": "Apache-2.0",
+      "text": "public/engine/FONT-LICENSES.txt"
+    }
+  ]
+}

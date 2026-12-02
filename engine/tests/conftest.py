@@ -100,16 +100,46 @@ RUST_BINARY = Path(
     os.environ.get("PAPERLOOM_ENGINE_BIN")
     or PROJECT_ROOT / "local-engine" / "target" / "release" / ("paperloom-engine.exe" if os.name == "nt" else "paperloom-engine")
 )
-RUST_TOOLS = {"merge-pdf", "protect-pdf", "jpg-to-pdf", "png-to-pdf"}
+# The 16 tools of phase 2 (docs/09-phase-2-plan.md, section 3.1). PAPERLOOM_RUST_TOOLS narrows the
+# list, for working on one tool at a time.
+RUST_TOOLS = {
+    "merge-pdf",
+    "split-pdf",
+    "remove-pages",
+    "extract-pages",
+    "organize-pdf",
+    "rotate-pdf",
+    "add-page-numbers",
+    "add-watermark",
+    "crop-pdf",
+    "repair-pdf",
+    "remove-metadata",
+    "jpg-to-pdf",
+    "png-to-pdf",
+    "protect-pdf",
+    "unlock-pdf",
+    "change-permissions",
+}
+if os.environ.get("PAPERLOOM_RUST_TOOLS"):
+    RUST_TOOLS &= {name.strip() for name in os.environ["PAPERLOOM_RUST_TOOLS"].split(",")}
 
 
-def run_rust_engine(tool: str, files: list[Any], options: dict | None, passwords: dict | None, output_dir: Path) -> SimpleNamespace:
+def runs_in_rust(tool: str, options: dict | None) -> bool:
+    """Whether this job goes to the Rust engine. One part of one tool stays with the Python engine
+    until phase 3: the automatic mode of Crop PDF needs to see what a page draws."""
+    if not RUST_ENGINE or tool not in RUST_TOOLS:
+        return False
+    return not (tool == "crop-pdf" and (options or {}).get("mode") == "auto")
+
+
+def run_rust_engine(tool: str, files: list[Any], options: dict | None, passwords: dict | None, output_dir: Path, assets: dict | None = None) -> SimpleNamespace:
     """Run one job with the native build of the Rust engine; raises EngineError as the handlers do."""
     payload = {
         "tool": tool,
         "options": dict(options or {}),
         "outputDir": str(output_dir),
-        "inputs": [{"path": str(Path(item)), "name": Path(item).name, "password": (passwords or {}).get(index)} for index, item in enumerate(files)],
+        "inputs": [{"path": str(Path(item)), "name": Path(item).name, "password": (passwords or {}).get(index)} for index, item in enumerate(files)]
+        + [{"path": str(Path(item)), "name": Path(item).name, "role": "asset", "key": key} for key, item in (assets or {}).items()],
     }
     completed = subprocess.run([str(RUST_BINARY)], input=json.dumps(payload).encode("utf-8"), capture_output=True, timeout=300)
     if os.environ.get("PAPERLOOM_ENGINE_LOG"):
@@ -179,8 +209,8 @@ class Runner:
         return output_dir
 
     def run(self, tool: str, files: list[Any], options: dict | None = None, *, passwords: dict | None = None, assets: dict | None = None, env: dict | None = None) -> ToolResult:
-        if RUST_ENGINE and tool in RUST_TOOLS:
-            job = run_rust_engine(tool, files, options, passwords, self._rust_output_dir())
+        if runs_in_rust(tool, options):
+            job = run_rust_engine(tool, files, options, passwords, self._rust_output_dir(), assets)
         else:
             job = self._job(tool, files, options, passwords, assets, env)
             self.tools[tool](job)
@@ -191,10 +221,10 @@ class Runner:
         return ToolResult(job=job, paths=paths)
 
     def fails(self, tool: str, files: list[Any], options: dict | None = None, **kwargs: Any) -> EngineError:
-        if RUST_ENGINE and tool in RUST_TOOLS:
+        if runs_in_rust(tool, options):
             output_dir = self._rust_output_dir()
             with pytest.raises(EngineError) as caught:
-                run_rust_engine(tool, files, options, kwargs.get("passwords"), output_dir)
+                run_rust_engine(tool, files, options, kwargs.get("passwords"), output_dir, kwargs.get("assets"))
             assert not any(output_dir.iterdir()), "a failed job left a file behind"
             return caught.value
         job = self._job(tool, files, options, kwargs.get("passwords"), kwargs.get("assets"), kwargs.get("env"))

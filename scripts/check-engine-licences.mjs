@@ -1,21 +1,33 @@
 // Lists every Rust package that ends up in the engine, with its version and licence, and fails if
-// one has a licence that is not on the list below.
+// one has a licence that is not on the list below. The font files the engine serves are listed
+// with it, and so is code from elsewhere that the project keeps a copy of.
 //
 //   npm run check:licences            (needs cargo; reads local-engine/Cargo.lock, changes nothing)
-//   node scripts/check-engine-licences.mjs --write docs/verification/phase-2a/rust-dependencies.json
+//   node scripts/check-engine-licences.mjs --write docs/verification/phase-2b/rust-dependencies.json
 //
-// Two sets are told apart: what is compiled into the modules a browser fetches, and what only the
-// native test runner uses in addition.
-import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+// Three sets are told apart (scripts/engine-packages.mjs):
+//
+//   - what is compiled into a module a browser fetches,
+//   - what only runs while such a module is built (procedural macros and what they need),
+//   - what only the native test runner uses in addition.
+//
+// The texts of the licences travel with the modules: public/engine/THIRD-PARTY-LICENSES.txt
+// (scripts/make-engine-notices.mjs) and public/engine/FONT-LICENSES.txt.
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-const workspace = join(projectRoot, "local-engine");
+import { COPIES, enginePackages, projectRoot } from "./engine-packages.mjs";
 
 /** Licences that allow the engine to be shipped inside an AGPL-licensed application, with what they ask for. */
 const ACCEPTED = new Set(["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0", "Unicode-DFS-2016", "Unlicense", "0BSD", "CC0-1.0", "BSL-1.0"]);
+
+/** The font files in public/engine: unchanged copies, fetched when text outside the Latin alphabet is put on a page. */
+const FONT_LICENCES = [
+  { test: /^NotoSans-/, family: "Noto Sans", licence: "OFL-1.1", mustRead: "SIL OPEN FONT LICENSE Version 1.1" },
+  { test: /^DroidSansFallback$/, family: "Droid Sans Fallback", licence: "Apache-2.0", mustRead: "Apache License" },
+];
+const FONT_TEXTS = "public/engine/FONT-LICENSES.txt";
+const PACKAGE_TEXTS = "public/engine/THIRD-PARTY-LICENSES.txt";
 
 function accepted(expression) {
   // Stricter than necessary on purpose: every licence a package names has to be on the list, also
@@ -27,54 +39,123 @@ function accepted(expression) {
     .every((licence) => ACCEPTED.has(licence.trim()));
 }
 
-function graph(platform, roots) {
-  const metadata = JSON.parse(execFileSync(process.env.CARGO || "cargo", ["metadata", "--format-version", "1", "--locked", "--filter-platform", platform], { cwd: workspace, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }));
-  const packages = new Map(metadata.packages.map((entry) => [entry.id, entry]));
-  const nodes = new Map(metadata.resolve.nodes.map((node) => [node.id, node]));
-  const reached = new Set();
-  const queue = metadata.packages.filter((entry) => roots.includes(entry.name)).map((entry) => entry.id);
-  while (queue.length > 0) {
-    const id = queue.pop();
-    if (reached.has(id)) {
-      continue;
-    }
-    reached.add(id);
-    for (const dependency of nodes.get(id)?.deps ?? []) {
-      // What is only needed to build or to test a package is not part of what is shipped.
-      if (dependency.dep_kinds.some((kind) => kind.kind === null)) {
-        queue.push(dependency.pkg);
-      }
-    }
-  }
-  return [...reached]
-    .map((id) => packages.get(id))
-    .filter((entry) => entry.source !== null)
-    .map((entry) => ({ name: entry.name, version: entry.version, licence: entry.license ?? "none given", repository: entry.repository ?? null }))
-    .sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
-}
-
-const shipped = graph("wasm32-unknown-unknown", ["paperloom-wasm", "paperloom-images"]);
-const shippedNames = new Set(shipped.map((entry) => `${entry.name}@${entry.version}`));
-const native = graph(process.platform === "win32" ? "x86_64-pc-windows-gnu" : process.platform === "darwin" ? "aarch64-apple-darwin" : "x86_64-unknown-linux-gnu", ["paperloom-cli"]).filter((entry) => !shippedNames.has(`${entry.name}@${entry.version}`));
-
 let failed = false;
-for (const [label, list] of [
-  ["in the modules a browser fetches", shipped],
-  ["only in the native test runner", native],
-]) {
+const fail = (message) => {
+  console.error(`[check:licences] ${message}`);
+  failed = true;
+};
+
+const manifest = JSON.parse(readFileSync(join(projectRoot, "public", "engine", "manifest.json"), "utf8"));
+const engine = enginePackages();
+const modules = Object.fromEntries(
+  Object.entries(engine.modules).map(([module, entry]) => {
+    const built = manifest.modules[module];
+    return [module, { builtFrom: entry.builtFrom, file: built?.file ?? null, bytes: built?.bytes ?? null, brotliBytes: built?.brotliBytes ?? null, packages: entry.packages }];
+  }),
+);
+
+const sets = [
+  ["compiled into the modules a browser fetches", engine.shipped],
+  ["only run while those modules are built", engine.building],
+  ["only in the native test runner", engine.onlyNative],
+];
+const lists = [];
+for (const [label, list] of sets) {
+  const foreign = list.filter((entry) => !entry.own);
   const licences = new Map();
-  for (const entry of list) {
+  for (const entry of foreign) {
     licences.set(entry.licence, (licences.get(entry.licence) ?? 0) + 1);
     if (!accepted(entry.licence)) {
-      console.error(`[check:licences] NOT ACCEPTED: ${entry.name} ${entry.version} (${entry.licence})`);
-      failed = true;
+      fail(`NOT ACCEPTED: ${entry.name} ${entry.version} (${entry.licence})`);
     }
   }
-  console.log(`[check:licences] ${list.length} packages ${label}: ${[...licences.entries()].map(([licence, count]) => `${count} x ${licence}`).join(", ")}`);
+  lists.push(foreign.map((entry) => ({ name: entry.name, version: entry.version, licence: entry.licence, repository: entry.repository, ...(entry.modules ? { modules: entry.modules } : {}) })));
+  console.log(`[check:licences] ${foreign.length} packages ${label}: ${[...licences.entries()].map(([licence, count]) => `${count} x ${licence}`).join(", ") || "none"}`);
 }
+for (const [module, entry] of Object.entries(modules)) {
+  console.log(`[check:licences]   ${module}: ${entry.packages.length} packages, ${entry.brotliBytes ?? "?"} bytes as Brotli`);
+}
+
+// The core must stay without what only few files and few passwords need.
+for (const [prefix, what] of [
+  ["unicode-normalization ", "the Unicode tables for passwords beyond plain ASCII"],
+  ["unicode-bidi ", "the Unicode tables for passwords beyond plain ASCII"],
+  ["unicode-properties ", "the Unicode tables for passwords beyond plain ASCII"],
+  ["brotli-decompressor 4.", "the Brotli decoder"],
+]) {
+  const inCore = modules.core.packages.find((entry) => entry.startsWith(prefix));
+  if (inCore) {
+    fail(`the core module holds ${inCore} (${what}), which belongs in a module of its own`);
+  }
+}
+
+// Code from elsewhere that the project keeps a copy of.
+const copies = COPIES.map(({ compiledWith, ...copy }) => {
+  if (!accepted(copy.licence)) {
+    fail(`NOT ACCEPTED: the copy in ${copy.folder} (${copy.licence})`);
+  }
+  for (const text of copy.texts) {
+    if (!existsSync(join(projectRoot, text))) {
+      fail(`the licence text ${text} is missing`);
+    }
+  }
+  const compiledInto = Object.entries(modules)
+    .filter(([, entry]) => entry.packages.some((listed) => listed.startsWith(`${compiledWith} `)))
+    .map(([module]) => module);
+  return { ...copy, compiledInto };
+});
+console.log(`[check:licences] ${copies.length} copy of code from elsewhere: ${copies.map((copy) => `${copy.package} (${copy.licence}; compiled into: ${copy.compiledInto.join(", ") || "no browser module"})`).join(", ")}`);
+
+// The texts that travel with the modules name every package that is compiled into them.
+const packageTexts = existsSync(join(projectRoot, PACKAGE_TEXTS)) ? readFileSync(join(projectRoot, PACKAGE_TEXTS), "utf8") : null;
+if (packageTexts === null) {
+  fail(`${PACKAGE_TEXTS} is missing (npm run build:engine writes it)`);
+} else {
+  const unnamed = lists[0].filter((entry) => !packageTexts.includes(`\n${entry.name} ${entry.version}\n`));
+  if (unnamed.length > 0) {
+    fail(`${PACKAGE_TEXTS} does not name ${unnamed.map((entry) => `${entry.name} ${entry.version}`).join(", ")}; make it again with npm run build:engine`);
+  } else {
+    console.log(`[check:licences] ${PACKAGE_TEXTS} names all ${lists[0].length} packages`);
+  }
+}
+
+// The font files.
+const fontTexts = existsSync(join(projectRoot, FONT_TEXTS)) ? readFileSync(join(projectRoot, FONT_TEXTS), "utf8") : null;
+if (fontTexts === null) {
+  fail(`${FONT_TEXTS} is missing`);
+}
+const fonts = Object.entries(manifest.fonts ?? {}).map(([name, font]) => {
+  const rule = FONT_LICENCES.find((entry) => entry.test.test(name));
+  if (!rule) {
+    fail(`no licence is recorded for the font ${name}`);
+    return { name, file: font.file, bytes: font.bytes, licence: "unknown" };
+  }
+  if (fontTexts !== null && !fontTexts.includes(rule.mustRead)) {
+    fail(`${FONT_TEXTS} does not hold the text of the licence of ${rule.family}`);
+  }
+  return { name, family: rule.family, file: font.file, bytes: font.bytes, brotliBytes: font.brotliBytes, licence: rule.licence, text: FONT_TEXTS };
+});
+console.log(`[check:licences] ${fonts.length} font files: ${fonts.map((font) => `${font.name} (${font.licence})`).join(", ")}`);
 
 const target = process.argv.indexOf("--write");
 if (target > 0 && process.argv[target + 1]) {
-  writeFileSync(join(projectRoot, process.argv[target + 1]), `${JSON.stringify({ checked: new Date().toISOString(), accepted: [...ACCEPTED], shippedInTheBrowserModules: shipped, onlyInTheNativeTestRunner: native }, null, 2)}\n`);
+  writeFileSync(
+    join(projectRoot, process.argv[target + 1]),
+    `${JSON.stringify(
+      {
+        checked: new Date().toISOString(),
+        accepted: [...ACCEPTED],
+        licenceTexts: [PACKAGE_TEXTS, FONT_TEXTS],
+        modules,
+        shippedInTheBrowserModules: lists[0],
+        onlyWhileTheModulesAreBuilt: lists[1],
+        onlyInTheNativeTestRunner: lists[2],
+        copiesOfCodeFromElsewhere: copies,
+        fonts,
+      },
+      null,
+      2,
+    )}\n`,
+  );
 }
 process.exit(failed ? 1 : 0);

@@ -24,9 +24,15 @@ const isStatic = process.env.NEXT_PUBLIC_BUILD_TARGET === "static";
  * `.next/cache`. That cache does not notice everything a build depends on: a style sheet made
  * while a `.gitignore` rule hid a source file from Tailwind was reused after the rule had been
  * corrected. A build that is compared file by file with the one that was verified must not depend
- * on what was built before it; the price is some seconds. `npm run dev` keeps its cache.
+ * on what was built before it; the price is some seconds.
+ *
+ * `npm run dev` starts from the sources as well. Twice a development server that was started on
+ * what an earlier one had left in `.next/dev` served pages that reloaded themselves without end
+ * (docs/05-testing.md, section 11); a restart ended it both times. What exactly went wrong in
+ * that folder was not found, so this is a precaution, not a proven remedy: nothing is kept from
+ * one development server to the next. The price is about five seconds until the first page.
  */
-const buildFromSources = { turbopackFileSystemCacheForBuild: false };
+const fromSources = { turbopackFileSystemCacheForBuild: false, turbopackFileSystemCacheForDev: false };
 
 /**
  * Hosts whose pages may use the development server's own resources (hot reload).
@@ -99,7 +105,7 @@ const downloadHeaders = [
 const serverConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  experimental: buildFromSources,
+  experimental: fromSources,
   // Files that only exist where there is a server (the routes under src/app/api and
   // src/instrumentation) end in ".server.ts". The static build does not look at them.
   pageExtensions: ["server.ts", "tsx", "ts"],
@@ -125,7 +131,7 @@ const staticConfig: NextConfig = {
   distDir: "out",
   poweredByHeader: false,
   reactStrictMode: true,
-  experimental: buildFromSources,
+  experimental: fromSources,
   pageExtensions: ["tsx", "ts"],
   images: { unoptimized: true },
 };

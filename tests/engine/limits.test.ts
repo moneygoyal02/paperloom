@@ -110,10 +110,60 @@ test("a tool that works on one file at a time is judged by its largest file", ()
   const one = estimatePeakBytes("protect-pdf", [50 * MB]);
   assert.equal(estimatePeakBytes("protect-pdf", [50 * MB, 50 * MB, 10 * MB, 50 * MB]), one, "twenty files need what the largest one needs");
   assert.equal(inputLimits("protect-pdf", 1024 * MB).basis, "largest");
-  // A merge holds all its files together.
-  assert.ok(estimatePeakBytes("merge-pdf", [50 * MB, 50 * MB]) > estimatePeakBytes("merge-pdf", [50 * MB]) * 1.5);
+  // A merge holds all its files together, and the one that is being read a second time.
+  const single = estimatePeakBytes("merge-pdf", [50 * MB]);
+  const pair = estimatePeakBytes("merge-pdf", [50 * MB, 50 * MB]);
+  assert.ok(pair > single + 50 * MB, "a second file adds at least its own size");
+  assert.ok(pair < 2 * single, "but not a second copy in transit");
+  assert.ok(estimatePeakBytes("merge-pdf", [100 * MB]) > pair, "one file of the same size in all needs more than two halves");
   assert.equal(inputLimits("merge-pdf", 1024 * MB).basis, "sum");
   assert.equal(estimatePeakBytes("merge-pdf", []), 16 * MB);
+});
+
+test("what the limit promises for several files is kept", () => {
+  const budget = 1024 * MB;
+  for (const tool of ["merge-pdf", "organize-pdf", "jpg-to-pdf", "png-to-pdf"] as const) {
+    const { comfortableBytes, largestBytes, basis } = inputLimits(tool, budget);
+    assert.equal(basis, "sum");
+    // However the promised size is spread over files, the task is taken.
+    for (const parts of [1, 2, 3, 12]) {
+      const each = Math.floor(largestBytes / parts);
+      assert.notEqual(assess(estimatePeakBytes(tool, Array.from({ length: parts }, () => each)), budget), "refuse", `${tool}: ${parts} files`);
+      const calm = Math.floor(comfortableBytes / parts);
+      assert.equal(assess(estimatePeakBytes(tool, Array.from({ length: parts }, () => calm)), budget), "run", `${tool}: ${parts} files`);
+    }
+  }
+});
+
+test("the measured jobs of step 2b stay within their estimates", () => {
+  // docs/11-phase-2b-verification.md, "Memory" (node scripts/measure-engine-memory.mjs): the sizes
+  // of the files and what the engine took, both in units of 1024 x 1024 bytes.
+  const measured: Array<[tool: "merge-pdf" | "organize-pdf" | "protect-pdf" | "rotate-pdf" | "split-pdf" | "jpg-to-pdf", megabytes: number[], took: number]> = [
+    ["merge-pdf", [64, 64], 196.4],
+    ["merge-pdf", [32, 32, 32, 32, 32, 32, 32, 32], 293.2],
+    ["merge-pdf", [8, 120], 252.1],
+    ["merge-pdf", Array.from({ length: 16 }, () => 16), 275.2],
+    ["organize-pdf", [64, 64], 196.4],
+    ["protect-pdf", [64], 130.2],
+    ["protect-pdf", [128], 258.2],
+    // Several files, one after the other: what the largest of them needs, whatever their order.
+    ["protect-pdf", [64, 64, 64], 130.3],
+    ["protect-pdf", [8, 32, 12, 28, 16, 24, 20, 32, 8, 32], 67.1],
+    ["rotate-pdf", [8, 32, 12, 28, 16, 24, 20, 32, 8, 32], 67.1],
+    ["rotate-pdf", [32, 32, 32, 32, 32, 32], 65.2],
+    ["split-pdf", [64], 130.2],
+    ["jpg-to-pdf", Array.from({ length: 24 }, () => 8), 195.8],
+    ["jpg-to-pdf", [64], 66.3],
+  ];
+  for (const [tool, megabytes, took] of measured) {
+    const estimate = estimatePeakBytes(
+      tool,
+      megabytes.map((size) => size * MB),
+    );
+    assert.ok(estimate >= took * MB, `${tool} ${megabytes.join("+")} MB took ${took} MB, estimated ${(estimate / MB).toFixed(1)} MB`);
+    // Not far above either: an estimate that is much too high turns away files the device could take.
+    assert.ok(estimate <= took * MB * 1.4, `${tool} ${megabytes.join("+")} MB: the estimate (${(estimate / MB).toFixed(1)} MB) is far above what it took (${took} MB)`);
+  }
 });
 
 test("a task that ends normally leaves nothing behind", () => {
