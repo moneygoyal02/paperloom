@@ -1,0 +1,34 @@
+{
+  "engine": "0.1.0",
+  "built": {
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "wasmBindgen": "wasm-bindgen 0.2.130",
+    "target": "wasm32-unknown-unknown"
+  },
+  "modules": {
+    "core": {
+      "file": "core-db10f99243f887e2.wasm",
+      "bytes": 900130,
+      "gzipBytes": 390887,
+      "brotliBytes": 297086,
+      "sha256": "db10f99243f887e25b61b7169df4fe6cc368b811822b4b2e2a004b68ede9efe0",
+      "integrity": "sha256-2xD5kkP4h+JbYbcWnfT+bMNouBGCK0suKgBLaO3p7+A=",
+      "budget": {
+        "targetBrotliBytes": 300000,
+        "limitBrotliBytes": 330000
+      }
+    },
+    "images": {
+      "file": "images-d3ea9c4e6176e8ba.wasm",
+      "bytes": 853013,
+      "gzipBytes": 299036,
+      "brotliBytes": 235287,
+      "sha256": "d3ea9c4e6176e8bab6e6b76ede6759fb651a81b2f0ca2b3d005a3db548f38750",
+      "integrity": "sha256-0+qcTmF26Lq25rdu3mdZ+2UagbLwyis9AFo9tUjzh1A=",
+      "budget": {
+        "targetBrotliBytes": 250000,
+        "limitBrotliBytes": 270000
+      }
+    }
+  }
+}

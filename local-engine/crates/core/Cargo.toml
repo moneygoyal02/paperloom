@@ -1,0 +1,24 @@
+[package]
+name = "paperloom-core"
+description = "The Paperloom engine: PDF operations without browser or file-system code"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+aes.workspace = true
+cbc.workspace = true
+ecb.workspace = true
+md-5.workspace = true
+sha2.workspace = true
+stringprep.workspace = true
+# The library that writes the files uses it too; nothing is added to the module.
+flate2.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+lopdf = { version = "0.47", default-features = false }
+getrandom.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+lopdf = { version = "0.47", default-features = false, features = ["wasm_js"] }
+getrandom = { workspace = true, features = ["wasm_js"] }

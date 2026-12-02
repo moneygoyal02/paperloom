@@ -5,13 +5,17 @@ Phase 1 (accounts out) is done; phases 2 to 5 follow. Sections 1 to 4 are the an
 measurements the plan rests on; they describe the application as it was before phase 1.
 
 The plan was reviewed on 2 December 2026. The seven clarifications of that review are recorded in
-section 10 and worked out for phase 2 in `docs/09-phase-2-plan.md`, which awaits approval. Phase 2
-has not started.
+section 10 and worked out for phase 2 in `docs/09-phase-2-plan.md`. Step 2a of phase 2 - the
+foundation and its verification - was approved the same day with the decisions at the end of
+section 10, is built, and has passed its desktop gate: `docs/10-phase-2-verification.md`. Step 2b,
+the 16 tools, has not started. No tool processes files locally yet.
 
 How to read the figures: everything in section 4 was measured with a throw-away **prototype**, in
 headless Chrome 139 on one Windows computer and in Node. None of it is a result of the production
-engine, which does not exist yet. What is still only **planned** is listed at the end of section
-4.3 and in `docs/09-phase-2-plan.md`, section 2.
+engine. The first results of the **production** engine - three operations, in five browsers on one
+computer - are in `docs/10-phase-2-verification.md`; where they correct a figure of this page
+(memory above all), that page says so. What is still only **planned** is listed at the end of
+section 4.3 and in `docs/09-phase-2-plan.md`, section 2.
 
 ## 1. What was asked
 
@@ -471,7 +475,7 @@ keep using the server path in development builds, so nothing is ever half-broken
 | Phase | Content | Done when | Status |
 | --- | --- | --- | --- |
 | 1 - Accounts out | Remove login, registration, password reset, account, pricing and API pages, their routes and tables, plans, quotas, billing, teams, API keys and history. Today's version is tagged in git first | No sign-in anywhere; every tool open to everyone; tests green | Done |
-| 2 - Foundation and 16 structural tools | Step 2a: Rust workspace, build script, adaptive worker pool, local engine client behind the four seams, loading rules, network restrictions, three operations, and their verification in Chrome, Firefox and Safari on a computer and on real phones. Step 2b: the 16 tools, the phone safeguards with measured thresholds, tests that inspect every request. Detailed in `docs/09-phase-2-plan.md` | The acceptance criteria of that page. Among them: these tools transmit nothing; results match today's engine on the sample set; the core download stays at about 0.3 MB; the checks are recorded for every browser and device | Plan revised on 2 December 2026, awaiting approval |
+| 2 - Foundation and 16 structural tools | Step 2a: Rust workspace, build script, adaptive worker pool, local engine client behind the four seams, loading rules, network restrictions, three operations, and their verification in Chrome, Firefox and Safari on a computer and on real phones. Step 2b: the 16 tools, the phone safeguards with measured thresholds, tests that inspect every request. Detailed in `docs/09-phase-2-plan.md` | The acceptance criteria of that page. Among them: these tools transmit nothing; results match today's engine on the sample set; the core download stays at about 0.3 MB; the checks are recorded for every browser and device | **Step 2a done on 2 December 2026**: built, and verified in Chrome, Edge, Brave and Firefox on the development computer (`docs/10-phase-2-verification.md`). Phones, Safari and the real host are deferred by decision and still open. Step 2b not started |
 | 3 - 19 rendering and text tools | Render module, text extraction with reading order, OCR through Tesseract, image pipeline, overlay writer, form appearances, redaction with proof | Same checks, plus redaction and extraction tests | |
 | 4 - 8 conversion and signing tools | Office module and fonts, HTML through the print dialog, PDF to PowerPoint as pictures, signing, Linearize through qpdf; the tools of section 6 that are not in version 1 leave the interface | Same checks, plus the visual regression set for the Office conversions; a conversion that does not pass is held back | |
 | 5 - Server removal | Delete the server, database, internal upload and task routes and the Python engine; static export; Content-Security-Policy; rewritten privacy, security and help texts; new deployment guide; optional offline mode | The site runs from static files only; the tests that inspect every request pass for all 43 tools on the chosen host | |
@@ -505,6 +509,16 @@ Clarifications of the review on 2 December 2026:
 | C5 | Conversion quality | Page and word counts are not sufficient for Office conversions. Visual regression checks for tables, charts, images, fonts, headers, footers, page breaks and spreadsheet layouts. Only tools that pass the bar ship |
 | C6 | Verification first | Before the tools are built: the engine foundation, worker communication, cancelling, lazy loading and memory behaviour verified in Chrome, Firefox and Safari, on a computer and on a real phone, with versions, devices, test files and results recorded |
 | C7 | Scope and hygiene | Design and workflows kept. No unnecessary dependency, no analytics, tracking, cloud processing or server-side file handling in the new architecture. The tag `v1-server` and its archive stay untouched |
+
+Decisions for step 2a of phase 2 (2 December 2026):
+
+| | Subject | Decision |
+| --- | --- | --- |
+| S1 | Devices | Desktop first: Chrome, Edge, Brave and a portable Firefox on the development computer. Real iPhone, Android phone, Mac and iPad checks are held back for this cycle and recorded as deferred; the conservative phone memory classes stay in force as provisional; step 2b may start once the desktop verification has passed |
+| S2 | HTTPS and headers | Checked on the site's actual static host (Cloudflare Pages, Vercel or Netlify), not through a tunnel and not with local certificates |
+| S3 | Firefox | A portable copy in the working folder for the automated tests, outside the repository and every build |
+| S4 | Remembering a failure | The size of the last task that ended with the tab, and its date, may be kept in local storage so that the device gets a lower limit next time. No file name is stored |
+| S5 | WebKit for Windows | Used as an early sanity check, always recorded as WebKit for Windows and never as Safari |
 
 ## 11. The prototype
 

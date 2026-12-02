@@ -2,7 +2,7 @@
 
 An independent online PDF toolkit: 46 tools to organize, optimize, convert, edit and secure PDF files. It is free to use: there are no accounts, no plans and nothing to sign up for.
 
-> **Where the project stands.** Paperloom is being moved to processing in the browser (Rust compiled to WebAssembly, no uploads, a static site): `docs/08-local-processing-plan.md`. Phase 1 of that plan is done - accounts, plans, billing, teams, API keys, the REST API and history are removed. Phase 2, the engine's foundation and the first 16 local tools, is planned in `docs/09-phase-2-plan.md` and has not started. Until phase 5, files are still processed on the server as described below. The version with accounts is the git tag `v1-server`.
+> **Where the project stands.** Paperloom is being moved to processing in the browser (Rust compiled to WebAssembly, no uploads, a static site): `docs/08-local-processing-plan.md`. Phase 1 of that plan is done - accounts, plans, billing, teams, API keys, the REST API and history are removed. Phase 2 has two steps (`docs/09-phase-2-plan.md`). Step 2a, the foundation, is done: the Rust engine with three operations, its WebAssembly build, the worker pool, the memory limits, the static build with its network restrictions, and their verification in Chrome, Edge, Brave and Firefox on one computer (`docs/10-phase-2-verification.md`). Phones, Safari and the real host are not verified yet. Step 2b, the first 16 local tools, has not started: **no tool processes files in the browser yet**, and until phase 5 files are still processed on the server as described below. The version with accounts is the git tag `v1-server`.
 
 Every tool processes real files. Nothing is simulated: when a tool cannot do its job (no smaller file possible, missing converter, wrong password) it says so instead of returning the input.
 
@@ -92,9 +92,23 @@ APP_SECRET=<at least 32 random characters> APP_URL=https://pdf.example.com npm s
 | `npm run db:migrate` | apply and list database migrations (the server also applies them on start) |
 | `npm run typecheck`, `npm run lint` | TypeScript and ESLint |
 | `npm run test:engine` | engine tests (pytest) |
+| `npm run test:local` | tests of the local engine without a browser: the WebAssembly build against the native one, the worker pool, limits, archive, registry |
 | `npm run test:api` | builds, then runs the HTTP tests against real servers |
 | `npm run test:ui` | browser test in headless Chrome (needs a build) |
-| `npm test` | all three test suites |
+| `npm test` | all four test suites |
+
+The local engine (phase 2 of the plan; none of this is needed to run the application as it is today):
+
+| Command | What it does |
+| --- | --- |
+| `npm run build:static` | the static site in `out/`: no server, the local tools only (none yet), with its policy, lock-down, header files and build checks. It works in `.next` like `npm run build` does, so run `npm run build` again before `npm start` |
+| `npm run serve:static` | serves `out/` on http://localhost:4173 with the headers a host would send |
+| `npm run check:prepare` | copies the reference files of the engine check (`tests/engine/reference/`) to `public/check-samples/`, where the check page fetches them. Needed before a static build that is to be verified; not needed for the tests |
+| `npm run verify:desktop` | drives browsers through the engine check of the static build and records every request (`docs/10-phase-2-verification.md`) |
+| `npm run build:engine` | rebuilds the WebAssembly modules from `local-engine/` (needs Rust with the `wasm32-unknown-unknown` target and wasm-bindgen 0.2.130). The built modules are committed, so this is only needed after a change to the Rust code |
+| `npm run check:reference` | after a change to the Rust code or to the cases: builds the native engine and writes what it makes of every case to `tests/engine/reference/` (needs Rust). Says "unchanged" when the results are the committed ones |
+| `npm run check:engine` | checks the committed modules against their manifest and size limits |
+| `npm run check:licences`, `npm run check:advisories` | licences and known vulnerabilities of the Rust packages |
 
 ## Project layout
 
@@ -104,11 +118,18 @@ src/components/          interface: upload, previews, page grid, editor, options
 src/lib/tools/           the tool registry: one declarative entry per tool drives pages, forms
                          and server-side validation
 src/server/              configuration, storage, queue, engine runner, visitor identity, limits, SSRF guard
-engine/pdfengine/        the processing engine (Python)
+src/engine/              the local engine's side in the browser: worker, jobs, pool, client, limits,
+                         asset loader, lock-down (phase 2; used by the engine check only, so far)
+local-engine/            the local engine itself: a Rust workspace (core, picture decoders, browser
+                         bindings, native runner for the tests)
+public/engine/           the built WebAssembly modules and their manifest
+engine/pdfengine/        the processing engine of the server (Python)
 engine/tests/            engine tests and the generated sample documents
 db/migrations/           SQL schema
 scripts/                 set-up, worker and migration scripts
 tests/api/               HTTP tests (every tool, security, limits, lifecycle)
+tests/engine/            tests of the local engine without a browser, and their reference: sample files
+                         and what the native engine makes of them (tests/engine/reference, 22 MB)
 tests/ui/                browser test
 docs/                    analysis, architecture, deployment, testing, features and limitations,
                          the local-processing plan
@@ -123,7 +144,8 @@ docs/                    analysis, architecture, deployment, testing, features a
 - `docs/06-features-and-limitations.md` — completed features and known limitations
 - `docs/07-phase-log.md` — what each phase produced, and the defects found and fixed along the way
 - `docs/08-local-processing-plan.md` — the approved plan for local processing with the measurements behind it, the scope of version 1 and the status of each phase
-- `docs/09-phase-2-plan.md` — phase 2 in detail: the 16 tools, the worker pool, memory safeguards, network restrictions, the verification step and the acceptance criteria
+- `docs/09-phase-2-plan.md` — phase 2 in detail: the 16 tools, the worker pool, memory safeguards, network restrictions, the verification step and the acceptance criteria, and what step 2a corrected in it
+- `docs/10-phase-2-verification.md` — step 2a: what was built, and what five browsers on one computer showed; the reports are in `docs/verification/phase-2a/`
 
 Screenshots of the interface on desktop, tablet and phone are in `docs/screenshots` (taken by the browser test).
 

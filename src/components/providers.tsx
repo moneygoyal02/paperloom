@@ -7,6 +7,7 @@
  */
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { STATIC_BUILD } from "@/lib/build-target";
 import { DEFAULT_LIMITS, type PublicLimits } from "@/lib/limits";
 
 /** Used until the server has answered; the server checks every upload against its own limits anyway. */
@@ -31,6 +32,10 @@ export function Providers({ children }: { children: ReactNode }) {
   const [limits, setLimits] = useState<PublicLimits>(FALLBACK_LIMITS);
 
   useEffect(() => {
+    if (STATIC_BUILD) {
+      // A static build has no server to ask, and nothing in it depends on a server's limits.
+      return;
+    }
     let cancelled = false;
     fetch("/api/session", { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))

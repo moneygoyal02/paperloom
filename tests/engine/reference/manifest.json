@@ -1,0 +1,1378 @@
+{
+  "generated": "2026-12-02T06:44:47.290Z",
+  "nativeEngine": "paperloom-core 0.1.0; paperloom-images 0.1.0",
+  "bulkThreshold": 65536,
+  "samples": [
+    {
+      "name": "report.pdf",
+      "bytes": 3450,
+      "sha256": "7589f092de2d7156728712a3d014b3b18c988e351d8b6eec0c80115d9584e7fd"
+    },
+    {
+      "name": "appendix.pdf",
+      "bytes": 2240,
+      "sha256": "efb5b798bbd2f176cfb36ade791ce8285d5956b8904b10af0bf47d22cb4adb0a"
+    },
+    {
+      "name": "mixed-sizes.pdf",
+      "bytes": 9525,
+      "sha256": "85f829a89ceae91f81faf29a2f1949105c689dc82d1fd3073671a938e6cce6f1"
+    },
+    {
+      "name": "rotated.pdf",
+      "bytes": 5498,
+      "sha256": "d0e7e52d797d8b003beb4195c6a914ee38500c89e512da5f955d0d9ced6938fb"
+    },
+    {
+      "name": "form.pdf",
+      "bytes": 6830,
+      "sha256": "a8d568b0cd1722572fc09c3613737c78289b6f83eecec3213bf137c4a264284d"
+    },
+    {
+      "name": "annotated.pdf",
+      "bytes": 3078,
+      "sha256": "64cd616bcb95cd818e95076c5d529000d3f30abb35d66d60324c4e3b6e35d9c2"
+    },
+    {
+      "name": "large-600-pages.pdf",
+      "bytes": 498933,
+      "sha256": "579c30ab322db85450e6101f0ea1bd8de96fdec7652c01b9896d06a5c995fe94"
+    },
+    {
+      "name": "photos.pdf",
+      "bytes": 8045671,
+      "sha256": "3cf41aea9e673e722dafdc2893b10d027ee7d865da2255d0e9c71f4708563859"
+    },
+    {
+      "name": "scanned.pdf",
+      "bytes": 11610718,
+      "sha256": "f14e0d5b8746c866a6cd7885670228684279005c7c6564468937900fc5a845ce"
+    },
+    {
+      "name": "locked.pdf",
+      "bytes": 4993,
+      "sha256": "39b07f2d112976fd3bfe54e0233a2e48207e50c351fcf44b87ec3a9066203633"
+    },
+    {
+      "name": "restricted.pdf",
+      "bytes": 4993,
+      "sha256": "4dba4b5e0cf0e52b6e301e76a33d783f22d2d2d45df45de11ee9180c7e57c27d"
+    },
+    {
+      "name": "truncated.pdf",
+      "bytes": 7810,
+      "sha256": "7ec1135a9f68a1e6b4132795df025214dd8b9e68b166e52cf7b29687e99a2556"
+    },
+    {
+      "name": "broken-xref.pdf",
+      "bytes": 3496,
+      "sha256": "a83a8b796c82269044cae29cf2d7cd61f2e23dcaa06044bb930d66d6120a3cc0"
+    },
+    {
+      "name": "not-really.pdf",
+      "bytes": 4105,
+      "sha256": "b688e82eaad1dfedcdf672356c8a88fc172d92b615d35dfc56f5dbb4b5cd9bde"
+    },
+    {
+      "name": "renamed-text.pdf",
+      "bytes": 1120,
+      "sha256": "671fb29ebb05b3c94b31893ddcd750eae7674b228c9ec927a517f685aceffb01"
+    },
+    {
+      "name": "landscape.jpg",
+      "bytes": 18425,
+      "sha256": "1de4fad744025b7849999b0f4ef6c443115061846a20862c447b9f11b8577e31"
+    },
+    {
+      "name": "phone-photo.jpg",
+      "bytes": 10917,
+      "sha256": "6ac3a93f530685f71671d57acf96beb331d20447839f3331b48788153156fda1"
+    },
+    {
+      "name": "broken.jpg",
+      "bytes": 900,
+      "sha256": "618345cab10ce42df38d9e1ed75ae21d5b9e640c8c1b0cce7c80cf7d88831f0c"
+    },
+    {
+      "name": "logo.png",
+      "bytes": 3301,
+      "sha256": "da74f155150022fc828adb86a00f6d41b7522d9d3ea67b68e3f79becd383626a"
+    },
+    {
+      "name": "signature.png",
+      "bytes": 1742,
+      "sha256": "446063c45f3110459dca5b0207f6ab2efd3d3d15b4a441af9ea7f742dae80688"
+    },
+    {
+      "name": "picture.webp",
+      "bytes": 626,
+      "sha256": "2247f4eb961b2721959b385ba5b87763a7f4e7495bbadacfa3f2d7e1131955a9"
+    },
+    {
+      "name": "banner.gif",
+      "bytes": 340,
+      "sha256": "5576c1e94b60803a7c3f6c2648e03cd366e7c9fee7e38e3478f991f87c9a2cfb"
+    },
+    {
+      "name": "fax.tiff",
+      "bytes": 1440528,
+      "sha256": "8c221a1f4af6685dc206c8fe1e3d8d682b040f207fba9c3e88f9d5569af45948"
+    }
+  ],
+  "cases": [
+    {
+      "id": "merge-two",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "appendix.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:merge-two",
+      "inputBytes": 5690,
+      "expected": {
+        "outputs": [
+          {
+            "name": "merged.pdf",
+            "size": 4552,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 5
+            },
+            "sha256": "21d1ff32285fb7fb7c05940204a1cd5fe43df7893d711ccda44794672ff4679a"
+          }
+        ],
+        "stats": {
+          "pages": 5,
+          "files": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 114346
+      }
+    },
+    {
+      "id": "merge-bookmarks",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "appendix.pdf"
+        },
+        {
+          "name": "large-600-pages.pdf"
+        }
+      ],
+      "options": {
+        "fileBookmarks": true
+      },
+      "seed": "check:merge-bookmarks",
+      "inputBytes": 504623,
+      "expected": {
+        "outputs": [
+          {
+            "name": "merged.pdf",
+            "size": 463734,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 605
+            },
+            "sha256": "fc93b681bd70a70986bbcd2a621f2d84ec1137a87f6ffc60fa4578202eee9fa6"
+          }
+        ],
+        "stats": {
+          "pages": 605,
+          "files": 3
+        },
+        "notes": [],
+        "nativePeakBytes": 6210937
+      }
+    },
+    {
+      "id": "merge-mixed",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        },
+        {
+          "name": "rotated.pdf"
+        },
+        {
+          "name": "form.pdf"
+        },
+        {
+          "name": "annotated.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:merge-mixed",
+      "inputBytes": 24931,
+      "expected": {
+        "outputs": [
+          {
+            "name": "merged.pdf",
+            "size": 21021,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 18
+            },
+            "sha256": "57d98153199b2fecf3d368867813065b4de9f6a1fb9f6dd1af2ce7fffb12139d"
+          }
+        ],
+        "stats": {
+          "pages": 18,
+          "files": 4
+        },
+        "notes": [],
+        "nativePeakBytes": 483386
+      }
+    },
+    {
+      "id": "merge-600-pages-x4",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "large-600-pages.pdf"
+        },
+        {
+          "name": "large-600-pages.pdf"
+        },
+        {
+          "name": "large-600-pages.pdf"
+        },
+        {
+          "name": "large-600-pages.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:merge-600-pages-x4",
+      "inputBytes": 1995732,
+      "expected": {
+        "outputs": [
+          {
+            "name": "merged.pdf",
+            "size": 1844415,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2400
+            },
+            "sha256": "9b4badeb1670356927cbd59d0aafaaa77a9b748cf933e47e25fe3a872a3b60c7"
+          }
+        ],
+        "stats": {
+          "pages": 2400,
+          "files": 4
+        },
+        "notes": [],
+        "nativePeakBytes": 24395637
+      }
+    },
+    {
+      "id": "merge-pictures",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "photos.pdf"
+        },
+        {
+          "name": "scanned.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:merge-pictures",
+      "inputBytes": 19656389,
+      "expected": {
+        "outputs": [
+          {
+            "name": "merged.pdf",
+            "size": 8117033,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 7
+            },
+            "sha256": "b6e4a34d71bc1c0074387f40161e833b25d25655a3b0c546c38d3b935418e54e"
+          }
+        ],
+        "stats": {
+          "pages": 7,
+          "files": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 31347320
+      }
+    },
+    {
+      "id": "merge-protected-input",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {},
+      "seed": "check:merge-protected-input",
+      "inputBytes": 8443,
+      "expected": {
+        "outputs": [
+          {
+            "name": "merged.pdf",
+            "size": 5547,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 6
+            },
+            "sha256": "881d491abdf26724a61240daf4e34b88a60d84de7ae758cf47bb2897abc31b32"
+          }
+        ],
+        "stats": {
+          "pages": 6,
+          "files": 2
+        },
+        "notes": [
+          "At least one input was protected. The merged file is not password protected - use Protect PDF to lock it."
+        ],
+        "nativePeakBytes": 132276
+      }
+    },
+    {
+      "id": "merge-owner-password-only",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "restricted.pdf"
+        },
+        {
+          "name": "appendix.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:merge-owner-password-only",
+      "inputBytes": 7233,
+      "expected": {
+        "outputs": [
+          {
+            "name": "merged.pdf",
+            "size": 4640,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 5
+            },
+            "sha256": "e0b88faaa0e188f7539de938057352357725668847525c81bda3a4269e39f732"
+          }
+        ],
+        "stats": {
+          "pages": 5,
+          "files": 2
+        },
+        "notes": [
+          "At least one input was protected. The merged file is not password protected - use Protect PDF to lock it."
+        ],
+        "nativePeakBytes": 115959
+      }
+    },
+    {
+      "id": "merge-damaged-structure",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "broken-xref.pdf"
+        },
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:merge-damaged-structure",
+      "inputBytes": 6946,
+      "expected": {
+        "outputs": [
+          {
+            "name": "merged.pdf",
+            "size": 5476,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 6
+            },
+            "sha256": "b5dc945d6fc4f6efd963d712dbc3d50b59a8fbf23cc5f2aad2cd814d1d35b1bd"
+          }
+        ],
+        "stats": {
+          "pages": 6,
+          "files": 2
+        },
+        "notes": [
+          "“broken-xref.pdf” had a damaged structure and was repaired automatically while being read. Check that the result is complete."
+        ],
+        "nativePeakBytes": 132310
+      }
+    },
+    {
+      "id": "merge-cut-short",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "truncated.pdf"
+        },
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:merge-cut-short",
+      "inputBytes": 11260,
+      "expected": {
+        "outputs": [
+          {
+            "name": "merged.pdf",
+            "size": 10640,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 15
+            },
+            "sha256": "d89917685eaf5076e7b5a32b6e268ca6c6745b1a624d8371bf4746c6040e83f0"
+          }
+        ],
+        "stats": {
+          "pages": 15,
+          "files": 2
+        },
+        "notes": [
+          "“truncated.pdf” had a damaged structure and was repaired automatically while being read. Check that the result is complete."
+        ],
+        "nativePeakBytes": 209322
+      }
+    },
+    {
+      "id": "merge-needs-password",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "locked.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "PASSWORD_REQUIRED",
+      "seed": "check:merge-needs-password",
+      "inputBytes": 8443,
+      "expected": {
+        "error": "PASSWORD_REQUIRED",
+        "message": "“locked.pdf” is password protected. Enter its password to continue."
+      }
+    },
+    {
+      "id": "merge-wrong-password",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "locked.pdf",
+          "password": "nope"
+        }
+      ],
+      "options": {},
+      "fails": "WRONG_PASSWORD",
+      "seed": "check:merge-wrong-password",
+      "inputBytes": 8443,
+      "expected": {
+        "error": "WRONG_PASSWORD",
+        "message": "The password for “locked.pdf” is not correct."
+      }
+    },
+    {
+      "id": "merge-not-a-pdf",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "renamed-text.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "seed": "check:merge-not-a-pdf",
+      "inputBytes": 4570,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“renamed-text.pdf” could not be opened. The file is damaged or is not a real PDF. Try the Repair PDF tool."
+      }
+    },
+    {
+      "id": "merge-random-bytes",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "not-really.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "seed": "check:merge-random-bytes",
+      "inputBytes": 7555,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“not-really.pdf” could not be opened. The file is damaged or is not a real PDF. Try the Repair PDF tool."
+      }
+    },
+    {
+      "id": "merge-one-file",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:merge-one-file",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Add at least two PDF files to merge."
+      }
+    },
+    {
+      "id": "protect-aes256",
+      "tool": "protect-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "password": "Tr0ub4dor&3"
+      },
+      "seed": "check:protect-aes256",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-protected.pdf",
+            "size": 4132,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "bb262abe552d56ff9a68b5694b050b4615ee3cf5bf0af824c8d826f280382445"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "encryption": "AES-256",
+          "permissions": {
+            "printing": "high",
+            "copying": true,
+            "modifying": true,
+            "annotating": true,
+            "formFilling": true,
+            "assembly": true,
+            "accessibility": true
+          }
+        },
+        "notes": [],
+        "nativePeakBytes": 69122
+      }
+    },
+    {
+      "id": "protect-aes128-restricted",
+      "tool": "protect-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "password": "open-me",
+        "ownerPassword": "admin-only",
+        "allowPrinting": "none",
+        "allowCopying": false,
+        "allowModifying": false,
+        "encryption": "aes128"
+      },
+      "seed": "check:protect-aes128-restricted",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-protected.pdf",
+            "size": 3840,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "21447cd2a5bc56774f1e560740bac0863e089c198d308b99d0421b8ea990b696"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "encryption": "AES-128",
+          "permissions": {
+            "printing": "none",
+            "copying": false,
+            "modifying": false,
+            "annotating": true,
+            "formFilling": true,
+            "assembly": true,
+            "accessibility": true
+          }
+        },
+        "notes": [],
+        "nativePeakBytes": 68228
+      }
+    },
+    {
+      "id": "protect-unicode-password",
+      "tool": "protect-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "password": "пароль-密码"
+      },
+      "seed": "check:protect-unicode-password",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-protected.pdf",
+            "size": 4134,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "86df280e6cece2f43d0212c6b1d568c5d065a34496d1bbae1c8120261b432bf6"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "encryption": "AES-256",
+          "permissions": {
+            "printing": "high",
+            "copying": true,
+            "modifying": true,
+            "annotating": true,
+            "formFilling": true,
+            "assembly": true,
+            "accessibility": true
+          }
+        },
+        "notes": [],
+        "nativePeakBytes": 69174
+      }
+    },
+    {
+      "id": "protect-pictures-aes256",
+      "tool": "protect-pdf",
+      "files": [
+        {
+          "name": "photos.pdf"
+        }
+      ],
+      "options": {
+        "password": "Tr0ub4dor&3"
+      },
+      "bulk": true,
+      "seed": "check:protect-pictures-aes256",
+      "inputBytes": 8045671,
+      "expected": {
+        "outputs": [
+          {
+            "name": "photos-protected.pdf",
+            "size": 8046075,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4
+            },
+            "sha256": "19e66f665fec6ab173e0ab8e9617a517e5692fb3775cfe8b4e7ab327fce51275"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "encryption": "AES-256",
+          "permissions": {
+            "printing": "high",
+            "copying": true,
+            "modifying": true,
+            "annotating": true,
+            "formFilling": true,
+            "assembly": true,
+            "accessibility": true
+          }
+        },
+        "notes": [],
+        "nativePeakBytes": 16162303
+      }
+    },
+    {
+      "id": "protect-pictures-aes128",
+      "tool": "protect-pdf",
+      "files": [
+        {
+          "name": "photos.pdf"
+        }
+      ],
+      "options": {
+        "password": "Tr0ub4dor&3",
+        "encryption": "aes128"
+      },
+      "bulk": true,
+      "seed": "check:protect-pictures-aes128",
+      "inputBytes": 8045671,
+      "expected": {
+        "outputs": [
+          {
+            "name": "photos-protected.pdf",
+            "size": 8045776,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4
+            },
+            "sha256": "73e7d0fedda1040bff402401fc6f1feb9d257743d371f39626dcbecd0be0def2"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "encryption": "AES-128",
+          "permissions": {
+            "printing": "high",
+            "copying": true,
+            "modifying": true,
+            "annotating": true,
+            "formFilling": true,
+            "assembly": true,
+            "accessibility": true
+          }
+        },
+        "notes": [],
+        "nativePeakBytes": 16160448
+      }
+    },
+    {
+      "id": "protect-uncompressed-scan",
+      "tool": "protect-pdf",
+      "files": [
+        {
+          "name": "scanned.pdf"
+        }
+      ],
+      "options": {
+        "password": "Tr0ub4dor&3"
+      },
+      "seed": "check:protect-uncompressed-scan",
+      "inputBytes": 11610718,
+      "expected": {
+        "outputs": [
+          {
+            "name": "scanned-protected.pdf",
+            "size": 73336,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "ced366fe1b66213c0418a8b4bdd2c204681187e12e0ebca777296f2c0f78b998"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "encryption": "AES-256",
+          "permissions": {
+            "printing": "high",
+            "copying": true,
+            "modifying": true,
+            "annotating": true,
+            "formFilling": true,
+            "assembly": true,
+            "accessibility": true
+          }
+        },
+        "notes": [],
+        "nativePeakBytes": 23268503
+      }
+    },
+    {
+      "id": "protect-600-pages",
+      "tool": "protect-pdf",
+      "files": [
+        {
+          "name": "large-600-pages.pdf"
+        }
+      ],
+      "options": {
+        "password": "Tr0ub4dor&3"
+      },
+      "seed": "check:protect-600-pages",
+      "inputBytes": 498933,
+      "expected": {
+        "outputs": [
+          {
+            "name": "large-600-pages-protected.pdf",
+            "size": 495419,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 600
+            },
+            "sha256": "d56ed3072adeeb7721cdbff140a0c43fa6a9a5ee549a05f6b51d54b9da1daf7f"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "encryption": "AES-256",
+          "permissions": {
+            "printing": "high",
+            "copying": true,
+            "modifying": true,
+            "annotating": true,
+            "formFilling": true,
+            "assembly": true,
+            "accessibility": true
+          }
+        },
+        "notes": [],
+        "nativePeakBytes": 4397620
+      }
+    },
+    {
+      "id": "protect-several",
+      "tool": "protect-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "appendix.pdf"
+        },
+        {
+          "name": "mixed-sizes.pdf"
+        },
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "password": "Tr0ub4dor&3"
+      },
+      "seed": "check:protect-several",
+      "inputBytes": 18665,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-protected.pdf",
+            "size": 4132,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "4e12e337f487b4b54649520a1e876045c25c0de5dfcb707c6c043b7142f7e725"
+          },
+          {
+            "name": "appendix-protected.pdf",
+            "size": 2823,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "b2866e0f8e5c77a01ef0575e70fa9427c19a2d0a722adff18e5d7bdc0920cd9d"
+          },
+          {
+            "name": "mixed-sizes-protected.pdf",
+            "size": 10037,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 12
+            },
+            "sha256": "b4329678560db8d406d6de19fc227ed76619510e0a8e9bbc46999bd1603dbef0"
+          },
+          {
+            "name": "report-protected (2).pdf",
+            "size": 4133,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "f417f8060d1abc0227c4c6e3457afed88078d27ceea2521bf6714f0218e2d505"
+          }
+        ],
+        "stats": {
+          "files": 4,
+          "encryption": "AES-256",
+          "permissions": {
+            "printing": "high",
+            "copying": true,
+            "modifying": true,
+            "annotating": true,
+            "formFilling": true,
+            "assembly": true,
+            "accessibility": true
+          }
+        },
+        "notes": [],
+        "nativePeakBytes": 137725
+      }
+    },
+    {
+      "id": "protect-again",
+      "tool": "protect-pdf",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {
+        "password": "new-secret"
+      },
+      "seed": "check:protect-again",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-protected.pdf",
+            "size": 4543,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "d9b5bf48b2464375fb2179cc2701c7515116e500a8ac292523f77f1510be7777"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "encryption": "AES-256",
+          "permissions": {
+            "printing": "high",
+            "copying": true,
+            "modifying": true,
+            "annotating": true,
+            "formFilling": true,
+            "assembly": true,
+            "accessibility": true
+          }
+        },
+        "notes": [],
+        "nativePeakBytes": 70716
+      }
+    },
+    {
+      "id": "protect-needs-password",
+      "tool": "protect-pdf",
+      "files": [
+        {
+          "name": "locked.pdf"
+        }
+      ],
+      "options": {
+        "password": "new"
+      },
+      "fails": "PASSWORD_REQUIRED",
+      "seed": "check:protect-needs-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "PASSWORD_REQUIRED",
+        "message": "“locked.pdf” is password protected. Enter its password to continue."
+      }
+    },
+    {
+      "id": "protect-empty-password",
+      "tool": "protect-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "password": ""
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:protect-empty-password",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Enter a password."
+      }
+    },
+    {
+      "id": "protect-aes128-unicode",
+      "tool": "protect-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "password": "пароль",
+        "encryption": "aes128"
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:protect-aes128-unicode",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "The open password contains characters that AES-128 cannot store. Choose AES-256 instead."
+      }
+    },
+    {
+      "id": "jpg-fit",
+      "tool": "jpg-to-pdf",
+      "files": [
+        {
+          "name": "landscape.jpg"
+        }
+      ],
+      "options": {
+        "pageSize": "fit"
+      },
+      "modules": [
+        "core"
+      ],
+      "seed": "check:jpg-fit",
+      "inputBytes": 18425,
+      "expected": {
+        "outputs": [
+          {
+            "name": "landscape.pdf",
+            "size": 19179,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "9c6515ba043b9e95687c0969d9c530016a370187450879a8e7154049ff66827f"
+          }
+        ],
+        "stats": {
+          "pages": 1,
+          "images": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 73812
+      }
+    },
+    {
+      "id": "jpg-a4-margin",
+      "tool": "jpg-to-pdf",
+      "files": [
+        {
+          "name": "landscape.jpg"
+        },
+        {
+          "name": "phone-photo.jpg"
+        }
+      ],
+      "options": {
+        "pageSize": "a4",
+        "margin": "big",
+        "orientation": "auto"
+      },
+      "modules": [
+        "core"
+      ],
+      "seed": "check:jpg-a4-margin",
+      "inputBytes": 29342,
+      "expected": {
+        "outputs": [
+          {
+            "name": "images.pdf",
+            "size": 30511,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "db58513cdd51c3d95025663c64309c00ae54bdf7f1b706df2791a702236dbbef"
+          }
+        ],
+        "stats": {
+          "pages": 2,
+          "images": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 106748
+      }
+    },
+    {
+      "id": "jpg-camera-orientation",
+      "tool": "jpg-to-pdf",
+      "files": [
+        {
+          "name": "phone-photo.jpg"
+        }
+      ],
+      "options": {
+        "pageSize": "fit"
+      },
+      "modules": [
+        "core"
+      ],
+      "seed": "check:jpg-camera-orientation",
+      "inputBytes": 10917,
+      "expected": {
+        "outputs": [
+          {
+            "name": "phone-photo.pdf",
+            "size": 11673,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "05bebeb5b8846d69f0be0ea54ba5124cf2e2353ec1f9cfdd397ae7764d6a7e65"
+          }
+        ],
+        "stats": {
+          "pages": 1,
+          "images": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 58869
+      }
+    },
+    {
+      "id": "png-webp-gif-tiff",
+      "tool": "png-to-pdf",
+      "files": [
+        {
+          "name": "logo.png"
+        },
+        {
+          "name": "picture.webp"
+        },
+        {
+          "name": "banner.gif"
+        },
+        {
+          "name": "fax.tiff"
+        },
+        {
+          "name": "signature.png"
+        }
+      ],
+      "options": {
+        "pageSize": "a4",
+        "orientation": "portrait",
+        "margin": "small"
+      },
+      "modules": [
+        "core",
+        "images"
+      ],
+      "seed": "check:png-webp-gif-tiff",
+      "inputBytes": 1446537,
+      "expected": {
+        "outputs": [
+          {
+            "name": "images.pdf",
+            "size": 12438,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 7
+            },
+            "sha256": "162c3ab0773055ac1d1dd226e4a20200142fada274533bd94d5daacecf32c54a"
+          }
+        ],
+        "stats": {
+          "pages": 7,
+          "images": 5
+        },
+        "notes": [],
+        "nativePeakBytes": 3625940
+      }
+    },
+    {
+      "id": "pictures-one-pdf-each",
+      "tool": "jpg-to-pdf",
+      "files": [
+        {
+          "name": "landscape.jpg"
+        },
+        {
+          "name": "fax.tiff"
+        },
+        {
+          "name": "logo.png"
+        }
+      ],
+      "options": {
+        "merge": false
+      },
+      "modules": [
+        "core",
+        "images"
+      ],
+      "seed": "check:pictures-one-pdf-each",
+      "inputBytes": 1462254,
+      "expected": {
+        "outputs": [
+          {
+            "name": "landscape.pdf",
+            "size": 19179,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "c717180b09e138b1ac5a13a8e77516e9237831b1f669f681f4d97695a462dc22"
+          },
+          {
+            "name": "fax.pdf",
+            "size": 2981,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "511cd5a4b5dcb3230826816eeec3eba2092268185884ba17dad779614095335a"
+          },
+          {
+            "name": "logo.pdf",
+            "size": 5179,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "59bb6cf7bcfd39871eae2a10d0db8341418def6f734670727520c535764d9384"
+          }
+        ],
+        "stats": {
+          "images": 3
+        },
+        "notes": [],
+        "nativePeakBytes": 3655413
+      }
+    },
+    {
+      "id": "jpg-damaged",
+      "tool": "jpg-to-pdf",
+      "files": [
+        {
+          "name": "landscape.jpg"
+        },
+        {
+          "name": "broken.jpg"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "seed": "check:jpg-damaged",
+      "inputBytes": 19325,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“broken.jpg” is not a readable image. It may be damaged."
+      }
+    },
+    {
+      "id": "png-not-a-picture",
+      "tool": "png-to-pdf",
+      "files": [
+        {
+          "name": "renamed-text.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "seed": "check:png-not-a-picture",
+      "inputBytes": 1120,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“renamed-text.pdf” is not a readable image. It may be damaged."
+      }
+    },
+    {
+      "id": "describe-plain",
+      "tool": "describe-pdf",
+      "files": [
+        {
+          "name": "large-600-pages.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:describe-plain",
+      "inputBytes": 498933,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "pages": 600,
+          "protected": false,
+          "repaired": false,
+          "version": "1.7"
+        },
+        "notes": [],
+        "nativePeakBytes": 4396700
+      }
+    },
+    {
+      "id": "describe-protected",
+      "tool": "describe-pdf",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {},
+      "seed": "check:describe-protected",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "pages": 3,
+          "protected": true,
+          "repaired": false,
+          "version": "1.7"
+        },
+        "notes": [],
+        "nativePeakBytes": 69504
+      }
+    },
+    {
+      "id": "describe-needs-password",
+      "tool": "describe-pdf",
+      "files": [
+        {
+          "name": "locked.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "PASSWORD_REQUIRED",
+      "seed": "check:describe-needs-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "PASSWORD_REQUIRED",
+        "message": "“locked.pdf” is password protected. Enter its password to continue."
+      }
+    },
+    {
+      "id": "describe-wrong-password",
+      "tool": "describe-pdf",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "nope"
+        }
+      ],
+      "options": {},
+      "fails": "WRONG_PASSWORD",
+      "seed": "check:describe-wrong-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "WRONG_PASSWORD",
+        "message": "The password for “locked.pdf” is not correct."
+      }
+    }
+  ]
+}

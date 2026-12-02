@@ -6,6 +6,7 @@ import { Faq } from "@/components/faq";
 import { ToolCard } from "@/components/tool-card";
 import { CATEGORY_ACCENTS, ToolIcon } from "@/components/tool-icon";
 import { ToolWorkspace } from "@/components/tool/tool-workspace";
+import { STATIC_BUILD } from "@/lib/build-target";
 import { APP_NAME, RETENTION_TEXT } from "@/lib/site";
 import { getCategory, getTool, TOOLS, toolsInCategory } from "@/lib/tools/registry";
 
@@ -14,7 +15,17 @@ type Params = { params: Promise<{ tool: string }> };
 // Every tool page is known at build time; anything else is a 404.
 export const dynamicParams = false;
 
+/**
+ * A static build holds the local tools only, and a static export needs at least one page from this
+ * route. While no tool is local yet (step 2a of docs/09-phase-2-plan.md) the route gives one page
+ * that says so, instead of a tool that would have nowhere to send its files.
+ */
+const NO_TOOLS_YET = "verification-build";
+
 export function generateStaticParams() {
+  if (STATIC_BUILD && TOOLS.length === 0) {
+    return [{ tool: NO_TOOLS_YET }];
+  }
   return TOOLS.map((tool) => ({ tool: tool.slug }));
 }
 
@@ -22,7 +33,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { tool: slug } = await params;
   const tool = getTool(slug);
   if (!tool) {
-    return {};
+    return slug === NO_TOOLS_YET ? { title: "Verification build", robots: { index: false } } : {};
   }
   return {
     title: `${tool.title} - ${tool.tagline.replace(/\.$/, "")}`,
@@ -35,6 +46,24 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function ToolPage({ params }: Params) {
   const { tool: slug } = await params;
   const tool = getTool(slug);
+  if (!tool && STATIC_BUILD && slug === NO_TOOLS_YET) {
+    return (
+      <section className="container-page pt-12">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-8 shadow-card">
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-950">Verification build</h1>
+          <p className="mt-4 leading-7 text-slate-700">
+            This build checks the engine that will process files on your own device. It contains no PDF tools yet: they are added once this foundation has been
+            verified in the browsers it has to work in.
+          </p>
+          <p className="mt-6">
+            <Link href="/engine-check" className="font-semibold text-brand-700 hover:underline">
+              Open the engine check
+            </Link>
+          </p>
+        </div>
+      </section>
+    );
+  }
   if (!tool) {
     notFound();
   }

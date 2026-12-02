@@ -7,17 +7,18 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/cn";
-import { CATEGORIES, toolsInCategory } from "@/lib/tools/registry";
+import { CATEGORIES, getTool, toolsInCategory } from "@/lib/tools/registry";
 
 import { Logo } from "./logo";
 import { CATEGORY_ACCENTS, ToolIcon } from "./tool-icon";
 import { buttonClass } from "./button-class";
 
+// Only tools that exist in this build are linked: a static build holds the local tools only.
 const QUICK_LINKS = [
   { href: "/merge-pdf", label: "Merge PDF" },
   { href: "/split-pdf", label: "Split PDF" },
   { href: "/compress-pdf", label: "Compress PDF" },
-];
+].filter((link) => getTool(link.href.slice(1)) !== undefined);
 
 function MegaMenu({ categories, onNavigate }: { categories: typeof CATEGORIES; onNavigate: () => void }) {
   return (

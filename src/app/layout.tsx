@@ -2,12 +2,15 @@ import "@fontsource-variable/inter";
 import "./globals.css";
 
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/providers";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { STATIC_BUILD } from "@/lib/build-target";
 import { APP_NAME, SITE_DESCRIPTION } from "@/lib/site";
+import { TOOLS } from "@/lib/tools/registry";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL || "http://localhost:3000"),
@@ -35,6 +38,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             Skip to content
           </a>
           <SiteHeader />
+          {STATIC_BUILD && TOOLS.length === 0 ? (
+            // Step 2a: the static build exists to verify the local engine and has no tools yet.
+            <p className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-950" data-verification-build>
+              Verification build of the local engine - the PDF tools are not part of it yet.{" "}
+              <Link href="/engine-check" className="font-semibold underline">
+                Engine check
+              </Link>
+            </p>
+          ) : null}
           <main id="main" className="flex-1">
             {children}
           </main>

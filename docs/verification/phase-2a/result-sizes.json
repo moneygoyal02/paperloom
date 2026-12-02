@@ -1,0 +1,122 @@
+{
+  "note": "Size of the results: today's server engine (Python) and the native build of the local engine (Rust), same input files.",
+  "rows": [
+    {
+      "tool": "protect-pdf",
+      "files": [
+        "report.pdf"
+      ],
+      "options": {
+        "password": "x"
+      },
+      "inputBytes": 3450,
+      "serverEngineBytes": 4990,
+      "localEngineBytes": 4134
+    },
+    {
+      "tool": "protect-pdf",
+      "files": [
+        "mixed-sizes.pdf"
+      ],
+      "options": {
+        "password": "x"
+      },
+      "inputBytes": 9525,
+      "serverEngineBytes": 11580,
+      "localEngineBytes": 10040
+    },
+    {
+      "tool": "protect-pdf",
+      "files": [
+        "large-600-pages.pdf"
+      ],
+      "options": {
+        "password": "x"
+      },
+      "inputBytes": 498933,
+      "serverEngineBytes": 544701,
+      "localEngineBytes": 495417
+    },
+    {
+      "tool": "protect-pdf",
+      "files": [
+        "photos.pdf"
+      ],
+      "options": {
+        "password": "x"
+      },
+      "inputBytes": 8045671,
+      "serverEngineBytes": 8046858,
+      "localEngineBytes": 8046074
+    },
+    {
+      "tool": "protect-pdf",
+      "files": [
+        "scanned.pdf"
+      ],
+      "options": {
+        "password": "x"
+      },
+      "inputBytes": 11610718,
+      "serverEngineBytes": 73777,
+      "localEngineBytes": 73336
+    },
+    {
+      "tool": "merge-pdf",
+      "files": [
+        "report.pdf",
+        "appendix.pdf"
+      ],
+      "options": {},
+      "inputBytes": 5690,
+      "serverEngineBytes": 3482,
+      "localEngineBytes": 4552
+    },
+    {
+      "tool": "merge-pdf",
+      "files": [
+        "large-600-pages.pdf",
+        "mixed-sizes.pdf"
+      ],
+      "options": {},
+      "inputBytes": 508458,
+      "serverEngineBytes": 362773,
+      "localEngineBytes": 466884
+    },
+    {
+      "tool": "merge-pdf",
+      "files": [
+        "photos.pdf",
+        "scanned.pdf"
+      ],
+      "options": {},
+      "inputBytes": 19656389,
+      "serverEngineBytes": 8116244,
+      "localEngineBytes": 8117033
+    },
+    {
+      "tool": "jpg-to-pdf",
+      "files": [
+        "landscape.jpg",
+        "phone-photo.jpg"
+      ],
+      "options": {},
+      "inputBytes": 29342,
+      "serverEngineBytes": 32975,
+      "localEngineBytes": 30478
+    },
+    {
+      "tool": "png-to-pdf",
+      "files": [
+        "logo.png",
+        "picture.webp",
+        "banner.gif",
+        "fax.tiff"
+      ],
+      "options": {},
+      "inputBytes": 1444795,
+      "serverEngineBytes": 12822,
+      "localEngineBytes": 9704
+    }
+  ]
+}

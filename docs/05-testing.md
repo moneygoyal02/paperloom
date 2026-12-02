@@ -1,7 +1,9 @@
 # Testing
 
-Three automated suites test the product at three levels, plus the type checker and the linter.
+Four automated suites test the product, plus the type checker and the linter: three test the application as visitors use it today, through the server; the fourth tests the local engine that phase 2 of `docs/08-local-processing-plan.md` is building (section 14).
 The numbers on this page come from the runs of 1 and 2 December 2026, made after accounts, plans and billing were removed (phase 1 of `docs/08-local-processing-plan.md`). The HTTP and browser suites ran on the final code of that phase. The engine suite ran before its last change (defect 19 in section 9, an attribute of the pages); the engine code is the same. The results of the version with accounts are in this file at the git tag `v1-server`.
+
+All suites were run again on 2 December 2026 after step 2a of phase 2, on its final code; the table below shows those runs. Step 2a did not change what a tool does - every tool still runs on the server - so sections 3 to 11 stand as they are.
 
 ## 1. Results
 
@@ -9,9 +11,11 @@ The numbers on this page come from the runs of 1 and 2 December 2026, made after
 | --- | --- | --- | --- |
 | Type check | `npm run typecheck` | no errors | |
 | Lint | `npm run lint` | no errors, no warnings | |
-| Engine tests (pytest) | `npm run test:engine` | 331 passed, 0 failed | 6 min 22 s |
-| HTTP tests (node:test) | `npm run test:api` | 135 passed, 0 failed, in 31 groups | 5 min 43 s, plus the build |
-| Browser test (headless Chrome) | `npm run test:ui` | 33 of 33 checks passed | 5 min 12 s |
+| Engine tests (pytest) | `npm run test:engine` | 331 passed, 0 failed | 5 min 14 s |
+| Local engine tests (node:test) | `npm run test:local` | 80 passed, 0 failed | 7 s |
+| HTTP tests (node:test) | `npm run test:api` | 136 passed, 0 failed, in 32 groups | 5 min 56 s, plus the build |
+| Browser test (headless Chrome) | `npm run test:ui` | 33 of 33 checks passed | 3 min 20 s |
+| Desktop verification of the local engine | `npm run verify:desktop` | 23 of 23 steps in Chrome, Edge, Brave and Firefox; 22 of 22 in a WebKit build for Windows, where one step cannot be run; 144 checks of the page in each of the five | about 1 min per browser |
 
 Machine: Windows 11, Node.js 22.14, Python 3.13, Chrome 139, LibreOffice 26.8.3, Ghostscript 10.08.0, English OCR data. All four optional converters were present, so no test was skipped.
 
@@ -46,7 +50,7 @@ A status code is never accepted as proof. Every result is opened again and looke
 
 ## 4. HTTP tests
 
-`tests/api`, 135 tests in 31 groups. Each file starts its own production server (`node server.mjs`) on a free port with a private data folder and talks to it over HTTP exactly like the website does: upload, start task, poll, download.
+`tests/api`, 136 tests in 32 groups. Each file starts its own production server (`node server.mjs`) on a free port with a private data folder and talks to it over HTTP exactly like the website does: upload, start task, poll, download.
 
 | File | Tests | What it verifies |
 | --- | --- | --- |
@@ -54,7 +58,7 @@ A status code is never accepted as proof. Every result is opened again and looke
 | `tests/api/security.test.ts` | 20 | Upload validation by content for every file family, size limit enforced while streaming, generated storage names, option validation, isolation between visitors, download headers, path tricks, deletion on request, SSRF guard (addresses, schemes, sub-resources, local files), cross-site requests, security headers, the one cookie (not readable by scripts, gone after a week) |
 | `tests/api/limits.test.ts` | 10 | The limits, the same for every visitor (file size, files per task, batch size), and what the interface is told about them; no daily quota and no reserved tool; waiting tasks start in the order they arrived; the removed pages and endpoints (sign-in, account, billing, API keys, history, pricing, API reference) answer 404 and nothing links to them; a request with an API key is an ordinary visitor; rate limits that a forged `X-Forwarded-For` cannot evade; correct client address behind a proxy |
 | `tests/api/lifecycle.test.ts` | 3 | Files really disappear from disk after the retention period, and the task then says that its files were deleted; separate worker processes; a task interrupted by a restart is marked failed |
-| `tests/api/unit.test.ts` | 21 | Private address detection, client address selection, secret encryption and identifiers, content sniffing, the tool registry (46 tools, each with an engine handler), option validation with an example request for every tool, the single set of limits, the absence of account code (pages, routes, dependencies), the upgrade of a database that had accounts (anonymous work kept, account-owned files expired, account tables dropped), the hosts allowed to use the development server |
+| `tests/api/unit.test.ts` | 22 | Private address detection, client address selection, secret encryption and identifiers, content sniffing, the tool registry (46 tools, each with an engine handler), option validation with an example request for every tool, the single set of limits, the absence of account code (pages, routes, dependencies), the upgrade of a database that had accounts (anonymous work kept, account-owned files expired, account tables dropped), the hosts allowed to use the development server, and that no source file matches a rule of `.gitignore` (the rule `tools/` once hid four of them from git and from the style sheet; `docs/07-phase-log.md`) |
 
 ## 5. Browser test
 
@@ -197,17 +201,47 @@ A second observation could not be explained. After the stalled server had been s
 ```bash
 npm install
 npm run setup:engine
-npm test                 # all three suites
-npm run test:engine      # pytest; add arguments after --, e.g. npm run test:engine -- -k compress
+npm test                 # all four suites
+npm run test:engine      # pytest; with arguments: node scripts/run-engine-tests.mjs -k compress
+npm run test:local       # the local engine without a browser; its reference files are in tests/engine/reference
 npm run test:api         # builds first
 npm run test:ui          # needs a build; ONLY=crop runs the checks whose name contains "crop"
 ```
+
+Scripts that take arguments are called with `node` here and elsewhere in these documents, not through `npm run ... -- arguments`: the `npm` of Windows PowerShell drops the `--`, and the script then runs with its defaults without saying so.
 
 The browser test needs Chrome, Chromium or Edge (`CHROME_PATH` to choose one). Tests that need LibreOffice, Ghostscript or OCR data are skipped when the program is missing, and the engine falls back as described in `docs/06-features-and-limitations.md`.
 
 ## 13. Not tested
 
-- Firefox, Safari and real phones. The phone checks run in Chrome's device emulation with touch events.
+- The application as visitors use it today, in Firefox, in Safari and on real phones. Its phone checks run in Chrome's device emulation with touch events. (The foundation of the local engine was run in Chrome, Edge, Brave, Firefox and a WebKit build for Windows - section 14 - but not in Safari and not on a phone.)
 - Files larger than about 12 MB, and many simultaneous users.
 - Linux and Docker: the same code paths, but not executed (no Docker daemon on the development machine).
 - Independent validation of PDF/A output (veraPDF) and a formal accessibility audit.
+
+## 14. The local engine (phase 2, step 2a)
+
+No tool uses the local engine yet. What exists of it is tested on its own, at four levels; the full record, with every measurement, is `docs/10-phase-2-verification.md`.
+
+| Level | How | Result |
+| --- | --- | --- |
+| The engine, native | Rust unit tests (`cargo test --release -p paperloom-core` in `local-engine/`) | 15 passed |
+| The engine against today's tests | The existing engine suite with `PAPERLOOM_ENGINE=rust`: the tools the Rust engine has (Merge, Protect, JPG to PDF, PNG to PDF) run through its native program, everything else through the Python engine. No test and no assertion was changed | 331 passed; 31 jobs in 22 tests went through the Rust engine |
+| The WebAssembly build without a browser | `npm run test:local`: the job code of the browser worker, in Node, with the WebAssembly files that ship | 80 passed |
+| The WebAssembly build in browsers | `npm run verify:desktop`: the engine check page of the static build, driven in each browser, with three records of every request | Chrome 139, Edge 159, Brave 158, Firefox 161 and a WebKit build for Windows: all steps and all checks pass |
+
+What `npm run test:local` holds (`tests/engine/`):
+
+- **The same files as the native engine** (`conformance.test.ts`, 41 tests): 37 cases - 25 that give a result, 12 that must be refused with a given code - each compared byte for byte (SHA-256) with what the native engine made of it. Protect is run twice, with the platform's AES and with the engine's own, and both must give that file. Also: progress ends at 1; twenty refused jobs leave no memory behind; a result does not stay in the engine; pictures stored without compression come out compressed.
+- **The worker pool** (`pool.test.ts`, 17 tests) with scripted workers and a scripted clock: no worker before the first task, the cap, one task at a time, questions first, memory before a further part starts, refusal of what can never fit, cancelling, replacing after a stopped engine and after a script error, the watchdog, idle and grown workers, progress, leaving the page.
+- **Limits** (`limits.test.ts`, 9 tests): the device classes of the plan, what a browser tells about a device, the three verdicts, and the two notes the local path may keep in the browser - with the proof that one of them holds a size and a date and nothing else.
+- **Failures** (`failure.test.ts`, 4 tests, each in a process of its own): a job above its memory limit ends as `OUT_OF_MEMORY` without ever holding more than the limit; a defect ends as `ENGINE_FAILURE` with its message; a file that can no longer be read is an answer after which the engine works on.
+- **Archive** (`zip.test.ts`, 4 tests) and **registry** (`registry.test.ts`, 5 tests): the ZIP of several results, read back with Node's CRC-32 as second opinion; where each tool runs, and what a static build refuses.
+
+That the pool tests can fail was tried with seven deliberate defects; each made at least one test fail. That the request records of the browser verification can show a leak is checked at the start of every run with four control requests.
+
+**The reference is committed.** `tests/engine/reference/` holds the 23 sample files (22 MB, generated by the server engine's test suite; none is a real document) and `manifest.json` with what the native engine made of each of the 37 cases. So `npm run test:local` needs nothing but Node - no Rust toolchain and no Python - and compares the WebAssembly modules of the repository with results that were recorded when they were built. Every sample file is compared with its checksum in the manifest before it is used, and `.gitattributes` marks the files as binary, because one changed byte would change every result. After a change to the Rust code or to the cases, `npm run check:reference` builds the native engine and writes the reference again; when the results are the committed ones it says so and changes nothing, which makes it a check as well. The check page fetches the same files from `public/check-samples/`, a copy that `npm run check:prepare` makes.
+
+**A fresh clone.** The commit of step 2a was cloned into another folder and installed with `npm ci`, with no Rust toolchain on the path: type check and lint clean, `npm run test:local` 80 of 80, and `npm run build:static` gave the build that went through the browsers again, file by file (`docs/10-phase-2-verification.md`, section 6). After `npm run build` the server of that clone started and answered. The suites that need the server's engine were not repeated there; section 10 describes such a run for phase 1.
+
+Not tested for the local engine: phones, Safari, a real host over HTTPS, and anything larger than a merge of 386 MB.

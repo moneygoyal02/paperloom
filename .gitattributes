@@ -6,3 +6,11 @@
 *.ico binary
 *.woff2 binary
 *.pdf binary
+*.wasm binary
+*.gif binary
+*.webp binary
+*.tiff binary
+
+# The reference files of the engine check are compared by checksum, whatever they look like
+# (one of them is a text file named .pdf): never convert them.
+tests/engine/reference/files/** binary

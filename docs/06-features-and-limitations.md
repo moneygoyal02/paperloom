@@ -4,6 +4,8 @@ Everything listed under "Completed" is covered by an automated test that checks 
 
 This page describes the application after phase 1 of `docs/08-local-processing-plan.md`: it is free, has no accounts, and still processes files on the server. Phases 2 to 5 of that plan move the processing into the browser; section 6 of the plan lists what version 1 of the local application will and will not contain.
 
+Nothing on this page changed with step 2a of phase 2, which built and verified the foundation of the local engine without moving a tool to it: every tool still processes files on the server. What exists of the local engine, and its own limits, is at the end of this page.
+
 ## Completed features
 
 ### The 46 tools
@@ -144,6 +146,21 @@ This page describes the application after phase 1 of `docs/08-local-processing-p
 - Accessibility: focus styles, labels, keyboard access to dialogs and to drag-and-drop ordering are implemented; no formal audit or screen-reader test was done.
 - Load: no load test with many simultaneous users was run.
 - Interface details without a check of their own: retrying a failed upload, the upload progress bar on a slow connection (the samples upload at once), the queue position shown while a task waits, and the message for files that have expired.
+
+### The local engine so far (phase 2, step 2a)
+
+Built and verified, but not yet used by any tool (`docs/10-phase-2-verification.md`):
+
+- A Rust engine with Merge, Protect and images to PDF, compiled to WebAssembly, that gives byte for byte the files of its native build in Chrome, Edge, Brave, Firefox and a WebKit build for Windows; a worker pool; memory limits; a static build with a strict Content-Security-Policy; a page that checks all of this in any browser (`/engine-check`).
+
+Limits of that foundation, as measured:
+
+- **Not verified** on any phone, in Safari, or on a real host over HTTPS. The memory classes for phones are assumptions.
+- **Memory**: a file is held in memory whole, twice (once read, once written). Picture files need 2 to 4 times their size as WebAssembly memory, text-dense files up to 10.5 times. On the largest device class (2 GB for the engine) a merge runs without a question up to about 420 MB of input and is refused above about 850 MB; a 32-bit WebAssembly memory ends at 4 GB whatever the device.
+- **The estimate** that warns before a task starts is made for picture files. A large text-dense file can pass it and then be stopped by the engine's own limit, with a clear message and without harm.
+- **Merged text documents are about 1.3 times the size of today's results**: an object that occurs in several source files (the same font, say) is not merged into one yet. Protected files and files made from pictures are the same size as today's or smaller.
+- **Streams compressed with Brotli** (a recent extension of PDF) are decoded today; the decoder is planned to become a module of its own, to keep the core small.
+- **Hosts that cannot send response headers** leave the engine's worker without a policy of its own; the lock-down in the worker still applies.
 
 ### Removed in phase 1
 

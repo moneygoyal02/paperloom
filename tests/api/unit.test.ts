@@ -4,6 +4,7 @@
  * the tool registry and the limits.
  */
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { hostname, networkInterfaces } from "node:os";
 import path from "node:path";
@@ -188,7 +189,7 @@ describe("Tool registry", () => {
     assert.equal(new Set(TOOLS.map((tool) => tool.slug)).size, 46, "slugs are unique");
     const counts = Object.fromEntries(CATEGORIES.map((category) => [category.id, toolsInCategory(category.id).length]));
     assert.deepEqual(counts, { organize: 10, optimize: 5, "to-pdf": 8, "from-pdf": 8, edit: 9, security: 6 });
-    const reserved = new Set(["api", "tools", "security", "privacy", "terms", "pdfjs", "_next"]);
+    const reserved = new Set(["api", "tools", "security", "privacy", "terms", "pdfjs", "_next", "engine", "engine-check", "check-samples", "verification-build"]);
     const icons = readFileSync(path.join(ROOT, "src", "components", "tool-icon.tsx"), "utf8");
     for (const tool of TOOLS) {
       assert.match(tool.slug, /^[a-z][a-z-]+[a-z]$/);
@@ -239,7 +240,8 @@ describe("No accounts", () => {
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
         .sort();
-    assert.deepEqual(directories("src/app"), ["[tool]", "api", "privacy", "security", "terms", "tools"]);
+    // "engine-check" is the verification page of the local engine (docs/09-phase-2-plan.md); it has nothing to do with accounts.
+    assert.deepEqual(directories("src/app"), ["[tool]", "api", "engine-check", "privacy", "security", "terms", "tools"]);
     assert.deepEqual(directories("src/app/api"), ["health", "inspect", "jobs", "session", "uploads"]);
     const manifest = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as { dependencies: Record<string, string>; devDependencies: Record<string, string> };
     for (const name of ["stripe", "nodemailer", "@types/nodemailer"]) {
@@ -430,5 +432,37 @@ describe("Development server", () => {
     const everywhere = headers.find((rule) => rule.source === "/:path*")?.headers.map((header) => header.key) ?? [];
     assert.ok(everywhere.includes("Content-Security-Policy"));
     assert.ok(!everywhere.includes("Cross-Origin-Opener-Policy"), "not sent in development: browsers reject it on plain HTTP network addresses and log an error for every page");
+  });
+});
+
+describe("Repository", () => {
+  it("hides no source file behind an ignore rule", (context) => {
+    // The rule "tools/" once matched src/lib/tools and src/app/tools as well. Four source files were
+    // in no commit, and Tailwind, which skips what git ignores, left the classes of one page out of
+    // the style sheet. So git is asked about every file of the folders that hold sources - by its
+    // rules alone (--no-index), because a file that was added by force is still skipped by Tailwind.
+    const folders = ["src", "scripts", "docs", "tests/api", "tests/engine", "local-engine/crates", "engine/pdfengine", "engine/tests"];
+    const files: string[] = [];
+    const collect = (folder: string): void => {
+      for (const entry of readdirSync(path.join(ROOT, folder), { withFileTypes: true })) {
+        if (entry.isDirectory()) {
+          if (entry.name !== "__pycache__") {
+            collect(`${folder}/${entry.name}`);
+          }
+        } else {
+          files.push(`${folder}/${entry.name}`);
+        }
+      }
+    };
+    folders.forEach(collect);
+    assert.ok(files.length > 200, "the folders of the sources were found");
+
+    const asked = spawnSync("git", ["check-ignore", "--no-index", "--stdin"], { cwd: ROOT, input: files.join("\n"), encoding: "utf8" });
+    // 0: some are ignored, 1: none is, anything else: git is missing or this is not a checkout.
+    if (asked.error || (asked.status !== 0 && asked.status !== 1)) {
+      context.skip("not a git checkout, so there are no ignore rules to ask about");
+      return;
+    }
+    assert.deepEqual(asked.stdout.split(/\r?\n/).filter(Boolean), [], "these source files match a rule of .gitignore");
   });
 });

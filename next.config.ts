@@ -5,6 +5,30 @@ import type { NextConfig } from "next";
 const isDevelopment = process.env.NODE_ENV !== "production";
 
 /**
+ * Two build targets (docs/09-phase-2-plan.md, section 4.2):
+ *
+ * - the development and server build (`npm run dev`, `npm run build`): every tool, with the
+ *   server routes for the tools that still need them;
+ * - the static build (`npm run build:static`): plain files for any static host, no server at all.
+ *   It holds the local tools only. Its security headers and its Content-Security-Policy are not
+ *   set here - a static export has no server to send them - but written by scripts/harden-static.ts.
+ *
+ * Both builds work in `.next`: Next.js keeps the working files of an export there too and only
+ * writes the finished site to `out/`. Whichever was built last owns `.next`, so `npm start` needs
+ * `npm run build` to have been the last one (server.mjs checks this and says so).
+ */
+const isStatic = process.env.NEXT_PUBLIC_BUILD_TARGET === "static";
+
+/**
+ * `next build` starts from the sources every time, not from what an earlier build left in
+ * `.next/cache`. That cache does not notice everything a build depends on: a style sheet made
+ * while a `.gitignore` rule hid a source file from Tailwind was reused after the rule had been
+ * corrected. A build that is compared file by file with the one that was verified must not depend
+ * on what was built before it; the price is some seconds. `npm run dev` keeps its cache.
+ */
+const buildFromSources = { turbopackFileSystemCacheForBuild: false };
+
+/**
  * Hosts whose pages may use the development server's own resources (hot reload).
  *
  * Next.js serves those only to pages opened on localhost. Opened from a phone through this
@@ -72,9 +96,13 @@ const downloadHeaders = [
   { key: "Cache-Control", value: "private, no-store" },
 ];
 
-const nextConfig: NextConfig = {
+const serverConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  experimental: buildFromSources,
+  // Files that only exist where there is a server (the routes under src/app/api and
+  // src/instrumentation) end in ".server.ts". The static build does not look at them.
+  pageExtensions: ["server.ts", "tsx", "ts"],
   ...(isDevelopment ? { allowedDevOrigins: developmentOrigins() } : {}),
   // Native or dynamically loading server packages must not be bundled.
   serverExternalPackages: ["better-sqlite3", "puppeteer-core", "yazl"],
@@ -91,4 +119,15 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+const staticConfig: NextConfig = {
+  output: "export",
+  // Where the exported site is written. The working files of this build are in .next all the same.
+  distDir: "out",
+  poweredByHeader: false,
+  reactStrictMode: true,
+  experimental: buildFromSources,
+  pageExtensions: ["tsx", "ts"],
+  images: { unoptimized: true },
+};
+
+export default isStatic ? staticConfig : serverConfig;

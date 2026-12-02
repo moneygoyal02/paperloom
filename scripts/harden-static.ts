@@ -1,0 +1,293 @@
+/**
+ * Second half of `npm run build:static`: makes the exported site safe to put on any static host,
+ * and refuses a build that breaks one of the rules of docs/09-phase-2-plan.md.
+ *
+ * What it does to the files in out/:
+ *
+ * 1. Every page gets the lock-down as its first script (src/engine/lockdown.ts), so that it has
+ *    run before any other script.
+ * 2. Every page gets its own Content-Security-Policy in a <meta> element, with the checksum of each
+ *    inline script of that page. Next.js writes inline scripts into exported pages and cannot give
+ *    them nonces without a server; with checksums the policy needs no 'unsafe-inline'.
+ * 3. `_headers` (Cloudflare Pages, Netlify) and `vercel.json` carry the response headers. A policy
+ *    in a <meta> element cannot do everything (it cannot forbid framing), and a worker takes its
+ *    policy from the response that delivered its script, not from the page.
+ *
+ * What it checks: no tool that needs a server is in the build; no page asks for an engine file in
+ * advance; the engine files are within their size limits and are the ones of the manifest; and no
+ * address of another origin is in the built files, except the known texts listed below.
+ */
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { brotliCompressSync, constants as zlib } from "node:zlib";
+
+import { ENGINE_MANIFEST } from "../src/engine/generated/manifest";
+import { lockdown } from "../src/engine/lockdown";
+import { ALL_TOOLS, registryProblems, staticBuildProblems, TOOLS } from "../src/lib/tools/registry";
+
+const projectRoot = join(__dirname, "..");
+const out = join(projectRoot, "out");
+const problems: string[] = [];
+const notes: string[] = [];
+
+if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "static") {
+  throw new Error("harden-static must run with NEXT_PUBLIC_BUILD_TARGET=static (use `npm run build:static`).");
+}
+if (!existsSync(join(out, "index.html"))) {
+  throw new Error("There is no exported site in out/. Run `npm run build:static`.");
+}
+
+function walk(folder: string): string[] {
+  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(join(folder, entry.name)) : [join(folder, entry.name)]));
+}
+
+const files = walk(out);
+const pages = files.filter((file) => file.endsWith(".html"));
+const web = (file: string): string => `/${relative(out, file).replaceAll("\\", "/")}`;
+
+// --------------------------------------------------------------------------- the policy
+
+/** The parts of the policy that are the same for every page, for workers and for the header. */
+const COMMON: Array<[string, string]> = [
+  ["default-src", "'none'"],
+  ["script-src-attr", "'none'"],
+  // Style sheets of this site only; style attributes are allowed (they cannot make a request with data in it:
+  // images and fonts are limited below).
+  ["style-src", "'self'"],
+  ["style-src-attr", "'unsafe-inline'"],
+  ["img-src", "'self' blob: data:"],
+  ["font-src", "'self'"],
+  // fetch, XMLHttpRequest, WebSocket, EventSource, beacons: this site, and data the page already holds.
+  ["connect-src", "'self' blob:"],
+  ["worker-src", "'self' blob:"],
+  // Older Safari versions take the rule for workers from child-src. Frames stay closed by frame-src.
+  ["child-src", "'self' blob:"],
+  ["frame-src", "'none'"],
+  ["object-src", "'none'"],
+  ["media-src", "'none'"],
+  ["manifest-src", "'self'"],
+  ["form-action", "'none'"],
+  ["base-uri", "'none'"],
+  // Not here: `webrtc 'block'`. No browser implements that directive, and Chromium prints an error
+  // for it on every page. WebRTC is closed by the lock-down (the interface is removed) and, in
+  // Chromium 152 and later, by the Connection-Allowlist header below.
+];
+
+function policy(scriptSources: string, extra: Array<[string, string]> = []): string {
+  return [["default-src", "'none'"], ["script-src", scriptSources], ...COMMON.slice(1), ...extra].map(([name, value]) => `${name} ${value}`).join("; ");
+}
+
+/**
+ * The policy sent as a response header. It holds for every file, also for worker scripts, which
+ * take their policy from their own response. It cannot list the checksums of every page's inline
+ * scripts (hosts limit the length of a header rule), so for inline scripts it defers to the
+ * stricter policy inside each page: both apply, and a script has to pass both.
+ */
+const HEADER_POLICY = policy("'self' 'wasm-unsafe-eval' 'unsafe-inline'", [["frame-ancestors", "'none'"]]);
+
+const HEADERS: Array<[string, string]> = [
+  ["Content-Security-Policy", HEADER_POLICY],
+  // Chromium 152 and later: no connection to another origin at all - fetch, sockets, WebRTC and
+  // navigations included. Other browsers ignore the header.
+  ["Connection-Allowlist", "(response-origin)"],
+  ["X-Content-Type-Options", "nosniff"],
+  ["X-Frame-Options", "DENY"],
+  ["Referrer-Policy", "no-referrer"],
+  [
+    "Permissions-Policy",
+    ["accelerometer", "autoplay", "bluetooth", "camera", "display-capture", "geolocation", "gyroscope", "hid", "magnetometer", "microphone", "midi", "payment", "serial", "usb", "xr-spatial-tracking"].map((feature) => `${feature}=()`).join(", "),
+  ],
+  ["Cross-Origin-Opener-Policy", "same-origin"],
+  ["Cross-Origin-Resource-Policy", "same-origin"],
+];
+
+// --------------------------------------------------------------------------- the pages
+
+// tsx wraps named functions in a helper called __name; the page has no such helper, so it gets one.
+const LOCKDOWN_SCRIPT = `(function(){var __name=function(target){return target};(${lockdown.toString()})(window);})();`;
+if (/\bimport\b|\brequire\(/.test(LOCKDOWN_SCRIPT)) {
+  problems.push("The lock-down function is not self-contained any more (it refers to a module).");
+}
+
+const sha256 = (text: string): string => createHash("sha256").update(text, "utf8").digest("base64");
+const INLINE_SCRIPT = /<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g;
+const CHARSET = /<meta charSet="utf-8"\/>/i;
+let inlineScripts = 0;
+
+for (const page of pages) {
+  let html = readFileSync(page, "utf8");
+  if (html.includes('http-equiv="Content-Security-Policy"')) {
+    problems.push(`${web(page)} already carries a policy; harden-static must run once on a fresh export.`);
+    continue;
+  }
+  if (!CHARSET.test(html)) {
+    problems.push(`${web(page)} has no <meta charset> to put the policy after.`);
+    continue;
+  }
+  const hashes = new Set<string>([`'sha256-${sha256(LOCKDOWN_SCRIPT)}'`]);
+  for (const match of html.matchAll(INLINE_SCRIPT)) {
+    const type = /\btype="([^"]*)"/.exec(match[1])?.[1] ?? "";
+    // Data blocks (JSON) are not run and need no permission.
+    if (type === "" || type === "module" || /javascript/.test(type)) {
+      hashes.add(`'sha256-${sha256(match[2])}'`);
+      inlineScripts += 1;
+    }
+  }
+  const pagePolicy = policy(`'self' 'wasm-unsafe-eval' ${[...hashes].join(" ")}`);
+  // The policy comes first, so that it governs every script; the lock-down is the first script.
+  html = html.replace(CHARSET, (charset) => `${charset}<meta http-equiv="Content-Security-Policy" content="${pagePolicy}"/><script>${LOCKDOWN_SCRIPT}</script>`);
+  writeFileSync(page, html);
+
+  const preloaded = [...html.matchAll(/<link[^>]+rel="(?:preload|modulepreload|prefetch)"[^>]*>/g)].map((match) => match[0]).filter((link) => /\/engine\/|\.wasm/.test(link));
+  if (preloaded.length > 0 || /<script[^>]+src="[^"]*\/engine\//.test(html)) {
+    problems.push(`${web(page)} asks for an engine file before a task needs it.`);
+  }
+}
+notes.push(`${pages.length} pages: policy and lock-down written, ${inlineScripts} inline scripts allowed by checksum`);
+
+// --------------------------------------------------------------------------- the header files
+
+writeFileSync(
+  join(out, "_headers"),
+  [
+    "# Response headers for hosts that read this file (Cloudflare Pages, Netlify).",
+    "# Written by scripts/harden-static.ts; scripts/serve-static.mjs reads it too, so that local tests see the same headers.",
+    "/*",
+    ...HEADERS.map(([name, value]) => `  ${name}: ${value}`),
+    "",
+    "# Files under /_next/static and /engine have their content in their name and never change.",
+    "/_next/static/*",
+    "  Cache-Control: public, max-age=31536000, immutable",
+    "/engine/*",
+    "  Cache-Control: public, max-age=31536000, immutable",
+    "",
+  ].join("\n"),
+);
+writeFileSync(
+  join(out, "vercel.json"),
+  `${JSON.stringify(
+    {
+      cleanUrls: true,
+      trailingSlash: false,
+      headers: [
+        { source: "/(.*)", headers: HEADERS.map(([key, value]) => ({ key, value })) },
+        { source: "/_next/static/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+        { source: "/engine/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      ],
+    },
+    null,
+    2,
+  )}\n`,
+);
+for (const [name, value] of HEADERS) {
+  // Cloudflare Pages cuts a rule off after 2,000 characters.
+  if (name.length + value.length + 4 > 2000) {
+    problems.push(`The header ${name} is too long for a _headers file.`);
+  }
+}
+
+// --------------------------------------------------------------------------- the checks
+
+// 1. Which tools are in the build.
+problems.push(...registryProblems(), ...staticBuildProblems(TOOLS));
+for (const tool of ALL_TOOLS) {
+  const built = existsSync(join(out, `${tool.slug}.html`)) || existsSync(join(out, tool.slug, "index.html"));
+  if (built && (tool.execution !== "local" || tool.neverLocal)) {
+    problems.push(`The page of ${tool.slug} is in the build, but the tool ${tool.neverLocal ? "never becomes local" : "still needs the server"}.`);
+  }
+  if (!built && tool.execution === "local" && !tool.neverLocal) {
+    problems.push(`The page of the local tool ${tool.slug} is missing from the build.`);
+  }
+}
+if (existsSync(join(out, "api"))) {
+  problems.push("The build contains an /api folder; a static build has no server routes.");
+}
+notes.push(`${TOOLS.length} of ${ALL_TOOLS.length} tools are local and in this build`);
+
+// 2. The engine files are the ones of the manifest, within their limits.
+for (const [name, entry] of Object.entries(ENGINE_MANIFEST.modules)) {
+  const path = join(out, "engine", entry.file);
+  if (!existsSync(path)) {
+    problems.push(`The engine module ${entry.file} is missing from the build.`);
+    continue;
+  }
+  const bytes = readFileSync(path);
+  if (createHash("sha256").update(bytes).digest("hex") !== entry.sha256) {
+    problems.push(`The engine module ${entry.file} is not the file of the manifest.`);
+  }
+  const compressed = brotliCompressSync(bytes, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11, [zlib.BROTLI_PARAM_SIZE_HINT]: bytes.length } }).length;
+  if (compressed > entry.budget.limitBrotliBytes) {
+    problems.push(`The engine module "${name}" is ${compressed} bytes compressed, above its limit of ${entry.budget.limitBrotliBytes}.`);
+  }
+  notes.push(`engine module ${name}: ${(compressed / 1_000_000).toFixed(3)} MB compressed (target ${(entry.budget.targetBrotliBytes / 1_000_000).toFixed(2)}, limit ${(entry.budget.limitBrotliBytes / 1_000_000).toFixed(2)})`);
+}
+const strangers = readdirSync(join(out, "engine")).filter((name) => name !== "manifest.json" && !Object.values(ENGINE_MANIFEST.modules).some((entry) => entry.file === name));
+if (strangers.length > 0) {
+  problems.push(`out/engine holds files that are not in the manifest: ${strangers.join(", ")}`);
+}
+
+// 3. No address of another origin in what the site runs or shows.
+/**
+ * Addresses that occur as text in the scripts of the libraries used, and that nothing fetches:
+ * names of XML vocabularies, and links inside error messages. Anything not listed here fails the
+ * build, so that a new one is looked at by a person.
+ */
+const KNOWN_TEXTS: Record<string, string> = {
+  "www.w3.org": "names of the XML, SVG, MathML and XLink vocabularies (React, PDF.js): identifiers, never fetched",
+  "ns.adobe.com": "names of XML vocabularies that PDF.js compares with (forms in PDF files)",
+  "www.xfa.org": "names of XML vocabularies that PDF.js compares with (forms in PDF files)",
+  "react.dev": "the link inside React's error messages",
+  "nextjs.org": "links inside the error messages of Next.js",
+  "github.com": "the licence notice of core-js (in the script for old browsers and in PDF.js)",
+  "www.apache.org": "the licence notice of PDF.js",
+  "example.com": "a placeholder: PDF.js uses it as a base to take addresses apart, and a help text of HTML to PDF names it as an example",
+  "foo.bar": "a placeholder base PDF.js uses to take an address apart",
+  a: "a placeholder in core-js' test of the browser's URL class",
+  x: "a placeholder in core-js' test of the browser's URL class",
+  n: "a placeholder base Next.js uses to take a path apart",
+  "127.0.0.1": "the engine check: the address its probes try to reach to show that they cannot (nothing listens there)",
+};
+const ADDRESS = /\bhttps?:\/\/([a-z0-9.-]+)/gi;
+const foreign = new Map<string, Set<string>>();
+for (const file of files) {
+  const path = web(file);
+  // Test data: the sample PDFs contain addresses of their own (names of metadata vocabularies).
+  if (path.startsWith("/check-samples/") || !/\.(html|js|mjs|css|txt|json|svg)$/.test(file) || statSync(file).size > 8_000_000) {
+    continue;
+  }
+  for (const match of readFileSync(file, "utf8").matchAll(ADDRESS)) {
+    const host = match[1].toLowerCase().replace(/\.$/, "");
+    if (!foreign.has(host)) {
+      foreign.set(host, new Set());
+    }
+    foreign.get(host)?.add(path.startsWith("/pdfjs/") ? "/pdfjs/…" : path.startsWith("/_next/") ? "/_next/…" : path);
+  }
+}
+const unknown = [...foreign.keys()].filter((host) => !(host in KNOWN_TEXTS));
+for (const host of unknown) {
+  problems.push(`The built files contain an address of another origin: ${host} (in ${[...(foreign.get(host) ?? [])].join(", ")}). If nothing fetches it, list it in scripts/harden-static.ts with the reason.`);
+}
+notes.push(`addresses of other origins in the built files: ${foreign.size} hosts, all known texts that nothing fetches (${[...foreign.keys()].sort().join(", ")})`);
+
+// 4. What is still in the bundle from the server path (it cannot be reached in a static build; it goes in phase 5).
+const serverPath = files.filter((file) => /\.js$/.test(file) && /\/api\/(uploads|jobs|inspect|session)/.test(readFileSync(file, "utf8"))).map(web);
+if (serverPath.length > 0) {
+  notes.push(`scripts that still contain the code of the server path (no page of this build runs it, and the policy forbids its requests): ${serverPath.length}`);
+}
+
+writeFileSync(
+  join(out, "build-report.json"),
+  `${JSON.stringify({ built: new Date().toISOString(), pages: pages.map(web), tools: TOOLS.map((tool) => tool.slug), headerPolicy: HEADER_POLICY, headers: Object.fromEntries(HEADERS), otherOriginsAsText: Object.fromEntries([...foreign.entries()].map(([host, where]) => [host, { why: KNOWN_TEXTS[host] ?? null, where: [...where] }])), notes, problems }, null, 2)}\n`,
+);
+
+for (const note of notes) {
+  console.log(`[harden-static] ${note}`);
+}
+if (problems.length > 0) {
+  for (const problem of problems) {
+    console.error(`[harden-static] PROBLEM: ${problem}`);
+  }
+  process.exit(1);
+}
+console.log(`[harden-static] out/ is ready: ${files.length + 3} files`);

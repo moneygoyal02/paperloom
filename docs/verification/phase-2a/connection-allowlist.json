@@ -1,0 +1,162 @@
+{
+  "ran": "2026-12-02T09:02:08.724Z",
+  "header": "Connection-Allowlist: (response-origin)",
+  "table": [
+    {
+      "browser": "Chrome Chrome/139.0.7258.139",
+      "header": "not sent",
+      "results": {
+        "same-origin fetch": "went through",
+        "fetch": "went through",
+        "picture": "went through",
+        "WebSocket": "refused: no connection",
+        "beacon": "went through",
+        "fetch from a worker": "went through",
+        "WebRTC (gathering addresses)": "went through"
+      },
+      "arrivedAtTheListener": [
+        "GET /fetch",
+        "GET /image.gif",
+        "UPGRADE /socket",
+        "POST /beacon",
+        "GET /worker-fetch"
+      ],
+      "linkToAnotherOrigin": "went through"
+    },
+    {
+      "browser": "Chrome Chrome/139.0.7258.139",
+      "header": "sent",
+      "results": {
+        "same-origin fetch": "went through",
+        "fetch": "went through",
+        "picture": "went through",
+        "WebSocket": "refused: no connection",
+        "beacon": "went through",
+        "fetch from a worker": "went through",
+        "WebRTC (gathering addresses)": "went through"
+      },
+      "arrivedAtTheListener": [
+        "GET /fetch",
+        "GET /image.gif",
+        "UPGRADE /socket",
+        "POST /beacon",
+        "GET /worker-fetch"
+      ],
+      "linkToAnotherOrigin": "went through"
+    },
+    {
+      "browser": "Edge Edg/159.0.4402.36",
+      "header": "not sent",
+      "results": {
+        "same-origin fetch": "went through",
+        "fetch": "went through",
+        "picture": "went through",
+        "WebSocket": "refused: no connection",
+        "beacon": "went through",
+        "fetch from a worker": "went through",
+        "WebRTC (gathering addresses)": "went through"
+      },
+      "arrivedAtTheListener": [
+        "GET /fetch",
+        "GET /image.gif",
+        "UPGRADE /socket",
+        "POST /beacon",
+        "GET /worker-fetch"
+      ],
+      "linkToAnotherOrigin": "went through"
+    },
+    {
+      "browser": "Edge Edg/159.0.4402.36",
+      "header": "sent",
+      "results": {
+        "same-origin fetch": "went through",
+        "fetch": "refused: Failed to fetch",
+        "picture": "refused: not loaded",
+        "WebSocket": "refused: no connection",
+        "beacon": "went through",
+        "fetch from a worker": "refused: Failed to fetch",
+        "WebRTC (gathering addresses)": "refused: no address was gathered"
+      },
+      "arrivedAtTheListener": [],
+      "linkToAnotherOrigin": "refused"
+    },
+    {
+      "browser": "Brave Chrome/158.0.8127.92",
+      "header": "not sent",
+      "results": {
+        "same-origin fetch": "went through",
+        "fetch": "went through",
+        "picture": "went through",
+        "WebSocket": "refused: no connection",
+        "beacon": "went through",
+        "fetch from a worker": "went through",
+        "WebRTC (gathering addresses)": "went through"
+      },
+      "arrivedAtTheListener": [
+        "GET /fetch",
+        "GET /image.gif",
+        "UPGRADE /socket",
+        "POST /beacon",
+        "GET /worker-fetch"
+      ],
+      "linkToAnotherOrigin": "went through"
+    },
+    {
+      "browser": "Brave Chrome/158.0.8127.92",
+      "header": "sent",
+      "results": {
+        "same-origin fetch": "went through",
+        "fetch": "refused: Failed to fetch",
+        "picture": "refused: not loaded",
+        "WebSocket": "refused: no connection",
+        "beacon": "went through",
+        "fetch from a worker": "refused: Failed to fetch",
+        "WebRTC (gathering addresses)": "refused: no address was gathered"
+      },
+      "arrivedAtTheListener": [],
+      "linkToAnotherOrigin": "refused"
+    },
+    {
+      "browser": "Firefox firefox/161.0",
+      "header": "not sent",
+      "results": {
+        "same-origin fetch": "went through",
+        "fetch": "went through",
+        "picture": "went through",
+        "WebSocket": "refused: no connection",
+        "beacon": "went through",
+        "fetch from a worker": "went through",
+        "WebRTC (gathering addresses)": "went through"
+      },
+      "arrivedAtTheListener": [
+        "GET /fetch",
+        "GET /image.gif",
+        "UPGRADE /socket",
+        "POST /beacon",
+        "GET /worker-fetch"
+      ],
+      "linkToAnotherOrigin": "went through"
+    },
+    {
+      "browser": "Firefox firefox/161.0",
+      "header": "sent",
+      "results": {
+        "same-origin fetch": "went through",
+        "fetch": "went through",
+        "picture": "went through",
+        "WebSocket": "refused: no connection",
+        "beacon": "went through",
+        "fetch from a worker": "went through",
+        "WebRTC (gathering addresses)": "went through"
+      },
+      "arrivedAtTheListener": [
+        "GET /fetch",
+        "GET /image.gif",
+        "UPGRADE /socket",
+        "POST /beacon",
+        "GET /worker-fetch"
+      ],
+      "linkToAnotherOrigin": "went through"
+    }
+  ]
+}

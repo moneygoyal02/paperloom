@@ -12,7 +12,7 @@
  *                                how many proxies stand between clients and this server.
  */
 import { createServer } from "node:http";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -37,6 +37,17 @@ const trustProxy = ["1", "true", "yes", "on"].includes((process.env.TRUST_PROXY 
 
 // Tells the application that the last X-Forwarded-For entry is the socket address (see src/server/http.ts).
 process.env.PAPERLOOM_SOCKET_ADDRESS = "1";
+
+// `npm run build:static` works in .next too: Next.js keeps the working files of an export there.
+// After it .next holds a site without server routes. Say so, instead of starting an application
+// whose every request for a tool would fail.
+if (!dev) {
+  const buildInfo = path.join(root, ".next", "required-server-files.json");
+  if (existsSync(buildInfo) && JSON.parse(readFileSync(buildInfo, "utf8"))?.config?.output === "export") {
+    console.error("[paperloom] .next holds the static build (`npm run build:static` was the last build). Run `npm run build`, then start again.");
+    process.exit(1);
+  }
+}
 
 const app = next({ dev, hostname, port, dir: root });
 const handle = app.getRequestHandler();

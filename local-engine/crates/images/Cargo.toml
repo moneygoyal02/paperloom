@@ -1,0 +1,18 @@
+[package]
+name = "paperloom-images"
+description = "Decoders for the pictures that cannot go into a PDF as they are: PNG, WebP, GIF, BMP, TIFF"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# A module of its own in the browser, fetched only when such a picture is used.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["png", "webp", "gif", "bmp", "tiff"] }
+tiff = "0.11"
+flate2.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen.workspace = true

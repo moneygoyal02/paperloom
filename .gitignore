@@ -6,15 +6,18 @@ engine/.pytest_cache/
 
 # build output
 .next/
+out/
 next-env.d.ts
 *.tsbuildinfo
 public/pdfjs/
+local-engine/target/
 
 # runtime data: database, uploads, results
 data/
 
 # optional external converters fetched by scripts/setup-tools.ps1
-tools/
+# (the leading slash matters: without it every folder called "tools" is ignored, src/lib/tools included)
+/tools/
 
 # local configuration and secrets
 .env
@@ -24,3 +27,5 @@ tools/
 # test artefacts
 tests/ui/screenshots/
 tests/.tmp/
+# a copy of tests/engine/reference for the engine check page, made by `npm run check:prepare`
+public/check-samples/

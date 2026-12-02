@@ -1,4 +1,15 @@
-@import "tailwindcss";
+/*
+ * Class names are looked for in src/ and nowhere else.
+ *
+ * Left to itself, Tailwind reads every text file of the project - scripts, tests, documents, the
+ * server's engine - so the style sheet a visitor gets held rules made from words in build scripts
+ * and changed with files that have nothing to do with it.
+ *
+ * Inside src/ one rule of Tailwind remains: it does not read a file that .gitignore names. For as
+ * long as an ignore rule matched src/app/tools by accident, the classes only that page uses were
+ * missing from the style sheet. tests/api/unit.test.ts now fails if a source file is ignored.
+ */
+@import "tailwindcss" source("..");
 
 /*
  * Paperloom design system.

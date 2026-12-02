@@ -1,0 +1,15 @@
+[package]
+name = "paperloom-cli"
+description = "Runs the Paperloom engine natively, for tests and for comparing with the browser build"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "paperloom-engine"
+path = "src/main.rs"
+
+[dependencies]
+paperloom-core = { path = "../core" }
+paperloom-images = { path = "../images" }
+serde_json = "1.0"

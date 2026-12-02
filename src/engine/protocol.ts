@@ -1,0 +1,133 @@
+/**
+ * What the page and an engine worker say to each other.
+ *
+ * The page sends small messages and `Blob`s (a `File` is a `Blob`); the worker reads the bytes
+ * itself and answers with `Blob`s. No file content ever passes through the page's own memory.
+ */
+
+/** The tools the engine can run in this step, plus one question the interface asks about a file. */
+export type EngineTool = "merge-pdf" | "protect-pdf" | "jpg-to-pdf" | "png-to-pdf" | "describe-pdf";
+
+export const ENGINE_TOOLS: readonly EngineTool[] = ["merge-pdf", "protect-pdf", "jpg-to-pdf", "png-to-pdf", "describe-pdf"];
+
+export interface JobFile {
+  blob: Blob;
+  name: string;
+  password?: string;
+}
+
+export interface JobRequest {
+  tool: EngineTool;
+  files: JobFile[];
+  options: Record<string, unknown>;
+  /** The most the engine may hold during this job, in bytes. Zero means no limit of its own. */
+  memoryLimit: number;
+  /** Tests and the check page only: makes every random value reproducible, so that the result can be compared byte for byte. */
+  seed?: string;
+  /**
+   * Who encrypts large streams when a file is protected: the browser's own AES where it exists
+   * ("platform"), or the engine. "engine" is the fall-back and can be forced for comparison.
+   */
+  cipher?: "platform" | "engine";
+  /** Streams of at least this many bytes are left to the platform cipher. */
+  bulkThreshold?: number;
+}
+
+export interface JobOutput {
+  name: string;
+  mime: string;
+  size: number;
+  blob: Blob;
+  /** Facts about this file, such as its number of pages. */
+  facts: Record<string, unknown>;
+}
+
+export interface JobMetrics {
+  /** The whole job inside the worker, in milliseconds. */
+  milliseconds: number;
+  /** Of that: fetching and compiling engine modules. Zero when they were already there. */
+  loadMilliseconds: number;
+  inputBytes: number;
+  outputBytes: number;
+  /** The most the core held at once during this job, as counted by its allocator. */
+  enginePeakBytes: number;
+  /** Size of the WebAssembly memories of this worker after the job. They grow and never shrink. */
+  memoryBytes: number;
+  /** Modules this worker fetched for this job. */
+  modulesLoaded: string[];
+  /** For each of them, the bytes that came over the network, where the browser tells (see assets.ts). */
+  modulesLoadedBytes: Array<number | null>;
+  /** Modules this worker holds after the job. */
+  modules: string[];
+  cipher: "platform" | "engine" | "none";
+  /** Streams and bytes encrypted by the platform cipher. */
+  platformStreams: number;
+  platformBytes: number;
+}
+
+export interface JobResult {
+  outputs: JobOutput[];
+  stats: Record<string, unknown>;
+  notes: string[];
+  metrics: JobMetrics;
+}
+
+/** An error in the shape the interface already knows from the server path. */
+export interface EngineFailure {
+  code: string;
+  message: string;
+  detail: Record<string, unknown>;
+}
+
+/** Measurements and probes for the check page. They never touch a visitor's file. */
+export type DiagnosticCommand =
+  | { command: "state" }
+  | { command: "load"; module: "core" | "images" }
+  | { command: "allocate"; megabytes: number; limitBytes?: number }
+  | { command: "release" }
+  | { command: "fail" }
+  /** The worker ends itself without an answer, as if something outside had ended it. */
+  | { command: "vanish" }
+  | { command: "aes"; megabytes: number; keyBytes: 16 | 32; cipher: "platform" | "engine"; decrypt?: boolean }
+  | { command: "network" ; foreign: string }
+  | { command: "zip"; files: Array<{ name: string; blob: Blob }> };
+
+export type WorkerRequest = { type: "run"; id: number; job: JobRequest } | { type: "diagnostic"; id: number; diagnostic: DiagnosticCommand };
+
+export type WorkerAnswer =
+  | { type: "progress"; id: number; fraction: number; message: string }
+  /** A sign of life while a long step runs. */
+  | { type: "alive"; id: number }
+  | { type: "done"; id: number; result: JobResult }
+  | { type: "diagnosed"; id: number; value: unknown; memoryBytes: number }
+  /** `fatal` means the engine instance of this worker must not be used again. */
+  | { type: "failed"; id: number; error: EngineFailure; fatal: boolean };
+
+/** Error codes that only the local path produces. The other codes are those of the engine. */
+export const LOCAL_CODES = {
+  /** The engine reached the limit of its task, or the browser refused more memory. */
+  outOfMemory: "OUT_OF_MEMORY",
+  /** The engine stopped in a way that was not foreseen. */
+  engineFailure: "ENGINE_FAILURE",
+  /** An engine file could not be fetched, or was not the expected file. */
+  engineUnavailable: "ENGINE_UNAVAILABLE",
+  /** A chosen file could not be read any more (moved, deleted, changed). */
+  fileUnreadable: "FILE_UNREADABLE",
+  cancelled: "CANCELLED",
+  /** No sign of life from the worker for too long. */
+  timeout: "ENGINE_TIMEOUT",
+  /** The task needs more memory than this device is allowed. */
+  tooLarge: "TOO_LARGE_FOR_DEVICE",
+} as const;
+
+export class EngineError extends Error {
+  readonly code: string;
+  readonly detail: Record<string, unknown>;
+
+  constructor(failure: EngineFailure) {
+    super(failure.message);
+    this.name = "EngineError";
+    this.code = failure.code;
+    this.detail = failure.detail;
+  }
+}

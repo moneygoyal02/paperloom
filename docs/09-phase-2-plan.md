@@ -1,6 +1,6 @@
 # Phase 2 plan - foundation and the 16 structural tools
 
-Status: revised on 2 December 2026 after the review of `docs/08-local-processing-plan.md` and `docs/07-phase-log.md`. It awaits approval. **Nothing of phase 2 is implemented**: there is no production code of the local engine yet.
+Status: revised on 2 December 2026 after the review of `docs/08-local-processing-plan.md` and `docs/07-phase-log.md`. Step 2a was approved on 2 December 2026 with the decisions of section 13: its verification is desktop first, and real phones and Safari are deferred. **Step 2a is built and its desktop gate has passed**; what it produced and measured is recorded in `docs/10-phase-2-verification.md`. This page is the plan. Where step 2a showed that the plan had to be corrected, the corrections are listed in section 14 and the sections above are left as they were approved.
 
 This page details phase 2 of `docs/08-local-processing-plan.md` and records the seven clarifications of the review (C1 to C7, listed in section 10 of that plan). Section 5 of the main plan has been brought in line with this page.
 
@@ -196,7 +196,7 @@ A worker is never reused after an error inside the engine, a watchdog timeout (n
 | The engine module cannot be loaded (old browser, offline, blocked) | A message that names the cause; nothing is attempted |
 | The browser or the operating system ends the tab's process | **Cannot be intercepted.** Workers share the process of their page in every current browser, so this takes the page with it |
 
-There is no promise that a memory failure in a worker never affects the tab. What is promised is the designed path above, conservative budgets, and honesty afterwards: before a task starts, the page notes the tool and the input size in session storage and removes the note when the task ends. If the note is still there when the page loads, the last task ended with the page, and the visitor is told so. With approval (section 13), the size that failed is also kept in local storage so that the same device is offered a lower limit next time; that is a size and a date, and no file name.
+There is no promise that a memory failure in a worker never affects the tab. What is promised is the designed path above, conservative budgets, and honesty afterwards: before a task starts, the page notes the tool and the input size in session storage and removes the note when the task ends. If the note is still there when the page loads, the last task ended with the page, and the visitor is told so. The size that failed is also kept in local storage, with its date and nothing else, so that the same device is offered a lower limit on its next visits (approved, section 13).
 
 How each browser actually behaves at the limit is measured in step 2a (section 9.2) and written down, including the cases that end badly.
 
@@ -219,7 +219,9 @@ Starting values, **provisional and not derived from measurements**:
 
 For every task the engine estimates its peak from the tool and the input sizes, with factors measured in step 2a. Up to half of the budget the task runs; between half and the whole budget the visitor is warned and decides; above it the task is refused. The limit is shown next to the file list and a file that is too large is flagged when it is added.
 
-**These numbers are not final until they have been tried on real devices**: at least one Android phone in Chrome and one iPhone in Safari, more if available (section 9.3). On iPhones practically every browser uses Safari's engine, so the Safari result stands for the others there. The measured values, the devices and the failures replace this table, and the table says which devices it rests on.
+**These numbers are not final until they have been tried on real devices**: at least one Android phone in Chrome and one iPhone in Safari, more if available. On iPhones practically every browser uses Safari's engine, so the Safari result stands for the others there. The measured values, the devices and the failures replace this table, and the table says which devices it rests on.
+
+That test is deferred (section 13). Until it has been made, the phone classes above stay in force as they are, conservative and marked as provisional wherever they are shown, and the computer classes are checked against what the desktop verification of step 2a measures.
 
 ## 7. Privacy and network security (C4)
 
@@ -299,18 +301,20 @@ The foundation of section 4, the pool of section 5, the restrictions of section 
 
 ### 9.3 Where it is checked
 
-| Target | Who can run it | Note |
+Step 2a is verified on computers first. Phones and Safari are deferred by decision (section 13); they are not skipped, and no result table may show them as passed.
+
+| Target | Part of the gate of step 2a | Note |
 | --- | --- | --- |
-| Chrome, Edge, Brave on Windows | The development computer | Chrome 139, Edge 159 and Brave 158 are installed |
-| Firefox on Windows | The development computer | Not installed. A portable copy in the working folder is enough; no installation |
-| Safari on an iPhone | **A real iPhone** | Cannot be run or imitated on Windows |
-| Chrome on an Android phone | **A real Android phone** | The same |
-| Safari on a Mac | A Mac, if one is available | Otherwise recorded as not tested |
-| Firefox on Android, an iPad | Optional | |
+| Chrome on Windows | Yes | Installed on the development computer |
+| Edge on Windows | Yes | Installed |
+| Brave on Windows | Yes | Installed |
+| Firefox on Windows | Yes | A portable copy in the working folder, outside the repository and the builds |
+| WebKit build for Windows | No - an early warning only | Recorded as "WebKit for Windows". It is not Safari: no Apple memory limits, no iOS, another graphics and network stack |
+| Safari on an iPhone | **Deferred** | Needs a real iPhone |
+| Chrome on an Android phone | **Deferred** | Needs a real Android phone |
+| Safari on a Mac, an iPad, Firefox on Android | **Deferred** | When such a device is available |
 
-A WebKit build for Windows exists and could serve as an early warning. It is not Safari and no result from it is recorded as one.
-
-Phones need the check page over HTTPS: without it the browser hides `deviceMemory` and `crypto.subtle` (section 2.2), so a test over a plain network address would not test what ships. The ways to get there are a question for approval (section 13). The check page contains only generated sample files, and a report leaves a device only when its user copies or saves it.
+The automated runs use the static build on `http://localhost`, which browsers treat as a secure context, served with the same response headers that the build writes for the host. HTTPS itself and the headers as a real host sends them are checked on the site's actual static host (section 13); the build writes the header files for Cloudflare Pages and Netlify (`_headers`) and for Vercel (`vercel.json`). The deferred phone checks will use that host too, because without HTTPS a browser hides `deviceMemory` and `crypto.subtle` (section 2.2). The check page contains only generated sample files, and a report leaves a device only when its user copies or saves it.
 
 ### 9.4 What a report contains
 
@@ -318,9 +322,12 @@ Date; build checksum; browser and version; operating system and version; device 
 
 ### 9.5 When step 2b may start
 
-- The engine, communication, cancelling, replacement, loading, AES and policy checks pass in Chrome and Firefox on a computer, in Safari on an iPhone (and on a Mac if one is available), and in Chrome on an Android phone.
-- The memory checks have been made on those devices and their results are written down, whatever they are. They set the factors and thresholds of section 6 and the memory number of criterion 8 below.
+- The engine, communication, cancelling, replacement, loading, AES and policy checks pass in Chrome, Edge, Brave and Firefox on the development computer.
+- The memory checks have been made in those browsers and their results are written down, whatever they are. They set the factors for the estimates and the memory number of criterion 8 below, and they confirm or correct the computer classes of section 6.
+- The run in the WebKit build for Windows is recorded under that name. A failure there is examined and reported, because it may announce a problem in Safari; a pass there proves nothing about Safari.
 - Anything that fails is reported with its options before work continues. The plan is corrected first, the tools are built afterwards.
+
+Deferred, and therefore open when step 2b starts: every check on a phone, every check in Safari, and the check on the real host. Step 2b is built so that these can still change the thresholds, the pool caps and the minimum browser versions without changing the tools.
 
 ## 10. Acceptance criteria for phase 2
 
@@ -332,7 +339,7 @@ Date; build checksum; browser and version; operating system and version; device 
 6. **Loading**: the budgets of section 8 hold and are enforced by the build; nothing is preloaded.
 7. **Pool**: the rules of section 5 are implemented, with unit tests for queueing, caps, admission and retirement and browser tests for cancelling and replacement.
 8. **Memory**: estimate, warning and refusal work in the interface; the limit is visible; peak engine memory on the sample set stays within the number fixed after step 2a (design goal: twice the input size plus a fixed overhead for tools that work on one document).
-9. **Devices**: the matrix of section 9.3 is completed with the 16 tools and recorded; the thresholds of section 6 are replaced by measured ones, and the table names the devices.
+9. **Devices**: the desktop part of section 9.3 is completed with the 16 tools and recorded, and the computer classes of section 6 rest on those measurements. The phone and Safari rows are recorded as deferred, the phone classes stay provisional, and nothing in the product or its documents says otherwise. Finalising the phone thresholds needs the deferred checks; it is not part of accepting phase 2 on computers.
 10. **Nothing else broke**: type check and lint are clean; the HTTP and browser tests of the server path pass for the 30 remaining tools; the development and production servers run.
 11. **Dependencies**: every new one is listed with its purpose, licence and size; audit and licence checks are clean; nothing reports anywhere.
 12. **Texts**: local tools say that files stay on the device; server tools of a development build are marked; the privacy and security pages describe what is true for each.
@@ -371,13 +378,41 @@ Nothing is added that does not do one of the jobs below, and every addition is r
 | Fonts for text that is not Latin: reading and subsetting | `ttf-parser`, `subsetter` | MIT / Apache-2.0 |
 | ZIP output | written in the core, or the `zip` crate | MIT |
 | Fonts themselves | Noto Sans; a CJK font on demand | SIL Open Font License |
-| Tests only | the existing puppeteer-core, pytest, MuPDF and qpdf; a portable Firefox | not shipped |
+| Tests only | the existing puppeteer-core, pytest, MuPDF and qpdf; a portable Firefox; a WebKit build for Windows driven by `playwright-core` - both browsers and that driver are kept in the working folder, outside the repository, and are not dependencies of the project | not shipped |
 
 Not added: analytics, error reporting services, tag managers, web fonts from other hosts, a service for uploads or conversion, a database in the browser for files.
 
-## 13. Needed before step 2a can finish
+## 13. Decisions for step 2a (2 December 2026)
 
-1. **Devices**: which Android phone and which iPhone (model, memory, system version) can be used, and whether a Mac or an iPad is available.
-2. **HTTPS for the phones**, one of: (a) the static host the site will use anyway, which also tests its headers; (b) a temporary tunnel from the development computer, which needs no account but passes through a third party; (c) a local certificate installed on each phone, which involves no third party and more set-up.
-3. **Firefox**: approval to place a portable copy in the working folder for the tests.
-4. **Optional**: keeping the size that failed in local storage (section 5.5), and a WebKit build on Windows as an early warning (section 9.3).
+| | Question | Decision |
+| --- | --- | --- |
+| 1 | Devices | Desktop first: Chrome, Edge, Brave and a portable Firefox on the development computer. Real iPhone, Android phone, Mac and iPad tests are deferred for this cycle. The conservative phone classes of section 6 stay as they are, and step 2b may start once the desktop verification passes |
+| 2 | HTTPS and headers | Tested on the site's actual static host (Cloudflare Pages, Vercel or Netlify), not through a tunnel and not with local certificates |
+| 3 | Firefox | A portable copy in the working folder for the automated tests, outside the repository and every build |
+| 4 | Remembering a failure | Approved: the size of the last task that ended with the tab, and its date, are kept in local storage so that the device gets a lower limit next time. No file name is stored |
+| 5 | WebKit build for Windows | Approved as an early sanity check, always recorded as WebKit for Windows and never as Safari |
+
+Still open after step 2a: the deferred device checks, and the choice of the host.
+
+## 14. Corrections after step 2a
+
+Step 2a was built to find out where this plan was wrong before the tools are built on it (section 9.5: "the plan is corrected first"). These are the corrections. The evidence for each is in `docs/10-phase-2-verification.md`.
+
+| Section | What the plan said | What step 2a showed, and what holds from now on |
+| --- | --- | --- |
+| 2.1, 5.4 | The prototype needed 4.6 times the input in memory; the target is twice the input | The production engine takes **2.0 times** the input for files that consist of pictures, counted by its allocator, and 2.0 to 2.8 times as WebAssembly memory for a merge, 3.0 to 3.7 times for Protect (holes left in the memory by the way streams are replaced). Files that consist of text and structure take **8.6 to 10.5 times** their size: the library keeps every object as a tree. Such files are small, so this is a limit on unusual input, not on ordinary use - but the target of "twice the input" does not hold for them, and criterion 8 of section 10 is to be read with that exception |
+| 4.2 | Two build targets | Both exist. They share one working folder, `.next`: Next.js keeps the working files of an export there and writes only the finished site to `out/`. The build made last owns `.next`; `npm start` checks that it was the one with a server. Builds no longer reuse the cache of earlier builds, so that a build compared file by file with the verified one depends on the sources alone |
+| 4.3 | "For the sample set, the browser build has to produce byte for byte what the native build produces" | Holds in all five browsers. What was not said is where the sample set and the native results come from. They are committed (`tests/engine/reference/`, 22 MB): the sample files cannot be generated twice with the same bytes - they carry dates, identifiers and, where protected, random keys - so results recorded on one computer would mean nothing on another, and the tests would need a Rust toolchain. `npm run check:reference` makes the reference again after a change to the engine |
+| 5.3 | "A worker is never reused after an error inside the engine" | Made precise: an **answer** of the engine (wrong password, damaged file, invalid options, a file that could no longer be read) leaves the engine in a defined state and the worker stays. A **stopped** engine (a trap, memory that ran out, silence, a cancellation) is never used again |
+| 5.4 | The limit inside the engine is done "by the allocator or by a capped memory object, decided in step 2a" | By the allocator. It works in all five browsers tested, and unlike a capped memory object it tells the page how much was asked for and how much was in use |
+| 6 | "For every task the engine estimates its peak from the tool and the input sizes, with factors measured in step 2a" | The estimate is made for picture files, which is what large files are. It does not cover text-dense files (above), and for pictures that are not JPEG it is a guess until the decoders check the dimensions first. So **two guards** apply to every job: the estimate decides whether to run, warn or refuse; and the engine's own limit, set to the device budget, stops a job that needs more than the estimate said. A tool that makes one result per file hands each result on as soon as it is finished and is judged by its largest file, not by the sum |
+| 7.2, table | `child-src 'none'` | `child-src 'self' blob:`. Older Safari versions take the rule for workers from `child-src`; frames stay closed by `frame-src 'none'` |
+| 7.2, table | `webrtc 'block'` in the policy | Left out. No browser implements the directive, and Chromium prints an error for it on every page. WebRTC is closed by the lock-down, and in Chromium 152 and later by the header of the next row |
+| 7.2, item 3 | A `Connection-Allowlist` header is "looked at in step 2a and not assumed" | Measured: with `Connection-Allowlist: (response-origin)` and no other protection, Edge 159 and Brave 158 let nothing reach another origin - not a fetch, a picture, a socket, a beacon, a worker's fetch, a WebRTC connection or a clicked link. Chrome 139 and Firefox 161 ignore the header. It is part of the header files the build writes. Consequence: a link to another site would be dead in those browsers, so the site has none, and one that is ever needed has to be allowed in that header |
+| 7.2, item 2 | The policy is "delivered in every page and as a response header where the host can set one" | Both, with a division of work: the page's policy lists the checksums of its inline scripts and allows no other; the header's policy cannot list them for every page (hosts limit the length of a header rule), so for inline scripts it defers to the page's policy - both apply, and a script has to pass both. The header is what protects **workers**: the bundler starts the engine worker from a script address of the site, and such a worker takes its policy from the response that delivered its script, not from the page. On a host that cannot send headers, a worker is protected by the lock-down alone |
+| 7.2, item 1 | "A build check fails when the built files contain an address of another origin" | The scripts of React, Next.js, PDF.js and core-js contain such addresses as text that nothing fetches (names of XML vocabularies, links in error messages, licence notices, placeholders). The check therefore knows these 13 by name, with the reason for each, and fails on any other |
+| 8 | "Core: 0.30 MB Brotli-compressed" | Holds, with what it measures made explicit: 297,086 bytes at the **highest** Brotli setting. A host that compresses while it serves uses a lower setting: the same file is about 0.35 MB at Brotli 5 to 9 and 0.39 MB with gzip. What a visitor really downloads is therefore decided by the host and is recorded when the real host is checked; the check page shows the figure. Besides the module, the first task fetches 13.7 kB of scripts for the worker |
+| 8 | "If the complete core cannot stay within the limit, the overlay writer becomes a module of its own" | A second candidate was found, and it is the larger one: the PDF library always includes a decoder for Brotli-compressed streams, a filter from a recent extension of PDF that few files use yet. It costs 49 kB of the 297 kB. With 4 of the 16 tools in it the core is at 99 % of its target, so step 2b will need this room: the decoder becomes a module of its own, fetched when a file names that filter, before the overlay writer is touched. Decision asked for in `docs/10-phase-2-verification.md`, section 8 |
+| 9.2 | "Download: saving a result and a ZIP ... confirmed by hand on phones" | Automated on the desktop: the archive is opened by Python's `zipfile`, and a file saved with a click arrives on disk unchanged, in all five browsers. By hand on phones: deferred with the phones |
+| 9.3 | The automated runs use `http://localhost` | As planned. One thing follows from it that was not said: on `localhost` every browser treats the page as a secure context, so the fall-back for pages without `crypto.subtle` was exercised by forcing it, not by a page that really lacks it |
+

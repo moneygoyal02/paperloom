@@ -1,0 +1,9 @@
+# Windows with the GNU toolchain but without GNU binutils: use the random source that links through a
+# normal import library.
+[target.x86_64-pc-windows-gnu]
+rustflags = ["--cfg", 'getrandom_backend="windows_legacy"']
+
+# Browser: randomness comes from crypto.getRandomValues. No optional instruction set is switched on,
+# so the modules run wherever WebAssembly and module workers do.
+[target.wasm32-unknown-unknown]
+rustflags = ["--cfg", 'getrandom_backend="wasm_js"']

@@ -1,0 +1,76 @@
+﻿[workspace]
+resolver = "2"
+members = ["crates/core", "crates/images", "crates/wasm", "crates/cli"]
+# The browser bindings only make sense for the WebAssembly target; they are built by name.
+default-members = ["crates/core", "crates/images", "crates/cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# One set of versions for every crate. The cryptography crates are the ones lopdf itself uses, so
+# that nothing is compiled twice.
+[workspace.dependencies]
+aes = "0.9"
+cbc = "0.2"
+ecb = "0.2"
+md-5 = "0.11"
+sha2 = "0.11"
+stringprep = "0.1.5"
+getrandom = "0.4"
+flate2 = "1.1"
+wasm-bindgen = "=0.2.130"
+js-sys = "0.3"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# The browser build of the core. It is fetched by every visitor before the first file is processed,
+# so it is built for size - except the code where the time of a job goes: encryption, hashing and
+# compression, which keep full optimisation.
+[profile.wasm]
+inherits = "release"
+opt-level = "s"
+# wasm-bindgen reads the module's feature section and then removes names and debug data itself.
+strip = false
+
+[profile.wasm.package.aes]
+opt-level = 3
+
+[profile.wasm.package.cbc]
+opt-level = 3
+
+[profile.wasm.package.ecb]
+opt-level = 3
+
+[profile.wasm.package.cipher]
+opt-level = 3
+
+[profile.wasm.package.sha2]
+opt-level = 3
+
+[profile.wasm.package.md-5]
+opt-level = 3
+
+[profile.wasm.package.miniz_oxide]
+opt-level = 3
+
+[profile.wasm.package.crc32fast]
+opt-level = 3
+
+[profile.wasm.package.simd-adler32]
+opt-level = 3
+
+[profile.wasm.package.adler2]
+opt-level = 3
+
+# The browser build of the picture decoders. It is fetched only when a picture needs decoding, and
+# decoding is all it does, so it keeps full optimisation.
+[profile.wasm-speed]
+inherits = "release"
+strip = false

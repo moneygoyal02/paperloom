@@ -1,0 +1,289 @@
+{
+  "measured": "2026-12-02T09:01:14.354Z",
+  "node": "v22.14.0",
+  "rows": [
+    {
+      "label": "merge: 2 small text files",
+      "tool": "merge-pdf",
+      "inputBytes": 5690,
+      "outputBytes": 4552,
+      "enginePeakBytes": 66448,
+      "memoryBytes": 1507328,
+      "milliseconds": 47.99059999999997,
+      "cipher": "none",
+      "modules": [
+        "core"
+      ],
+      "factor": 264.90826010544816
+    },
+    {
+      "label": "merge: 600 pages of text x 2",
+      "tool": "merge-pdf",
+      "inputBytes": 997866,
+      "outputBytes": 920403,
+      "enginePeakBytes": 8068277,
+      "memoryBytes": 9961472,
+      "milliseconds": 92.32250000000002,
+      "cipher": "none",
+      "modules": [
+        "core"
+      ],
+      "factor": 9.982775242367211
+    },
+    {
+      "label": "merge: 600 pages of text x 8",
+      "tool": "merge-pdf",
+      "inputBytes": 3991464,
+      "outputBytes": 3717647,
+      "enginePeakBytes": 32258969,
+      "memoryBytes": 35520512,
+      "milliseconds": 242.42579999999998,
+      "cipher": "none",
+      "modules": [
+        "core"
+      ],
+      "factor": 8.899118719347086
+    },
+    {
+      "label": "merge: 600 pages of text x 32",
+      "tool": "merge-pdf",
+      "inputBytes": 15965856,
+      "outputBytes": 14950580,
+      "enginePeakBytes": 129019625,
+      "memoryBytes": 137756672,
+      "milliseconds": 1296.4178000000002,
+      "cipher": "none",
+      "modules": [
+        "core"
+      ],
+      "factor": 8.628204588592055
+    },
+    {
+      "label": "merge: photos x 2",
+      "tool": "merge-pdf",
+      "inputBytes": 16091342,
+      "outputBytes": 16089777,
+      "enginePeakBytes": 32257401,
+      "memoryBytes": 44957696,
+      "milliseconds": 65.12679999999997,
+      "cipher": "none",
+      "modules": [
+        "core"
+      ],
+      "factor": 2.7939059402254953
+    },
+    {
+      "label": "merge: photos x 8",
+      "tool": "merge-pdf",
+      "inputBytes": 64365368,
+      "outputBytes": 64358304,
+      "enginePeakBytes": 129007367,
+      "memoryBytes": 142016512,
+      "milliseconds": 153.45969999999997,
+      "cipher": "none",
+      "modules": [
+        "core"
+      ],
+      "factor": 2.2064118704331808
+    },
+    {
+      "label": "merge: photos x 24",
+      "tool": "merge-pdf",
+      "inputBytes": 193096104,
+      "outputBytes": 193074749,
+      "enginePeakBytes": 386969983,
+      "memoryBytes": 398721024,
+      "milliseconds": 509.2159,
+      "cipher": "none",
+      "modules": [
+        "core"
+      ],
+      "factor": 2.064883836289105
+    },
+    {
+      "label": "merge: photos x 48",
+      "tool": "merge-pdf",
+      "inputBytes": 386192208,
+      "outputBytes": 386149976,
+      "enginePeakBytes": 773907315,
+      "memoryBytes": 785055744,
+      "milliseconds": 936.2402999999999,
+      "cipher": "none",
+      "modules": [
+        "core"
+      ],
+      "factor": 2.0328109364650877
+    },
+    {
+      "label": "merge: scans x 8",
+      "tool": "merge-pdf",
+      "inputBytes": 92885744,
+      "outputBytes": 576168,
+      "enginePeakBytes": 23831317,
+      "memoryBytes": 37683200,
+      "milliseconds": 466.56559999999996,
+      "cipher": "none",
+      "modules": [
+        "core"
+      ],
+      "factor": 0.40569411814153095
+    },
+    {
+      "label": "protect: small text file",
+      "tool": "protect-pdf",
+      "inputBytes": 3450,
+      "outputBytes": 4135,
+      "enginePeakBytes": 37442,
+      "memoryBytes": 1441792,
+      "milliseconds": 88.80600000000001,
+      "cipher": "platform",
+      "modules": [
+        "core"
+      ],
+      "factor": 417.91072463768114
+    },
+    {
+      "label": "protect: 600 pages of text",
+      "tool": "protect-pdf",
+      "inputBytes": 498933,
+      "outputBytes": 495418,
+      "enginePeakBytes": 2981131,
+      "memoryBytes": 5242880,
+      "milliseconds": 135.66770000000002,
+      "cipher": "platform",
+      "modules": [
+        "core"
+      ],
+      "factor": 10.508184465649697
+    },
+    {
+      "label": "protect: photos, platform AES",
+      "tool": "protect-pdf",
+      "inputBytes": 8045671,
+      "outputBytes": 8046075,
+      "enginePeakBytes": 16127288,
+      "memoryBytes": 28835840,
+      "milliseconds": 129.1861,
+      "cipher": "platform",
+      "modules": [
+        "core"
+      ],
+      "factor": 3.584019281921918
+    },
+    {
+      "label": "protect: photos, engine AES",
+      "tool": "protect-pdf",
+      "inputBytes": 8045671,
+      "outputBytes": 8046075,
+      "enginePeakBytes": 16127000,
+      "memoryBytes": 28835840,
+      "milliseconds": 403.22299999999996,
+      "cipher": "engine",
+      "modules": [
+        "core"
+      ],
+      "factor": 3.584019281921918
+    },
+    {
+      "label": "protect: scans, platform AES",
+      "tool": "protect-pdf",
+      "inputBytes": 11610718,
+      "outputBytes": 73335,
+      "enginePeakBytes": 23240653,
+      "memoryBytes": 26017792,
+      "milliseconds": 182.11010000000005,
+      "cipher": "platform",
+      "modules": [
+        "core"
+      ],
+      "factor": 2.2408426421173955
+    },
+    {
+      "label": "protect: 8 x photos in one task",
+      "tool": "protect-pdf",
+      "inputBytes": 64365368,
+      "outputBytes": 64368597,
+      "enginePeakBytes": 16128403,
+      "memoryBytes": 28835840,
+      "milliseconds": 670.1256,
+      "cipher": "platform",
+      "modules": [
+        "core"
+      ],
+      "factor": 0.44800241024023973
+    },
+    {
+      "label": "JPEG to PDF: 2 pictures",
+      "tool": "jpg-to-pdf",
+      "inputBytes": 29342,
+      "outputBytes": 30478,
+      "enginePeakBytes": 80073,
+      "memoryBytes": 1507328,
+      "milliseconds": 36.4042,
+      "cipher": "none",
+      "modules": [
+        "core"
+      ],
+      "factor": 51.37100402153909
+    },
+    {
+      "label": "JPEG to PDF: 100 pictures",
+      "tool": "jpg-to-pdf",
+      "inputBytes": 1842500,
+      "outputBytes": 1881783,
+      "enginePeakBytes": 4361126,
+      "memoryBytes": 5832704,
+      "milliseconds": 45.46530000000001,
+      "cipher": "none",
+      "modules": [
+        "core"
+      ],
+      "factor": 3.165646675712347
+    },
+    {
+      "label": "PNG, WebP, GIF to PDF",
+      "tool": "png-to-pdf",
+      "inputBytes": 4267,
+      "outputBytes": 7088,
+      "enginePeakBytes": 41791,
+      "memoryBytes": 6291456,
+      "milliseconds": 81.6531,
+      "cipher": "none",
+      "modules": [
+        "core",
+        "images"
+      ],
+      "factor": 1474.444808999297
+    },
+    {
+      "label": "TIFF (fax, 1.4 MB) to PDF",
+      "tool": "png-to-pdf",
+      "inputBytes": 1440528,
+      "outputBytes": 2981,
+      "enginePeakBytes": 30398,
+      "memoryBytes": 5308416,
+      "milliseconds": 64.05490000000003,
+      "cipher": "none",
+      "modules": [
+        "core",
+        "images"
+      ],
+      "factor": 3.6850488154343406
+    },
+    {
+      "label": "TIFF (fax) x 8 to PDF",
+      "tool": "png-to-pdf",
+      "inputBytes": 11524224,
+      "outputBytes": 21310,
+      "enginePeakBytes": 190443,
+      "memoryBytes": 5505024,
+      "milliseconds": 103.97970000000004,
+      "cipher": "none",
+      "modules": [
+        "core",
+        "images"
+      ],
+      "factor": 0.477691513111859
+    }
+  ]
+}

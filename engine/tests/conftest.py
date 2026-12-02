@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import io
+import json
 import os
 import random
 import shutil
+import subprocess
 import sys
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pikepdf
@@ -86,6 +89,41 @@ def host_env() -> dict[str, Any]:
     return dict(HOST_ENV)
 
 
+# --------------------------------------------------------------------------- the local engine
+#
+# With PAPERLOOM_ENGINE=rust the tools the Rust engine already implements run through its native
+# command-line program instead of the Python handlers. The tests and what they assert stay the same,
+# which makes this suite the yardstick for the engine that runs in the browser.
+
+RUST_ENGINE = os.environ.get("PAPERLOOM_ENGINE") == "rust"
+RUST_BINARY = Path(
+    os.environ.get("PAPERLOOM_ENGINE_BIN")
+    or PROJECT_ROOT / "local-engine" / "target" / "release" / ("paperloom-engine.exe" if os.name == "nt" else "paperloom-engine")
+)
+RUST_TOOLS = {"merge-pdf", "protect-pdf", "jpg-to-pdf", "png-to-pdf"}
+
+
+def run_rust_engine(tool: str, files: list[Any], options: dict | None, passwords: dict | None, output_dir: Path) -> SimpleNamespace:
+    """Run one job with the native build of the Rust engine; raises EngineError as the handlers do."""
+    payload = {
+        "tool": tool,
+        "options": dict(options or {}),
+        "outputDir": str(output_dir),
+        "inputs": [{"path": str(Path(item)), "name": Path(item).name, "password": (passwords or {}).get(index)} for index, item in enumerate(files)],
+    }
+    completed = subprocess.run([str(RUST_BINARY)], input=json.dumps(payload).encode("utf-8"), capture_output=True, timeout=300)
+    if os.environ.get("PAPERLOOM_ENGINE_LOG"):
+        # Which tests really went through the Rust engine: one line per job.
+        with open(os.environ["PAPERLOOM_ENGINE_LOG"], "a", encoding="utf-8") as log:
+            log.write(f"{os.environ.get('PYTEST_CURRENT_TEST', '?').split(' ')[0]}\t{tool}\n")
+    lines = completed.stdout.decode("utf-8").strip().splitlines()
+    assert lines, f"the Rust engine printed nothing (exit code {completed.returncode}): {completed.stderr.decode('utf-8', 'replace')[:500]}"
+    answer = json.loads(lines[-1])
+    if answer["event"] == "error":
+        raise EngineError(answer["code"], answer["message"], **answer.get("detail", {}))
+    return SimpleNamespace(tool=tool, stats=answer["stats"], notes=answer["notes"], outputs=answer["outputs"], output_dir=output_dir)
+
+
 # --------------------------------------------------------------------------- running tools
 
 
@@ -134,9 +172,18 @@ class Runner:
         merged_env.update(env or {})
         return Job(tool=tool, inputs=inputs, options=dict(options or {}), output_dir=output_dir, work_dir=base / "work", env=merged_env)
 
+    def _rust_output_dir(self) -> Path:
+        self.counter += 1
+        output_dir = self.root / f"job-{self.counter:04d}" / "out"
+        output_dir.mkdir(parents=True)
+        return output_dir
+
     def run(self, tool: str, files: list[Any], options: dict | None = None, *, passwords: dict | None = None, assets: dict | None = None, env: dict | None = None) -> ToolResult:
-        job = self._job(tool, files, options, passwords, assets, env)
-        self.tools[tool](job)
+        if RUST_ENGINE and tool in RUST_TOOLS:
+            job = run_rust_engine(tool, files, options, passwords, self._rust_output_dir())
+        else:
+            job = self._job(tool, files, options, passwords, assets, env)
+            self.tools[tool](job)
         assert job.outputs, "tool finished without outputs"
         paths = [job.output_dir / entry["file"] for entry in job.outputs]
         for path in paths:
@@ -144,6 +191,12 @@ class Runner:
         return ToolResult(job=job, paths=paths)
 
     def fails(self, tool: str, files: list[Any], options: dict | None = None, **kwargs: Any) -> EngineError:
+        if RUST_ENGINE and tool in RUST_TOOLS:
+            output_dir = self._rust_output_dir()
+            with pytest.raises(EngineError) as caught:
+                run_rust_engine(tool, files, options, kwargs.get("passwords"), output_dir)
+            assert not any(output_dir.iterdir()), "a failed job left a file behind"
+            return caught.value
         job = self._job(tool, files, options, kwargs.get("passwords"), kwargs.get("assets"), kwargs.get("env"))
         with pytest.raises(EngineError) as caught:
             self.tools[tool](job)

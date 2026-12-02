@@ -15,12 +15,22 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "setup:engine": "node scripts/setup-engine.mjs",
     "setup:pdfjs": "node scripts/copy-pdf-worker.mjs",
+    "build:engine": "node scripts/build-engine.mjs",
+    "build:static": "node scripts/build-static.mjs",
+    "serve:static": "node scripts/serve-static.mjs",
+    "check:engine": "node scripts/build-engine.mjs --check",
+    "check:prepare": "node scripts/prepare-engine-check.mjs",
+    "check:reference": "node scripts/make-engine-reference.mjs",
+    "check:licences": "node scripts/check-engine-licences.mjs",
+    "check:advisories": "node scripts/check-engine-advisories.mjs",
+    "verify:desktop": "node scripts/verify-desktop.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test:engine": "node scripts/run-engine-tests.mjs",
+    "test:local": "tsx --test tests/engine/*.test.ts",
     "test:api": "npm run build && tsx --test --test-concurrency=1 tests/api/*.test.ts",
     "test:ui": "node tests/ui/smoke.mjs",
-    "test": "npm run test:engine && npm run test:api && npm run test:ui"
+    "test": "npm run test:engine && npm run test:local && npm run test:api && npm run test:ui"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",

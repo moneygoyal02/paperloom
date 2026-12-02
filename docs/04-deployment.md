@@ -3,6 +3,8 @@
 This document covers installing Paperloom on a server, every environment variable, the limits, the database and its migrations, and what to watch in operation.
 
 > It describes the server-side installation that exists until phase 5 of `docs/08-local-processing-plan.md`, after which the site is static files only. There are no accounts, plans or payments to configure (removed in phase 1).
+>
+> The static site of the later phases can already be built (`npm run build:static`, section 8). Today it holds no tool and exists to verify the local engine; it is not a replacement for the installation described here.
 
 ## 1. What runs
 
@@ -228,3 +230,36 @@ Nothing in it identifies a person: the owner is a random visitor identifier, and
 ### Scaling
 
 One machine with `QUEUE_MODE=external` and several workers handles a substantial load: the web server only streams files and answers status requests. The limits of this design are the single SQLite file and the local file store; both must be on one machine or a shared volume. Moving to PostgreSQL, a shared rate limiter and object storage is the path beyond that and is not implemented (see `docs/06-features-and-limitations.md`).
+
+## 8. The static build
+
+`npm run build:static` writes a site of plain files to `out/`. It needs no server, no database and no Python: any static host can serve it. It contains only the tools that process files in the browser - none yet (phase 2, step 2a) - and until then it consists of the ordinary pages and the engine check (`/engine-check`), and says so on every page.
+
+What the build does besides exporting the pages (`scripts/harden-static.ts`):
+
+| | |
+| --- | --- |
+| A policy in every page | A `Content-Security-Policy` in a `<meta>` element with the checksum of each inline script of that page: nothing by default, scripts and styles of the site only, no inline script, no code from text, no connection to another origin |
+| The lock-down | The first script of every page removes the interfaces the site does not use and limits `fetch` to GET requests for the site's own files (`src/engine/lockdown.ts`) |
+| `out/_headers` | Response headers for Cloudflare Pages and Netlify: the policy for every file (workers take theirs from here), `Connection-Allowlist`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, and long cache times for files that carry their content in their name |
+| `out/vercel.json` | The same headers for Vercel, with addresses that need no `.html` |
+| `out/build-report.json` | What the build checked and found |
+
+The build fails if a tool that needs a server would be in it, if a page asks for an engine file before a task needs it, if an engine file is not the one of its manifest or is above its size limit, or if the built files contain an address of another origin that is not a known piece of text.
+
+Things a host has to do right, none of which has been checked on a real host yet (`docs/10-phase-2-verification.md`, section 9):
+
+- Send the headers. On a host that cannot (plain file storage), pages still carry their own policy, but the engine's worker is then protected by the lock-down alone.
+- Label `.wasm` files as `application/wasm`. Without it the engine still loads, more slowly.
+- Compress. The core module is 0.30 MB at the highest Brotli setting and about 0.35 MB at the settings hosts usually apply while serving.
+- Serve `/tools` for `tools.html`. Cloudflare Pages and Netlify do; `vercel.json` asks Vercel to.
+- `Connection-Allowlist: (response-origin)` makes Chromium 152 and later refuse every connection to another origin, links included. The site has no such link. If one is ever added, it has to be allowed in that header (`scripts/harden-static.ts`).
+
+Two things to know when building:
+
+- **Both builds work in `.next`.** Next.js keeps the working files of an export there and only writes the finished site to `out/`. After `npm run build:static`, `.next` holds no server any more: run `npm run build` again before `npm start`. `server.mjs` refuses to start on the working files of a static build and says so.
+- **Every build starts from the sources.** The cache that Next.js keeps between builds is switched off for `next build` (`next.config.ts`): it once handed back a style sheet from before a correction to `.gitignore`. A build takes some seconds longer for it; `npm run dev` keeps its cache.
+
+To look at the build locally with the same headers: `npm run serve:static`, then http://localhost:4173.
+
+The sample files of the engine check (22 MB) are part of a build only while `public/check-samples/` exists. `npm run check:prepare` creates that folder from `tests/engine/reference/`; it is needed for a build that is to be verified, as in step 2a. A build for visitors does not need the samples: delete `public/check-samples/` before making one.
