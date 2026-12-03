@@ -162,7 +162,8 @@ def main() -> int:
     summary = {"dpi": arguments.dpi, "thresholds": {"mean": arguments.mean, "coarse": arguments.coarse}, "files": len(files), "pagesCompared": compared, "pagesBeyond": beyond, "filesWithoutPictures": failed}
     print(json.dumps(summary))
     if arguments.json:
-        Path(arguments.json).write_text(json.dumps({"summary": summary, "files": records}, indent=1), encoding="utf-8")
+        # With the line endings of the repository, whatever the system: the record is a committed file.
+        Path(arguments.json).write_text(json.dumps({"summary": summary, "files": records}, indent=1) + "\n", encoding="utf-8", newline="\n")
     return 1 if beyond or failed else 0
 
 

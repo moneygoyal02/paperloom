@@ -139,7 +139,8 @@ def main() -> int:
 
     print(json.dumps(totals))
     if arguments.json:
-        Path(arguments.json).write_text(json.dumps({"totals": totals, "files": records}, indent=1, ensure_ascii=False), encoding="utf-8")
+        # With the line endings of the repository, whatever the system: the record is a committed file.
+        Path(arguments.json).write_text(json.dumps({"totals": totals, "files": records}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return 0 if totals["raw"] == totals["pages"] and totals["reading"] == totals["pages"] else 1
 
 
