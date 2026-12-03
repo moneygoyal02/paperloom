@@ -60,6 +60,15 @@ const ocrField: OptionField = {
   requires: "ocr",
 };
 
+/**
+ * The same switch for a tool that recognises text on the device: the reader is fetched once,
+ * when the first page needs it, and reads English.
+ */
+const localOcrField: OptionField = {
+  ...ocrField,
+  help: "Use for scans and photos: pages without text of their own are read from their picture. It reads English, takes a few seconds a page, and fetches a few megabytes the first time. Accuracy depends on the scan.",
+};
+
 const permissionFields = (group: string, defaults: boolean): OptionField[] => [
   {
     key: "allowPrinting",
@@ -559,6 +568,10 @@ const ENTRIES: ToolEntry[] = [
     faq: [
       { question: "Why did my file not get smaller?", answer: "Files without large images, or files that were already compressed, have little left to remove. In that case you are told so and no larger file is ever returned." },
       { question: "Does compression change the text?", answer: "No. Text and vector graphics stay sharp. Only images are resampled, and unused data is dropped." },
+      {
+        question: "Which pictures are left alone?",
+        answer: "Pictures in print colours (CMYK), black-and-white pictures of one bit a pixel, and any picture that would not get smaller. Fonts are kept as they are.",
+      },
     ],
     popular: true,
     next: ["merge-pdf", "protect-pdf"],
@@ -569,7 +582,7 @@ const ENTRIES: ToolEntry[] = [
     category: "optimize",
     icon: "Gauge",
     tagline: "Fine-tune images, fonts and structure.",
-    description: "Take full control: set image resolution and quality, subset fonts, strip unused objects, metadata and scripts.",
+    description: "Take full control: set image resolution and quality, compress what is stored uncompressed, strip thumbnails, metadata, bookmarks, scripts and attachments, and arrange the file for fast web view.",
     accepts: ["pdf"],
     minFiles: 1,
     maxFiles: 1,
@@ -595,11 +608,17 @@ const ENTRIES: ToolEntry[] = [
       },
       { key: "imageQuality", type: "slider", label: "JPEG quality", default: 75, min: 10, max: 100, step: 5, group: "Images" },
       { key: "grayscale", type: "toggle", label: "Convert images to greyscale", default: false, group: "Images" },
-      { key: "subsetFonts", type: "toggle", label: "Subset embedded fonts", default: true, group: "Structure" },
-      { key: "removeUnused", type: "toggle", label: "Remove unused and duplicate objects", default: true, group: "Structure" },
-      { key: "compressStreams", type: "toggle", label: "Compress streams", default: true, group: "Structure" },
-      { key: "objectStreams", type: "toggle", label: "Pack objects into object streams", default: true, group: "Structure" },
-      { key: "linearize", type: "toggle", label: "Linearize for fast web view", default: false, group: "Structure" },
+      // Unused objects are always left out and the rest is always packed into compressed object
+      // streams: that is how the engine writes every file, so there is nothing to switch.
+      { key: "compressStreams", type: "toggle", label: "Compress streams that are stored uncompressed", default: true, group: "Structure" },
+      {
+        key: "linearize",
+        type: "toggle",
+        label: "Linearize for fast web view",
+        help: "A reader that opens the file from a web address can show the first page before the rest has arrived. Fetches a helper of about 0.4 MB the first time.",
+        default: false,
+        group: "Structure",
+      },
       { key: "removeThumbnails", type: "toggle", label: "Embedded page thumbnails", default: true, group: "Remove" },
       { key: "removeMetadata", type: "toggle", label: "Document metadata", default: false, group: "Remove" },
       { key: "removeBookmarks", type: "toggle", label: "Bookmarks", default: false, group: "Remove" },
@@ -610,7 +629,17 @@ const ENTRIES: ToolEntry[] = [
     busyLabel: "Optimizing PDF",
     doneTitle: "Your PDF has been optimized",
     steps: ["Select the PDF.", "Choose exactly what to change.", "Press Optimize PDF and compare the size before and after."],
-    faq: [{ question: "How is this different from Compress PDF?", answer: "Compress PDF offers three presets. Optimize PDF exposes each setting, so you can, for example, keep images untouched and only clean up the structure." }],
+    faq: [
+      { question: "How is this different from Compress PDF?", answer: "Compress PDF offers three presets. Optimize PDF exposes each setting, so you can, for example, keep images untouched and only clean up the structure." },
+      {
+        question: "What is done to the structure of the file in any case?",
+        answer: "Objects that nothing refers to are left out, identical ones are stored once, and everything is packed into compressed object streams. Fonts are kept as they are: they are not cut down to the characters in use.",
+      },
+      {
+        question: "Which pictures are left alone?",
+        answer: "Pictures in print colours (CMYK), black-and-white pictures of one bit a pixel, and any picture that would not get smaller. A picture is never made larger.",
+      },
+    ],
     next: ["linearize-pdf", "protect-pdf"],
   },
   {
@@ -1158,7 +1187,13 @@ const ENTRIES: ToolEntry[] = [
     busyLabel: "Converting PDF to HTML",
     doneTitle: "Your PDF has been converted to HTML",
     steps: ["Select the PDF.", "Choose whether to keep the layout.", "Press Convert to HTML and download the file."],
-    faq: [{ question: "Does the HTML need extra files?", answer: "No. Images are embedded in the file, so one .html file is all you need." }],
+    faq: [
+      { question: "Does the HTML need extra files?", answer: "No. Images are embedded in the file, so one .html file is all you need. It contains no scripts and no links to other addresses." },
+      {
+        question: "What is not converted?",
+        answer: "The text of the pages and their pictures are. Drawings made of lines and shapes - charts, rules, the frames of a table - are not part of the web page, and fonts are replaced by similar ones of the device that shows it.",
+      },
+    ],
     next: ["html-to-pdf"],
   },
   {
@@ -1197,8 +1232,7 @@ const ENTRIES: ToolEntry[] = [
         default: "marker",
       },
       { key: "pages", type: "pages", label: "Pages", help: "Leave empty for all pages.", default: "", placeholder: "e.g. 1-3, 7" },
-      // Not local yet (see `needsServer`): a build without a server does not offer it.
-      ...(STATIC_BUILD ? [] : [{ ...ocrField, help: "Use for scans and photos. Slower, and accuracy depends on scan quality. This choice still uses the server." }]),
+      localOcrField,
     ],
     actionLabel: "Convert to TXT",
     busyLabel: "Extracting text",
@@ -1207,9 +1241,11 @@ const ENTRIES: ToolEntry[] = [
     faq: [
       {
         question: "The result is empty. Why?",
-        answer: STATIC_BUILD
-          ? "The PDF is probably a scan, which holds pictures of text instead of text. Recognising such text (OCR) is not part of this version yet."
-          : "The PDF is probably a scan, which holds pictures instead of text. Turn on OCR to recognise the text.",
+        answer: "The PDF is probably a scan, which holds pictures instead of text. Turn on OCR to recognise the text.",
+      },
+      {
+        question: "How good is the text recognition?",
+        answer: "It reads printed English well from a clean scan of 200 dpi or more, and worse from photos, small print, handwriting and other languages - accented letters are often missed. It runs on your device like everything else: the pages are not sent anywhere. Pages that already have their text are not touched by it.",
       },
       {
         question: "What is the difference between the two text orders?",
@@ -1230,16 +1266,13 @@ const ENTRIES: ToolEntry[] = [
     category: "edit",
     icon: "PenLine",
     tagline: "Add text, images, shapes and notes.",
-    description: STATIC_BUILD
-      ? "A full editor: type on the page, place images, draw shapes and freehand lines, highlight text and add notes."
-      : "A full editor: type on the page, place images, draw shapes and freehand lines, highlight text, add notes and erase content.",
+    description: "A full editor: type on the page, place images, draw shapes and freehand lines, highlight text, add notes and erase content.",
     accepts: ["pdf"],
     minFiles: 1,
     maxFiles: 1,
     batch: false,
     sizeClass: "standard",
-    // The eraser is not local yet (see `needsServer`): a build without a server does not offer it.
-    workspace: { type: "editor", tools: ["select", "text", "image", "rect", "ellipse", "line", "arrow", "ink", "highlight", "note", ...(STATIC_BUILD ? [] : (["erase"] as const))] },
+    workspace: { type: "editor", tools: ["select", "text", "image", "rect", "ellipse", "line", "arrow", "ink", "highlight", "note", "erase"] },
     fields: [],
     actionLabel: "Save PDF",
     busyLabel: "Saving your changes",
@@ -1248,9 +1281,11 @@ const ENTRIES: ToolEntry[] = [
     faq: [
       {
         question: "Can I change text that is already in the PDF?",
-        answer: STATIC_BUILD
-          ? "Not yet. Taking text out of a page is not part of this version. You can type new text anywhere, and you can put a filled rectangle over what is there - but what is covered stays in the file, so do not use that to hide anything confidential."
-          : "Use the eraser to remove the old text (it is deleted from the file, not just covered), then type the new text in its place. The eraser still uses the server of this development build; everything else in the editor works on your device.",
+        answer: "Use the eraser to remove the old text - it is deleted from the file, not just covered - then type the new text in its place. A filled rectangle only covers what is under it: what is covered stays in the file, so do not use that to hide anything confidential.",
+      },
+      {
+        question: "What exactly does the eraser take out?",
+        answer: "Letters whose middle lies under the eraser, the part of a picture under it, and drawings it covers completely; a link, comment or form field it touches goes as a whole. The place is left white unless you choose a colour. On a few pages - where a picture is stored inside the page's own instructions, or a pattern is painted under the eraser - the page is turned into a picture so that nothing stays underneath; the result tells you which pages.",
       },
       { question: "Can I undo?", answer: "Yes. Use the undo and redo buttons or Ctrl+Z and Ctrl+Y until you press Save PDF." },
     ],
@@ -1547,6 +1582,17 @@ const ENTRIES: ToolEntry[] = [
     faq: [
       { question: "Is the content really removed?", answer: "Yes. Text under a redaction is deleted from the file and image pixels are destroyed, so nothing can be recovered by copying or by removing the black box." },
       { question: "What about scanned pages?", answer: "Draw boxes over the areas to hide; the pixels underneath are destroyed. Automatic search needs selectable text, so it cannot find words inside scans." },
+      {
+        question: "Does the search find every occurrence?",
+        answer:
+          "It finds a phrase wherever its letters stand in the text of a page, also across the end of a line and where a word is divided with a hyphen. It cannot find a word that the file breaks in two without a hyphen, text inside pictures, or text it cannot read. Look through the marks before you redact, and draw a box over anything the search missed.",
+      },
+      {
+        question: "Why did a page become a picture?",
+        answer:
+          "After removing content, every changed page is read again to make sure that nothing under a mark is left and that the rest of the page is unchanged. A page for which that cannot be shown - for example one with a picture written into the page itself - is replaced by a picture of itself with the marks painted in, and the result says so. Its text can then no longer be selected.",
+      },
+      { question: "What happens to comments, links and form fields?", answer: "A comment, a link or a form field that a redaction touches is removed as a whole, together with what it says. Those that no redaction touches stay." },
     ],
     next: ["remove-metadata", "protect-pdf"],
   },
@@ -1579,7 +1625,14 @@ const ENTRIES: ToolEntry[] = [
     busyLabel: "Comparing documents",
     doneTitle: "The comparison is ready",
     steps: ["Select the old version and the new version.", "Choose a text comparison or a content overlay.", "Press Compare, read the change list and download the report."],
-    faq: [{ question: "What do the colours mean?", answer: "Red marks content that was removed or changed in the old version. Green marks content that was added or changed in the new version." }],
+    faq: [
+      { question: "What do the colours mean?", answer: "Red marks content that was removed or changed in the old version. Green marks content that was added or changed in the new version." },
+      {
+        question: "What exactly is compared?",
+        answer:
+          "“Text changes” compares the text of the two documents and shows their pages side by side, with the passages that differ marked. “Content overlay” compares what the pages look like, so it also finds changes in scans, pictures and drawings. Comments and what is typed into form fields are not part of the comparison, and the sheets of the report show the pages without them. Documents of up to 500 pages can be compared.",
+      },
+    ],
   },
   {
     slug: "change-permissions",
@@ -1630,9 +1683,10 @@ const ENTRIES: ToolEntry[] = [
  *
  * These are the 16 tools of phase 2 of the local-processing plan (docs/09-phase-2-plan.md,
  * section 3.1) - everything that rearranges, marks or protects a PDF without having to draw it -
- * and the tools of phase 3 that the engine has so far (docs/12-phase-3-plan.md): those that draw
- * pages and read their text, and those that put something on pages - the editor, the form filler
- * and Flatten PDF. Two parts of two of them are not local yet - see `needsServer` below.
+ * and the 19 tools of phase 3 (docs/12-phase-3-plan.md): those that draw pages and read their
+ * text, those that put something on pages - the editor, the form filler and Flatten PDF - and
+ * those of its last step: TXT to PDF, PDF to HTML, Compress PDF, Optimize PDF, Compare PDF and
+ * Redact PDF. 35 of the 46 tools.
  */
 export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([
   "merge-pdf",
@@ -1664,29 +1718,13 @@ export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([
   "add-annotations",
   "fill-pdf-forms",
   "flatten-pdf",
+  "txt-to-pdf",
+  "pdf-to-html",
+  "compress-pdf",
+  "optimize-pdf",
+  "compare-pdf",
+  "redact-pdf",
 ]);
-
-/**
- * True for a task of a local tool that the local engine cannot do yet and that therefore goes to
- * the server of a development build.
- *
- * There are two, and both come to the local application later in phase 3:
- *
- * - recognising the text of scanned pages (PDF to TXT, "OCR") is done by a helper of its own;
- * - the eraser of Edit PDF takes content out of a page for good, which is the work of the tool
- *   that redacts and comes with it.
- *
- * A static build has no server, so it offers neither (see the entries of pdf-to-txt and edit-pdf).
- */
-export function needsServer(slug: string, options: Record<string, unknown>): boolean {
-  if (slug === "pdf-to-txt") {
-    return options.ocr === true;
-  }
-  if (slug === "edit-pdf") {
-    return Array.isArray(options.elements) && options.elements.some((element) => typeof element === "object" && element !== null && (element as { type?: unknown }).type === "erase");
-  }
-  return false;
-}
 
 /**
  * These never become local: their quality is not good enough for version 1 of the local

@@ -8,11 +8,11 @@
  *
  * THE PHONE VALUES ARE PROVISIONAL. They are not derived from measurements; the test on real
  * phones is deferred (docs/09-phase-2-plan.md, sections 6 and 13). The computer values were checked
- * against the desktop verifications of steps 2a, 2b, 3a and 3b (docs/10-phase-2-verification.md,
+ * against the desktop verifications of steps 2a, 2b, 3a, 3b and 3c (docs/10-phase-2-verification.md,
  * docs/11-phase-2b-verification.md, docs/13-phase-3a-verification.md,
- * docs/14-phase-3b-verification.md).
+ * docs/14-phase-3b-verification.md, docs/15-phase-3c-verification.md).
  */
-import { needsPages, type EngineTool } from "./protocol";
+import { EDITOR_TOOLS, isSwitchedOn, needsPages, type EngineTool } from "./protocol";
 
 const MB = 1024 * 1024;
 
@@ -188,6 +188,53 @@ const ONE_FILE_LOOKED_AT_AND_CHANGED: MemoryModel = { perTotal: 0, perLargest: 2
  *   held until it is complete (`resultBytes`).
  */
 
+/*
+ * The tools of step 3c (measured: docs/15-phase-3c-verification.md, "Memory").
+ *
+ * - Text that becomes pages: every line is laid out and written as instructions of a page.
+ *   1 MB of text took 9.6 MB, 4 MB took 34 MB.
+ * - A PDF as a web page: the file is open twice, and its pictures stand in the web page written
+ *   out as text, a third larger than they are - once in the pages as they are made, and once
+ *   more when the web page is put together from them. 64 MB of photographs took 308 MB, a scan
+ *   of 64 MB 304 MB and 128 MB of photographs 612 MB: 4.8 times the file. A picture that is no
+ *   JPEG file is unpacked to be packed again for a browser. Without the pictures a web page
+ *   costs what reading text costs. Not covered, like files of text: sheets that are stored far
+ *   smaller than a web page can hold them - a fax of 400 sheets (22 MB) became a web page of
+ *   58 MB and took 176 MB, and a longer one takes seven times its size.
+ * - Compress and Optimize: the file is open twice, a picture at a time is unpacked, made smaller
+ *   and packed again, and the new pictures are kept until the file is written. 64 MB of
+ *   photographs took 185 to 206 MB; three such files in one task no more than one.
+ * - Compare: both files are open twice, to be read and to give their pages to the report:
+ *   two files of 64 MB took 261 MB.
+ * - Redact, and the eraser of Edit PDF: the file is open twice; a picture under a mark is
+ *   unpacked, blanked and packed again, and every page that was changed is drawn before and
+ *   after as its proof. The new pictures are kept until the file is written, and can come to
+ *   more than the file: a photograph is packed again with its colours at full resolution. A
+ *   box on each of the 26 photographs of 64 MB took 316 MB - 345 MB where the pages also had
+ *   remarks and form fields -, a word looked for in the same file 274 MB, one box 214 MB.
+ */
+const TEXT_TO_PAGES: MemoryModel = { perTotal: 0, perLargest: 9.5, fixedBytes: 16 * MB };
+const AS_WEB_PAGE: MemoryModel = { perTotal: 0, perLargest: 5, fixedBytes: 16 * MB + PICTURE_BYTES };
+const TWO_FILES_COMPARED: MemoryModel = { perTotal: 2.1, perLargest: 0, fixedBytes: 16 * MB + PICTURE_BYTES };
+const ONE_FILE_REDACTED: MemoryModel = { perTotal: 0, perLargest: 3.6, fixedBytes: 16 * MB + 2.5 * PICTURE_BYTES };
+
+/**
+ * Fast web view is the work of qpdf, after the engine has written its file - and the memory of
+ * the engine does not shrink while qpdf works. qpdf itself takes little (16 MB for a file of
+ * 61 MB), but its files are held in memory: the one that goes in, the one that comes out, and
+ * the pieces in which the result is handed on. Measured: 4.3 times the file at most before the
+ * browser tidies up, of which three and a half are in use at the same time.
+ */
+const ARRANGED_FOR_WEB = { perLargest: 3.5, fixedBytes: 24 * MB };
+
+/**
+ * Recognising the text of a scanned page: the page is drawn at 300 dots per inch - at most 12
+ * million pixels, four bytes each - and Tesseract takes its picture over. Tesseract with what it
+ * has learned about English held 28 MB, 90 MB after a sheet of A4 and 115 MB after the largest
+ * page it is given.
+ */
+const SCANNED_PAGE_BYTES = 48 * MB + 120 * MB;
+
 export const MEMORY_MODELS: Record<EngineTool, MemoryModel> = {
   "merge-pdf": ALL_FILES_TOGETHER,
   "organize-pdf": ALL_FILES_TOGETHER,
@@ -219,14 +266,29 @@ export const MEMORY_MODELS: Record<EngineTool, MemoryModel> = {
   "add-annotations": ONE_FILE_AT_A_TIME,
   "fill-pdf-forms": ONE_FILE_AT_A_TIME,
   "flatten-pdf": ONE_FILE_AT_A_TIME,
+  "txt-to-pdf": TEXT_TO_PAGES,
+  "pdf-to-html": AS_WEB_PAGE,
+  "compress-pdf": ONE_FILE_LOOKED_AT_AND_CHANGED,
+  "optimize-pdf": ONE_FILE_LOOKED_AT_AND_CHANGED,
+  "compare-pdf": TWO_FILES_COMPARED,
+  "redact-pdf": ONE_FILE_REDACTED,
+  "find-text": ONE_FILE_LOOKED_AT,
   "describe-pdf": { perTotal: 0, perLargest: 2.5, fixedBytes: 4 * MB },
   "document-info": { perTotal: 0, perLargest: 2.5, fixedBytes: 4 * MB },
   "form-fields": { perTotal: 0, perLargest: 2.5, fixedBytes: 4 * MB },
 };
 
+/** Whether a job of an editor erases something: then it is the work of the tool that redacts. */
+function erases(tool: EngineTool, options: Record<string, unknown>): boolean {
+  const elements: unknown[] = EDITOR_TOOLS.has(tool) && Array.isArray(options.elements) ? options.elements : [];
+  return elements.some((element) => typeof element === "object" && element !== null && (element as { type?: unknown }).type === "erase");
+}
+
 /**
  * The model of a job. Some tools have two: cropping looks at the pages only when asked to find
- * the margins itself, and Flatten PDF draws them only when asked to turn them into pictures.
+ * the margins itself, Flatten PDF draws them only when asked to turn them into pictures, an
+ * editor takes content out of a page only with its eraser, a web page costs most with the
+ * pictures in it, and Optimize PDF calls qpdf only for fast web view.
  */
 export function memoryModel(tool: EngineTool, options: Record<string, unknown> = {}): MemoryModel {
   if (tool === "crop-pdf" && options.mode === "auto") {
@@ -234,6 +296,16 @@ export function memoryModel(tool: EngineTool, options: Record<string, unknown> =
   }
   if (tool === "flatten-pdf" && needsPages(tool, options)) {
     return ONE_FILE_LOOKED_AT;
+  }
+  if (erases(tool, options)) {
+    return ONE_FILE_REDACTED;
+  }
+  if (tool === "pdf-to-html" && options.images !== undefined && !isSwitchedOn(options.images)) {
+    return ONE_FILE_LOOKED_AT;
+  }
+  if (tool === "optimize-pdf" && isSwitchedOn(options.linearize)) {
+    const model = MEMORY_MODELS[tool];
+    return { perTotal: model.perTotal, perLargest: model.perLargest + ARRANGED_FOR_WEB.perLargest, fixedBytes: model.fixedBytes + ARRANGED_FOR_WEB.fixedBytes };
   }
   return MEMORY_MODELS[tool];
 }
@@ -372,6 +444,10 @@ function flattenedPixels(options: Record<string, unknown>): number {
  * page cannot fit.
  */
 export function pageBytes(tool: EngineTool, options: Record<string, unknown> = {}): number {
+  if (tool === "pdf-to-txt") {
+    // Reading text draws nothing - unless the pages are scans whose text is to be recognised.
+    return isSwitchedOn(options.ocr) ? SCANNED_PAGE_BYTES : 0;
+  }
   if (tool === "flatten-pdf") {
     if (!needsPages(tool, options)) {
       return 0;

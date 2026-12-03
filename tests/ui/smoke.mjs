@@ -1119,13 +1119,23 @@ async function localTools() {
       "pages turned into pictures inside a PDF",
       "the pixels of a placed picture in the memory estimate",
       "the pages of a file in the memory estimate",
+      // The tools of step 3c.
+      "plain text is laid out on the device",
+      "pictures stand in the page itself",
+      "the pictures of a file are made smaller on the device",
+      "a helper from other authors, fetched by the task that needs it",
+      "two files, one report",
+      "content is taken out of a page on the device",
+      "the search runs on the device",
+      "what was redacted is in no byte of the result",
+      "a picture under a mark is cut on the device",
     ]) {
       assert.ok(SCENARIOS.some((scenario) => scenario.covers.includes(wanted)), `no run covers: ${wanted}`);
     }
   });
 
   // The files of these runs are made only if one of the runs is wanted (ONLY=... leaves most out).
-  const smallScreens = (viewport) => `on this device, ${viewport} size: merge, split, rotate, page numbers, protect, unlock, pages as pictures, a form, flattening`;
+  const smallScreens = (viewport) => `on this device, ${viewport} size: merge, split, rotate, page numbers, protect, unlock, pages as pictures, a form, flattening, a comparison, a redaction`;
   const names = [...SCENARIOS.map((scenario) => `on this device: ${scenario.title}`), smallScreens("tablet"), smallScreens("mobile")];
   const wanted = names.some((name) => !process.env.ONLY || name.toLowerCase().includes(process.env.ONLY.toLowerCase()));
   const prepared = wanted ? prepareLocalFiles() : null;
@@ -1133,7 +1143,16 @@ async function localTools() {
   const kit = prepared ? { files: prepared.files, secrets: prepared.secrets, folder: folders } : null;
 
   // The runs whose result is shown in docs/screenshots, with the name of the picture.
-  const pictured = { "pdf-to-jpg": "desktop-pages-as-pictures", "crop-white-margins": "desktop-crop-white-margins", "edit-pdf": "desktop-edit-result", "flatten-to-pictures": "desktop-flatten-to-pictures" };
+  const pictured = {
+    "pdf-to-jpg": "desktop-pages-as-pictures",
+    "crop-white-margins": "desktop-crop-white-margins",
+    "edit-pdf": "desktop-edit-result",
+    "flatten-to-pictures": "desktop-flatten-to-pictures",
+    "compare-pdf": "desktop-compare-result",
+    "redact-pdf": "desktop-redact-result",
+    "optimize-pdf": "desktop-optimize-result",
+    "pdf-to-txt-recognised": "desktop-recognised-text",
+  };
   for (const scenario of SCENARIOS) {
     await step(`on this device: ${scenario.title}`, async () => {
       const page = await newPage("desktop");
@@ -1148,7 +1167,7 @@ async function localTools() {
   }
 
   // The same workflows where the options are below the files and the action button is pinned to the screen.
-  const onSmallScreens = ["merge", "split-zip", "rotate-batch", "page-numbers", "protect", "unlock-password-prompt", "pdf-to-jpg", "fill-pdf-forms", "flatten-pdf"];
+  const onSmallScreens = ["merge", "split-zip", "rotate-batch", "page-numbers", "protect", "unlock-password-prompt", "pdf-to-jpg", "fill-pdf-forms", "flatten-pdf", "compare-pdf", "redact-pdf"];
   for (const viewport of ["tablet", "mobile"]) {
     await step(smallScreens(viewport), async () => {
       const page = await newPage(viewport);
@@ -1164,7 +1183,7 @@ async function localTools() {
     });
   }
 
-  await step("all 46 tool pages say where they work: 29 on this device, 17 on the server of this build", async () => {
+  await step("all 46 tool pages say where they work: 35 on this device, 11 on the server of this build", async () => {
     const page = await newPage("desktop");
     await open(page, "/tools");
     const tools = await page.evaluate(
@@ -1172,7 +1191,7 @@ async function localTools() {
       OTHER_PAGES,
     );
     assert.equal(tools.length, 46);
-    assert.equal(LOCAL_TOOL_SLUGS.length, 29);
+    assert.equal(LOCAL_TOOL_SLUGS.length, 35);
     const places = {};
     for (const tool of tools) {
       await open(page, tool);
@@ -1199,32 +1218,37 @@ async function localTools() {
     await page.close();
   });
 
-  await step("PDF to TXT, recognising the text of a scan: the one task of a local tool that still uses the server says so, and uploads only when it starts", async () => {
+  await step("PDF to TXT, recognising the text of a scan: the choice is offered, and the file stays on this device with it", async () => {
     const page = await newPage("desktop");
     await open(page, "/pdf-to-txt");
     await upload(page, ["scanned.pdf"]);
     await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]')?.textContent.trim() === "Ready", { timeout: 60_000 });
-    assert.equal(await page.$eval('aside [data-testid="place-note"]', (note) => note.getAttribute("data-place")), "device");
+    const place = () => page.$eval('aside [data-testid="place-note"]', (note) => note.getAttribute("data-place"));
+    assert.equal(await place(), "device");
     const switched = await page.evaluate(() => {
       const row = [...document.querySelectorAll("aside label")].find((element) => element.querySelector('input[role="switch"]') && element.textContent.trim().startsWith("Recognise text in scanned pages"));
       row?.querySelector("input").click();
-      return Boolean(row);
+      return Boolean(row) && !row.querySelector("input").disabled;
     });
-    assert.ok(switched, "the build with a server offers to recognise the text of scans");
-    await page.waitForFunction(() => document.querySelector('aside [data-testid="place-note"]')?.getAttribute("data-place") === "server");
-    assertNothingSent(page, "choosing to have the text recognised");
+    assert.ok(switched, "the page offers to recognise the text of scans");
+    await page.waitForFunction(() => document.querySelector('aside input[role="switch"]:checked') !== null);
+    // The reader works on this device like the engine: the note does not change, and nothing is sent.
+    assert.equal(await place(), "device");
+    assert.match(await page.$eval("aside", (aside) => aside.textContent), /reads English.*fetches a few megabytes the first time/, "the choice says what it reads and what it fetches");
     await shot(page, "desktop-text-recognition");
     await runTool(page, 300_000);
-    const uploads = page.sent.filter((request) => request.method === "POST" && /\/api\/uploads/.test(request.url));
-    assert.equal(uploads.length, 1, "the file was uploaded once, when the task started");
-    assert.match(await page.$eval('[data-testid="result-place"]', (element) => element.textContent), /Available for/, "the result is on the server and says so");
+    await assertMadeOnThisDevice(page, "the text of a scan");
+    const panel = await page.$eval('[data-testid="result-panel"]', (element) => element.textContent);
+    assert.match(panel, /Pages read with OCR\s*3/, "the result says that three pages were read from their pictures");
     const text = await page.evaluate(async () => (await fetch(document.querySelector('[data-testid="output-link"]').getAttribute("href"))).text());
-    assert.match(text, /Alpha page 1/, "the text of the scan was recognised");
-    assert.match(text, /Quarterly revenue/);
+    for (const number of [1, 2, 3]) {
+      assert.match(text, new RegExp(`Alpha page ${number}`), `the heading of page ${number} was recognised`);
+    }
+    assert.match(text, /Quarterly revenue grew by twelve percent/);
     await page.close();
   });
 
-  await step("Edit PDF with the eraser: the one task of the editor that still uses the server says so, and uploads the file and its picture only when it starts", async () => {
+  await step("Edit PDF with the eraser: content is taken out of the page on this device, in one task with a picture that is placed", async () => {
     const page = await newPage("desktop");
     await open(page, "/edit-pdf");
     await upload(page, ["report.pdf"]);
@@ -1232,29 +1256,26 @@ async function localTools() {
     await page.waitForFunction(() => document.querySelector("canvas")?.width > 100);
     const place = () => page.$eval('aside [data-testid="place-note"]', (note) => note.getAttribute("data-place"));
     assert.equal(await place(), "device");
-    // A picture that stays on this device, and a note: nothing of that needs a server.
     await upload(page, ["logo.png"], '[data-testid="editor-image-input"]');
     await page.waitForFunction(() => Number(document.querySelector('[data-testid="editor-overlay"]').dataset.count) === 1);
-    assert.equal(await place(), "device");
     // The eraser: the heading of page 1 is taken out of the page.
     await page.click('[data-testid="tool-erase"]');
+    await page.waitForFunction(() => /taken out of the file, and the place is left white/.test(document.querySelector("main").textContent), { timeout: 10_000 });
     await drag(page, await overlayPoint(page, 0.1, 0.075), await overlayPoint(page, 0.5, 0.12, false));
     await page.waitForFunction(() => Number(document.querySelector('[data-testid="editor-overlay"]').dataset.count) === 2);
-    await page.waitForFunction(() => document.querySelector('aside [data-testid="place-note"]')?.getAttribute("data-place") === "server");
-    assertNothingSent(page, "using the eraser before the task is started");
+    // Taking content out of a page is the work of this device too: the note stays as it is.
+    assert.equal(await place(), "device");
     await shot(page, "desktop-edit-eraser");
     await runTool(page);
-    const uploads = page.sent.filter((request) => request.method === "POST" && /\/api\/uploads/.test(request.url));
-    assert.equal(uploads.length, 2, "the file and the picture were uploaded once each, when the task started");
-    assert.match(await page.$eval('[data-testid="result-place"]', (element) => element.textContent), /Available for/, "the result is on the server and says so");
+    await assertMadeOnThisDevice(page, "edit with the eraser");
     const found = await inspectResult(page, "search", { terms: ["Alpha page 1", "Quarterly revenue"] });
-    assert.equal(found.local, false);
+    assert.equal(found.local, true);
     assert.ok(!found.inspect.matches.some((match) => match.page === 1 && match.text.includes("Alpha page 1")), "the erased heading is gone from page 1");
     assert.ok(found.inspect.matches.some((match) => match.page === 1 && match.text.includes("Quarterly revenue")), "the rest of the page is kept");
     await page.close();
   });
 
-  await step("Edit PDF without the eraser stays on the device: taking the eraser's mark away again brings the task back", async () => {
+  await step("Edit PDF: a mark of the eraser that is undone erases nothing", async () => {
     const page = await newPage("desktop");
     await open(page, "/edit-pdf");
     await upload(page, ["report.pdf"]);
@@ -1264,25 +1285,25 @@ async function localTools() {
     await drag(page, await overlayPoint(page, 0.1, 0.5), await overlayPoint(page, 0.4, 0.6, false));
     await page.click('[data-testid="tool-erase"]');
     await drag(page, await overlayPoint(page, 0.1, 0.075), await overlayPoint(page, 0.5, 0.12, false));
-    await page.waitForFunction(() => document.querySelector('aside [data-testid="place-note"]')?.getAttribute("data-place") === "server");
-    // Undo the eraser: what is left is done here.
+    await page.waitForFunction(() => Number(document.querySelector('[data-testid="editor-overlay"]').dataset.count) === 2);
+    // Undo the eraser: what is left is the rectangle.
     await page.keyboard.down("Control");
     await page.keyboard.press("z");
     await page.keyboard.up("Control");
-    await page.waitForFunction(() => document.querySelector('aside [data-testid="place-note"]')?.getAttribute("data-place") === "device");
+    await page.waitForFunction(() => Number(document.querySelector('[data-testid="editor-overlay"]').dataset.count) === 1);
     await runTool(page);
-    await assertMadeOnThisDevice(page, "edit without the eraser");
+    await assertMadeOnThisDevice(page, "edit after the eraser was undone");
     const found = await inspectResult(page, "search", { terms: ["Alpha page 1"] });
     assert.ok(found.inspect.matches.some((match) => match.page === 1), "nothing was erased");
     await page.close();
   });
 
-  await step("PDF to TXT of the same scan without that choice stays on the device, and says that a scan has no text", async () => {
+  await step("PDF to TXT of the same scan without that choice says that a scan has no text, and what to turn on", async () => {
     const page = await newPage("desktop");
     await open(page, "/pdf-to-txt");
     await upload(page, ["scanned.pdf"]);
     await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]')?.textContent.trim() === "Ready", { timeout: 60_000 });
-    await assert.rejects(runTool(page), /has no selectable text - it looks like a scanned document/);
+    await assert.rejects(runTool(page), /has no selectable text - it looks like a scanned document\. Turn on OCR to read scanned pages\./);
     assertNothingSent(page, "a scan without text recognition");
     await page.close();
   });
@@ -1310,29 +1331,33 @@ async function localTools() {
     assert.equal((await inspectResult(page, "info")).inspect.pages, 5);
 
     // 2. Local to server: the visitor chose a tool that uses the server, and the file is uploaded for it.
-    name = await merged();
-    assertNothingSent(page, "before a server tool is chosen");
-    await clickText(page, '[data-testid="result-panel"] button', "Compress PDF");
-    await page.waitForFunction(() => location.pathname === "/compress-pdf", { timeout: 30_000 });
+    await open(page, "/optimize-pdf");
+    await upload(page, ["photos.pdf"]);
+    await nextCard("Ready");
+    await runTool(page);
+    await assertMadeOnThisDevice(page, "optimize, before a server tool is chosen");
+    name = await page.$eval('[data-testid="output-link"]', (link) => link.getAttribute("download"));
+    await clickText(page, '[data-testid="result-panel"] button', "Linearize PDF");
+    await page.waitForFunction(() => location.pathname === "/linearize-pdf", { timeout: 30_000 });
     assert.equal(await page.$eval('[data-testid="place-note"]', (note) => note.getAttribute("data-place")), "server", "the next tool says that it uses the server");
     await nextCard("Uploaded");
-    assert.equal(page.sent.filter((request) => request.method === "POST" && /\/api\/uploads/.test(request.url)).length, 1, "the merged file was uploaded once");
+    assert.ok((await page.$eval("main", (main) => main.textContent)).includes(name), `“${name}” is loaded in the next tool`);
+    assert.equal(page.sent.filter((request) => request.method === "POST" && /\/api\/uploads/.test(request.url)).length, 1, "the optimized file was uploaded once");
     await runTool(page);
     assert.match(await page.$eval('[data-testid="result-place"]', (element) => element.textContent), /Available for/);
 
     // 3. Server to local: the result is fetched into the tab - one download - and stays there.
     page.sent.length = 0;
-    await clickText(page, '[data-testid="result-panel"] button', "Protect PDF");
-    await page.waitForFunction(() => location.pathname === "/protect-pdf", { timeout: 30_000 });
+    await clickText(page, '[data-testid="result-panel"] button', "Compress PDF");
+    await page.waitForFunction(() => location.pathname === "/compress-pdf", { timeout: 30_000 });
     await nextCard("Ready");
     const fetched = page.sent.filter((request) => /\/api\//.test(request.url) && !/\/api\/session/.test(request.url));
     assert.ok(fetched.length === 1 && fetched[0].method === "GET" && /\/api\/jobs\/[^/]+\/files\/0/.test(fetched[0].url), `the result was downloaded from the server once: ${fetched.map((request) => `${request.method} ${new URL(request.url).pathname}`).join(", ")}`);
     page.sent.length = 0;
-    await (await page.$('aside input[type="password"]')).type("passed on and protected");
-    await page.type('aside input[aria-label^="Repeat"]', "passed on and protected");
+    await clickText(page, "label", "Extreme");
     await runTool(page);
-    await assertMadeOnThisDevice(page, "compress, then protect");
-    assert.equal((await inspectResult(page, "info", { password: "passed on and protected" })).inspect.pages, 5);
+    await assertMadeOnThisDevice(page, "linearize, then compress");
+    assert.equal((await inspectResult(page, "info")).inspect.pages, 4);
     await page.close();
   });
 }

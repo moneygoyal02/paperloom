@@ -1,15 +1,16 @@
 /**
- * Fetches the engine's files: its WebAssembly modules, and the font files for text outside the
- * Latin alphabet. This is the only module of the engine that makes a request (the lint rules in
- * eslint.config.mjs forbid it everywhere else in src/engine), and all it can ask for is a file of
- * this site, by the name recorded in the build's manifest.
+ * Fetches the engine's files: its WebAssembly modules, the font files for text outside the
+ * Latin alphabet, and the two helpers from other authors. This is the only module of the engine
+ * that makes a request (the lint rules in eslint.config.mjs forbid it everywhere else in
+ * src/engine), and all it can ask for is a file of this site, by the name recorded in the
+ * build's manifest.
  *
  * - Nothing is fetched before a job needs it, and a file is fetched once per worker.
  * - The browser checks the file against the checksum of the manifest (Subresource Integrity), so a
  *   module that was changed or cut short on the way is refused instead of run.
  * - No cookies, no referrer and no redirects.
  */
-import { ENGINE_MANIFEST, type EngineFontName, type EngineModuleName } from "./generated/manifest";
+import { ENGINE_MANIFEST, type EngineFontName, type EngineHelperName, type EngineModuleName } from "./generated/manifest";
 import { EngineError, LOCAL_CODES } from "./protocol";
 
 export interface FetchedModule {
@@ -55,15 +56,15 @@ function unavailable(name: string, reason: string): EngineError {
   });
 }
 
-export async function fetchEngineModule(name: EngineModuleName): Promise<FetchedModule> {
+/** Fetch a WebAssembly file of this site, have the browser check it, and compile it. */
+async function fetchCompiled(name: string, address: string, entry: { file: string; integrity: string }): Promise<FetchedModule> {
   if (typeof WebAssembly !== "object" || typeof WebAssembly.compile !== "function") {
     throw unavailable(name, "This browser has no WebAssembly.");
   }
-  const entry = ENGINE_MANIFEST.modules[name];
   const started = performance.now();
   let response: Response;
   try {
-    response = await fetch(engineFileAddress(name), {
+    response = await fetch(address, {
       method: "GET",
       credentials: "omit",
       referrerPolicy: "no-referrer",
@@ -81,13 +82,17 @@ export async function fetchEngineModule(name: EngineModuleName): Promise<Fetched
     const labelled = (response.headers.get("Content-Type") ?? "").toLowerCase().startsWith("application/wasm");
     if (labelled && typeof WebAssembly.compileStreaming === "function") {
       const compiled = await WebAssembly.compileStreaming(response);
-      return { module: compiled, file: entry.file, milliseconds: performance.now() - started, streamed: true, transferBytes: transferred(engineFileAddress(name)) };
+      return { module: compiled, file: entry.file, milliseconds: performance.now() - started, streamed: true, transferBytes: transferred(address) };
     }
     const compiled = await WebAssembly.compile(await response.arrayBuffer());
-    return { module: compiled, file: entry.file, milliseconds: performance.now() - started, streamed: false, transferBytes: transferred(engineFileAddress(name)) };
+    return { module: compiled, file: entry.file, milliseconds: performance.now() - started, streamed: false, transferBytes: transferred(address) };
   } catch (error) {
     throw unavailable(name, error instanceof Error ? error.message : "The module could not be compiled.");
   }
+}
+
+export async function fetchEngineModule(name: EngineModuleName): Promise<FetchedModule> {
+  return fetchCompiled(name, engineFileAddress(name), ENGINE_MANIFEST.modules[name]);
 }
 
 export function isEngineFont(name: string): name is EngineFontName {
@@ -105,22 +110,12 @@ export interface FetchedFont {
   transferBytes: number | null;
 }
 
-/**
- * A font file for text the fonts built into PDF readers cannot draw. Fetched like a module: by
- * its name in the manifest, checked against its checksum, without cookies, referrer or redirects.
- */
-export async function fetchEngineFont(name: EngineFontName): Promise<FetchedFont> {
-  const entry = ENGINE_MANIFEST.fonts[name];
+/** Fetch a file of this site as it is, and have the browser check it. `failed` makes the error. */
+async function fetchBytes(address: string, entry: { file: string; integrity: string }, failed: (reason: string) => EngineError): Promise<FetchedFont> {
   const started = performance.now();
-  const failed = (reason: string): EngineError =>
-    new EngineError({
-      code: LOCAL_CODES.engineUnavailable,
-      message: "The font for this text could not be loaded. Check your connection and try again.",
-      detail: { font: name, reason },
-    });
   let response: Response;
   try {
-    response = await fetch(engineFontAddress(name), {
+    response = await fetch(address, {
       method: "GET",
       credentials: "omit",
       referrerPolicy: "no-referrer",
@@ -135,8 +130,44 @@ export async function fetchEngineFont(name: EngineFontName): Promise<FetchedFont
   }
   try {
     const bytes = new Uint8Array(await response.arrayBuffer());
-    return { bytes, file: entry.file, milliseconds: performance.now() - started, transferBytes: transferred(engineFontAddress(name)) };
+    return { bytes, file: entry.file, milliseconds: performance.now() - started, transferBytes: transferred(address) };
   } catch (error) {
     throw failed(error instanceof Error ? error.message : "The file could not be read.");
   }
+}
+
+/**
+ * A font file for text the fonts built into PDF readers cannot draw. Fetched like a module: by
+ * its name in the manifest, checked against its checksum, without cookies, referrer or redirects.
+ */
+export async function fetchEngineFont(name: EngineFontName): Promise<FetchedFont> {
+  return fetchBytes(
+    engineFontAddress(name),
+    ENGINE_MANIFEST.fonts[name],
+    (reason) =>
+      new EngineError({
+        code: LOCAL_CODES.engineUnavailable,
+        message: "The font for this text could not be loaded. Check your connection and try again.",
+        detail: { font: name, reason },
+      }),
+  );
+}
+
+// --------------------------------------------------------------------------- the helpers from other authors
+
+export function engineHelperAddress(name: EngineHelperName): string {
+  return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/engine/${ENGINE_MANIFEST.helpers[name].file}`;
+}
+
+/**
+ * The program of a helper - Tesseract or qpdf -, compiled. Fetched like a module of the engine:
+ * by its name in the manifest, checked against its checksum, without cookies, referrer or redirects.
+ */
+export async function fetchEngineHelper(name: EngineHelperName): Promise<FetchedModule> {
+  return fetchCompiled(name, engineHelperAddress(name), ENGINE_MANIFEST.helpers[name]);
+}
+
+/** A file a helper works with: what Tesseract has learned about a language. */
+export async function fetchEngineHelperData(name: EngineHelperName): Promise<FetchedFont> {
+  return fetchBytes(engineHelperAddress(name), ENGINE_MANIFEST.helpers[name], (reason) => unavailable(name, reason));
 }

@@ -52,6 +52,18 @@ struct Request {
     output_dir: PathBuf,
     seed: Option<String>,
     bulk_threshold: Option<usize>,
+    /// The program that arranges a file for fast web view, with the arguments it always gets.
+    /// The engine has no such helper of its own: in a browser it is another module, here it is
+    /// whatever program the caller names.
+    linearizer: Vec<String>,
+    /// The program that reads the text of a picture of a page, with the arguments it always
+    /// gets. In a browser that is another module as well.
+    recogniser: Vec<String>,
+}
+
+/// A list of words of the job description: a program and its arguments.
+fn words(payload: &Json, key: &str) -> Vec<String> {
+    payload.get(key).and_then(Json::as_array).map(|parts| parts.iter().filter_map(Json::as_str).map(str::to_string).collect()).unwrap_or_default()
 }
 
 fn read_request(payload: &Json) -> Outcome<Request> {
@@ -85,6 +97,8 @@ fn read_request(payload: &Json) -> Outcome<Request> {
         output_dir: PathBuf::from(payload.get("outputDir").and_then(Json::as_str).unwrap_or(".")),
         seed: payload.get("seed").and_then(Json::as_str).map(str::to_string),
         bulk_threshold: payload.get("bulkThreshold").and_then(Json::as_u64).map(|threshold| threshold as usize),
+        linearizer: words(payload, "linearizer"),
+        recogniser: words(payload, "recogniser"),
     })
 }
 
@@ -145,6 +159,35 @@ fn font_file(name: &str) -> Option<Vec<u8>> {
     std::fs::read(candidates.first()?).ok()
 }
 
+/// Text outside the Latin alphabet: the engine names a font file, and gets it cut down to the
+/// characters it asked for - until it asks for nothing more.
+fn give_fonts(session: &mut Session) -> Outcome<()> {
+    while let Some((file, characters)) = session.font_wanted() {
+        let prepared = font_file(file).and_then(|bytes| paperloom_fonts::prepare(&bytes, &characters, file).ok());
+        session.font(prepared.as_deref())?;
+    }
+    Ok(())
+}
+
+/// Reading scanned pages: the pixels of a page go into a file, and the helper the caller named
+/// is run with the file, the width and the height of the picture in pixels and its resolution.
+/// What it prints is the text.
+fn give_reader(recogniser: &[String]) {
+    let Some((program, fixed)) = recogniser.split_first() else { return };
+    let (program, fixed) = (program.clone(), fixed.to_vec());
+    paperloom_render::ocr::set_reader(Box::new(move |pixels, width, height, dpi| {
+        let picture = std::env::temp_dir().join(format!("paperloom-{}-{}x{}.rgba", std::process::id(), width, height));
+        std::fs::write(&picture, pixels).map_err(|error| error.to_string())?;
+        let ran = std::process::Command::new(&program).args(&fixed).arg(&picture).arg(width.to_string()).arg(height.to_string()).arg(format!("{dpi:.0}")).output();
+        let _ = std::fs::remove_file(&picture);
+        match ran {
+            Ok(ran) if ran.status.success() => Ok(String::from_utf8_lossy(&ran.stdout).into_owned()),
+            Ok(ran) => Err(String::from_utf8_lossy(&ran.stderr).trim().chars().rev().take(200).collect::<Vec<char>>().into_iter().rev().collect()),
+            Err(error) => Err(error.to_string()),
+        }
+    }));
+}
+
 /// The results that are due, each into a buffer of its own.
 fn drain(session: &mut Session, files: &mut Vec<Vec<u8>>) -> Outcome<()> {
     while session.next()? {
@@ -185,6 +228,8 @@ fn run(request: &Request) -> Outcome<(JobResult, Vec<Vec<u8>>)> {
         return Ok((JobResult { outputs: Vec::new(), stats: vec![("page".to_string(), paperloom_render::text::describe(&text))], notes: Vec::new() }, Vec::new()));
     }
 
+    give_reader(&request.recogniser);
+
     // A picture that came inside the job - a signature that was drawn - is taken out of it and
     // handed in beside it, like a picture that came as a file.
     let mut options = request.options.clone();
@@ -196,12 +241,7 @@ fn run(request: &Request) -> Outcome<(JobResult, Vec<Vec<u8>>)> {
     let pictures = matches!(request.tool.as_str(), "jpg-to-pdf" | "png-to-pdf");
     let mut files = Vec::new();
 
-    // Text outside the Latin alphabet: the engine names a font file, and gets it cut down to the
-    // characters it asked for.
-    while let Some((file, characters)) = session.font_wanted() {
-        let prepared = font_file(file).and_then(|bytes| paperloom_fonts::prepare(&bytes, &characters, file).ok());
-        session.font(prepared.as_deref())?;
-    }
+    give_fonts(&mut session)?;
 
     for source in &request.assets {
         let bytes = std::fs::read(&source.path)
@@ -227,11 +267,52 @@ fn run(request: &Request) -> Outcome<(JobResult, Vec<Vec<u8>>)> {
         } else {
             session.add(input)?;
         }
+        // A tool that learns from the file which characters it has to write asks now.
+        give_fonts(&mut session)?;
         drain(&mut session, &mut files)?;
     }
     session.complete();
     drain(&mut session, &mut files)?;
-    Ok((session.finish()?, files))
+    let mut result = session.finish()?;
+    if request.tool == "optimize-pdf" && paperloom_core::options::opt_bool(&request.options, "linearize", false) {
+        arrange_for_web(request, &mut result, &mut files)?;
+    }
+    Ok((result, files))
+}
+
+/// Fast web view: the file that was written goes through the helper the caller named, and what
+/// the result says about its size is brought up to date. The password of the file is handed on,
+/// so that the helper can open a file that stayed protected.
+fn arrange_for_web(request: &Request, result: &mut JobResult, files: &mut [Vec<u8>]) -> Outcome<()> {
+    let unavailable = || EngineError::new("TOOL_UNAVAILABLE", "Fast web view needs a helper that this program was not given.");
+    let (program, fixed) = request.linearizer.split_first().ok_or_else(unavailable)?;
+    let (Some(file), Some(output)) = (files.first_mut(), result.outputs.first_mut()) else { return Ok(()) };
+    let folder = std::env::temp_dir();
+    let unique = format!("paperloom-{}-{}", std::process::id(), file.len());
+    let (before, after) = (folder.join(format!("{unique}-in.pdf")), folder.join(format!("{unique}-out.pdf")));
+    std::fs::write(&before, &*file).map_err(EngineError::internal)?;
+    let password = request.inputs.first().and_then(|source| source.password.clone()).unwrap_or_default();
+    let ran = std::process::Command::new(program).args(fixed).arg(&before).arg(&after).arg(&password).output();
+    let made = std::fs::read(&after);
+    let _ = std::fs::remove_file(&before);
+    let _ = std::fs::remove_file(&after);
+    match (ran, made) {
+        (Ok(ran), Ok(made)) if ran.status.success() && !made.is_empty() => {
+            output.size = made.len();
+            let original = result.stats.iter().find(|(key, _)| key == "originalSize").and_then(|(_, value)| if let Value::Int(size) = value { Some(*size as f64) } else { None }).unwrap_or(0.0);
+            for (key, value) in result.stats.iter_mut() {
+                match key.as_str() {
+                    "outputSize" => *value = Value::from(made.len()),
+                    "savedPercent" if original > 0.0 => *value = Value::from((((original - made.len() as f64) * 100.0 / original).max(0.0) * 10.0).round() / 10.0),
+                    _ => {}
+                }
+            }
+            *file = made;
+            Ok(())
+        }
+        (Ok(ran), _) => Err(EngineError::new("CONVERSION_FAILED", format!("The file could not be arranged for fast web view: {}", String::from_utf8_lossy(&ran.stderr).chars().take(200).collect::<String>()))),
+        (Err(_), _) => Err(unavailable()),
+    }
 }
 
 fn error_line(error: &EngineError) -> String {

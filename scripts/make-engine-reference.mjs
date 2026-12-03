@@ -3,12 +3,19 @@
 // files, byte for byte - in the test process and in every browser.
 //
 // One kind of case is the exception: those whose files are pictures (`pictures: true`: PDF to
-// JPG, PDF to PNG, and PDFs whose pages were flattened to pictures). The native engine draws, decodes and scales with the widest instructions of
-// its processor and rounds some pixels differently: a handful of edge pixels by one level of 255
-// on a page of text, more on photographs and gradients. For these cases the expected files are
-// those of the WebAssembly build as it ships (public/engine), which every browser has to
-// reproduce byte for byte; that they show what the native files show is checked here, picture by
-// picture, and recorded with the case.
+// JPG, PDF to PNG, PDFs whose pages were flattened to pictures - and, since step 3c, files that
+// hold pictures the engine made: a photograph made smaller, a picture with a part painted over,
+// pages laid over each other, a page read by the recogniser of text). The native engine draws,
+// decodes and scales with the widest instructions of its processor and rounds some pixels
+// differently: a handful of edge pixels by one level of 255 on a page of text, more on
+// photographs and gradients. For these cases the expected files are those of the WebAssembly
+// build as it ships (public/engine), which every browser has to reproduce byte for byte; that
+// they show what the native files show is checked here, picture by picture - for a PDF page by
+// page, as a reader draws them -, and recorded with the case.
+//
+// The two helpers from other authors - qpdf for fast web view, Tesseract for the text of scans -
+// are no part of the engine. The native program is handed scripts/engine-helper.mjs for them,
+// which runs the same WebAssembly files a browser fetches.
 //
 //   npm run check:reference
 //
@@ -32,7 +39,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { BULK_THRESHOLD, CASES, EDIT_SAMPLES, OTHER_WRITERS, RENDER_SAMPLES, SAMPLES } from "./engine-check-cases.mjs";
+import { BULK_THRESHOLD, CASES, EDIT_SAMPLES, OTHER_WRITERS, RENDER_SAMPLES, SAMPLES, TEXT_SAMPLES } from "./engine-check-cases.mjs";
 import { BROTLI_SAMPLES, writeBrotliSamples } from "./make-brotli-samples.mjs";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -55,7 +62,7 @@ if (!binary) {
 mkdirSync(referenceFiles, { recursive: true });
 const python = join(projectRoot, "engine", ".venv", windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
 const UNICODE_SAMPLE = "locked-unicode.pdf";
-const ownScripts = new Set([...Object.keys(BROTLI_SAMPLES), UNICODE_SAMPLE, ...OTHER_WRITERS, ...Object.keys(RENDER_SAMPLES), ...EDIT_SAMPLES]);
+const ownScripts = new Set([...Object.keys(BROTLI_SAMPLES), UNICODE_SAMPLE, ...OTHER_WRITERS, ...Object.keys(RENDER_SAMPLES), ...EDIT_SAMPLES, ...Object.keys(TEXT_SAMPLES)]);
 const missing = SAMPLES.filter((name) => !existsSync(join(referenceFiles, name)));
 if (missing.length > 0) {
   const fromSuite = missing.filter((name) => !ownScripts.has(name));
@@ -112,6 +119,10 @@ if (missing.length > 0) {
   if (forEditing.length > 0) {
     execFileSync(python, [join(projectRoot, "scripts", "make-edit-samples.py"), referenceFiles, "--only", ...forEditing], { stdio: "inherit" });
   }
+  // Plain text in the encodings it comes in besides UTF-8: the bytes are written down with the cases.
+  for (const name of missing.filter((candidate) => candidate in TEXT_SAMPLES)) {
+    writeFileSync(join(referenceFiles, name), TEXT_SAMPLES[name]());
+  }
   console.log(`[check:reference] new sample files: ${missing.join(", ")}`);
 }
 for (const name of readdirSync(referenceFiles)) {
@@ -127,6 +138,8 @@ const samples = SAMPLES.map((name) => {
   const file = join(referenceFiles, name);
   return { name, bytes: statSync(file).size, sha256: sha256(readFileSync(file)) };
 });
+
+const helperScript = join(projectRoot, "scripts", "engine-helper.mjs");
 
 /** The files of the native engine for the cases whose expected files are those of the WebAssembly engine. */
 const nativePictures = mkdtempSync(join(tmpdir(), "paperloom-native-"));
@@ -144,6 +157,9 @@ const cases = CASES.map((entry) => {
       ...entry.files.map((input) => ({ path: join(referenceFiles, input.name), name: input.name, password: input.password ?? null })),
       ...(entry.assets ?? []).map((asset) => ({ path: join(referenceFiles, asset.name), name: asset.name, role: "asset", key: asset.key })),
     ],
+    // The two helpers, for the cases that need one: the same WebAssembly files a browser fetches.
+    linearizer: [process.execPath, helperScript, "linearize"],
+    recogniser: [process.execPath, helperScript, "recognise"],
   };
   const completed = spawnSync(binary, [], { input: JSON.stringify(request), encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   const answer = JSON.parse(completed.stdout.trim().split("\n").pop());
@@ -183,7 +199,8 @@ const cases = CASES.map((entry) => {
 const LARGEST_DIFFERENCE = 3;
 /**
  * JPEG files are compared by their mean: the format spreads a difference of one level over its
- * neighbours. So are PDFs whose pages are pictures - they hold one JPEG for every page.
+ * neighbours. So are PDFs - whose pages are pictures, or hold pictures the engine made - and web
+ * pages with pictures in them. A text file has to be the same text.
  */
 const MEAN_DIFFERENCE = 0.5;
 const pictureCases = cases.filter((entry) => entry.pictures);
@@ -201,6 +218,12 @@ if (pictureCases.length > 0) {
   }
   const answers = JSON.parse(line);
   const pairs = [];
+  /**
+   * What a job says about its result, without what follows from the size of a file: two files
+   * with pictures that differ in a few pixels differ in a few bytes, and in what was saved.
+   */
+  const withoutSizes = (value) =>
+    JSON.stringify(value, (key, inner) => (key === "outputSize" || key === "savedPercent" || key === "reduced" ? undefined : typeof inner === "number" && !Number.isInteger(inner) ? Math.round(inner * 1e6) / 1e6 : inner));
   for (const [position, entry] of pictureCases.entries()) {
     const answer = answers[position];
     const native = entry.expected.outputs;
@@ -208,14 +231,16 @@ if (pictureCases.length > 0) {
       throw new Error(`${entry.id}: the WebAssembly engine gave ${answer.error ?? `${answer.outputs.length} files`}, the native engine ${native.length} files.`);
     }
     for (const [index, output] of answer.outputs.entries()) {
-      if (output.name !== native[index].name || output.mime !== native[index].mime || JSON.stringify(output.facts) !== JSON.stringify(native[index].facts)) {
-        throw new Error(`${entry.id}: file ${index + 1} of the WebAssembly engine is not the file of the native engine (${output.name}, ${JSON.stringify(output.facts)}).`);
+      if (output.name !== native[index].name || output.mime !== native[index].mime || withoutSizes(output.facts) !== withoutSizes(native[index].facts)) {
+        throw new Error(`${entry.id}: file ${index + 1} of the WebAssembly engine is not the file of the native engine (${output.name}, ${JSON.stringify(output.facts)} against ${JSON.stringify(native[index].facts)}).`);
       }
       pairs.push([join(nativePictures, `${entry.id}-${index}`), join(fromModule, output.stored)]);
     }
-    if (JSON.stringify(answer.stats) !== JSON.stringify(entry.expected.stats) || JSON.stringify(answer.notes) !== JSON.stringify(entry.expected.notes)) {
-      throw new Error(`${entry.id}: the WebAssembly engine reports other statistics or notes than the native engine.`);
+    if (withoutSizes(answer.stats) !== withoutSizes(entry.expected.stats) || JSON.stringify(answer.notes) !== JSON.stringify(entry.expected.notes)) {
+      throw new Error(`${entry.id}: the WebAssembly engine reports other statistics or notes than the native engine (${JSON.stringify(answer.stats)} and ${JSON.stringify(answer.notes)} against ${JSON.stringify(entry.expected.stats)} and ${JSON.stringify(entry.expected.notes)}).`);
     }
+    // What is expected of a browser is what the WebAssembly engine said, sizes included.
+    entry.expected.stats = answer.stats;
   }
   const listed = join(fromModule, "pairs.json");
   writeFileSync(listed, JSON.stringify(pairs));

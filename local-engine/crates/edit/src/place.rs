@@ -22,7 +22,7 @@ use paperloom_core::{EngineError, Outcome, Value};
 use crate::annotations::{self, Common, Corners, Mark};
 use crate::elements::{truthy, Element, Frame, MAX_ELEMENTS, MAX_TEXT};
 use crate::letters::{Inked, Letters};
-use crate::marks::{box_quad, box_quads, find as find_phrase, is_mark, Quad, Reader, TextLine};
+use crate::marks::{box_quad, box_quads, find as find_phrase, is_mark, Area, Quad, Reader, TextLine};
 use crate::paint::{self, n, Look, Names, Point, States};
 use crate::{cannot_see_pages, unreadable_picture};
 
@@ -35,7 +35,7 @@ struct Editor {
 }
 
 const EDITORS: [Editor; 8] = [
-    Editor { name: "edit-pdf", suffix: "-edited", kinds: &["text", "image", "rect", "ellipse", "line", "arrow", "ink", "highlight", "underline", "strikeout", "note"] },
+    Editor { name: "edit-pdf", suffix: "-edited", kinds: &["text", "image", "rect", "ellipse", "line", "arrow", "ink", "highlight", "underline", "strikeout", "note", "erase"] },
     Editor { name: "add-text", suffix: "-text", kinds: &["text"] },
     Editor { name: "add-images", suffix: "-images", kinds: &["image"] },
     Editor { name: "add-shapes", suffix: "-shapes", kinds: &["rect", "ellipse", "line", "arrow"] },
@@ -48,6 +48,11 @@ const EDITORS: [Editor; 8] = [
 pub fn is_editor(tool: &str) -> bool {
     EDITORS.iter().any(|editor| editor.name == tool)
 }
+
+/// The kind of element that takes out what lies under it.
+pub const ERASE: &str = "erase";
+/// An area that is narrower or lower than this many points is no area.
+const SMALLEST_AREA: f64 = 0.5;
 
 /// A phrase is marked wherever it stands, at most this many times in a document.
 const MAX_MATCHES: usize = 20_000;
@@ -119,6 +124,8 @@ pub struct Edit {
     date: Option<String>,
     /// Make the annotations part of the page when they are all there.
     flatten: bool,
+    /// What is erased takes with it every drawing it touches, not only those it covers.
+    strict: bool,
     letters: Letters,
     wanted: BTreeSet<String>,
     pictures: BTreeMap<String, Stored>,
@@ -160,10 +167,6 @@ impl Edit {
             let Value::Map(entries) = item else { return Err(invalid_list()) };
             let element = Element(entries);
             let kind = element.kind();
-            if kind == "erase" && editor.name == "edit-pdf" {
-                // Taking content out of a page is the work of the tool that redacts; it comes with it.
-                return Err(EngineError::invalid("Erasing content is not part of this version yet."));
-            }
             if !editor.kinds.contains(&kind.as_str()) {
                 return Err(EngineError::invalid(format!("“{kind}” elements are not supported by this tool.")));
             }
@@ -195,6 +198,7 @@ impl Edit {
             author,
             date: pdf_date(&opt_str(options, "now", "", None, 40).unwrap_or_default()),
             flatten: remarks && opt_bool(options, "flatten", false),
+            strict: opt_bool(options, "strictGraphics", false),
             letters,
             wanted,
             pictures: BTreeMap::new(),
@@ -208,9 +212,14 @@ impl Edit {
         self.editor.suffix
     }
 
-    /// Whether this job has marks that follow the text of the pages, which someone has to read.
+    /// Whether this job has marks that follow the text of the pages, or takes something out
+    /// of a page: both need someone who reads the pages.
     pub fn needs_reader(&self) -> bool {
-        !self.searches.is_empty() || self.elements.iter().any(|entries| is_mark(&Element(entries).kind()))
+        !self.searches.is_empty()
+            || self.elements.iter().any(|entries| {
+                let kind = Element(entries).kind();
+                is_mark(&kind) || kind == ERASE
+            })
     }
 
     pub fn font_wanted(&self) -> Option<(&'static str, String)> {
@@ -291,6 +300,30 @@ impl Edit {
             let document = file.document();
             make_upright(document, &mut work.shared, page)?;
             let frame = Frame::of(document, page);
+
+            // What is taken out goes first: everything else is put on the page that is left.
+            let mut areas: Vec<Area> = Vec::new();
+            for &position in here {
+                let element = Element(&elements[position]);
+                if element.kind() != ERASE {
+                    continue;
+                }
+                let (left, top, right, bottom) = frame.shown_rect(&element)?;
+                // "fill" where the element has that entry, else "color"; white when neither says anything.
+                let named = element.0.iter().any(|(name, _)| name == "fill");
+                let fill = element.colour(if named { "fill" } else { "color" }, Some([1.0, 1.0, 1.0]))?;
+                if right - left >= SMALLEST_AREA && bottom - top >= SMALLEST_AREA {
+                    areas.push(Area { left, top, right, bottom, fill });
+                }
+            }
+            if !areas.is_empty() {
+                reader.as_deref_mut().ok_or_else(|| cannot_see_pages("Erasing content"))?.erase(cx, document, index, page, &areas, self.strict)?;
+                match self.counts.iter_mut().find(|(known, _)| known == ERASE) {
+                    Some((_, count)) => *count += areas.len(),
+                    None => self.counts.push((ERASE.to_string(), areas.len())),
+                }
+            }
+
             let mut names = Names::Page(page);
             let mut drawing = String::new();
             let mut remarks: Vec<ObjectId> = Vec::new();
@@ -298,6 +331,10 @@ impl Edit {
             for &position in here {
                 let element = Element(&elements[position]);
                 let kind = element.kind();
+                if kind == ERASE {
+                    done += 1;
+                    continue;
+                }
                 let placed = match kind.as_str() {
                     "text" => draw_text(document, &mut names, &self.letters, &mut work, &frame, &element, &mut drawing)?,
                     "image" => draw_image(document, &mut names, &mut work.states, &mut self.pictures, &frame, &element, &mut drawing)?,
@@ -690,8 +727,11 @@ mod tests {
         assert_eq!(Edit::new("add-text", &options(vec![("elements", Value::from("all"))])).err().unwrap().message, "The list of elements is not valid.");
         assert_eq!(Edit::new("add-text", &options(vec![("elements", Value::List(vec![Value::Int(3)]))])).err().unwrap().message, "The list of elements is not valid.");
         assert!(Edit::new("add-text", &[]).is_ok(), "no elements is found out later, with the file");
-        let erase = Edit::new("edit-pdf", &options(vec![("elements", Value::List(vec![element(vec![("type", Value::from("erase"))])]))])).err().unwrap();
-        assert_eq!(erase.code, "INVALID_OPTIONS");
+        // Taking something out of a page is a tool of the editor alone.
+        let erase = || element(vec![("type", Value::from("erase")), ("page", Value::Int(1))]);
+        assert!(Edit::new("edit-pdf", &options(vec![("elements", Value::List(vec![erase()]))])).is_ok());
+        let refused = Edit::new("add-shapes", &options(vec![("elements", Value::List(vec![erase()]))])).err().unwrap();
+        assert_eq!(refused.message, "“erase” elements are not supported by this tool.");
         let many = Value::List((0..=MAX_ELEMENTS).map(|_| element(vec![("type", Value::from("text"))])).collect());
         assert_eq!(Edit::new("add-text", &options(vec![("elements", many)])).err().unwrap().code, "LIMIT_EXCEEDED");
     }
@@ -708,6 +748,10 @@ mod tests {
         assert!(!Edit::new("add-annotations", &options(vec![("searches", phrases)])).unwrap().needs_reader());
         let shape = element(vec![("type", Value::from("rect")), ("page", Value::Int(1))]);
         assert!(!Edit::new("add-shapes", &options(vec![("elements", Value::List(vec![shape]))])).unwrap().needs_reader());
+        // What is erased has to be found on the page, and that takes reading it.
+        let erase = element(vec![("type", Value::from("erase")), ("page", Value::Int(1))]);
+        assert!(Edit::new("edit-pdf", &options(vec![("elements", Value::List(vec![erase.clone()]))])).unwrap().needs_reader());
+        assert!(crate::needs_pages("edit-pdf", &options(vec![("elements", Value::List(vec![erase]))])));
     }
 
     #[test]

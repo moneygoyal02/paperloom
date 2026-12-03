@@ -1,0 +1,1236 @@
+{
+  "reader": "MuPDF 1.28.6, qpdf 12.4.2",
+  "files": 44,
+  "rounds": {
+    "compress, extreme": {
+      "tool": "compress-pdf",
+      "options": {
+        "level": "extreme"
+      },
+      "filesMadeSmaller": 44,
+      "withAFinding": 0,
+      "bytesBefore": 4100265,
+      "bytesAfter": 2998092,
+      "files": [
+        {
+          "file": "chrome-article-linearized.pdf",
+          "problems": [],
+          "bytes": [
+            110201,
+            94637
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "chrome-article-plain-objects.pdf",
+          "problems": [],
+          "bytes": [
+            109539,
+            94664
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "chrome-article-restricted.pdf",
+          "problems": [],
+          "bytes": [
+            113172,
+            111290
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "chrome-article.pdf",
+          "problems": [],
+          "bytes": [
+            108855,
+            94504
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "chrome-graphics.pdf",
+          "problems": [],
+          "bytes": [
+            603640,
+            187063
+          ],
+          "largestShareOfAPageThatLooksDifferent": 2e-05
+        },
+        {
+          "file": "chrome-scripts.pdf",
+          "problems": [],
+          "bytes": [
+            189332,
+            147115
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-alphabet.pdf",
+          "problems": [],
+          "bytes": [
+            14812,
+            14485
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-colorcir.pdf",
+          "problems": [],
+          "bytes": [
+            44450,
+            44123
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-doretree.pdf",
+          "problems": [],
+          "bytes": [
+            40280,
+            39947
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-escher.pdf",
+          "problems": [],
+          "bytes": [
+            96364,
+            96023
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-example-annots.pdf",
+          "problems": [],
+          "bytes": [
+            393314,
+            385927
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-example-spots2.pdf",
+          "problems": [],
+          "bytes": [
+            3040,
+            2558
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-example-text_graph_image_cmyk_rgb.pdf",
+          "problems": [],
+          "bytes": [
+            350140,
+            321054
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-example-text_graphic_image.pdf",
+          "problems": [],
+          "bytes": [
+            133847,
+            81111
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-golfer.pdf",
+          "problems": [],
+          "bytes": [
+            11801,
+            11459
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-grayalph.pdf",
+          "problems": [],
+          "bytes": [
+            3304,
+            2975
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-ridt91.pdf",
+          "problems": [],
+          "bytes": [
+            6071,
+            5725
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-snowflak.pdf",
+          "problems": [],
+          "bytes": [
+            24657,
+            24325
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-spots.pdf",
+          "problems": [],
+          "bytes": [
+            3294,
+            2994
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-tiger.pdf",
+          "problems": [],
+          "bytes": [
+            34680,
+            34333
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-transparency_example.pdf",
+          "problems": [],
+          "bytes": [
+            2577,
+            2284
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-vasarely.pdf",
+          "problems": [],
+          "bytes": [
+            53654,
+            53338
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-waterfal.pdf",
+          "problems": [],
+          "bytes": [
+            4290,
+            3971
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "handmade-picture-encodings.pdf",
+          "problems": [],
+          "bytes": [
+            113138,
+            41900
+          ],
+          "largestShareOfAPageThatLooksDifferent": 2e-05
+        },
+        {
+          "file": "mupdf-annotations.pdf",
+          "problems": [],
+          "bytes": [
+            13123,
+            8799
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-boxes-rotation.pdf",
+          "problems": [],
+          "bytes": [
+            8764,
+            5895
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-cjk-builtin.pdf",
+          "problems": [],
+          "bytes": [
+            3643,
+            1992
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-columns-table.pdf",
+          "problems": [],
+          "bytes": [
+            5853,
+            5135
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-embedded-fonts.pdf",
+          "problems": [],
+          "bytes": [
+            96425,
+            65448
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-images.pdf",
+          "problems": [],
+          "bytes": [
+            514443,
+            259416
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-layers.pdf",
+          "problems": [],
+          "bytes": [
+            2017,
+            1587
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-long.pdf",
+          "problems": [],
+          "bytes": [
+            51973,
+            44959
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-rotated-text.pdf",
+          "problems": [],
+          "bytes": [
+            5282,
+            3491
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-shapes.pdf",
+          "problems": [],
+          "bytes": [
+            1195,
+            1129
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-text-fonts-linearized.pdf",
+          "problems": [],
+          "bytes": [
+            9824,
+            6998
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-text-fonts-plain-objects.pdf",
+          "problems": [],
+          "bytes": [
+            9259,
+            6976
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-text-fonts-restricted.pdf",
+          "problems": [],
+          "bytes": [
+            10572,
+            10254
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-text-fonts.pdf",
+          "problems": [],
+          "bytes": [
+            9030,
+            6989
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "office-sheet.pdf",
+          "problems": [],
+          "bytes": [
+            75711,
+            58356
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "office-slides.pdf",
+          "problems": [],
+          "bytes": [
+            205804,
+            191664
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "office-text-linearized.pdf",
+          "problems": [],
+          "bytes": [
+            126577,
+            100852
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "office-text-plain-objects.pdf",
+          "problems": [],
+          "bytes": [
+            125811,
+            100859
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "office-text-restricted.pdf",
+          "problems": [],
+          "bytes": [
+            126778,
+            114423
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "office-text.pdf",
+          "problems": [],
+          "bytes": [
+            129729,
+            105065
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        }
+      ]
+    },
+    "compress, recommended": {
+      "tool": "compress-pdf",
+      "options": {
+        "level": "recommended"
+      },
+      "filesMadeSmaller": 44,
+      "withAFinding": 0,
+      "bytesBefore": 4100265,
+      "bytesAfter": 3244798,
+      "files": [
+        {
+          "file": "chrome-article-linearized.pdf",
+          "problems": [],
+          "bytes": [
+            110201,
+            94637
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "chrome-article-plain-objects.pdf",
+          "problems": [],
+          "bytes": [
+            109539,
+            94664
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "chrome-article-restricted.pdf",
+          "problems": [],
+          "bytes": [
+            113172,
+            111290
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "chrome-article.pdf",
+          "problems": [],
+          "bytes": [
+            108855,
+            94504
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "chrome-graphics.pdf",
+          "problems": [],
+          "bytes": [
+            603640,
+            342543
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "chrome-scripts.pdf",
+          "problems": [],
+          "bytes": [
+            189332,
+            147115
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-alphabet.pdf",
+          "problems": [],
+          "bytes": [
+            14812,
+            14485
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-colorcir.pdf",
+          "problems": [],
+          "bytes": [
+            44450,
+            44123
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-doretree.pdf",
+          "problems": [],
+          "bytes": [
+            40280,
+            39947
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-escher.pdf",
+          "problems": [],
+          "bytes": [
+            96364,
+            96023
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-example-annots.pdf",
+          "problems": [],
+          "bytes": [
+            393314,
+            385927
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-example-spots2.pdf",
+          "problems": [],
+          "bytes": [
+            3040,
+            2558
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-example-text_graph_image_cmyk_rgb.pdf",
+          "problems": [],
+          "bytes": [
+            350140,
+            324769
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-example-text_graphic_image.pdf",
+          "problems": [],
+          "bytes": [
+            133847,
+            88098
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-golfer.pdf",
+          "problems": [],
+          "bytes": [
+            11801,
+            11459
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-grayalph.pdf",
+          "problems": [],
+          "bytes": [
+            3304,
+            2975
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-ridt91.pdf",
+          "problems": [],
+          "bytes": [
+            6071,
+            5725
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-snowflak.pdf",
+          "problems": [],
+          "bytes": [
+            24657,
+            24325
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-spots.pdf",
+          "problems": [],
+          "bytes": [
+            3294,
+            2994
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-tiger.pdf",
+          "problems": [],
+          "bytes": [
+            34680,
+            34333
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-transparency_example.pdf",
+          "problems": [],
+          "bytes": [
+            2577,
+            2284
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-vasarely.pdf",
+          "problems": [],
+          "bytes": [
+            53654,
+            53338
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-waterfal.pdf",
+          "problems": [],
+          "bytes": [
+            4290,
+            3971
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "handmade-picture-encodings.pdf",
+          "problems": [],
+          "bytes": [
+            113138,
+            45981
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-annotations.pdf",
+          "problems": [],
+          "bytes": [
+            13123,
+            8799
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-boxes-rotation.pdf",
+          "problems": [],
+          "bytes": [
+            8764,
+            5895
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-cjk-builtin.pdf",
+          "problems": [],
+          "bytes": [
+            3643,
+            1992
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-columns-table.pdf",
+          "problems": [],
+          "bytes": [
+            5853,
+            5135
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-embedded-fonts.pdf",
+          "problems": [],
+          "bytes": [
+            96425,
+            65448
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-images.pdf",
+          "problems": [],
+          "bytes": [
+            514443,
+            293916
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.00016
+        },
+        {
+          "file": "mupdf-layers.pdf",
+          "problems": [],
+          "bytes": [
+            2017,
+            1587
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-long.pdf",
+          "problems": [],
+          "bytes": [
+            51973,
+            44959
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-rotated-text.pdf",
+          "problems": [],
+          "bytes": [
+            5282,
+            3491
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-shapes.pdf",
+          "problems": [],
+          "bytes": [
+            1195,
+            1129
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-text-fonts-linearized.pdf",
+          "problems": [],
+          "bytes": [
+            9824,
+            6998
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-text-fonts-plain-objects.pdf",
+          "problems": [],
+          "bytes": [
+            9259,
+            6976
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-text-fonts-restricted.pdf",
+          "problems": [],
+          "bytes": [
+            10572,
+            10254
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-text-fonts.pdf",
+          "problems": [],
+          "bytes": [
+            9030,
+            6989
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "office-sheet.pdf",
+          "problems": [],
+          "bytes": [
+            75711,
+            58356
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "office-slides.pdf",
+          "problems": [],
+          "bytes": [
+            205804,
+            198880
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "office-text-linearized.pdf",
+          "problems": [],
+          "bytes": [
+            126577,
+            109537
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "office-text-plain-objects.pdf",
+          "problems": [],
+          "bytes": [
+            125811,
+            109544
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "office-text-restricted.pdf",
+          "problems": [],
+          "bytes": [
+            126778,
+            123096
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "office-text.pdf",
+          "problems": [],
+          "bytes": [
+            129729,
+            113749
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        }
+      ]
+    },
+    "optimize, as far as it goes": {
+      "tool": "optimize-pdf",
+      "options": {
+        "imageDpi": 72,
+        "imageQuality": 40,
+        "grayscale": true,
+        "removeMetadata": true,
+        "removeBookmarks": true,
+        "removeJavascript": true,
+        "removeAttachments": true
+      },
+      "filesMadeSmaller": 44,
+      "withAFinding": 0,
+      "bytesBefore": 4100265,
+      "bytesAfter": 2811382,
+      "files": [
+        {
+          "file": "chrome-article-linearized.pdf",
+          "problems": [],
+          "bytes": [
+            110201,
+            94445
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "chrome-article-plain-objects.pdf",
+          "problems": [],
+          "bytes": [
+            109539,
+            94458
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "chrome-article-restricted.pdf",
+          "problems": [],
+          "bytes": [
+            113172,
+            110572
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "chrome-article.pdf",
+          "problems": [],
+          "bytes": [
+            108855,
+            94311
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "chrome-graphics.pdf",
+          "problems": [],
+          "bytes": [
+            603640,
+            145195
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.00023
+        },
+        {
+          "file": "chrome-scripts.pdf",
+          "problems": [],
+          "bytes": [
+            189332,
+            146931
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-alphabet.pdf",
+          "problems": [],
+          "bytes": [
+            14812,
+            12853
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-colorcir.pdf",
+          "problems": [],
+          "bytes": [
+            44450,
+            42491
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-doretree.pdf",
+          "problems": [],
+          "bytes": [
+            40280,
+            38163
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-escher.pdf",
+          "problems": [],
+          "bytes": [
+            96364,
+            94388
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-example-annots.pdf",
+          "problems": [],
+          "bytes": [
+            393314,
+            381969
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-example-spots2.pdf",
+          "problems": [],
+          "bytes": [
+            3040,
+            1187
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-example-text_graph_image_cmyk_rgb.pdf",
+          "problems": [],
+          "bytes": [
+            350140,
+            293741
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-example-text_graphic_image.pdf",
+          "problems": [],
+          "bytes": [
+            133847,
+            58113
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-golfer.pdf",
+          "problems": [],
+          "bytes": [
+            11801,
+            9773
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-grayalph.pdf",
+          "problems": [],
+          "bytes": [
+            3304,
+            1343
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-ridt91.pdf",
+          "problems": [],
+          "bytes": [
+            6071,
+            4021
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-snowflak.pdf",
+          "problems": [],
+          "bytes": [
+            24657,
+            22690
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-spots.pdf",
+          "problems": [],
+          "bytes": [
+            3294,
+            1364
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-tiger.pdf",
+          "problems": [],
+          "bytes": [
+            34680,
+            32550
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-transparency_example.pdf",
+          "problems": [],
+          "bytes": [
+            2577,
+            652
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-vasarely.pdf",
+          "problems": [],
+          "bytes": [
+            53654,
+            51704
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "gs-waterfal.pdf",
+          "problems": [],
+          "bytes": [
+            4290,
+            2341
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "handmade-picture-encodings.pdf",
+          "problems": [],
+          "bytes": [
+            113138,
+            40371
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.00085
+        },
+        {
+          "file": "mupdf-annotations.pdf",
+          "problems": [],
+          "bytes": [
+            13123,
+            8799
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-boxes-rotation.pdf",
+          "problems": [],
+          "bytes": [
+            8764,
+            5895
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-cjk-builtin.pdf",
+          "problems": [],
+          "bytes": [
+            3643,
+            1992
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-columns-table.pdf",
+          "problems": [],
+          "bytes": [
+            5853,
+            5135
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-embedded-fonts.pdf",
+          "problems": [],
+          "bytes": [
+            96425,
+            65448
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-images.pdf",
+          "problems": [],
+          "bytes": [
+            514443,
+            243963
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.00056
+        },
+        {
+          "file": "mupdf-layers.pdf",
+          "problems": [],
+          "bytes": [
+            2017,
+            1587
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-long.pdf",
+          "problems": [],
+          "bytes": [
+            51973,
+            44959
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-rotated-text.pdf",
+          "problems": [],
+          "bytes": [
+            5282,
+            3491
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-shapes.pdf",
+          "problems": [],
+          "bytes": [
+            1195,
+            1129
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-text-fonts-linearized.pdf",
+          "problems": [],
+          "bytes": [
+            9824,
+            6998
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-text-fonts-plain-objects.pdf",
+          "problems": [],
+          "bytes": [
+            9259,
+            6976
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-text-fonts-restricted.pdf",
+          "problems": [],
+          "bytes": [
+            10572,
+            10254
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "mupdf-text-fonts.pdf",
+          "problems": [],
+          "bytes": [
+            9030,
+            6989
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "office-sheet.pdf",
+          "problems": [],
+          "bytes": [
+            75711,
+            52751
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0
+        },
+        {
+          "file": "office-slides.pdf",
+          "problems": [],
+          "bytes": [
+            205804,
+            179907
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.0007
+        },
+        {
+          "file": "office-text-linearized.pdf",
+          "problems": [],
+          "bytes": [
+            126577,
+            93975
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.00041
+        },
+        {
+          "file": "office-text-plain-objects.pdf",
+          "problems": [],
+          "bytes": [
+            125811,
+            94063
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.00041
+        },
+        {
+          "file": "office-text-restricted.pdf",
+          "problems": [],
+          "bytes": [
+            126778,
+            107421
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.00041
+        },
+        {
+          "file": "office-text.pdf",
+          "problems": [],
+          "bytes": [
+            129729,
+            94024
+          ],
+          "largestShareOfAPageThatLooksDifferent": 0.00041
+        }
+      ]
+    }
+  }
+}

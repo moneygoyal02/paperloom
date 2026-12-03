@@ -11,10 +11,12 @@ use paperloom_core::session::{Context, Draft, Picture, Tool};
 use paperloom_core::text::ExtraFont;
 use paperloom_core::tools::{one_file_only, File};
 use paperloom_core::{stem, EngineError, InputFile, Outcome, Value};
-use paperloom_edit::marks::{Glyph, Reader, TextLine};
+use paperloom_core::lopdf::{Document, ObjectId};
+use paperloom_edit::marks::{Area, Glyph, Reader, TextLine};
 use paperloom_edit::place::Edit;
 
 use crate::doc::{self, Round, Seen, Watch};
+use crate::redact::{forget_structure, pictured_note, Mark, Redactor};
 use crate::text;
 
 /// Reads the text of the pages of one file, as the file came.
@@ -23,6 +25,8 @@ struct PageReader {
     settings: InterpreterSettings,
     /// What has been read since the renderer last let go of what it keeps.
     round: Round,
+    /// Takes out what the eraser was drawn over.
+    redactor: Redactor,
 }
 
 impl PageReader {
@@ -30,7 +34,7 @@ impl PageReader {
         let mut settings = Watch::new().settings;
         // The text of the page itself: what annotations show is not text to be marked.
         settings.render_content = RenderContent::PAGE;
-        Self { seen, settings, round: Round::default() }
+        Self { seen, settings, round: Round::default(), redactor: Redactor::new() }
     }
 }
 
@@ -54,6 +58,14 @@ impl Reader for PageReader {
                 glyphs: line.chars.into_iter().map(|read| Glyph { character: read.character, origin: (read.origin.x, read.origin.y), end: (read.end.x, read.end.y), size: read.size }).collect(),
             })
             .collect())
+    }
+
+    fn erase(&mut self, cx: &mut Context, document: &mut Document, index: usize, page: ObjectId, areas: &[Area], strict: bool) -> Outcome<()> {
+        let before = self.redactor.read(&self.seen, index)?;
+        let marks: Vec<Mark> = areas.iter().map(|area| Mark::of_box(area.left, area.top, area.right, area.bottom, area.fill)).collect();
+        self.redactor.take_out(cx, &self.seen, document, index, page, &marks, before, strict)?;
+        // Checked at once: what the job puts on the page afterwards is not part of what is checked.
+        self.redactor.check(cx, &self.seen, document, None)
     }
 }
 
@@ -85,6 +97,13 @@ impl Tool for EditSeen {
         let pages = file.page_count();
         let mut reader = PageReader::new(seen);
         let changed = self.edit.change(cx, &mut file, Some(&mut reader))?;
+        reader.redactor.forget_unused(file.document());
+        if reader.redactor.text_changed {
+            forget_structure(file.document());
+        }
+        if let Some(note) = pictured_note(&reader.redactor.pictured) {
+            cx.note(note);
+        }
         // The file as the renderer holds it has served; it goes before the result is written.
         drop(reader);
         if let Some(extra) = changed {

@@ -19,6 +19,10 @@
 //   public/engine/<font>-<checksum>.ttf      the font files for text outside the Latin alphabet
 //                                            (written by scripts/extract-engine-fonts.py, committed)
 //   public/engine/FONT-LICENSES.txt          their licences, which have to travel with them
+//   public/engine/<helper>-<checksum>.*      the two helpers from other authors - Tesseract with its
+//                                            language data, and qpdf (written by
+//                                            scripts/vendor-helpers.mjs, committed)
+//   public/engine/HELPER-LICENSES.txt        their licences
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -26,6 +30,8 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants as zlib, gzipSync } from "node:zlib";
+
+import { HELPER_FILES, HELPER_LICENCES, helperFileName } from "./engine-helpers.mjs";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const workspace = join(projectRoot, "local-engine");
@@ -93,6 +99,21 @@ function readFont(font) {
   return { file, bytes };
 }
 
+/** A helper file as it is committed: read, and compared with the checksum it is known by. */
+function readHelper(helper) {
+  const file = helperFileName(helper);
+  const path = join(publicFolder, file);
+  if (!existsSync(path)) {
+    throw new Error(`public/engine/${file} is missing. Write the helpers again with scripts/vendor-helpers.mjs.`);
+  }
+  const bytes = readFileSync(path);
+  const checksum = createHash("sha256").update(bytes).digest("hex");
+  if (checksum !== helper.sha256) {
+    throw new Error(`public/engine/${file} is not the helper this build expects (its checksum is ${checksum}).`);
+  }
+  return { file, bytes };
+}
+
 function run(program, parameters, options = {}) {
   return execFileSync(program, parameters, { cwd: workspace, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], ...options });
 }
@@ -147,6 +168,22 @@ function checkCommitted() {
     console.log(`[build-engine] public/engine/${FONT_LICENCES} is missing: the fonts must not be served without their licences`);
     failed = true;
   }
+  for (const helper of HELPER_FILES) {
+    try {
+      const { file, bytes } = readHelper(helper);
+      const recorded = manifest.helpers?.[helper.name];
+      const same = recorded && recorded.file === file && recorded.sha256 === helper.sha256 && recorded.bytes === bytes.length;
+      console.log(`[build-engine] helper ${helper.name}: ${file}, ${megabytes(bytes.length)}${same ? ", as recorded" : " - not what the manifest records"}`);
+      failed ||= !same;
+    } catch (error) {
+      console.log(`[build-engine] helper ${helper.name}: ${error.message}`);
+      failed = true;
+    }
+  }
+  if (!existsSync(join(publicFolder, HELPER_LICENCES))) {
+    console.log(`[build-engine] public/engine/${HELPER_LICENCES} is missing: the helpers must not be served without their licences`);
+    failed = true;
+  }
   // The licence texts of the packages in the modules. Whether the list is complete needs cargo
   // (`npm run check:licences`); here: it is there, and it names no package the lock file lacks.
   if (!existsSync(join(publicFolder, PACKAGE_LICENCES))) {
@@ -164,8 +201,10 @@ function checkCommitted() {
     "manifest.json",
     FONT_LICENCES,
     PACKAGE_LICENCES,
+    HELPER_LICENCES,
     ...MODULES.map((settings) => manifest.modules[settings.name].file),
     ...FONTS.map((font) => `${font.name}-${font.sha256.slice(0, 16)}.ttf`),
+    ...HELPER_FILES.map(helperFileName),
   ]);
   for (const name of readdirSync(publicFolder)) {
     if (!expected.has(name)) {
@@ -246,8 +285,8 @@ function withoutLoaderTypes(declarations, name) {
 mkdirSync(publicFolder, { recursive: true });
 mkdirSync(generatedFolder, { recursive: true });
 
-const manifest = { engine: null, built: { rust: rustVersion, wasmBindgen: bindgenVersion, target: TARGET }, modules: {}, fonts: {} };
-const kept = new Set(["manifest.json", FONT_LICENCES, PACKAGE_LICENCES]);
+const manifest = { engine: null, built: { rust: rustVersion, wasmBindgen: bindgenVersion, target: TARGET }, modules: {}, fonts: {}, helpers: {} };
+const kept = new Set(["manifest.json", FONT_LICENCES, PACKAGE_LICENCES, HELPER_LICENCES]);
 let failed = false;
 
 if (!existsSync(join(publicFolder, FONT_LICENCES))) {
@@ -263,6 +302,21 @@ for (const font of FONTS) {
     integrity: `sha256-${createHash("sha256").update(bytes).digest("base64")}`,
   };
   console.log(`[build-engine] font ${font.name}: ${file}, ${megabytes(bytes.length)} (Brotli ${megabytes(manifest.fonts[font.name].brotliBytes)})`);
+}
+
+if (!existsSync(join(publicFolder, HELPER_LICENCES))) {
+  throw new Error(`public/engine/${HELPER_LICENCES} is missing: the helpers must not be served without their licences.`);
+}
+for (const helper of HELPER_FILES) {
+  const { file, bytes } = readHelper(helper);
+  kept.add(file);
+  manifest.helpers[helper.name] = {
+    file,
+    ...sizes(bytes),
+    sha256: helper.sha256,
+    integrity: `sha256-${createHash("sha256").update(bytes).digest("base64")}`,
+  };
+  console.log(`[build-engine] helper ${helper.name}: ${file}, ${megabytes(bytes.length)} (Brotli ${megabytes(manifest.helpers[helper.name].brotliBytes)})`);
 }
 
 for (const settings of MODULES) {
@@ -326,7 +380,7 @@ for (const name of readdirSync(publicFolder)) {
 writeFileSync(join(publicFolder, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 writeFileSync(
   join(generatedFolder, "manifest.ts"),
-  `// Generated by scripts/build-engine.mjs. Do not edit.\n\n/** The engine modules of this build: where they are, how large they are and what they must hash to. */\nexport const ENGINE_MANIFEST = ${JSON.stringify(manifest, null, 2)} as const;\n\nexport type EngineModuleName = keyof typeof ENGINE_MANIFEST.modules;\n\n/** The font files for text outside the Latin alphabet. */\nexport type EngineFontName = keyof typeof ENGINE_MANIFEST.fonts;\n`,
+  `// Generated by scripts/build-engine.mjs. Do not edit.\n\n/** The engine modules of this build: where they are, how large they are and what they must hash to. */\nexport const ENGINE_MANIFEST = ${JSON.stringify(manifest, null, 2)} as const;\n\nexport type EngineModuleName = keyof typeof ENGINE_MANIFEST.modules;\n\n/** The font files for text outside the Latin alphabet. */\nexport type EngineFontName = keyof typeof ENGINE_MANIFEST.fonts;\n\n/** The files of the helpers from other authors: Tesseract with its language data, and qpdf. */\nexport type EngineHelperName = keyof typeof ENGINE_MANIFEST.helpers;\n`,
 );
 
 if (failed) {

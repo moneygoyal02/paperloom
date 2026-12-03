@@ -10,7 +10,8 @@
  * business of worker.ts. The same code therefore runs in a browser worker and in the test process
  * (tests/engine/conformance.test.ts), against the same modules.
  */
-import { EngineError, LOCAL_CODES, engineKindOf, isEngineQuestion, type EngineKind, type EngineModule, type JobAsset, type JobFile, type JobMetrics, type JobOutput, type JobRequest, type JobResult } from "./protocol";
+import { arrangeForWeb, type TextReader } from "./helpers";
+import { EngineError, LOCAL_CODES, engineKindOf, isEngineQuestion, isSwitchedOn, type EngineKind, type JobAsset, type JobFile, type JobMetrics, type JobOutput, type JobRequest, type JobResult, type WantedModule } from "./protocol";
 
 /**
  * What a worker calls of the engine. The two modules that hold more tools than the core are
@@ -21,6 +22,8 @@ import { EngineError, LOCAL_CODES, engineKindOf, isEngineQuestion, type EngineKi
 export type Core = typeof import("./generated/core");
 export type CoreMemory = import("./generated/core").InitOutput;
 export type Edit = typeof import("./generated/edit");
+/** What only the module that draws pages can be given: the reader of scanned pages. */
+export type Render = typeof import("./generated/render");
 export type Images = typeof import("./generated/images");
 export type ImagesMemory = import("./generated/images").InitOutput;
 export type Fonts = typeof import("./generated/fonts");
@@ -44,6 +47,12 @@ export interface JobHost {
   saslprep(): Promise<{ bindings: Saslprep; memory: SaslprepMemory }>;
   /** A font file, by its name in the manifest of the build. */
   fontFile(name: string): Promise<Uint8Array>;
+  /** The reader of scanned pages (Tesseract, a helper from other authors): for a page without text of its own. */
+  textReader(): Promise<TextReader>;
+  /** The reader failed: it must not be used again, and the next job that needs one gets a new one. */
+  dropTextReader(): void;
+  /** qpdf (a helper from other authors), compiled: for a file that is to be arranged for fast web view. */
+  qpdf(): Promise<WebAssembly.Module>;
   /** Called with every step the engine reports. */
   progress(fraction: number, message: string): void;
   /** Called often while a long step runs, as a sign of life. */
@@ -512,6 +521,8 @@ async function runSession(engine: Core, memory: CoreMemory, job: JobRequest, hos
         // `add` takes the buffer over, also when it fails.
         session.add(file.name, await readInto(engine, file, host), file.password);
       }
+      // A tool that learns from the file which characters it has to write asks for their font now.
+      await giveFonts(session, host);
       await writeWhatIsDue(session);
     }
     session.complete();
@@ -526,9 +537,15 @@ async function runSession(engine: Core, memory: CoreMemory, job: JobRequest, hos
   }
 }
 
-async function answerQuestion(engine: Core, job: JobRequest, host: JobHost): Promise<Record<string, unknown>> {
+async function answerQuestion(engine: Core, memory: CoreMemory, job: JobRequest, host: JobHost): Promise<Record<string, unknown>> {
   if (job.files.length !== 1) {
     throw new EngineError({ code: "INVALID_OPTIONS", message: "One file is asked about at a time.", detail: {} });
+  }
+  if (job.tool === "find-text") {
+    // Where a text stands is found the way a tool works - page after page, with progress - only
+    // that no file comes of it: the answer is what the job says at its end.
+    const { summary } = await runSession(engine, memory, job, host, { used: "none", streams: 0, bytes: 0 });
+    return summary.stats;
   }
   const file = job.files[0];
   const buffer = await readInto(engine, file, host);
@@ -544,11 +561,34 @@ async function answerQuestion(engine: Core, job: JobRequest, host: JobHost): Pro
 }
 
 /**
- * The modules a job turned out to need while it ran: the engine could not know before it read the
- * file (Brotli) or the password (SASLprep). They are fetched, given to the engine, and the job is
- * run again from its first file.
+ * The reader of scanned pages, as this worker has it. The engine is given a function once and
+ * calls it in the middle of a job, without waiting: so the reader has to be there before the
+ * job starts, and has to give its signs of life to the job that is running now.
  */
-async function giveWanted(engine: Core, wanted: EngineModule[], host: JobHost): Promise<void> {
+const scans: { host: JobHost | null; reader: TextReader | null; given: boolean } = { host: null, reader: null, given: false };
+
+/** The text of the picture of a page, for the engine. */
+function readPage(pixels: Uint8Array, width: number, height: number, dpi: number): string {
+  const { host, reader } = scans;
+  if (!host || !reader) {
+    throw new Error("no reader of scanned pages");
+  }
+  try {
+    return reader.read(pixels, width, height, dpi, () => host.alive());
+  } catch (thrown) {
+    // A reader that stopped in the middle of a page is in no state to read another one.
+    scans.reader = null;
+    host.dropTextReader();
+    throw thrown;
+  }
+}
+
+/**
+ * The modules a job turned out to need while it ran: the engine could not know before it read the
+ * file (Brotli), the password (SASLprep) or a page without text (the reader of scanned pages).
+ * They are fetched, given to the engine, and the job is run again from its first file.
+ */
+async function giveWanted(engine: Core, wanted: WantedModule[], host: JobHost): Promise<void> {
   for (const name of wanted) {
     if (name === "brotli") {
       const decoder = (await host.brotli()).bindings;
@@ -556,9 +596,43 @@ async function giveWanted(engine: Core, wanted: EngineModule[], host: JobHost): 
     } else if (name === "saslprep") {
       const preparer = (await host.saslprep()).bindings;
       engine.setPasswordPreparer((password: string) => preparer.saslprep(password));
+    } else if (name === "ocr") {
+      scans.reader = await host.textReader();
+      // Asked for by the module that draws pages only, which is the module that can take it.
+      (engine as unknown as Render).setTextReader(readPage);
+      scans.given = true;
     }
   }
 }
+
+/**
+ * Fast web view is not the engine's work but qpdf's: the file the engine wrote goes through
+ * qpdf, and what the job says about its size is brought up to date.
+ */
+async function arrangeResult(outcome: { summary: Summary; blobs: Blob[] }, job: JobRequest, host: JobHost, cipher: CipherLog): Promise<void> {
+  const written = outcome.blobs[0];
+  const record = outcome.summary.outputs[0];
+  if (!written || !record) {
+    return;
+  }
+  host.progress(0.9, "Arranging for fast web view");
+  const compiled = await host.qpdf();
+  host.alive();
+  // A file that was written protected cannot get an identifier made from its content.
+  const arranged = await arrangeForWeb(compiled, written, job.files[0]?.password, cipher.used === "none");
+  outcome.blobs[0] = arranged;
+  record.size = arranged.size;
+  const stats = outcome.summary.stats;
+  const original = Number(stats.originalSize);
+  if ("outputSize" in stats) {
+    stats.outputSize = arranged.size;
+  }
+  if ("savedPercent" in stats && original > 0) {
+    stats.savedPercent = Math.round(Math.max(0, ((original - arranged.size) * 100) / original) * 10) / 10;
+  }
+  host.progress(1, "Done");
+}
+
 
 export async function runJob(job: JobRequest, host: JobHost): Promise<JobResult> {
   const started = performance.now();
@@ -568,6 +642,11 @@ export async function runJob(job: JobRequest, host: JobHost): Promise<JobResult>
   const inputBytes = job.files.reduce((sum, file) => sum + file.blob.size, 0);
   // What an earlier job may have left behind is of no interest to this one.
   engine.modulesWanted();
+  scans.host = host;
+  if (scans.given && !scans.reader && job.tool === "pdf-to-txt" && isSwitchedOn(job.options.ocr)) {
+    // The engine of this worker has been given the reader, and the reader has failed since.
+    scans.reader = await host.textReader();
+  }
 
   for (let attempt = 0; ; attempt += 1) {
     const cipher: CipherLog = { used: "none", streams: 0, bytes: 0 };
@@ -576,7 +655,7 @@ export async function runJob(job: JobRequest, host: JobHost): Promise<JobResult>
     let failure: { thrown: unknown } | null = null;
     try {
       if (isEngineQuestion(job.tool)) {
-        facts = await answerQuestion(engine, job, host);
+        facts = await answerQuestion(engine, memory, job, host);
       } else {
         outcome = await runSession(engine, memory, job, host, cipher);
       }
@@ -585,18 +664,22 @@ export async function runJob(job: JobRequest, host: JobHost): Promise<JobResult>
     }
 
     // Did the job need a module that was not there? Then what it gave - a result or an error - does not count.
-    let wanted: EngineModule[] = [];
+    let wanted: WantedModule[] = [];
     try {
-      wanted = engine.modulesWanted().split(",").filter((name): name is EngineModule => name === "brotli" || name === "saslprep");
+      wanted = engine.modulesWanted().split(",").filter((name): name is WantedModule => name === "brotli" || name === "saslprep" || name === "ocr");
     } catch {
       // The engine has stopped; what the job threw says why.
     }
-    if (wanted.length > 0 && attempt < 2) {
+    // A job can turn out to need each of the three once.
+    if (wanted.length > 0 && attempt < 3) {
       await giveWanted(engine, wanted, host);
       continue;
     }
     if (failure) {
       throw failure.thrown;
+    }
+    if (outcome && job.tool === "optimize-pdf" && isSwitchedOn(job.options.linearize)) {
+      await arrangeResult(outcome, job, host, cipher);
     }
 
     const metrics = (outputBytes: number): JobMetrics => {

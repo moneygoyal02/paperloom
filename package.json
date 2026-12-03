@@ -18,7 +18,9 @@
     "build:engine": "node scripts/build-engine.mjs",
     "build:static": "node scripts/build-static.mjs",
     "serve:static": "node scripts/serve-static.mjs",
+    "build:helpers": "node scripts/vendor-helpers.mjs",
     "check:engine": "node scripts/build-engine.mjs --check",
+    "check:helpers": "node scripts/vendor-helpers.mjs --check",
     "check:prepare": "node scripts/prepare-engine-check.mjs",
     "check:reference": "node scripts/make-engine-reference.mjs",
     "check:licences": "node scripts/check-engine-licences.mjs",
@@ -51,6 +53,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@neslinesli93/qpdf-wasm": "0.3.1",
     "@tailwindcss/postcss": "4.3.5",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "22.20.7",
@@ -60,6 +63,7 @@
     "eslint": "10.16.0",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.5",
+    "tesseract-wasm": "0.11.0",
     "typescript": "5.9.3"
   }
 }

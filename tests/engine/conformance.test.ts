@@ -10,14 +10,19 @@
  * Pictures are the one exception (cases with `pictures`): the native engine rounds some pixels
  * differently, so the expected files are those of the WebAssembly engine at the time the reference
  * was made, and the reference records how far the native pictures are from them.
+ *
+ * The two helpers from other authors - Tesseract and qpdf - run here as they run in a browser:
+ * the same WebAssembly files, read from disk (tests/engine/node-host.ts).
  */
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import { knownFailure } from "../../src/engine/failures";
 import { decodeBase64, mostPixels, runJob, takeInlinePictures } from "../../src/engine/jobs";
 import { ENGINE_TOOLS, engineKindOf, needsPages, type JobRequest, type JobResult } from "../../src/engine/protocol";
-import { nodeEngine, readCheckManifest, sampleFile, sha256, type CheckCase } from "./node-host";
+import { nodeEngine, PROJECT_ROOT, readCheckManifest, sampleFile, sha256, type CheckCase } from "./node-host";
 
 const manifest = readCheckManifest();
 const engine = nodeEngine();
@@ -54,7 +59,7 @@ function checkModules(entry: CheckCase, loadedBefore: string[]): void {
   if (!entry.modules) {
     return;
   }
-  const modules = (names: string[]): string[] => names.filter((name) => !name.startsWith("font:"));
+  const modules = (names: string[]): string[] => names.filter((name) => !name.startsWith("font:") && !name.startsWith("helper:"));
   const fetched = modules(engine.loaded).filter((name) => !loadedBefore.includes(name));
   assert.deepEqual(
     fetched.filter((name) => !entry.modules?.includes(name)),
@@ -63,6 +68,24 @@ function checkModules(entry: CheckCase, loadedBefore: string[]): void {
   );
   for (const name of entry.modules) {
     assert.ok(engine.loaded.includes(name), `the case names the module "${name}", which was not fetched`);
+  }
+}
+
+/** The same for the files of the two helpers from other authors. */
+function checkHelpers(entry: CheckCase, loadedBefore: string[]): void {
+  if (!entry.helpers) {
+    return;
+  }
+  // The build of Tesseract without SIMD instructions stands for the one with them.
+  const named = (name: string): string => (name === "helper:tesseract-plain" ? "tesseract" : name.slice("helper:".length));
+  const helpers = (names: string[]): string[] => names.filter((name) => name.startsWith("helper:")).map(named);
+  assert.deepEqual(
+    helpers(engine.loaded.filter((name) => !loadedBefore.includes(name))).filter((name) => !entry.helpers?.includes(name)),
+    [],
+    `the case fetched a helper it does not need (it names ${entry.helpers.join(", ") || "none"})`,
+  );
+  for (const name of entry.helpers) {
+    assert.ok(helpers(engine.loaded).includes(name), `the case names the helper "${name}", which was not fetched`);
   }
 }
 
@@ -84,6 +107,7 @@ for (const entry of manifest.cases) {
       assert.equal(engine.reports.outOfMemory, null);
       assert.equal(engine.reports.panic, null);
       checkModules(entry, loadedBefore);
+      checkHelpers(entry, loadedBefore);
       return;
     }
 
@@ -91,6 +115,7 @@ for (const entry of manifest.cases) {
     await compare(entry, result);
     assert.equal(result.metrics.inputBytes, entry.inputBytes);
     checkModules(entry, loadedBefore);
+    checkHelpers(entry, loadedBefore);
 
     if (entry.tool === "protect-pdf" || entry.tool === "change-permissions") {
       assert.equal(result.metrics.cipher, "platform", "the result of this tool is always protected");
@@ -126,13 +151,45 @@ test("the modules that only some jobs need are named by the cases that need them
   }
 });
 
+test("the helpers from other authors are named by the cases that need them, and fetched by no other", () => {
+  for (const name of ["tesseract", "tesseract-eng", "qpdf"]) {
+    assert.ok(manifest.cases.some((entry) => entry.helpers?.includes(name)), `no case needs the helper "${name}"`);
+    assert.ok(engine.loaded.some((loaded) => loaded === `helper:${name}` || (name === "tesseract" && loaded === "helper:tesseract-plain")), `the helper "${name}" was never fetched`);
+  }
+  // Cases that say they need none: one that asks for recognition and has text on every page, and one that optimizes without fast web view.
+  assert.ok(manifest.cases.filter((entry) => entry.helpers?.length === 0).length >= 2);
+});
+
+test("the build of Tesseract for browsers without SIMD instructions reads what the other build reads", () => {
+  // Every browser of the verification and every version of Node this runs on has those
+  // instructions, so nothing else ever starts this file. A process has one reader of scanned
+  // pages, and this one already has the other build: the case is read in a process of its own.
+  const scans = manifest.cases.filter((entry) => !entry.fails && entry.helpers?.includes("tesseract"));
+  assert.ok(scans.length >= 1, "the reference has a case that reads scanned pages");
+  for (const entry of scans) {
+    const completed = spawnSync(process.execPath, ["--import", "tsx", join(PROJECT_ROOT, "tests", "engine", "plain-reader-scenario.ts"), entry.id], { cwd: PROJECT_ROOT, encoding: "utf8" });
+    const line = completed.stdout.trim().split("\n").pop() ?? "";
+    assert.ok(line.startsWith("{"), `reading "${entry.id}" with that build printed no result: ${completed.stdout}\n${completed.stderr}`);
+    const read = JSON.parse(line) as { outputs: unknown; stats: unknown; helpers: string[] };
+    assert.deepEqual(read.outputs, entry.expected.outputs, "the text differs from what the build with SIMD instructions reads");
+    assert.deepEqual(read.stats, entry.expected.stats);
+    assert.deepEqual(read.helpers, ["helper:tesseract-plain", "helper:tesseract-eng"], "the build without SIMD instructions was started, and not the other");
+  }
+});
+
 test("the pictures of the native engine show what the expected ones show", () => {
   const cases = manifest.cases.filter((entry) => entry.pictures);
-  assert.ok(cases.length >= 15, `only ${cases.length} cases give pictures`);
+  assert.ok(cases.length >= 30, `only ${cases.length} cases give pictures`);
+  /** The tools whose cases may say of themselves that their files hold pictures the engine made (scripts/engine-check-cases.mjs). */
+  const mayHoldPictures = ["compress-pdf", "optimize-pdf", "compare-pdf", "redact-pdf", "edit-pdf", "pdf-to-html", "pdf-to-txt"];
   for (const entry of manifest.cases) {
     // The pictures of pages - as files of their own, or as the pages of a PDF that was flattened to pictures.
     const makesPictures = !entry.fails && (entry.tool === "pdf-to-jpg" || entry.tool === "pdf-to-png" || (entry.tool === "flatten-pdf" && entry.options.rasterize === true));
-    assert.equal(entry.pictures === true, makesPictures, `${entry.id}: marked wrongly`);
+    if (makesPictures) {
+      assert.equal(entry.pictures, true, `${entry.id}: its files are pictures, and it does not say so`);
+    } else if (entry.pictures) {
+      assert.ok(!entry.fails && mayHoldPictures.includes(entry.tool), `${entry.id}: marked wrongly`);
+    }
   }
   let identical = 0;
   let files = 0;
@@ -152,7 +209,8 @@ test("the pictures of the native engine show what the expected ones show", () =>
         assert.ok(file.largestDifference <= 3, `${entry.id}: a pixel of file ${index + 1} differs by ${file.largestDifference} of 255`);
       } else {
         // JPEG spreads a difference of one level over the neighbours of a pixel. (The pages of a
-        // PDF that was flattened to pictures are JPEG files inside it.)
+        // PDF that was flattened to pictures are JPEG files inside it; a PDF that holds pictures
+        // the engine made is compared as a reader draws its pages.)
         assert.ok(file.meanDifference <= 0.5, `${entry.id}: file ${index + 1} differs by ${file.meanDifference} of 255 on average`);
       }
     }

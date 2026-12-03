@@ -598,9 +598,10 @@ export function memoryUsed() {
 
 /**
  * The modules a job needed since this was last asked and that were not there, as a list of
- * names separated by commas: `brotli`, `saslprep`. When it is not empty, what the engine made
- * of the job is not to be used: the modules are to be fetched and given to the engine
- * (`setBrotliDecoder`, `setPasswordPreparer`), and the job run again.
+ * names separated by commas: `brotli`, `saslprep` and - from the module that draws pages -
+ * `ocr`. When it is not empty, what the engine made of the job is not to be used: the modules
+ * are to be fetched and given to the engine (`setBrotliDecoder`, `setPasswordPreparer`,
+ * `setTextReader`), and the job run again.
  * @returns {string}
  */
 export function modulesWanted() {
@@ -644,6 +645,18 @@ export function setMemoryLimit(bytes) {
  */
 export function setPasswordPreparer(preparer) {
     wasm.setPasswordPreparer(preparer);
+}
+
+/**
+ * Give the engine its reader of scanned pages: a function `(pixels, width, height, dpi)` that
+ * answers with the text of the picture, or throws. `pixels` - four bytes a pixel - is a view
+ * into the engine's memory and good only until the function returns: the reader has to take
+ * what it needs before it does anything else. The reader is a module of its own; see
+ * `modulesWanted`.
+ * @param {Function} reader
+ */
+export function setTextReader(reader) {
+    wasm.setTextReader(reader);
 }
 
 export function start() {
@@ -725,6 +738,10 @@ function __wbg_get_imports() {
         __wbg___wbindgen_throw_4c88d8bf264fd984: function(arg0, arg1) {
             throw new Error(getStringFromWasm0(arg0, arg1));
         },
+        __wbg_apply_e2c1e00e05fc7519: function() { return handleError(function (arg0, arg1, arg2) {
+            const ret = Reflect.apply(arg0, arg1, arg2);
+            return ret;
+        }, arguments); },
         __wbg_call_a410eb4b59ed5965: function() { return handleError(function (arg0, arg1, arg2) {
             const ret = arg0.call(arg1, arg2);
             return ret;
@@ -743,6 +760,10 @@ function __wbg_get_imports() {
         },
         __wbg_getRandomValues_8b6f1f663e6f188d: function() { return handleError(function (arg0, arg1) {
             globalThis.crypto.getRandomValues(getArrayU8FromWasm0(arg0, arg1));
+        }, arguments); },
+        __wbg_get_2080c49015e35254: function() { return handleError(function (arg0, arg1) {
+            const ret = Reflect.get(arg0, arg1);
+            return ret;
         }, arguments); },
         __wbg_get_d7176cfb76d71114: function(arg0, arg1) {
             const ret = arg0[arg1 >>> 0];
@@ -778,6 +799,10 @@ function __wbg_get_imports() {
             const ret = new Uint8Array(getArrayU8FromWasm0(arg0, arg1));
             return ret;
         },
+        __wbg_of_41bbc931cc6fa107: function(arg0, arg1, arg2, arg3) {
+            const ret = Array.of(arg0, arg1, arg2, arg3);
+            return ret;
+        },
         __wbg_outOfMemory_29e178fc6b5c017b: function(arg0, arg1, arg2) {
             __paperloomHost.outOfMemory(arg0, arg1, arg2);
         },
@@ -793,6 +818,11 @@ function __wbg_get_imports() {
             return ret;
         },
         __wbindgen_generic_0000000000000002: function(arg0, arg1) {
+            // Cast intrinsic for `Ref(Slice(U8)) -> NamedExternref("Uint8Array")`.
+            const ret = getArrayU8FromWasm0(arg0, arg1);
+            return ret;
+        },
+        __wbindgen_generic_0000000000000003: function(arg0, arg1) {
             // Cast intrinsic for `Ref(String) -> Externref`.
             const ret = getStringFromWasm0(arg0, arg1);
             return ret;

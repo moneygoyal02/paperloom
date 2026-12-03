@@ -44,6 +44,10 @@ SOURCES = {
     "form": "form.pdf",
     "annotated": "annotated.pdf",
     "long": "large-600-pages.pdf",
+    # A record with a name, an e-mail address, a phone and a card number and a photograph; and
+    # the report in a second version (two words changed on page 2, a page added).
+    "letter": "customer-letter.pdf",
+    "reportV2": "report-v2.pdf",
 }
 # Passwords of the generated samples (engine/tests/conftest.py).
 SAMPLE_PASSWORD = "s3cret!"
@@ -173,6 +177,9 @@ def main() -> None:
         elif suffix == ".pdf":
             # Damaged on purpose: left as it is, with a marker after its end.
             destination.write_bytes(source.read_bytes() + b"\n%" + markers.new(f"a comment at the end of {what}").encode("ascii") + b"\n")
+        elif suffix == ".txt":
+            # Plain text: a line of its own at the end.
+            destination.write_bytes(source.read_bytes().rstrip(b"\r\n") + b"\r\n" + markers.new(f"the last line of {what}").encode("ascii") + b"\r\n")
         else:
             shutil.copyfile(source, destination)
         files[key] = str(destination)

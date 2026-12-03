@@ -13,7 +13,6 @@ import { isLocalTool, needsPages } from "@/engine/protocol";
 import { STATIC_BUILD } from "@/lib/build-target";
 import { formatRetention, plural } from "@/lib/format";
 import { formatMegabytes } from "@/lib/limits";
-import { needsServer } from "@/lib/tools/registry";
 import type { AssetField, ToolDefinition } from "@/lib/tools/types";
 
 import { PdfViewerModal } from "../pdf/pdf-viewer-modal";
@@ -45,18 +44,17 @@ const GENTLE_CODES = new Set(["NOTHING_TO_DO", "NO_TEXT", "NO_FORM_FIELDS"]);
 
 /**
  * Where this tool works, in one line. A tool that uses the server is said to do so wherever a
- * server exists; a build without a server holds no such tool. `task` is for a tool that works
- * on this device except for what was just chosen - recognising the text of a scan, the eraser:
- * then it is the task that goes to the server, not the tool.
+ * server exists; a build without a server holds no such tool. A tool works on this device with
+ * everything it offers, or not at all: no task of a local tool goes to the server.
  */
-function PlaceNote({ local, task = false, className }: { local: boolean; task?: boolean; className?: string }) {
+function PlaceNote({ local, className }: { local: boolean; className?: string }) {
   return local ? (
     <p className={clsx("flex items-center justify-center gap-1.5 text-center text-xs text-slate-500", className)} data-testid="place-note" data-place="device">
       <MonitorSmartphone className="size-3.5 shrink-0" aria-hidden /> Works on this device. Your files are not uploaded.
     </p>
   ) : (
     <p className={clsx("flex items-center justify-center gap-1.5 text-center text-xs text-amber-700", className)} data-testid="place-note" data-place="server">
-      <Server className="size-3.5 shrink-0" aria-hidden /> {task ? "With what you have chosen, this task still sends your files to the server of this development build." : "This tool still sends your files to the server of this development build."}
+      <Server className="size-3.5 shrink-0" aria-hidden /> This tool still sends your files to the server of this development build.
     </p>
   );
 }
@@ -66,7 +64,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   const pending = usePendingFiles();
   const workspace = tool.workspace;
   const isHtml = workspace.type === "html";
-  /** The tool works on this device. One of its tasks may still go to the server: see `needsServer`. */
+  /** The tool works on this device, with everything it offers. */
   const local = tool.execution === "local";
   const device = useDeviceProfile();
   const deviceLimits = useMemo(() => localLimits(tool.slug, device), [tool.slug, device]);
@@ -276,8 +274,6 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   const certificateOnly = tool.slug === "sign-pdf" && assetItem?.status === "ready";
   const payloadProblem = payload.ready || certificateOnly ? null : payload.hint;
 
-  // The one task of a local tool that still goes to the server says so before it is started.
-  const goesToServer = local && needsServer(tool.slug, { ...values, ...payload.options });
   // How much memory the task would take on this device, against what the device may give it:
   // up to half runs, up to the whole asks first, more is refused before anything is read.
   const totalBytes = items.reduce((sum, item) => sum + item.size, 0);
@@ -298,7 +294,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   // at 96, cropping looks at the pages only when it is asked to find the margins itself, and
   // pages that become pictures are held until the last one is drawn.
   const meter = useMemo(() => {
-    if (!local || goesToServer || !device || totalBytes === 0 || !isLocalTool(tool.slug)) {
+    if (!local || !device || totalBytes === 0 || !isLocalTool(tool.slug)) {
       return null;
     }
     const estimateBytes = estimatePeakBytes(
@@ -309,7 +305,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
     );
     return { estimateBytes, budgetBytes: device.budgetBytes, verdict: assess(estimateBytes, device.budgetBytes) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the sizes of the files are what counts, not the list itself
-  }, [local, goesToServer, device, totalBytes, items.length, tool.slug, values, payload.options, facts]);
+  }, [local, device, totalBytes, items.length, tool.slug, values, payload.options, facts]);
   // What makes a task large is said where it is known: the pictures that were placed, or the
   // pages that are to become pictures - a visitor can change those without another file.
   const withPictures = (facts.pictures?.length ?? 0) > 0;
@@ -390,7 +386,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
         }
       >
         <p className="text-sm leading-6 text-slate-700" data-testid="large-warning">
-          These files are large for this device. The task would need about <strong>{roundedSize(waiting.estimateBytes)}</strong> of memory, and this device is given <strong>{roundedSize(waiting.budgetBytes)}</strong> for a task.
+          This task is large for this device. It would need about <strong>{roundedSize(waiting.estimateBytes)}</strong> of memory, and this device is given <strong>{roundedSize(waiting.budgetBytes)}</strong> for a task.
         </p>
         <p className="mt-3 text-sm leading-6 text-slate-700">It may work. It may also fail, or slow the device down while it runs. Nothing happens to your files either way: they are only read.</p>
       </Modal>
@@ -617,7 +613,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
                 {meter.verdict === "refuse" ? <p className="mt-2 text-xs font-medium text-red-700">{tooLarge}</p> : null}
               </div>
             ) : null}
-            {STATIC_BUILD ? null : <PlaceNote local={local && !goesToServer} task={goesToServer} className="mt-3" />}
+            {STATIC_BUILD ? null : <PlaceNote local={local} className="mt-3" />}
           </div>
         </aside>
       </div>

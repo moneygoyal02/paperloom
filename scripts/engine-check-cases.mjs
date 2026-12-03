@@ -5,7 +5,9 @@
 // A case either produces files (compared by SHA-256) or fails with a code.
 //
 // `modules` names the engine modules a case may fetch: a case that lists them must end with all of
-// them fetched, and must not fetch any other. A job runs in "core"; in "edit" when it puts
+// them fetched, and must not fetch any other. `helpers` does the same for the files of the two
+// helpers from other authors - "tesseract" (or "tesseract-plain"), "tesseract-eng", "qpdf" -, and
+// an empty list says that the case must fetch none of them. A job runs in "core"; in "edit" when it puts
 // something on pages (the editor, forms, flattening); or, when it has to see what a page shows,
 // in "render". Each of the latter two holds the core, so a job fetches exactly one of the three.
 // The others - "images", "fonts", "brotli", "saslprep" - are only fetched by a job that needs
@@ -77,7 +79,36 @@ export const SAMPLES = [
   "form-drawn-by-reader.pdf",
   "form-xfa.pdf",
   "remarks.pdf",
+  // For the tools of step 3c. From the server engine's test suite: a record with a name, an
+  // e-mail address, a phone and a card number and a photograph; the report in a second version
+  // (two words changed, a page added); a table; and notes as plain text - with a line that has to
+  // be broken, a tab, three other alphabets and a form feed.
+  "customer-letter.pdf",
+  "report-v2.pdf",
+  "invoice-table.pdf",
+  "notes.txt",
+  // The same kind of notes as other programs store them (see TEXT_SAMPLES): UTF-16 with its
+  // mark, and the Western code page of Windows.
+  "notes-utf16.txt",
+  "notes-windows.txt",
+  // No text at all.
+  "empty.txt",
 ];
+
+/**
+ * Plain text files that scripts/make-engine-reference.mjs writes itself, each with the bytes it
+ * consists of: the encodings a text file comes in besides UTF-8.
+ */
+export const TEXT_SAMPLES = {
+  "notes-utf16.txt": () => Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from("Notes in UTF-16\r\n\r\nA café in Zürich, 20 °C - naïve, façade.\r\nΕλληνικά and кириллица.\r\n", "utf16le")]),
+  "notes-windows.txt": () => {
+    // The five characters that code page has where Latin-1 has none.
+    const beyond = { "€": 0x80, "“": 0x93, "”": 0x94, "–": 0x96, "…": 0x85 };
+    const text = "Notes in the code page of Windows\r\n\r\nA café in Zürich, 20 °C - naïve, façade.\r\nPrice: 12 € “quoted” – dashed…\r\n";
+    return Buffer.from([...text].map((character) => beyond[character] ?? character.charCodeAt(0)));
+  },
+  "empty.txt": () => Buffer.alloc(0),
+};
 
 /** The samples that scripts/make-render-samples.py writes, by the names it gives them. */
 export const RENDER_SAMPLES = {
@@ -514,8 +545,12 @@ const DESCRIBED = [
   { id: "txt-brotli-content", tool: "pdf-to-txt", files: [file("brotli-content.pdf")], options: {}, modules: ["render", "brotli"] },
   { id: "txt-east-asian-text-is-reported", tool: "pdf-to-txt", files: [file("east-asian.pdf")], options: {} },
   { id: "txt-scan-has-no-text", tool: "pdf-to-txt", files: [file("scanned.pdf")], options: {}, fails: "NO_TEXT" },
-  // Recognising the text of scans is not part of the engine itself.
-  { id: "txt-recognition-is-not-here", tool: "pdf-to-txt", files: [file("scanned.pdf")], options: { ocr: true }, fails: "TOOL_UNAVAILABLE" },
+  // Recognising the text of scans is the work of a helper - Tesseract -, which is fetched when a
+  // page turns out to have no text of its own, and not before: a file whose pages all have
+  // their text gets by without it, whatever was asked for.
+  { id: "txt-recognised-from-scans", tool: "pdf-to-txt", files: [file("scanned.pdf")], options: { ocr: true }, modules: ["render"], helpers: ["tesseract", "tesseract-eng"] },
+  { id: "txt-recognition-asked-for-and-not-needed", tool: "pdf-to-txt", files: [file("report.pdf")], options: { ocr: true }, modules: ["render"], helpers: [] },
+  { id: "txt-recognised-where-there-is-no-text", tool: "pdf-to-txt", files: [file("report.pdf"), file("scanned.pdf")], options: { ocr: true, pageBreaks: "none", pages: "1-2" } },
   { id: "txt-wrong-password", tool: "pdf-to-txt", files: [file("locked.pdf", "nope")], options: {}, fails: "WRONG_PASSWORD" },
 
   // ------------------------------------------------------------------------- crop, by looking at the pages
@@ -536,7 +571,7 @@ const DESCRIBED = [
   { id: "edit-text-shapes-and-a-drawing", tool: "edit-pdf", files: [file("report.pdf")], options: { elements: PLACED }, modules: ["edit"] },
   // A mark that follows the text has to read it: the same tool, in the module that reads pages.
   {
-    id: "edit-everything-but-the-eraser",
+    id: "edit-everything-that-is-put-on-a-page",
     tool: "edit-pdf",
     files: [file("report.pdf")],
     assets: pictures({ signature: "signature.png" }),
@@ -553,8 +588,21 @@ const DESCRIBED = [
     },
     modules: ["render", "images"],
   },
-  // Taking content out of a page is the work of the tool that redacts; it comes with it.
-  { id: "edit-eraser-is-not-here", tool: "edit-pdf", files: [file("report.pdf")], options: { elements: [{ type: "erase", page: 1, x: 0.1, y: 0.1, w: 0.2, h: 0.05 }] }, fails: "INVALID_OPTIONS" },
+  // The eraser takes content out of a page for good - the work of the tool that redacts, done
+  // by the module that sees pages. The heading of page 1 goes, and something is typed in its place.
+  {
+    id: "edit-eraser-and-new-text",
+    tool: "edit-pdf",
+    files: [file("report.pdf")],
+    options: { elements: [{ type: "erase", page: 1, x: 0.1, y: 0.08, w: 0.5, h: 0.045 }, { type: "text", page: 1, x: 0.12, y: 0.085, text: "A new heading", fontSize: 20, bold: true }] },
+    modules: ["render"],
+  },
+  // Over a photograph: its pixels under the eraser go, the rest of it stays.
+  { id: "edit-eraser-on-a-photograph", tool: "edit-pdf", files: [file("customer-letter.pdf")], options: { elements: [{ type: "erase", page: 1, x: 0.25, y: 0.45, w: 0.2, h: 0.2, fill: "#ffe08a" }] }, pictures: true },
+  // Text in a font that is not in the file can neither be read nor measured: it is not erased by guessing.
+  { id: "edit-eraser-over-text-that-cannot-be-read", tool: "edit-pdf", files: [file("east-asian.pdf")], options: { elements: [{ type: "erase", page: 1, x: 0.05, y: 0.05, w: 0.9, h: 0.4 }] }, fails: "UNSUPPORTED_FILE" },
+  // Only Edit PDF has an eraser.
+  { id: "edit-eraser-in-another-tool", tool: "add-text", files: [file("report.pdf")], options: { elements: [{ type: "erase", page: 1, x: 0.1, y: 0.1, w: 0.2, h: 0.05 }] }, fails: "INVALID_OPTIONS" },
 
   // ------------------------------------------------------------------------- text
   // Pages that are stored turned: the text stands where it was put on the page as it is read.
@@ -808,6 +856,124 @@ const DESCRIBED = [
   { id: "flatten-to-pictures-with-remarks-and-fields", tool: "flatten-pdf", files: [file("annotated.pdf"), file("form.pdf")], options: { rasterize: true, dpi: 96 } },
   { id: "flatten-to-pictures-keeps-protection", tool: "flatten-pdf", files: [file("restricted.pdf")], options: { rasterize: true, dpi: 72 } },
 
+  // ------------------------------------------------------------------------- text to PDF
+  // Lines that have to be broken, a tab, a form feed, and three alphabets the fonts built into
+  // PDF readers do not have: the fonts for them are fetched when the file has been read.
+  { id: "text-notes-as-pages", tool: "txt-to-pdf", files: [file("notes.txt")], options: {}, modules: ["edit", "fonts"] },
+  { id: "text-on-another-sheet-in-another-face", tool: "txt-to-pdf", files: [file("notes.txt")], options: { pageSize: "letter", orientation: "landscape", font: "serif", fontSize: 14, lineHeight: 1.5, margin: 25 } },
+  { id: "text-in-utf16", tool: "txt-to-pdf", files: [file("notes-utf16.txt")], options: { font: "sans" } },
+  { id: "text-in-the-code-page-of-windows", tool: "txt-to-pdf", files: [file("notes-windows.txt")], options: {} },
+  { id: "text-several-files", tool: "txt-to-pdf", files: [file("notes-windows.txt"), file("notes.txt")], options: { pageSize: "a5" } },
+  { id: "text-empty-file", tool: "txt-to-pdf", files: [file("empty.txt")], options: {}, fails: "EMPTY_FILE" },
+  // A file that is not text is not printed as the letters its bytes happen to be.
+  { id: "text-that-is-a-pdf", tool: "txt-to-pdf", files: [file("report.pdf")], options: {}, fails: "UNSUPPORTED_FILE" },
+  { id: "text-that-is-a-picture", tool: "txt-to-pdf", files: [file("broken.jpg")], options: {}, fails: "UNSUPPORTED_FILE" },
+  { id: "text-on-a-sheet-that-is-not-offered", tool: "txt-to-pdf", files: [file("notes.txt")], options: { pageSize: "a9" }, fails: "INVALID_OPTIONS" },
+
+  // ------------------------------------------------------------------------- PDF to HTML
+  { id: "html-as-the-pages-look", tool: "pdf-to-html", files: [file("report.pdf")], options: { mode: "layout" }, modules: ["render"] },
+  { id: "html-as-text-that-flows", tool: "pdf-to-html", files: [file("report.pdf")], options: { mode: "flow" } },
+  { id: "html-columns-and-a-table", tool: "pdf-to-html", files: [file("columns.pdf")], options: { mode: "flow" } },
+  { id: "html-a-table-as-the-page-looks", tool: "pdf-to-html", files: [file("invoice-table.pdf")], options: { mode: "layout" } },
+  { id: "html-scripts", tool: "pdf-to-html", files: [file("scripts.pdf")], options: { mode: "flow" } },
+  { id: "html-turned-lines-and-pages", tool: "pdf-to-html", files: [file("turned-text.pdf")], options: { mode: "layout" } },
+  // The pictures of the file stand in the page itself: a photograph as the JPEG file it is.
+  { id: "html-with-a-photograph", tool: "pdf-to-html", files: [file("customer-letter.pdf")], options: { mode: "layout" } },
+  { id: "html-without-pictures", tool: "pdf-to-html", files: [file("customer-letter.pdf")], options: { mode: "flow", images: false } },
+  { id: "html-pictures-of-every-kind", tool: "pdf-to-html", files: [file("pictures.pdf")], options: { mode: "flow" }, pictures: true },
+  { id: "html-of-scans", tool: "pdf-to-html", files: [file("scanned.pdf")], options: { mode: "layout" }, pictures: true },
+  { id: "html-two-files-one-protected", tool: "pdf-to-html", files: [file("appendix.pdf"), file("locked.pdf", OPEN_PASSWORD)], options: { mode: "flow" } },
+  // What a reader shows on a page is in the web page: what was typed into the fields of a form,
+  // and a remark that was typed onto the page.
+  { id: "html-of-a-form-and-its-fields", tool: "pdf-to-html", files: [file("form.pdf")], options: { mode: "layout" } },
+  { id: "html-with-remarks-typed-on-the-page", tool: "pdf-to-html", files: [file("remarks.pdf")], options: { mode: "flow" } },
+  { id: "html-needs-password", tool: "pdf-to-html", files: [file("locked.pdf")], options: {}, fails: "PASSWORD_REQUIRED" },
+  { id: "html-not-a-pdf", tool: "pdf-to-html", files: [file("not-really.pdf")], options: {}, fails: "CORRUPT_FILE" },
+
+  // ------------------------------------------------------------------------- compress
+  // Photographs: made smaller, packed again. Three levels.
+  { id: "compress-photographs", tool: "compress-pdf", files: [file("photos.pdf")], options: { level: "recommended" }, modules: ["render"], pictures: true },
+  { id: "compress-photographs-as-far-as-it-goes", tool: "compress-pdf", files: [file("photos.pdf")], options: { level: "extreme" }, pictures: true },
+  { id: "compress-photographs-gently", tool: "compress-pdf", files: [file("photos.pdf")], options: { level: "low" }, pictures: true },
+  { id: "compress-scans", tool: "compress-pdf", files: [file("scanned.pdf")], options: { level: "recommended" }, pictures: true },
+  // Pictures of every kind: some are left as they are stored, and the result says which.
+  { id: "compress-pictures-of-every-kind", tool: "compress-pdf", files: [file("pictures.pdf")], options: { level: "extreme" }, pictures: true },
+  { id: "compress-pictures-as-scanners-store-them", tool: "compress-pdf", files: [file("picture-encodings.pdf")], options: { level: "extreme" }, pictures: true },
+  // A file of text gets smaller by how it is written, without a picture being touched.
+  { id: "compress-text-by-its-structure", tool: "compress-pdf", files: [file("large-600-pages.pdf")], options: { level: "recommended" } },
+  { id: "compress-several-files", tool: "compress-pdf", files: [file("photos.pdf"), file("report.pdf"), file("brotli-content.pdf")], options: { level: "recommended" }, modules: ["render", "brotli"], pictures: true },
+  { id: "compress-keeps-protection", tool: "compress-pdf", files: [file("restricted.pdf")], options: { level: "extreme" } },
+  // No larger file is ever returned: a file that cannot get smaller is said to be so.
+  { id: "compress-nothing-to-gain", tool: "compress-pdf", files: [file("brotli-content.pdf")], options: { level: "recommended" }, fails: "NOTHING_TO_DO" },
+  { id: "compress-a-level-that-is-not-offered", tool: "compress-pdf", files: [file("photos.pdf")], options: { level: "tiny" }, fails: "INVALID_OPTIONS" },
+  { id: "compress-wrong-password", tool: "compress-pdf", files: [file("locked.pdf", "nope")], options: {}, fails: "WRONG_PASSWORD" },
+
+  // ------------------------------------------------------------------------- optimize
+  { id: "optimize-as-set", tool: "optimize-pdf", files: [file("photos.pdf")], options: {}, modules: ["render"], pictures: true },
+  { id: "optimize-grey-and-small", tool: "optimize-pdf", files: [file("photos.pdf")], options: { imageDpi: 96, imageQuality: 50, grayscale: true }, pictures: true },
+  // Pictures as they are; what a reviewed file carries besides its pages goes.
+  { id: "optimize-keep-pictures-and-clean-up", tool: "optimize-pdf", files: [file("annotated.pdf")], options: { imageDpi: 0, removeMetadata: true, removeBookmarks: true, removeJavascript: true, removeAttachments: true } },
+  { id: "optimize-leave-streams-as-they-are", tool: "optimize-pdf", files: [file("report.pdf")], options: { imageDpi: 0, compressStreams: false, removeThumbnails: false } },
+  // Fast web view is the work of a helper - qpdf -, which is fetched by this choice and by nothing else.
+  { id: "optimize-for-fast-web-view", tool: "optimize-pdf", files: [file("report.pdf")], options: { linearize: true }, modules: ["render"], helpers: ["qpdf"] },
+  { id: "optimize-600-pages-for-fast-web-view", tool: "optimize-pdf", files: [file("large-600-pages.pdf")], options: { linearize: true, removeBookmarks: true } },
+  { id: "optimize-without-fast-web-view-fetches-no-helper", tool: "optimize-pdf", files: [file("report.pdf")], options: { linearize: false }, modules: ["render"], helpers: [] },
+  { id: "optimize-keeps-protection", tool: "optimize-pdf", files: [file("locked.pdf", OPEN_PASSWORD)], options: { removeMetadata: true } },
+  { id: "optimize-one-file-at-a-time", tool: "optimize-pdf", files: [file("report.pdf"), file("appendix.pdf")], options: {}, fails: "INVALID_OPTIONS" },
+  { id: "optimize-not-a-pdf", tool: "optimize-pdf", files: [file("not-really.pdf")], options: {}, fails: "CORRUPT_FILE" },
+
+  // ------------------------------------------------------------------------- compare
+  // Two versions of a report: two words changed on page 2, a page added. The report says when it was made.
+  { id: "compare-two-versions-by-their-text", tool: "compare-pdf", files: [file("report.pdf"), file("report-v2.pdf")], options: { mode: "text", now: THEN }, modules: ["render"] },
+  { id: "compare-two-versions-by-their-look", tool: "compare-pdf", files: [file("report.pdf"), file("report-v2.pdf")], options: { mode: "overlay", now: THEN }, pictures: true },
+  { id: "compare-a-file-with-itself", tool: "compare-pdf", files: [file("report.pdf"), file("report.pdf")], options: { mode: "text", now: THEN } },
+  { id: "compare-two-different-documents", tool: "compare-pdf", files: [file("report.pdf"), file("appendix.pdf")], options: { now: THEN } },
+  { id: "compare-columns-with-a-table", tool: "compare-pdf", files: [file("columns.pdf"), file("invoice-table.pdf")], options: { mode: "text", now: THEN } },
+  { id: "compare-scans-by-their-look", tool: "compare-pdf", files: [file("scanned.pdf"), file("scanned.pdf")], options: { mode: "overlay", now: THEN }, pictures: true },
+  { id: "compare-with-a-protected-file", tool: "compare-pdf", files: [file("locked.pdf", OPEN_PASSWORD), file("report-v2.pdf")], options: { mode: "text", now: THEN } },
+  { id: "compare-needs-two-files", tool: "compare-pdf", files: [file("report.pdf")], options: {}, fails: "INVALID_OPTIONS" },
+  { id: "compare-scans-by-their-text", tool: "compare-pdf", files: [file("scanned.pdf"), file("scanned.pdf")], options: { mode: "text" }, fails: "NO_TEXT" },
+  { id: "compare-needs-password", tool: "compare-pdf", files: [file("report.pdf"), file("locked.pdf")], options: {}, fails: "PASSWORD_REQUIRED" },
+
+  // ------------------------------------------------------------------------- redact
+  // What was searched for is taken out of the page - a name, and what looks like an e-mail
+  // address, a phone number, a card number -, and what the document says about itself goes too.
+  { id: "redact-what-was-searched-for", tool: "redact-pdf", files: [file("customer-letter.pdf")], options: { terms: ["Dana Whitfield", "confidential"], patterns: ["email", "phone", "card", "ssn"] }, modules: ["render"] },
+  // Boxes: over two lines of text, and over half of the photograph - whose pixels there are gone.
+  {
+    id: "redact-boxes-over-text-and-a-photograph",
+    tool: "redact-pdf",
+    files: [file("customer-letter.pdf")],
+    options: { elements: [{ type: "redact", page: 1, x: 0.1, y: 0.12, w: 0.5, h: 0.06 }, { type: "redact", page: 1, x: 0.25, y: 0.45, w: 0.2, h: 0.2 }], removeMetadata: false },
+    pictures: true,
+  },
+  // Boxes as the search of the page makes them: exactly around what was found, and drawn a little larger.
+  {
+    id: "redact-boxes-from-a-search",
+    tool: "redact-pdf",
+    files: [file("report.pdf")],
+    options: { color: "#ffffff", elements: [1, 2, 3].map((page) => ({ type: "redact", page, x: 0.668346, y: 0.14417, w: 0.119132, h: 0.015679, auto: true })) },
+  },
+  { id: "redact-pages-that-are-shown-turned", tool: "redact-pdf", files: [file("rotated.pdf")], options: { elements: [1, 2, 3, 4].map((page) => ({ type: "redact", page, x: 0.1, y: 0.08, w: 0.5, h: 0.06 })) } },
+  { id: "redact-lines-that-run-at-a-slant", tool: "redact-pdf", files: [file("turned-text.pdf")], options: { terms: ["slant", "upwards", "turned"] } },
+  { id: "redact-scans", tool: "redact-pdf", files: [file("scanned.pdf")], options: { elements: [{ type: "redact", page: 1, x: 0.1, y: 0.08, w: 0.5, h: 0.06 }, { type: "redact", page: 3, x: 0.0, y: 0.5, w: 1, h: 0.5, color: "#c00000" }] }, pictures: true },
+  // A remark, a link or a field that a box touches goes as a whole.
+  { id: "redact-remarks-under-a-box", tool: "redact-pdf", files: [file("annotated.pdf")], options: { elements: [{ type: "redact", page: 1, x: 0.05, y: 0.05, w: 0.9, h: 0.4 }] } },
+  { id: "redact-fields-under-a-box", tool: "redact-pdf", files: [file("form.pdf")], options: { elements: [{ type: "redact", page: 1, x: 0.05, y: 0.1, w: 0.9, h: 0.12 }] } },
+  { id: "redact-drawings-strictly", tool: "redact-pdf", files: [file("shapes.pdf")], options: { strictGraphics: true, elements: [{ type: "redact", page: 1, x: 0.3, y: 0.2, w: 0.4, h: 0.3 }] } },
+  // Pictures as scanners store them, under a box: one bit a pixel stays one bit a pixel.
+  { id: "redact-pictures-of-one-bit", tool: "redact-pdf", files: [file("picture-encodings.pdf")], options: { elements: [{ type: "redact", page: 1, x: 0.15, y: 0.12, w: 0.7, h: 0.08 }] }, pictures: true },
+  // A picture that is written into the instructions of the page itself cannot be cut: the page
+  // becomes a picture of itself, with the box painted into it, and the result says so.
+  { id: "redact-a-page-that-becomes-a-picture", tool: "redact-pdf", files: [file("picture-encodings.pdf")], options: { elements: [{ type: "redact", page: 1, x: 0.1, y: 0.63, w: 0.1, h: 0.08 }] }, pictures: true },
+  { id: "redact-a-word-on-600-pages", tool: "redact-pdf", files: [file("large-600-pages.pdf")], options: { terms: ["committee"] } },
+  { id: "redact-keeps-protection", tool: "redact-pdf", files: [file("locked.pdf", OPEN_PASSWORD)], options: { terms: ["revenue"], removeMetadata: false } },
+  { id: "redact-nothing-marked", tool: "redact-pdf", files: [file("report.pdf")], options: {}, fails: "NOTHING_TO_DO" },
+  { id: "redact-nothing-found", tool: "redact-pdf", files: [file("report.pdf")], options: { patterns: ["email"] }, fails: "NOTHING_TO_DO" },
+  { id: "redact-a-pattern-that-is-not-known", tool: "redact-pdf", files: [file("report.pdf")], options: { patterns: ["passport"] }, fails: "INVALID_OPTIONS" },
+  // Text in a font that is not in the file can neither be read nor measured: a box over it is refused.
+  { id: "redact-text-that-cannot-be-read", tool: "redact-pdf", files: [file("east-asian.pdf")], options: { elements: [{ type: "redact", page: 1, x: 0.05, y: 0.05, w: 0.9, h: 0.4 }] }, fails: "UNSUPPORTED_FILE" },
+
   // ------------------------------------------------------------------------- questions
   { id: "describe-plain", tool: "describe-pdf", files: [file("large-600-pages.pdf")], options: {} },
   { id: "describe-protected", tool: "describe-pdf", files: [file("locked.pdf", OPEN_PASSWORD)], options: {} },
@@ -825,13 +991,26 @@ const DESCRIBED = [
   { id: "fields-of-a-file-without-a-form", tool: "form-fields", files: [file("report.pdf")], options: {} },
   { id: "fields-of-a-form-in-another-language", tool: "form-fields", files: [file("form-xfa.pdf")], options: {} },
   { id: "fields-need-password", tool: "form-fields", files: [file("locked.pdf")], options: {}, fails: "PASSWORD_REQUIRED" },
+  // Where a text stands: asked by the page of Redact PDF, answered by the module that reads pages.
+  { id: "find-a-name-and-what-looks-like-an-address", tool: "find-text", files: [file("customer-letter.pdf")], options: { terms: ["dana whitfield"], patterns: ["email", "phone", "card", "ssn"] }, modules: ["render"] },
+  { id: "find-words-on-several-pages", tool: "find-text", files: [file("report.pdf")], options: { terms: ["twelve percent"] } },
+  { id: "find-in-lines-that-run-at-a-slant", tool: "find-text", files: [file("turned-text.pdf")], options: { terms: ["slant"] } },
+  { id: "find-nothing-in-a-scan", tool: "find-text", files: [file("scanned.pdf")], options: { terms: ["alpha"] } },
+  { id: "find-in-a-protected-file", tool: "find-text", files: [file("locked.pdf", OPEN_PASSWORD)], options: { patterns: ["date"] } },
+  { id: "find-needs-something-to-look-for", tool: "find-text", files: [file("report.pdf")], options: {}, fails: "INVALID_OPTIONS" },
+  { id: "find-needs-password", tool: "find-text", files: [file("locked.pdf")], options: { terms: ["revenue"] }, fails: "PASSWORD_REQUIRED" },
 ];
 
 /**
  * Whether the files of a case are pictures, which the two builds of the engine may round
  * differently (see the top of this file): the pictures of pages, and PDFs whose pages were turned
- * into pictures.
+ * into pictures. The cases of step 3c whose files hold pictures the engine made - a photograph
+ * that was made smaller, a picture with a part of it painted over, pages laid over each other -
+ * say so themselves (`pictures: true`).
  */
-const givesPictures = (entry) => !entry.fails && (entry.tool === "pdf-to-jpg" || entry.tool === "pdf-to-png" || (entry.tool === "flatten-pdf" && entry.options.rasterize === true));
+const givesPictures = (entry) => !entry.fails && (entry.pictures === true || entry.tool === "pdf-to-jpg" || entry.tool === "pdf-to-png" || (entry.tool === "flatten-pdf" && entry.options.rasterize === true));
+
+/** The tools whose cases may say of themselves that their files hold pictures the engine made. */
+export const MAY_HOLD_PICTURES = ["compress-pdf", "optimize-pdf", "compare-pdf", "redact-pdf", "edit-pdf", "pdf-to-html", "pdf-to-txt"];
 
 export const CASES = DESCRIBED.map((entry) => (givesPictures(entry) ? { ...entry, pictures: true } : entry));

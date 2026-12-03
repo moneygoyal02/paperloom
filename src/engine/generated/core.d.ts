@@ -158,9 +158,10 @@ export function memoryUsed(): number;
 
 /**
  * The modules a job needed since this was last asked and that were not there, as a list of
- * names separated by commas: `brotli`, `saslprep`. When it is not empty, what the engine made
- * of the job is not to be used: the modules are to be fetched and given to the engine
- * (`setBrotliDecoder`, `setPasswordPreparer`), and the job run again.
+ * names separated by commas: `brotli`, `saslprep` and - from the module that draws pages -
+ * `ocr`. When it is not empty, what the engine made of the job is not to be used: the modules
+ * are to be fetched and given to the engine (`setBrotliDecoder`, `setPasswordPreparer`,
+ * `setTextReader`), and the job run again.
  */
 export function modulesWanted(): string;
 

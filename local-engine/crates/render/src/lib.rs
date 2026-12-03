@@ -6,20 +6,31 @@
 //! fetches only for these tools. The module holds the core as well, so that one tool can read a
 //! page with the renderer and write a PDF with the core.
 
+pub mod compare;
+pub mod compress;
+pub mod content;
 pub mod crop_auto;
+pub mod diff;
 pub mod doc;
 pub mod draw;
 pub mod encode;
+pub mod find;
 pub mod flatten_images;
 pub mod forms;
-pub mod jpeg;
+pub mod lex;
 pub mod marks;
+pub mod ocr;
+pub mod pattern;
+pub mod redact;
 pub mod text;
+pub mod to_html;
 pub mod to_images;
 pub mod to_text;
 
 /// The renderer, for the program that asks it questions directly.
 pub use hayro;
+/// The writer of JPEG files: see the crate it lives in for why it is not a part of this one.
+pub use paperloom_pixels::jpeg;
 use paperloom_core::options::Options;
 use paperloom_core::session::{Context, Tool};
 use paperloom_core::Outcome;
@@ -34,6 +45,13 @@ pub fn create(tool: &str, options: &Options, cx: &mut Context) -> Outcome<Box<dy
         "pdf-to-jpg" => Box::new(to_images::ToImages::new(options, to_images::Format::Jpeg)?),
         "pdf-to-png" => Box::new(to_images::ToImages::new(options, to_images::Format::Png)?),
         "pdf-to-txt" => Box::new(to_text::ToText::new(options)?),
+        "compare-pdf" => Box::new(compare::Compare::new(options)?),
+        "pdf-to-html" => Box::new(to_html::ToHtml::new(options)?),
+        "compress-pdf" => Box::new(compress::Compress::new(options)?),
+        "optimize-pdf" => Box::new(compress::Optimize::new(options)?),
+        "redact-pdf" => Box::new(redact::Redact::new(options)?),
+        // A question, not a tool: where something stands in a file. It answers without a file.
+        "find-text" => Box::new(redact::FindText::new(options)?),
         // The other ways to crop do not have to look at the pages: they are tools of the core.
         "crop-pdf" if crops_by_looking(options) => Box::new(crop_auto::CropAuto::new(options)?),
         // Pages that become pictures have to be drawn, and a mark that follows the text has to
@@ -65,5 +83,7 @@ fn crops_by_looking(options: &Options) -> bool {
 
 /// Whether a job needs this crate. Everything else is done by the core alone.
 pub fn is_render_job(tool: &str, options: &Options) -> bool {
-    matches!(tool, "pdf-to-jpg" | "pdf-to-png" | "pdf-to-txt") || (tool == "crop-pdf" && crops_by_looking(options)) || paperloom_edit::needs_pages(tool, options)
+    matches!(tool, "pdf-to-jpg" | "pdf-to-png" | "pdf-to-txt" | "compare-pdf" | "pdf-to-html" | "compress-pdf" | "optimize-pdf" | "redact-pdf" | "find-text")
+        || (tool == "crop-pdf" && crops_by_looking(options))
+        || paperloom_edit::needs_pages(tool, options)
 }

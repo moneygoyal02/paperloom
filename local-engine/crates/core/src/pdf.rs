@@ -413,11 +413,15 @@ impl std::io::Write for SinkWriter<'_> {
     }
 }
 
-/// Write a complete file that is not protected: object streams and a cross-reference stream.
-/// Returns the size of the file.
+/// How hard the objects that are gathered in object streams are compressed, on the usual scale
+/// from 0 to 9. The library's builder starts at 0 - no compression at all - and has to be told.
+const OBJECT_STREAM_COMPRESSION: u32 = 6;
+
+/// Write a complete file that is not protected: object streams, compressed, and a
+/// cross-reference stream. Returns the size of the file.
 pub fn save_pdf(document: &mut Document, sink: &mut dyn Sink) -> Outcome<usize> {
     let mut writer = SinkWriter::new(sink);
-    let options = SaveOptions::builder().use_object_streams(true).use_xref_streams(true).build();
+    let options = SaveOptions::builder().use_object_streams(true).use_xref_streams(true).compression_level(OBJECT_STREAM_COMPRESSION).build();
     if let Err(error) = document.save_with_options(&mut writer, options) {
         return Err(writer.failed(error));
     }
@@ -607,6 +611,32 @@ mod tests {
         assert_eq!(later_version("1.7", "1.4"), "1.7");
         assert_eq!(later_version("1.4", "1.10"), "1.10");
         assert_eq!(later_version("2.0", "garbage"), "2.0");
+    }
+
+    #[test]
+    fn the_objects_of_a_written_file_are_compressed() {
+        let mut document = Document::with_version("1.7");
+        let tree = document.new_object_id();
+        let pages: Vec<Object> = (0..40)
+            .map(|_| Object::Reference(document.add_object(dictionary! { "Type" => "Page", "Parent" => tree, "MediaBox" => vec![0.into(), 0.into(), 595.into(), 842.into()] })))
+            .collect();
+        document.objects.insert(tree, Object::Dictionary(dictionary! { "Type" => "Pages", "Count" => 40, "Kids" => pages }));
+        let catalog = document.add_object(dictionary! { "Type" => "Catalog", "Pages" => tree });
+        document.trailer.set("Root", catalog);
+
+        let mut file: Vec<u8> = Vec::new();
+        let size = save_pdf(&mut document, &mut file).unwrap();
+        assert_eq!(size, file.len());
+        // Forty pages that read alike: written out they are some 3 kB, compressed a fraction.
+        assert!(file.len() < 1500, "{} bytes", file.len());
+        let find = |words: &[u8]| file.windows(words.len()).position(|window| window == words);
+        let stream = find(b"/Type/ObjStm").expect("the objects are gathered in a stream");
+        let around = &file[stream.saturating_sub(120)..(stream + 120).min(file.len())];
+        assert!(around.windows(19).any(|window| window == b"/Filter/FlateDecode"), "and that stream is compressed");
+        assert!(find(b"/MediaBox").is_none(), "no page is written in the clear");
+        // ... and a reader finds every page again.
+        let read = Document::load_mem(&file).unwrap();
+        assert_eq!(read.get_pages().len(), 40);
     }
 
     #[test]

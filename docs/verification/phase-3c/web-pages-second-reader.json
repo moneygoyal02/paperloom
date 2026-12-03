@@ -1,0 +1,961 @@
+{
+  "reader": "Python's html.parser, MuPDF 1.28.6",
+  "files": 44,
+  "totals": {
+    "layout": {
+      "pages": 44,
+      "letters": 145175,
+      "missing": 12,
+      "added": 12,
+      "words": 29083,
+      "notThere": 71,
+      "pictures": 32
+    },
+    "flow": {
+      "pages": 44,
+      "letters": 145175,
+      "missing": 12,
+      "added": 12,
+      "words": 29050,
+      "notThere": 54,
+      "pictures": 32
+    }
+  },
+  "pages": [
+    {
+      "file": "chrome-article-linearized.pdf",
+      "layout": {
+        "letters": 2602,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 534,
+        "wordsMuPDFReadsThatAreNotThere": 5,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 2602,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 530,
+        "wordsMuPDFReadsThatAreNotThere": 2,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "chrome-article-plain-objects.pdf",
+      "layout": {
+        "letters": 2602,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 534,
+        "wordsMuPDFReadsThatAreNotThere": 5,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 2602,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 530,
+        "wordsMuPDFReadsThatAreNotThere": 2,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "chrome-article-restricted.pdf",
+      "layout": {
+        "letters": 2602,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 534,
+        "wordsMuPDFReadsThatAreNotThere": 5,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 2602,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 530,
+        "wordsMuPDFReadsThatAreNotThere": 2,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "chrome-article.pdf",
+      "layout": {
+        "letters": 2602,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 534,
+        "wordsMuPDFReadsThatAreNotThere": 5,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 2602,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 530,
+        "wordsMuPDFReadsThatAreNotThere": 2,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "chrome-graphics.pdf",
+      "layout": {
+        "letters": 104,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 17,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 104,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 17,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "chrome-scripts.pdf",
+      "layout": {
+        "letters": 437,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 115,
+        "wordsMuPDFReadsThatAreNotThere": 9,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 437,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 105,
+        "wordsMuPDFReadsThatAreNotThere": 6,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-alphabet.pdf",
+      "layout": {
+        "letters": 556,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 42,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 556,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 42,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-colorcir.pdf",
+      "layout": {
+        "letters": 33,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 7,
+        "wordsMuPDFReadsThatAreNotThere": 1,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 33,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 6,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-doretree.pdf",
+      "text": "NO_TEXT",
+      "layout": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-escher.pdf",
+      "layout": {
+        "letters": 3,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 1,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 3,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 1,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-example-annots.pdf",
+      "layout": {
+        "letters": 1894,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 359,
+        "wordsMuPDFReadsThatAreNotThere": 7,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 1894,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 359,
+        "wordsMuPDFReadsThatAreNotThere": 7,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-example-spots2.pdf",
+      "text": "NO_TEXT",
+      "layout": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-example-text_graph_image_cmyk_rgb.pdf",
+      "layout": {
+        "letters": 53,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 12,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 2,
+        "problems": []
+      },
+      "flow": {
+        "letters": 53,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 12,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 2,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-example-text_graphic_image.pdf",
+      "layout": {
+        "letters": 28,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 6,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 1,
+        "problems": []
+      },
+      "flow": {
+        "letters": 28,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 6,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 1,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-golfer.pdf",
+      "text": "NO_TEXT",
+      "layout": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-grayalph.pdf",
+      "layout": {
+        "letters": 7,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 7,
+        "wordsMuPDFReadsThatAreNotThere": 1,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 7,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 1,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-ridt91.pdf",
+      "text": "NO_TEXT",
+      "layout": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 2,
+        "problems": []
+      },
+      "flow": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 2,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-snowflak.pdf",
+      "text": "NO_TEXT",
+      "layout": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-spots.pdf",
+      "text": "NO_TEXT",
+      "layout": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-tiger.pdf",
+      "text": "NO_TEXT",
+      "layout": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-transparency_example.pdf",
+      "text": "NO_TEXT",
+      "layout": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-vasarely.pdf",
+      "text": "NO_TEXT",
+      "layout": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-waterfal.pdf",
+      "layout": {
+        "letters": 1352,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 96,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 1352,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 96,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "handmade-picture-encodings.pdf",
+      "layout": {
+        "letters": 404,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 69,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 9,
+        "problems": []
+      },
+      "flow": {
+        "letters": 404,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 69,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 9,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-annotations.pdf",
+      "layout": {
+        "letters": 491,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 100,
+        "wordsMuPDFReadsThatAreNotThere": 1,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 491,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 100,
+        "wordsMuPDFReadsThatAreNotThere": 1,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-boxes-rotation.pdf",
+      "layout": {
+        "letters": 2607,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 533,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 2607,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 533,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-cjk-builtin.pdf",
+      "layout": {
+        "letters": 56,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 13,
+        "wordsMuPDFReadsThatAreNotThere": 12,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 56,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 13,
+        "wordsMuPDFReadsThatAreNotThere": 12,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-columns-table.pdf",
+      "layout": {
+        "letters": 1516,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 307,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 1516,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 307,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-embedded-fonts.pdf",
+      "layout": {
+        "letters": 1119,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 220,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 1119,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 220,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-images.pdf",
+      "text": "NO_TEXT",
+      "layout": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 8,
+        "problems": []
+      },
+      "flow": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 8,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-layers.pdf",
+      "layout": {
+        "letters": 46,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 11,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 46,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 11,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-long.pdf",
+      "layout": {
+        "letters": 88181,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 17760,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 88181,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 17760,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-rotated-text.pdf",
+      "layout": {
+        "letters": 1784,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 362,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 1784,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 362,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-shapes.pdf",
+      "text": "NO_TEXT",
+      "layout": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 0,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 0,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-text-fonts-linearized.pdf",
+      "layout": {
+        "letters": 2556,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 522,
+        "wordsMuPDFReadsThatAreNotThere": 2,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 2556,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 522,
+        "wordsMuPDFReadsThatAreNotThere": 2,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-text-fonts-plain-objects.pdf",
+      "layout": {
+        "letters": 2556,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 522,
+        "wordsMuPDFReadsThatAreNotThere": 2,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 2556,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 522,
+        "wordsMuPDFReadsThatAreNotThere": 2,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-text-fonts-restricted.pdf",
+      "layout": {
+        "letters": 2556,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 522,
+        "wordsMuPDFReadsThatAreNotThere": 2,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 2556,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 522,
+        "wordsMuPDFReadsThatAreNotThere": 2,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-text-fonts.pdf",
+      "layout": {
+        "letters": 2556,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 522,
+        "wordsMuPDFReadsThatAreNotThere": 2,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 2556,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 522,
+        "wordsMuPDFReadsThatAreNotThere": 2,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "office-sheet.pdf",
+      "layout": {
+        "letters": 226,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 70,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      },
+      "flow": {
+        "letters": 226,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 70,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "office-slides.pdf",
+      "layout": {
+        "letters": 310,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 64,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 6,
+        "problems": []
+      },
+      "flow": {
+        "letters": 310,
+        "lettersOfTheTextThatAreMissing": 0,
+        "lettersThatTheTextDoesNotHave": 0,
+        "words": 64,
+        "wordsMuPDFReadsThatAreNotThere": 0,
+        "pictures": 6,
+        "problems": []
+      }
+    },
+    {
+      "file": "office-text-linearized.pdf",
+      "layout": {
+        "letters": 5834,
+        "lettersOfTheTextThatAreMissing": 3,
+        "lettersThatTheTextDoesNotHave": 3,
+        "words": 1172,
+        "wordsMuPDFReadsThatAreNotThere": 3,
+        "pictures": 1,
+        "problems": []
+      },
+      "flow": {
+        "letters": 5834,
+        "lettersOfTheTextThatAreMissing": 3,
+        "lettersThatTheTextDoesNotHave": 3,
+        "words": 1172,
+        "wordsMuPDFReadsThatAreNotThere": 3,
+        "pictures": 1,
+        "problems": []
+      }
+    },
+    {
+      "file": "office-text-plain-objects.pdf",
+      "layout": {
+        "letters": 5834,
+        "lettersOfTheTextThatAreMissing": 3,
+        "lettersThatTheTextDoesNotHave": 3,
+        "words": 1172,
+        "wordsMuPDFReadsThatAreNotThere": 3,
+        "pictures": 1,
+        "problems": []
+      },
+      "flow": {
+        "letters": 5834,
+        "lettersOfTheTextThatAreMissing": 3,
+        "lettersThatTheTextDoesNotHave": 3,
+        "words": 1172,
+        "wordsMuPDFReadsThatAreNotThere": 3,
+        "pictures": 1,
+        "problems": []
+      }
+    },
+    {
+      "file": "office-text-restricted.pdf",
+      "layout": {
+        "letters": 5834,
+        "lettersOfTheTextThatAreMissing": 3,
+        "lettersThatTheTextDoesNotHave": 3,
+        "words": 1172,
+        "wordsMuPDFReadsThatAreNotThere": 3,
+        "pictures": 1,
+        "problems": []
+      },
+      "flow": {
+        "letters": 5834,
+        "lettersOfTheTextThatAreMissing": 3,
+        "lettersThatTheTextDoesNotHave": 3,
+        "words": 1172,
+        "wordsMuPDFReadsThatAreNotThere": 3,
+        "pictures": 1,
+        "problems": []
+      }
+    },
+    {
+      "file": "office-text.pdf",
+      "layout": {
+        "letters": 5834,
+        "lettersOfTheTextThatAreMissing": 3,
+        "lettersThatTheTextDoesNotHave": 3,
+        "words": 1172,
+        "wordsMuPDFReadsThatAreNotThere": 3,
+        "pictures": 1,
+        "problems": []
+      },
+      "flow": {
+        "letters": 5834,
+        "lettersOfTheTextThatAreMissing": 3,
+        "lettersThatTheTextDoesNotHave": 3,
+        "words": 1172,
+        "wordsMuPDFReadsThatAreNotThere": 3,
+        "pictures": 1,
+        "problems": []
+      }
+    }
+  ]
+}

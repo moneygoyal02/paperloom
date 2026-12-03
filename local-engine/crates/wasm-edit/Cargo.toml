@@ -12,6 +12,9 @@ crate-type = ["cdylib"]
 default = ["edit"]
 # What only the modules with the tools for forms can be asked (see crates/wasm/src/bindings.rs).
 edit = []
+# Never switched on here: what the bindings hold only for the module that draws pages
+# (crates/wasm-render).
+render = []
 # See the feature of the same name in crates/core.
 trace-alloc = ["paperloom-core/trace-alloc"]
 

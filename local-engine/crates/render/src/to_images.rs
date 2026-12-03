@@ -269,7 +269,7 @@ impl Finder<'_> {
 
 /// The colours of a picture and its mask as pixels. A mask of another size than the picture is
 /// left out, as the first version of this tool did.
-fn combined(image: ImageData, alpha: Option<LumaData>) -> Pixels {
+pub(crate) fn combined(image: ImageData, alpha: Option<LumaData>) -> Pixels {
     let (width, height, colours, mut data) = match image {
         ImageData::Rgb(rgb) => (rgb.width, rgb.height, 3usize, rgb.data),
         ImageData::Luma(luma) => (luma.width, luma.height, 1usize, luma.data),

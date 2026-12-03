@@ -36,13 +36,13 @@ export const NATIVE = process.platform === "win32" ? "x86_64-pc-windows-gnu" : p
  */
 export const COPIES = [
   {
-    package: "paperloom-render",
-    folder: "local-engine/crates/render/src/jpeg.rs",
+    package: "paperloom-pixels",
+    folder: "local-engine/crates/pixels/src/jpeg.rs",
     holds:
       "the writer of JPEG files. Its transform has the arithmetic of jfdctint.c, and its code tables are made the way jchuff.c makes them - both files of the Independent JPEG Group's software. This software is based in part on the work of the Independent JPEG Group",
     from: "https://www.ijg.org/",
     licence: "IJG",
-    texts: ["local-engine/crates/render/LICENSE-IJG"],
+    texts: ["local-engine/crates/pixels/LICENSE-IJG"],
     // Compiled where the renderer is.
     compiledWith: "hayro",
   },

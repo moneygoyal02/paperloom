@@ -9,6 +9,7 @@ members = [
     "crates/brotli-shim",
     "crates/saslprep",
     "crates/stringprep-shim",
+    "crates/pixels",
     "crates/render",
     "crates/wasm",
     "crates/wasm-edit",
@@ -19,6 +20,7 @@ members = [
 default-members = [
     "crates/core",
     "crates/edit",
+    "crates/pixels",
     "crates/render",
     "crates/images",
     "crates/fonts",
@@ -127,9 +129,11 @@ opt-level = 3
 opt-level = 3
 
 # The browser build of the module that draws pages. Drawing is where the time of its jobs goes,
-# so the crates that draw - the renderer, its rasteriser, the picture codecs - keep full
-# optimisation; everything else is built for size like the core. (Measured in step 3a:
-# docs/12-phase-3-plan.md.)
+# so the crates that draw - the renderer, its rasteriser, the picture codecs, and our own work on
+# pixels (crates/pixels) - keep full optimisation; everything else is built for size like the
+# core. (Measured in step 3a: docs/12-phase-3-plan.md. Since step 3c that includes the tools of
+# crates/render themselves, which had grown to a tenth of the module:
+# docs/15-phase-3c-verification.md.)
 [profile.wasm-render]
 inherits = "wasm"
 
@@ -223,7 +227,7 @@ opt-level = 3
 [profile.wasm-render.package.skrifa]
 opt-level = 3
 
-[profile.wasm-render.package.paperloom-render]
+[profile.wasm-render.package.paperloom-pixels]
 opt-level = 3
 
 # The browser build of the picture decoders. It is fetched only when a picture needs decoding, and

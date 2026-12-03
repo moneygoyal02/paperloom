@@ -1,0 +1,912 @@
+{
+  "reader": "MuPDF 1.28.6, qpdf 12.4.2",
+  "summary": {
+    "files": 44,
+    "comparedWithThemselves": 33,
+    "everyPageAsMuPDFDrawsIt": 26,
+    "reportsOfPairs": 83,
+    "reportsOfPairsWithAFinding": 0
+  },
+  "withItself": [
+    {
+      "file": "chrome-article-linearized.pdf",
+      "pages": 3,
+      "sheets": 3,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "chrome-article-plain-objects.pdf",
+      "pages": 3,
+      "sheets": 3,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "chrome-article-restricted.pdf",
+      "pages": 3,
+      "sheets": 3,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "chrome-article.pdf",
+      "pages": 3,
+      "sheets": 3,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "chrome-graphics.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "chrome-scripts.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "gs-alphabet.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "gs-colorcir.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "gs-doretree.pdf",
+      "answer": "NO_TEXT"
+    },
+    {
+      "file": "gs-escher.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "gs-example-annots.pdf",
+      "pages": 6,
+      "sheets": 6,
+      "largestShareThatLooksDifferent": 0.1106,
+      "there": "old page 4",
+      "remarksAndFieldsOnThePages": 97
+    },
+    {
+      "file": "gs-example-spots2.pdf",
+      "answer": "NO_TEXT"
+    },
+    {
+      "file": "gs-example-text_graph_image_cmyk_rgb.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "gs-example-text_graphic_image.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "gs-golfer.pdf",
+      "answer": "NO_TEXT"
+    },
+    {
+      "file": "gs-grayalph.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "gs-ridt91.pdf",
+      "answer": "NO_TEXT"
+    },
+    {
+      "file": "gs-snowflak.pdf",
+      "answer": "NO_TEXT"
+    },
+    {
+      "file": "gs-spots.pdf",
+      "answer": "NO_TEXT"
+    },
+    {
+      "file": "gs-tiger.pdf",
+      "answer": "NO_TEXT"
+    },
+    {
+      "file": "gs-transparency_example.pdf",
+      "answer": "NO_TEXT"
+    },
+    {
+      "file": "gs-vasarely.pdf",
+      "answer": "NO_TEXT"
+    },
+    {
+      "file": "gs-waterfal.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "handmade-picture-encodings.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "mupdf-annotations.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0135,
+      "there": "old page 1",
+      "remarksAndFieldsOnThePages": 19
+    },
+    {
+      "file": "mupdf-boxes-rotation.pdf",
+      "pages": 8,
+      "sheets": 8,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "mupdf-cjk-builtin.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "mupdf-columns-table.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "mupdf-embedded-fonts.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "mupdf-images.pdf",
+      "answer": "NO_TEXT"
+    },
+    {
+      "file": "mupdf-layers.pdf",
+      "pages": 1,
+      "sheets": 1,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "mupdf-long.pdf",
+      "pages": 40,
+      "sheets": 40,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "mupdf-rotated-text.pdf",
+      "pages": 4,
+      "sheets": 4,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "mupdf-shapes.pdf",
+      "answer": "NO_TEXT"
+    },
+    {
+      "file": "mupdf-text-fonts-linearized.pdf",
+      "pages": 2,
+      "sheets": 2,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "mupdf-text-fonts-plain-objects.pdf",
+      "pages": 2,
+      "sheets": 2,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "mupdf-text-fonts-restricted.pdf",
+      "pages": 2,
+      "sheets": 2,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "mupdf-text-fonts.pdf",
+      "pages": 2,
+      "sheets": 2,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "office-sheet.pdf",
+      "pages": 4,
+      "sheets": 4,
+      "largestShareThatLooksDifferent": 0.00191,
+      "there": "new page 1",
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "office-slides.pdf",
+      "pages": 2,
+      "sheets": 2,
+      "largestShareThatLooksDifferent": 0.0,
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "office-text-linearized.pdf",
+      "pages": 4,
+      "sheets": 4,
+      "largestShareThatLooksDifferent": 0.00012,
+      "there": "new page 3",
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "office-text-plain-objects.pdf",
+      "pages": 4,
+      "sheets": 4,
+      "largestShareThatLooksDifferent": 0.00012,
+      "there": "new page 3",
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "office-text-restricted.pdf",
+      "pages": 4,
+      "sheets": 4,
+      "largestShareThatLooksDifferent": 0.00012,
+      "there": "new page 3",
+      "remarksAndFieldsOnThePages": 0
+    },
+    {
+      "file": "office-text.pdf",
+      "pages": 4,
+      "sheets": 4,
+      "largestShareThatLooksDifferent": 0.00012,
+      "there": "new page 3",
+      "remarksAndFieldsOnThePages": 0
+    }
+  ],
+  "withTheNext": [
+    {
+      "old": "chrome-article-linearized.pdf",
+      "new": "chrome-article-plain-objects.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 3
+    },
+    {
+      "old": "chrome-article-plain-objects.pdf",
+      "new": "chrome-article-restricted.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 3
+    },
+    {
+      "old": "chrome-article-restricted.pdf",
+      "new": "chrome-article.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 3
+    },
+    {
+      "old": "chrome-article.pdf",
+      "new": "chrome-graphics.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 3
+    },
+    {
+      "old": "chrome-graphics.pdf",
+      "new": "chrome-scripts.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "chrome-scripts.pdf",
+      "new": "gs-alphabet.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-alphabet.pdf",
+      "new": "gs-colorcir.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-colorcir.pdf",
+      "new": "gs-doretree.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-doretree.pdf",
+      "new": "gs-escher.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-escher.pdf",
+      "new": "gs-example-annots.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 6
+    },
+    {
+      "old": "gs-example-annots.pdf",
+      "new": "gs-example-spots2.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 6
+    },
+    {
+      "old": "gs-example-spots2.pdf",
+      "new": "gs-example-text_graph_image_cmyk_rgb.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-example-text_graph_image_cmyk_rgb.pdf",
+      "new": "gs-example-text_graphic_image.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-example-text_graphic_image.pdf",
+      "new": "gs-golfer.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-golfer.pdf",
+      "new": "gs-grayalph.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-grayalph.pdf",
+      "new": "gs-ridt91.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-ridt91.pdf",
+      "new": "gs-snowflak.pdf",
+      "mode": "text",
+      "problems": [],
+      "answer": "NO_TEXT"
+    },
+    {
+      "old": "gs-snowflak.pdf",
+      "new": "gs-spots.pdf",
+      "mode": "text",
+      "problems": [],
+      "answer": "NO_TEXT"
+    },
+    {
+      "old": "gs-spots.pdf",
+      "new": "gs-tiger.pdf",
+      "mode": "text",
+      "problems": [],
+      "answer": "NO_TEXT"
+    },
+    {
+      "old": "gs-tiger.pdf",
+      "new": "gs-transparency_example.pdf",
+      "mode": "text",
+      "problems": [],
+      "answer": "NO_TEXT"
+    },
+    {
+      "old": "gs-transparency_example.pdf",
+      "new": "gs-vasarely.pdf",
+      "mode": "text",
+      "problems": [],
+      "answer": "NO_TEXT"
+    },
+    {
+      "old": "gs-vasarely.pdf",
+      "new": "gs-waterfal.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-waterfal.pdf",
+      "new": "handmade-picture-encodings.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "handmade-picture-encodings.pdf",
+      "new": "mupdf-annotations.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "mupdf-annotations.pdf",
+      "new": "mupdf-boxes-rotation.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 8
+    },
+    {
+      "old": "mupdf-boxes-rotation.pdf",
+      "new": "mupdf-cjk-builtin.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 8
+    },
+    {
+      "old": "mupdf-cjk-builtin.pdf",
+      "new": "mupdf-columns-table.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "mupdf-columns-table.pdf",
+      "new": "mupdf-embedded-fonts.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "mupdf-embedded-fonts.pdf",
+      "new": "mupdf-images.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "mupdf-images.pdf",
+      "new": "mupdf-layers.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "mupdf-layers.pdf",
+      "new": "mupdf-long.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 40
+    },
+    {
+      "old": "mupdf-long.pdf",
+      "new": "mupdf-rotated-text.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 40
+    },
+    {
+      "old": "mupdf-rotated-text.pdf",
+      "new": "mupdf-shapes.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "mupdf-shapes.pdf",
+      "new": "mupdf-text-fonts-linearized.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 2
+    },
+    {
+      "old": "mupdf-text-fonts-linearized.pdf",
+      "new": "mupdf-text-fonts-plain-objects.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 2
+    },
+    {
+      "old": "mupdf-text-fonts-plain-objects.pdf",
+      "new": "mupdf-text-fonts-restricted.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 2
+    },
+    {
+      "old": "mupdf-text-fonts-restricted.pdf",
+      "new": "mupdf-text-fonts.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 2
+    },
+    {
+      "old": "mupdf-text-fonts.pdf",
+      "new": "office-sheet.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "office-sheet.pdf",
+      "new": "office-slides.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "office-slides.pdf",
+      "new": "office-text-linearized.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "office-text-linearized.pdf",
+      "new": "office-text-plain-objects.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "office-text-plain-objects.pdf",
+      "new": "office-text-restricted.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "office-text-restricted.pdf",
+      "new": "office-text.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "office-text.pdf",
+      "new": "chrome-article-linearized.pdf",
+      "mode": "text",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "chrome-article-linearized.pdf",
+      "new": "chrome-article-plain-objects.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 3
+    },
+    {
+      "old": "chrome-article-plain-objects.pdf",
+      "new": "chrome-article-restricted.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 3
+    },
+    {
+      "old": "chrome-article-restricted.pdf",
+      "new": "chrome-article.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 3
+    },
+    {
+      "old": "chrome-article.pdf",
+      "new": "chrome-graphics.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 3
+    },
+    {
+      "old": "chrome-graphics.pdf",
+      "new": "chrome-scripts.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "chrome-scripts.pdf",
+      "new": "gs-alphabet.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-alphabet.pdf",
+      "new": "gs-colorcir.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-colorcir.pdf",
+      "new": "gs-doretree.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-doretree.pdf",
+      "new": "gs-escher.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-escher.pdf",
+      "new": "gs-example-annots.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 6
+    },
+    {
+      "old": "gs-example-annots.pdf",
+      "new": "gs-example-spots2.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 6
+    },
+    {
+      "old": "gs-example-spots2.pdf",
+      "new": "gs-example-text_graph_image_cmyk_rgb.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-example-text_graph_image_cmyk_rgb.pdf",
+      "new": "gs-example-text_graphic_image.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-example-text_graphic_image.pdf",
+      "new": "gs-golfer.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-golfer.pdf",
+      "new": "gs-grayalph.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-grayalph.pdf",
+      "new": "gs-ridt91.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-ridt91.pdf",
+      "new": "gs-snowflak.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-snowflak.pdf",
+      "new": "gs-spots.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-spots.pdf",
+      "new": "gs-tiger.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-tiger.pdf",
+      "new": "gs-transparency_example.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-transparency_example.pdf",
+      "new": "gs-vasarely.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-vasarely.pdf",
+      "new": "gs-waterfal.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "gs-waterfal.pdf",
+      "new": "handmade-picture-encodings.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "handmade-picture-encodings.pdf",
+      "new": "mupdf-annotations.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "mupdf-annotations.pdf",
+      "new": "mupdf-boxes-rotation.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 8
+    },
+    {
+      "old": "mupdf-boxes-rotation.pdf",
+      "new": "mupdf-cjk-builtin.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 8
+    },
+    {
+      "old": "mupdf-cjk-builtin.pdf",
+      "new": "mupdf-columns-table.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "mupdf-columns-table.pdf",
+      "new": "mupdf-embedded-fonts.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "mupdf-embedded-fonts.pdf",
+      "new": "mupdf-images.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "mupdf-images.pdf",
+      "new": "mupdf-layers.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 1
+    },
+    {
+      "old": "mupdf-layers.pdf",
+      "new": "mupdf-long.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 40
+    },
+    {
+      "old": "mupdf-long.pdf",
+      "new": "mupdf-rotated-text.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 40
+    },
+    {
+      "old": "mupdf-rotated-text.pdf",
+      "new": "mupdf-shapes.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "mupdf-shapes.pdf",
+      "new": "mupdf-text-fonts-linearized.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 2
+    },
+    {
+      "old": "mupdf-text-fonts-linearized.pdf",
+      "new": "mupdf-text-fonts-plain-objects.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 2
+    },
+    {
+      "old": "mupdf-text-fonts-plain-objects.pdf",
+      "new": "mupdf-text-fonts-restricted.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 2
+    },
+    {
+      "old": "mupdf-text-fonts-restricted.pdf",
+      "new": "mupdf-text-fonts.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 2
+    },
+    {
+      "old": "mupdf-text-fonts.pdf",
+      "new": "office-sheet.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "office-sheet.pdf",
+      "new": "office-slides.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "office-slides.pdf",
+      "new": "office-text-linearized.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "office-text-linearized.pdf",
+      "new": "office-text-plain-objects.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "office-text-plain-objects.pdf",
+      "new": "office-text-restricted.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "office-text-restricted.pdf",
+      "new": "office-text.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 4
+    },
+    {
+      "old": "office-text.pdf",
+      "new": "chrome-article-linearized.pdf",
+      "mode": "overlay",
+      "problems": [],
+      "sheets": 4
+    }
+  ]
+}

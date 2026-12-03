@@ -18,18 +18,23 @@ export const ALL_LOCAL = SERVER_TOOL_COUNT === 0;
 
 const has = (slug: string): boolean => TOOLS.some((tool) => tool.slug === slug);
 
-/** "merge, split, compress, convert, ..." - only what this build can do. */
+/**
+ * "merge, split, compress, convert, ..." - only what this build can do, the first seven of
+ * them, in this order: what most people come for first.
+ */
 const VERBS = [
   ["merge-pdf", "merge"],
   ["split-pdf", "split"],
   ["compress-pdf", "compress"],
-  ["word-to-pdf", "convert"],
+  // Pages as pictures, pictures as pages, text out of a PDF and into one.
+  ["pdf-to-jpg", "convert"],
   ["edit-pdf", "edit"],
+  ["sign-pdf", "sign"],
+  ["protect-pdf", "protect"],
+  ["redact-pdf", "redact"],
   ["organize-pdf", "organize"],
   ["add-page-numbers", "number"],
   ["add-watermark", "watermark"],
-  ["sign-pdf", "sign"],
-  ["protect-pdf", "protect"],
 ] as const;
 const verbs = VERBS.filter(([slug]) => has(slug)).map(([, verb]) => verb);
 
@@ -37,7 +42,7 @@ function listed(words: readonly string[]): string {
   return words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}` : (words[0] ?? "");
 }
 
-/** "Merge, split, organize, number, watermark and protect" */
+/** "Merge, split, compress, convert, edit, protect and redact" */
 export const WHAT_IT_DOES = (() => {
   const text = listed(verbs.slice(0, 7));
   return text.charAt(0).toUpperCase() + text.slice(1);

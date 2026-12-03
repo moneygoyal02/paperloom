@@ -62,8 +62,8 @@ export default function PrivacyPage() {
           : "The software of this site keeps no log of visits, sets no visitor identifier beyond the cookie described below, and runs no analytics."}
       </p>
       <p>
-        Some parts of the site are fetched only when they are needed: the part that reads PNG pictures, for example, or the letters of another alphabet for text shown on the page. From such a request the server can tell that this part was needed. It
-        cannot tell which file, which name or which text needed it.
+        Some parts of the site are fetched only when they are needed: the part that reads PNG pictures, for example, the letters of another alphabet for text shown on the page, or the program that recognises the text of scanned pages. From such a
+        request the server can tell that this part was needed. It cannot tell which file, which name or which text needed it.
       </p>
 
       <h2>No accounts</h2>

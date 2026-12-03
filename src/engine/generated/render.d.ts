@@ -165,9 +165,10 @@ export function memoryUsed(): number;
 
 /**
  * The modules a job needed since this was last asked and that were not there, as a list of
- * names separated by commas: `brotli`, `saslprep`. When it is not empty, what the engine made
- * of the job is not to be used: the modules are to be fetched and given to the engine
- * (`setBrotliDecoder`, `setPasswordPreparer`), and the job run again.
+ * names separated by commas: `brotli`, `saslprep` and - from the module that draws pages -
+ * `ocr`. When it is not empty, what the engine made of the job is not to be used: the modules
+ * are to be fetched and given to the engine (`setBrotliDecoder`, `setPasswordPreparer`,
+ * `setTextReader`), and the job run again.
  */
 export function modulesWanted(): string;
 
@@ -189,6 +190,15 @@ export function setMemoryLimit(bytes: number): void;
  * the prepared password or throws. It is a module of its own; see `modulesWanted`.
  */
 export function setPasswordPreparer(preparer: Function): void;
+
+/**
+ * Give the engine its reader of scanned pages: a function `(pixels, width, height, dpi)` that
+ * answers with the text of the picture, or throws. `pixels` - four bytes a pixel - is a view
+ * into the engine's memory and good only until the function returns: the reader has to take
+ * what it needs before it does anything else. The reader is a module of its own; see
+ * `modulesWanted`.
+ */
+export function setTextReader(reader: Function): void;
 
 export function start(): void;
 
@@ -247,6 +257,7 @@ export interface InitOutput {
     readonly setBrotliDecoder: (a: any) => void;
     readonly setMemoryLimit: (a: number) => void;
     readonly setPasswordPreparer: (a: any) => void;
+    readonly setTextReader: (a: any) => void;
     readonly start: () => void;
     readonly unreadableImage: (a: number, b: number, c: number, d: number) => any;
     readonly unusableAsset: (a: number, b: number, c: number, d: number) => any;

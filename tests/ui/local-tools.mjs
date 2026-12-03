@@ -15,7 +15,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -509,7 +509,9 @@ const told = (result, facts, extra = {}) => ({
  * them, and must not fetch the core as well; every other task must not fetch that module.
  * `places` marks a scenario of the tools that put something on pages: its task runs in the
  * module of those tools - or, where it has to see the pages (`draws`), in the one that draws -
- * and fetches neither of the other two.
+ * and fetches neither of the other two. `helpers` names the helpers from other authors a
+ * scenario needs - "qpdf" for fast web view, "tesseract" and "tesseract-eng" for the text of
+ * scans: its task fetches them, and no task of any other scenario does.
  */
 export const SCENARIOS = [
   {
@@ -954,6 +956,252 @@ export const SCENARIOS = [
       return told(result, [], { words: wordsOf(pages.join(" ")).length });
     },
   },
+  // ------------------------------------------------------------------ the tools of step 3c
+  {
+    id: "pdf-to-txt-recognised",
+    tool: "pdf-to-txt",
+    title: "PDF to TXT: the text of a scan is recognised on the device, by a reader that is fetched when a page needs it",
+    covers: ["a helper from other authors, fetched by the task that needs it"],
+    draws: true,
+    helpers: ["tesseract", "tesseract-eng"],
+    async run(ui, kit) {
+      // The file of the network test carries one line of text on its first page (its marker):
+      // that page has its text and is not read from its picture. The other pages are.
+      const own = checkPdf(kit.files.scanned).texts.map((page) => page.trim());
+      await ui.openTool("pdf-to-txt");
+      await ui.addFiles([kit.files.scanned]);
+      await ui.toggle("Recognise text in scanned pages", true);
+      const outcome = await ui.run(300_000);
+      const result = await ui.results(kit.folder("pdf-to-txt-recognised"));
+      assert.equal(result.files.length, 1);
+      const pages = readFileSync(result.files[0].path, "utf8")
+        .split(/^--- Page \d+ ---$/m)
+        .slice(1);
+      assert.equal(pages.length, own.length, "every page of the scan is in the text file");
+      let recognised = 0;
+      for (const [index, page] of pages.entries()) {
+        if (own[index] !== "") {
+          assert.deepEqual(wordsOf(page), wordsOf(own[index]), `page ${index + 1} has text of its own, which is taken as it is`);
+          continue;
+        }
+        recognised += 1;
+        // What the sheets said before they were scanned.
+        assert.match(page, new RegExp(`Alpha page ${index + 1}`), `the heading of page ${index + 1} is read from its picture`);
+        assert.match(page, /Quarterly revenue grew by twelve percent/, `page ${index + 1}`);
+        assert.match(page, /follow-up report in March/, `page ${index + 1}`);
+      }
+      assert.ok(recognised >= 2, "pages were read from their pictures");
+      assert.match(outcome.text, new RegExp(`Pages read with OCR\\s*${recognised}`), `the result says how many pages were read from their pictures: ${outcome.text}`);
+      return told(result, [], { recognisedPages: recognised });
+    },
+  },
+  {
+    id: "txt-to-pdf",
+    tool: "txt-to-pdf",
+    title: "TXT to PDF: notes in four alphabets become pages; the fonts for three of them are fetched when the text has been read",
+    covers: ["plain text is laid out on the device", "fonts are fetched when the text needs them"],
+    places: true,
+    async run(ui, kit) {
+      await ui.openTool("txt-to-pdf");
+      await ui.addFiles([kit.files.text]);
+      await ui.run();
+      const result = await ui.results(kit.folder("txt-to-pdf"));
+      assert.equal(result.files.length, 1);
+      assert.match(result.files[0].name, /\.pdf$/);
+      const facts = sound(result.files[0]);
+      // A second reader finds every word of the file on the pages, in their order - Cyrillic,
+      // Japanese and Greek among them, a line that had to be broken, and one after a tab.
+      const typed = readFileSync(kit.files.text, "utf8");
+      assert.deepEqual(wordsOf(facts.texts.join("\n")), wordsOf(typed.replace(/\f/g, "\n")), "the pages hold the words of the text file, in their order");
+      for (const phrase of ["Кириллица", "日本語", "Ελληνικά"]) {
+        assert.ok(facts.texts[0].includes(phrase), `“${phrase}” is on the first page`);
+      }
+      // The mark in the text that starts a new page does so.
+      const before = facts.texts.findIndex((page) => page.includes("Before the break"));
+      assert.ok(before >= 0 && !facts.texts[before].includes("After the break") && facts.texts[before + 1].includes("After the break"), "the page break of the text file is a page break of the PDF");
+      assert.ok(facts.sizes.every((size) => size[0] === 595.3 && size[1] === 841.9), `sheets of A4: ${JSON.stringify(facts.sizes[0])}`);
+      // The typewriter face every reader has, and parts of two fonts for the other alphabets.
+      assert.ok(facts.fonts.includes("Courier") && facts.fonts.some((font) => /NotoSans/.test(font)) && facts.fonts.some((font) => /DroidSansFallback/.test(font)), `fonts: ${facts.fonts.join(", ")}`);
+      return told(result, [facts], { fonts: facts.fonts });
+    },
+  },
+  {
+    id: "pdf-to-html",
+    tool: "pdf-to-html",
+    title: "PDF to HTML: a report and a file of photographs, each as one web page that needs no other file and leads nowhere",
+    covers: ["pictures stand in the page itself", "several files, one result each"],
+    draws: true,
+    async run(ui, kit) {
+      await ui.openTool("pdf-to-html");
+      await ui.addFiles([kit.files.report, kit.files.photos]);
+      await ui.run();
+      const result = await ui.results(kit.folder("pdf-to-html"));
+      assert.equal(result.files.length, 2);
+      const pages = result.files.map((file) => readFileSync(file.path, "utf8"));
+      for (const [index, page] of pages.entries()) {
+        assert.match(result.files[index].name, /\.html$/);
+        assert.ok(page.startsWith("<!DOCTYPE html>") && page.trimEnd().endsWith("</html>"), `${result.files[index].name} begins and ends as a web page does`);
+        // Nothing in it runs, and nothing in it is fetched: whoever opens it tells no one.
+        assert.doesNotMatch(page, /<(script|iframe|object|embed|link|base|form)\b/i, result.files[index].name);
+        assert.doesNotMatch(page, /\son[a-z]+\s*=/i, `${result.files[index].name} reacts to nothing`);
+        const addresses = [...page.matchAll(/\s(?:src|href|action|srcset|poster)\s*=\s*"([^"]*)"/gi)].map((match) => match[1]);
+        assert.ok(
+          addresses.every((address) => address.startsWith("data:image/")),
+          `${result.files[index].name} points to ${addresses.find((address) => !address.startsWith("data:image/"))?.slice(0, 60)}`,
+        );
+        assert.doesNotMatch(page, /url\(|@import/i, `${result.files[index].name}: its style sheet fetches nothing`);
+      }
+      // The text of the report, page by page, as a second reader of the PDF finds it.
+      const report = checkPdf(kit.files.report);
+      const sheets = pages[0].split(/<div id="page-\d+"/).slice(1);
+      assert.equal(sheets.length, report.pages, "one sheet for every page");
+      const shown = (sheet) => wordsOf(sheet.replace(/^[^>]*>/, "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'"));
+      for (const [index, sheet] of sheets.entries()) {
+        assert.deepEqual(shown(sheet).sort(), wordsOf(report.texts[index]).sort(), `page ${index + 1} of the report holds the words MuPDF reads`);
+      }
+      // The photographs are in the page as the JPEG files they are in the PDF.
+      const pictures = [...pages[1].matchAll(/src="data:image\/jpeg;base64,([^"]+)"/g)].map((match) => Buffer.from(match[1], "base64"));
+      assert.equal(pictures.length, 4, "the four photographs");
+      for (const [index, picture] of pictures.entries()) {
+        const file = path.join(kit.folder("pdf-to-html"), `photograph-${index + 1}.jpg`);
+        writeFileSync(file, picture);
+        const facts = checkPicture(file);
+        assert.ok(facts.ok && facts.format === "JPEG" && facts.width === 2400 && facts.height === 1800, `photograph ${index + 1}: ${JSON.stringify(facts)}`);
+      }
+      soundArchive(result);
+      return told(result, [], { pictures: pictures.length });
+    },
+  },
+  {
+    id: "compress-pdf",
+    tool: "compress-pdf",
+    title: "Compress PDF: a file of photographs and one of 600 pages get smaller, and their pages still show what they showed",
+    covers: ["the pictures of a file are made smaller on the device", "several files, one result each"],
+    draws: true,
+    async run(ui, kit) {
+      const sources = [kit.files.photos, kit.files.long];
+      await ui.openTool("compress-pdf");
+      await ui.addFiles(sources);
+      await ui.choose("Extreme");
+      const outcome = await ui.run(300_000);
+      const result = await ui.results(kit.folder("compress-pdf"));
+      assert.equal(result.files.length, 2);
+      const before = sources.map((file) => ({ bytes: statSync(file).size, facts: checkPdf(file) }));
+      // The photographs: every page drawn by a second reader, and compared with the page as it was.
+      const whole = before[0].facts.texts.map((_, index) => [index + 1, 0, 0, 1, 1]);
+      const facts = [sound(result.files[0], "", { against: sources[0], regions: whole }), sound(result.files[1])];
+      for (const [index, file] of result.files.entries()) {
+        assert.equal(facts[index].pages, before[index].facts.pages, `${file.name} has the pages it had`);
+        assert.deepEqual(facts[index].texts, before[index].facts.texts, `${file.name} has the text it had`);
+        assert.ok(file.bytes < before[index].bytes, `${file.name}: ${file.bytes} bytes from ${before[index].bytes}`);
+      }
+      assert.ok(result.files[0].bytes < before[0].bytes / 4, `the photographs take less than a quarter: ${result.files[0].bytes} bytes from ${before[0].bytes}`);
+      for (const [index, pictures] of facts[0].pictures.entries()) {
+        assert.equal(pictures.length, 1, `page ${index + 1} has its photograph`);
+        assert.ok(pictures[0].width < before[0].facts.pictures[index][0].width, `the photograph of page ${index + 1} has fewer pixels: ${pictures[0].width} across from ${before[0].facts.pictures[index][0].width}`);
+      }
+      // Smaller, not different: next to no part of a page looks clearly different.
+      for (const [index, share] of facts[0].changed.inside.entries()) {
+        assert.ok(share <= 0.03, `${(share * 100).toFixed(2)} % of page ${index + 1} looks different after compressing`);
+      }
+      assert.match(outcome.text, /\d+(\.\d+)?% smaller/, `the result says what was saved: ${outcome.text}`);
+      soundArchive(result);
+      return told(result, facts, { bytesBefore: before.map((entry) => entry.bytes) });
+    },
+  },
+  {
+    id: "optimize-pdf",
+    tool: "optimize-pdf",
+    title: "Optimize PDF: pictures at 96 dpi and in grey, the details removed, and the file arranged for fast web view by qpdf",
+    covers: ["a helper from other authors, fetched by the task that needs it"],
+    draws: true,
+    helpers: ["qpdf"],
+    async run(ui, kit) {
+      await ui.openTool("optimize-pdf");
+      await ui.addFiles([kit.files.photos]);
+      await ui.select(await ui.field("Maximum image resolution"), "96");
+      await ui.toggle("Convert images to greyscale", true);
+      await ui.toggle("Linearize for fast web view", true);
+      await ui.toggle("Document metadata", true);
+      const outcome = await ui.run(300_000);
+      const result = await ui.results(kit.folder("optimize-pdf"));
+      assert.equal(result.files.length, 1);
+      const before = { bytes: statSync(kit.files.photos).size, facts: checkPdf(kit.files.photos) };
+      const facts = sound(result.files[0]);
+      assert.equal(facts.pages, before.facts.pages);
+      assert.deepEqual(facts.texts, before.facts.texts, "the text is as it was");
+      // qpdf wrote it, and qpdf checks it: the tables at its beginning say where everything is.
+      assert.equal(facts.linearized, true, "the file is arranged for fast web view");
+      assert.equal(facts.linearizationSound, true, `qpdf finds fault with the arrangement: ${facts.linearizationSays}`);
+      for (const [index, pictures] of facts.pictures.entries()) {
+        assert.ok(pictures.length === 1 && pictures[0].colours === "DeviceGray", `the photograph of page ${index + 1} is grey: ${JSON.stringify(pictures)}`);
+        assert.ok(pictures[0].width < before.facts.pictures[index][0].width / 2, `... and has fewer pixels: ${pictures[0].width} across`);
+      }
+      assert.deepEqual(facts.details, {}, "what the document said about itself is gone");
+      assert.equal(facts.hasXmp, false);
+      assert.ok(result.files[0].bytes < before.bytes / 4, `${result.files[0].bytes} bytes from ${before.bytes}`);
+      for (const done of ["Images converted to greyscale", "Document metadata removed", "Linearized for fast web view"]) {
+        assert.ok(outcome.text.includes(done), `the result lists “${done}”: ${outcome.text}`);
+      }
+      return told(result, [facts], { bytesBefore: before.bytes, linearized: facts.linearized });
+    },
+  },
+  {
+    id: "compare-pdf",
+    tool: "compare-pdf",
+    title: "Compare PDFs: two versions of a report - the changed wording and the added page are listed, and marked on sheets that show both",
+    covers: ["two files, one report", "what the result page says about the task"],
+    draws: true,
+    async run(ui, kit) {
+      await ui.openTool("compare-pdf");
+      await ui.addFiles([kit.files.report, kit.files.reportV2]);
+      const outcome = await ui.run();
+      // The list of changes on the result page: two words on page 2, and the page that was added.
+      for (const said of ["twelve", "fifteen", "Appendix added in version two"]) {
+        assert.ok(outcome.text.includes(said), `the list of changes names “${said}”: ${outcome.text.slice(0, 400)}`);
+      }
+      const result = await ui.results(kit.folder("compare-pdf"));
+      assert.equal(result.files.length, 1);
+      const facts = sound(result.files[0]);
+      assert.equal(facts.pages, 5, "a first page, and a sheet for each of the four pairs of pages");
+      assert.match(facts.texts[0], /Comparison report/);
+      assert.match(facts.texts[0], /Changed passages: \d+/);
+      // Every sheet shows the page of the old version and the page of the new one: a second
+      // reader finds the heading of each on its sheet - twice where both versions have the page.
+      for (const number of [1, 2, 3]) {
+        const sheet = facts.texts[number];
+        assert.ok(sheet.includes(`Old - page ${number}`) && sheet.includes(`New - page ${number}`), `sheet ${number}: ${sheet.slice(0, 200)}`);
+        assert.equal(sheet.split(`Alpha page ${number}`).length - 1, 2, `sheet ${number} shows page ${number} of both versions`);
+      }
+      assert.ok(facts.texts[2].includes("twelve") && facts.texts[2].includes("fifteen"), "the old and the new wording are both on the sheet of page 2");
+      assert.ok(facts.texts[4].includes("Old - no page 4") && facts.texts[4].includes("Appendix added in version two"), `the added page: ${facts.texts[4]}`);
+      // Wide sheets: two pages side by side.
+      assert.ok(facts.sizes[1][0] > 2 * 595 && facts.sizes[1][1] > 841, JSON.stringify(facts.sizes[1]));
+      return told(result, [facts], { sheets: facts.pages - 1 });
+    },
+  },
+  {
+    id: "compare-pdf-by-the-look",
+    tool: "compare-pdf",
+    title: "Compare PDFs by laying the pages over each other: the pages that look different are named, and shown as pictures",
+    covers: ["pages are drawn on the device"],
+    draws: true,
+    async run(ui, kit) {
+      await ui.openTool("compare-pdf");
+      await ui.addFiles([kit.files.report, kit.files.reportV2]);
+      await ui.choose("Content overlay");
+      const outcome = await ui.run();
+      const named = [...outcome.text.matchAll(/Page (\d+): [\d.]+%/g)].map((match) => Number(match[1]));
+      assert.ok(named.includes(2) && named.includes(4) && !named.includes(3), `pages 2 and 4 look different, page 3 does not: ${JSON.stringify(named)}`);
+      assert.match(outcome.text, new RegExp(`Pages with visual differences \\(${named.length}\\)`));
+      const result = await ui.results(kit.folder("compare-pdf-by-the-look"));
+      const facts = sound(result.files[0]);
+      assert.equal(facts.pages, 5);
+      assert.match(facts.texts[0], /Visual differences/);
+      assert.deepEqual(facts.images.slice(1), [1, 1, 1, 1], "each pair of pages is one picture");
+      return told(result, [facts], { pagesThatDiffer: named });
+    },
+  },
   // ------------------------------------------------------------------ the tools that put something on pages
   {
     id: "add-text",
@@ -1242,8 +1490,7 @@ export const SCENARIOS = [
     draws: true,
     async run(ui, kit) {
       await openEditor(ui, "edit-pdf", kit.files.report);
-      // The eraser takes content out of a page, which the engine on this device does not do yet:
-      // a build with a server offers it and sends such a task there; a static build does not offer it.
+      // The eraser is one of the tools of the editor in every build: it has a scenario of its own.
       const eraserOffered = await ui.evaluate(() => Boolean(document.querySelector('[data-testid="tool-erase"]')));
       await ui.tool("text");
       await ui.click(await ui.pagePoint(0.2, 0.62));
@@ -1294,6 +1541,127 @@ export const SCENARIOS = [
       assert.ok(overlap(remarks.find((remark) => remark.type === "Highlight").box, line.box), "the highlight follows the line that was dragged over");
       showsOnlyThere(facts, [0.003, 0.2, 0.004, 0.004, 0.1, 0.02], "edit PDF");
       return told(result, [facts], { eraserOffered, remarks: remarks.map((remark) => remark.type) });
+    },
+  },
+  {
+    id: "edit-pdf-eraser",
+    tool: "edit-pdf",
+    title: "Edit PDF with the eraser: a heading is taken out of the page - out of its text too, not only out of sight - and a line is typed in the same task",
+    covers: ["content is taken out of a page on the device", "the editor removes and adds in one task"],
+    places: true,
+    draws: true,
+    async run(ui, kit) {
+      await openEditor(ui, "edit-pdf", kit.files.report);
+      // The heading of page 1 stands 71 to 95 points below the top of the sheet.
+      await ui.tool("erase");
+      await ui.drag(await ui.pagePoint(0.1, 0.075), await ui.pagePoint(0.5, 0.12, false));
+      await ui.placed(1);
+      await ui.tool("text");
+      await ui.click(await ui.pagePoint(0.2, 0.62));
+      await ui.wait(() => Boolean(document.querySelector('[data-testid="text-editor"]')));
+      await ui.keys(kit.secrets.typed);
+      await ui.click(await ui.pagePoint(0.85, 0.7, false));
+      await ui.wait(() => !document.querySelector('[data-testid="text-editor"]'));
+      await ui.placed(2);
+      await ui.run();
+      const result = await ui.results(kit.folder("edit-pdf-eraser"));
+      const facts = sound(result.files[0], "", {
+        phrases: [kit.secrets.typed, "Alpha page 1", "Paperloom keeps every document tidy"],
+        absent: ["Alpha page 1"],
+        against: kit.files.report,
+        regions: [
+          [1, 0.08, 0.055, 0.52, 0.14],
+          [1, 0.18, 0.58, 0.95, 0.66],
+        ],
+      });
+      // Gone from what a reader shows and finds, and from the bytes of the file.
+      assert.equal(facts.phrases["Alpha page 1"].length, 0, "the heading that was erased is not found on any page");
+      assert.deepEqual(facts.stillThere, [], "the erased heading is nowhere in the file");
+      assert.ok(!facts.texts[0].includes("Alpha page 1") && facts.texts[1].includes("Alpha page 2"), "the other pages keep their headings");
+      assert.equal(facts.phrases["Paperloom keeps every document tidy"].length, 3, "the text below the heading is kept on every page");
+      assert.equal(facts.phrases[kit.secrets.typed].length, 1, "the typed text is on the page");
+      // The place of the heading is empty now, the typed line shows, and the rest of the page looks as it did.
+      showsOnlyThere(facts, [0.01, 0.003], "the eraser");
+      return told(result, [facts], { erased: "Alpha page 1" });
+    },
+  },
+  {
+    id: "redact-pdf",
+    tool: "redact-pdf",
+    title: "Redact PDF: a name and what looks like an e-mail address, a phone, a card and a social security number are found, marked and taken out of the file",
+    covers: ["the search runs on the device", "what was redacted is in no byte of the result"],
+    draws: true,
+    async run(ui, kit) {
+      const secrets = ["Dana Whitfield", "dana.whitfield@example.com", "415-555-0134", "4111 1111 1111 1111", "123-45-6789"];
+      const before = checkPdf(kit.files.letter, "", { absent: secrets });
+      assert.deepEqual(before.stillThere, secrets, "the file holds what is to be removed");
+      await openEditor(ui, "redact-pdf", kit.files.letter);
+      for (const pattern of ["E-mail addresses", "Phone numbers", "Card numbers", "US social security numbers"]) {
+        await ui.pressText("label", pattern);
+      }
+      await ui.type('[data-testid="editor-search"]', "dana whitfield");
+      await ui.pressText("button", "Find and mark");
+      // One mark for each: the name, the address, the phone number, the card number that is
+      // one (the other row of sixteen digits is not), and the social security number.
+      await ui.placed(5);
+      assert.match(await ui.text(), /5 matches marked on 1 page/);
+      const outcome = await ui.run();
+      assert.match(outcome.text, /Redactions applied\s*5 on 1 page/, outcome.text);
+      const result = await ui.results(kit.folder("redact-pdf"));
+      const kept = ["Order total: 1,280.00", "Not a card: 1234 5678 9012 3456", "Customer record - CONFIDENTIAL"];
+      // What the document says about itself goes too, unless the visitor keeps it. (The sample
+      // has a title that is also the heading of its page, which stays: that one is not looked for.)
+      const details = Object.values(before.details).filter((value) => value && value !== "None" && !before.texts.some((page) => page.includes(value)));
+      assert.ok(details.length >= 1, "the file says something about itself that is not on its page");
+      const facts = sound(result.files[0], "", { phrases: [...secrets, ...kept], absent: [...secrets, ...details] });
+      for (const secret of secrets) {
+        assert.equal(facts.phrases[secret].length, 0, `a second reader still finds “${secret}” on the page`);
+      }
+      assert.deepEqual(facts.stillThere, [], "what was redacted, and what the document said about itself, is nowhere in the file");
+      for (const phrase of kept) {
+        assert.equal(facts.phrases[phrase].length, 1, `“${phrase}” was not marked and is kept`);
+      }
+      for (const label of ["Name:", "Email:", "Phone:", "Card:", "SSN:"]) {
+        assert.ok(facts.texts[0].includes(label), `the word “${label}” in front of what was removed is kept`);
+      }
+      assert.deepEqual(facts.details, {}, "the details of the document are removed");
+      assert.deepEqual(facts.images, before.images, "the photograph, which no mark touches, is kept");
+      return told(result, [facts], { redactions: 5 });
+    },
+  },
+  {
+    id: "redact-a-photograph",
+    tool: "redact-pdf",
+    title: "Redact PDF: a box drawn over a part of a photograph - the picture in the file has no pixels there any more",
+    covers: ["a picture under a mark is cut on the device", "the task is judged by the pictures it has to make again"],
+    draws: true,
+    async run(ui, kit) {
+      await openEditor(ui, "redact-pdf", kit.files.photos);
+      // The photograph of page 1 lies between 0.12 and 0.88 of the width and 0.11 and 0.51 of the height.
+      await ui.tool("redact");
+      await ui.drag(await ui.pagePoint(0.3, 0.2), await ui.pagePoint(0.6, 0.4, false));
+      await ui.placed(1);
+      const outcome = await ui.run(300_000);
+      assert.match(outcome.text, /Redactions applied\s*1 on 1 page/, outcome.text);
+      const result = await ui.results(kit.folder("redact-a-photograph"));
+      const before = checkPdf(kit.files.photos);
+      const facts = sound(result.files[0], "", {
+        against: kit.files.photos,
+        regions: [[1, 0.28, 0.18, 0.62, 0.42]],
+        blanked: [[1, 0.32, 0.22, 0.58, 0.38]],
+      });
+      assert.equal(facts.pages, before.pages);
+      assert.deepEqual(facts.texts, before.texts, "the text of the pages is as it was");
+      assert.deepEqual(facts.images, before.images, "every page keeps its photograph");
+      // A black box where it was drawn, and the page as it was around it.
+      showsOnlyThere(facts, [0.6], "the box over the photograph");
+      // Not painted over: taken out. The picture as the file holds it is of one colour there.
+      const under = facts.blanked[0];
+      assert.ok(under.picture, "the box lies on the photograph");
+      assert.ok(under.spread <= 24 && under.brightest <= 40, `the photograph still holds pixels under the box: ${JSON.stringify(under)}`);
+      // Whole as it was, and as large: the photograph is not replaced by a picture of the page.
+      assert.deepEqual([facts.pictures[0][0].width, facts.pictures[0][0].height], [before.pictures[0][0].width, before.pictures[0][0].height], "the photograph keeps its pixels elsewhere");
+      return told(result, [facts], { underTheBox: under });
     },
   },
   {
@@ -1739,6 +2107,12 @@ export const LOCAL_TOOL_SLUGS = [
   "add-annotations",
   "fill-pdf-forms",
   "flatten-pdf",
+  "txt-to-pdf",
+  "pdf-to-html",
+  "compress-pdf",
+  "optimize-pdf",
+  "compare-pdf",
+  "redact-pdf",
 ];
 
 /** A folder for the results of each scenario, below `root`. */

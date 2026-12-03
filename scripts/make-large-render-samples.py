@@ -7,8 +7,12 @@ sample files of the engine check are small, and the large files that script make
 tools hold bytes that are not pictures - which the tools that only move pages never notice, and
 a tool that draws them does. So real ones are made here:
 
-  album-16.pdf, album-64.pdf   photographs of 12 megapixels, one to a page, as a phone takes them
+  album-16.pdf, album-64.pdf,  photographs of 12 megapixels, one to a page, as a phone takes them
+  album-128.pdf
   scan-64.pdf                  a scan of 38 sheets: A4 at 300 dpi, grey, JPEG
+  fax-400.pdf                  400 printed sheets as a fax machine or an office scanner stores
+                               them: A4 at 300 dpi, black and white, packed with the method of fax
+                               group 4 - far smaller than a web page can hold such a sheet
   plan-a0.pdf                  one sheet of A0 with lines and labels, as a building plan has them
   text-5000.pdf                5,000 pages of text
   reviewed-64.pdf              album-64.pdf after a review: remarks of five kinds on every page,
@@ -96,6 +100,68 @@ def scan(name: str, sheets: int) -> None:
         page = document.new_page(width=595, height=842)
         page.insert_image(page.rect, stream=sheet(2480, 3508, 5000 + number))
     save(document, name)
+
+
+def fax_sheet(number: int) -> tuple[bytes, int, int]:
+    """A printed page as a fax machine stores it: black and white, packed with the method of group 4."""
+    printed = pymupdf.open()
+    page = printed.new_page(width=595, height=842)
+    words = "The quarterly figures follow the plan closely and every department reports its own numbers in the table below".split()
+    lines = [" ".join(words[(number + line + offset) % len(words)] for offset in range(11)) for line in range(44)]
+    page.insert_text((56, 72), f"Sheet {number}\n\n" + "\n".join(lines), fontsize=10)
+    drawn = page.get_pixmap(dpi=300, colorspace=pymupdf.csGRAY)
+    black_and_white = Image.frombytes("L", (drawn.width, drawn.height), drawn.samples).point(lambda value: 255 if value > 128 else 0).convert("1", dither=Image.Dither.NONE)
+    packed = io.BytesIO()
+    # One strip for the whole sheet: what is packed is then one piece, as a PDF wants it.
+    black_and_white.save(packed, "TIFF", compression="group4", tiffinfo={278: drawn.height})
+    stored = Image.open(io.BytesIO(packed.getvalue()))
+    (offset,), (length,) = stored.tag_v2[273], stored.tag_v2[279]
+    return packed.getvalue()[offset : offset + length], drawn.width, drawn.height
+
+
+def fax(name: str, sheets: int) -> None:
+    """Written object by object: no program at hand puts a picture into a PDF packed this way."""
+    packed_sheets = [fax_sheet(number) for number in range(1, sheets + 1)]
+
+    def written(black_is_one: bool) -> bytes:
+        objects: list[bytes] = [b"", b""]
+        kids = []
+        for data, width, height in packed_sheets:
+            head = (
+                f"<< /Type /XObject /Subtype /Image /Width {width} /Height {height} /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /CCITTFaxDecode "
+                f"/DecodeParms << /K -1 /Columns {width} /Rows {height} /BlackIs1 {'true' if black_is_one else 'false'} >> /Length {len(data)} >>\nstream\n"
+            )
+            objects.append(head.encode() + data + b"\nendstream")
+            picture = len(objects)
+            drawn = b"q 595 0 0 842 0 0 cm /Im0 Do Q"
+            objects.append(f"<< /Length {len(drawn)} >>\nstream\n".encode() + drawn + b"\nendstream")
+            objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 {picture} 0 R >> >> /Contents {picture + 1} 0 R >>".encode())
+            kids.append(len(objects))
+        objects[0] = b"<< /Type /Catalog /Pages 2 0 R >>"
+        objects[1] = f"<< /Type /Pages /Count {len(kids)} /Kids [{' '.join(f'{kid} 0 R' for kid in kids)}] >>".encode()
+        file = io.BytesIO()
+        file.write(b"%PDF-1.5\n%\xe2\xe3\xcf\xd3\n")
+        places = []
+        for number, body in enumerate(objects, start=1):
+            places.append(file.tell())
+            file.write(f"{number} 0 obj\n".encode() + body + b"\nendobj\n")
+        table = file.tell()
+        file.write(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode())
+        for place in places:
+            file.write(f"{place:010d} 00000 n \n".encode())
+        file.write(f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{table}\n%%EOF\n".encode())
+        return file.getvalue()
+
+    # Which of its two colours a packed sheet calls black is a matter of the program that packed
+    # it: the first page is looked at, and has to be a white sheet with dark writing.
+    for black_is_one in (False, True):
+        file = written(black_is_one)
+        first = pymupdf.open(stream=file, filetype="pdf")[0].get_pixmap(dpi=20, colorspace=pymupdf.csGRAY)
+        if sum(first.samples) / len(first.samples) > 128:
+            (target / name).write_bytes(file)
+            print(f"{name}: {len(file) / 1_000_000:.1f} MB")
+            return
+    raise SystemExit("the sheets of the fax come out dark either way")
 
 
 def plan(name: str) -> None:
@@ -188,7 +254,9 @@ def picture(name: str) -> None:
 wanted = {
     "album-16.pdf": lambda: album("album-16.pdf", 16),
     "album-64.pdf": lambda: album("album-64.pdf", 64),
+    "album-128.pdf": lambda: album("album-128.pdf", 128),
     "scan-64.pdf": lambda: scan("scan-64.pdf", 38),
+    "fax-400.pdf": lambda: fax("fax-400.pdf", 400),
     "plan-a0.pdf": lambda: plan("plan-a0.pdf"),
     "text-5000.pdf": lambda: text("text-5000.pdf", 5000),
     # After album-64.pdf, which it is made of.

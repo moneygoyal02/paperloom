@@ -14,6 +14,7 @@ from pathlib import Path
 
 def test_export_samples(
     text_pdf,
+    revised_pdf,
     second_pdf,
     mixed_pdf,
     large_pdf,
@@ -45,6 +46,7 @@ def test_export_samples(
     target.mkdir(parents=True, exist_ok=True)
     files = [
         text_pdf,
+        revised_pdf,
         second_pdf,
         mixed_pdf,
         large_pdf,

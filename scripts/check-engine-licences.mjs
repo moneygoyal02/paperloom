@@ -14,9 +14,15 @@
 //
 // The texts of the licences travel with the modules: public/engine/THIRD-PARTY-LICENSES.txt
 // (scripts/make-engine-notices.mjs) and public/engine/FONT-LICENSES.txt.
+//
+// The two helpers from other authors - Tesseract and qpdf, compiled to WebAssembly by two npm
+// packages - are no Rust packages. They are listed with the packages they come from and what is
+// compiled into them (scripts/engine-helpers.mjs), and their texts travel in
+// public/engine/HELPER-LICENSES.txt (scripts/vendor-helpers.mjs).
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { HELPER_FILES, HELPER_LICENCES, HELPER_PACKAGES } from "./engine-helpers.mjs";
 import { COPIES, enginePackages, projectRoot } from "./engine-packages.mjs";
 
 /** Licences that allow the engine to be shipped inside an AGPL-licensed application, with what they ask for. */
@@ -155,6 +161,30 @@ const fonts = Object.entries(manifest.fonts ?? {}).map(([name, font]) => {
 });
 console.log(`[check:licences] ${fonts.length} font files: ${fonts.map((font) => `${font.name} (${font.licence})`).join(", ")}`);
 
+// The helpers from other authors: every file the manifest lists comes from a package that is
+// named with its licences, and the text that travels with the files names package and version.
+const HELPER_TEXTS = `public/engine/${HELPER_LICENCES}`;
+const helperTexts = existsSync(join(projectRoot, HELPER_TEXTS)) ? readFileSync(join(projectRoot, HELPER_TEXTS), "utf8") : null;
+if (helperTexts === null) {
+  fail(`${HELPER_TEXTS} is missing (npm run build:helpers writes it)`);
+}
+const helperPackages = Object.entries(HELPER_PACKAGES).map(([name, helper]) => {
+  if (helperTexts !== null && !helperTexts.includes(`${name} ${helper.version}`)) {
+    fail(`${HELPER_TEXTS} does not name ${name} ${helper.version}`);
+  }
+  return { package: name, version: helper.version, holds: helper.holds, licence: helper.licence, from: helper.from, text: HELPER_TEXTS };
+});
+const helperFiles = HELPER_FILES.map((helper) => {
+  const listed = manifest.helpers?.[helper.name];
+  if (!listed) {
+    fail(`the manifest of the engine does not list the helper file ${helper.name}`);
+  } else if (listed.sha256 !== helper.sha256) {
+    fail(`the helper file ${helper.name} is not the file that was reviewed (its checksum differs)`);
+  }
+  return { name: helper.name, what: helper.what, file: listed?.file ?? null, bytes: listed?.bytes ?? null, brotliBytes: listed?.brotliBytes ?? null, sha256: helper.sha256 };
+});
+console.log(`[check:licences] ${helperFiles.length} files of ${helperPackages.length} helpers from other authors: ${helperPackages.map((helper) => `${helper.package} ${helper.version} (${helper.licence})`).join("; ")}`);
+
 const target = process.argv.indexOf("--write");
 if (target > 0 && process.argv[target + 1]) {
   writeFileSync(
@@ -163,13 +193,14 @@ if (target > 0 && process.argv[target + 1]) {
       {
         checked: new Date().toISOString(),
         accepted: [...ACCEPTED],
-        licenceTexts: [PACKAGE_TEXTS, FONT_TEXTS],
+        licenceTexts: [PACKAGE_TEXTS, FONT_TEXTS, HELPER_TEXTS],
         modules,
         shippedInTheBrowserModules: lists[0],
         onlyWhileTheModulesAreBuilt: lists[1],
         onlyInTheNativeTestRunner: lists[2],
         copiesOfCodeFromElsewhere: copies,
         fonts,
+        helpersFromOtherAuthors: { packages: helperPackages, files: helperFiles },
       },
       null,
       2,

@@ -8,7 +8,7 @@ import { test } from "node:test";
 
 import { MEMORY_MODELS } from "../../src/engine/limits";
 import { EDITOR_TOOLS, engineKindOf, ENGINE_QUESTIONS, ENGINE_TOOLS, LOCAL_TOOLS as ENGINE_LOCAL_TOOLS, needsPages } from "../../src/engine/protocol";
-import { ALL_TOOLS, LOCAL_TOOLS, needsServer, NEVER_LOCAL_TOOLS, registryProblems, staticBuildProblems, TOOLS } from "../../src/lib/tools/registry";
+import { ALL_TOOLS, LOCAL_TOOLS, NEVER_LOCAL_TOOLS, registryProblems, staticBuildProblems, TOOLS } from "../../src/lib/tools/registry";
 
 /** The 16 tools of phase 2, in the order of the plan. They are local since step 2b. */
 const PHASE_2 = [
@@ -37,9 +37,13 @@ const STEP_3A = ["pdf-to-jpg", "pdf-to-png", "pdf-to-txt"];
 const EDITORS = ["edit-pdf", "add-text", "add-images", "add-shapes", "add-signatures", "highlight-text", "draw-on-pdf", "add-annotations"];
 const STEP_3B = [...EDITORS, "fill-pdf-forms", "flatten-pdf"];
 
-const LOCAL_NOW = [...PHASE_2, ...STEP_3A, ...STEP_3B];
+/** The tools of step 3c: the last six of phase 3. All but TXT to PDF have to see the pages. */
+const STEP_3C_SEEING = ["pdf-to-html", "compress-pdf", "optimize-pdf", "compare-pdf", "redact-pdf"];
+const STEP_3C = ["txt-to-pdf", ...STEP_3C_SEEING];
 
-/** The kinds of element an editor places, and whether one has to read the text of the page. */
+const LOCAL_NOW = [...PHASE_2, ...STEP_3A, ...STEP_3B, ...STEP_3C];
+
+/** The kinds of element an editor places, and whether one has to see the page: to read its text, or to take something out of it. */
 const ELEMENT_KINDS: Array<[string, boolean]> = [
   ["text", false],
   ["image", false],
@@ -53,6 +57,7 @@ const ELEMENT_KINDS: Array<[string, boolean]> = [
   ["highlight", true],
   ["underline", true],
   ["strikeout", true],
+  ["erase", true],
 ];
 
 test("every tool says where it runs, and the answer comes from one place", () => {
@@ -78,17 +83,23 @@ test("PDF to Word, PDF to Excel and PDF to PDF/A never become local", () => {
   assert.equal(ALL_TOOLS.filter((tool) => !tool.neverLocal).length, 43);
 });
 
-test("step 3b adds ten tools to the 19 before it: 29 are local, the other 17 still use the server", () => {
-  assert.equal(LOCAL_NOW.length, 29);
-  assert.equal(new Set(LOCAL_NOW).size, 29);
+test("step 3c adds six tools to the 29 before it: 35 are local, the other 11 still use the server", () => {
+  assert.equal(LOCAL_NOW.length, 35);
+  assert.equal(new Set(LOCAL_NOW).size, 35);
   assert.deepEqual([...LOCAL_TOOLS].sort(), [...LOCAL_NOW].sort());
   assert.equal(TOOLS.length, 46, "the tests run as a build with a server");
   assert.deepEqual(
     TOOLS.filter((tool) => tool.execution === "local").map((tool) => tool.slug).sort(),
     [...LOCAL_NOW].sort(),
   );
-  assert.equal(TOOLS.filter((tool) => tool.execution === "server").length, 17);
-  // The whole category "Edit PDF" is local now.
+  assert.equal(TOOLS.filter((tool) => tool.execution === "server").length, 11);
+  // What still uses the server: the conversions that need an office program or a browser, the
+  // two tools that need a certificate or a helper of their own, and the three that never move.
+  assert.deepEqual(
+    TOOLS.filter((tool) => tool.execution === "server").map((tool) => tool.slug).sort(),
+    ["epub-to-pdf", "excel-to-pdf", "html-to-pdf", "linearize-pdf", "pdf-to-excel", "pdf-to-pdfa", "pdf-to-powerpoint", "pdf-to-word", "powerpoint-to-pdf", "sign-pdf", "word-to-pdf"],
+  );
+  // The whole category "Edit PDF" is local.
   const editing = ALL_TOOLS.filter((tool) => tool.category === "edit").map((tool) => tool.slug);
   assert.deepEqual([...editing].sort(), [...EDITORS, "fill-pdf-forms"].sort());
   assert.deepEqual([...EDITOR_TOOLS].sort(), [...EDITORS].sort());
@@ -104,9 +115,12 @@ test("the registry and the engine name the same local tools, and every one has a
 });
 
 test("only a job that has to see the pages fetches the module that draws them", () => {
-  for (const tool of STEP_3A) {
+  for (const tool of [...STEP_3A, ...STEP_3C_SEEING, "find-text"]) {
     assert.equal(engineKindOf(tool, {}), "render", tool);
   }
+  // TXT to PDF writes pages and looks at none: it is a tool of the module that puts something on pages.
+  assert.equal(engineKindOf("txt-to-pdf", {}), "edit");
+  assert.equal(engineKindOf("txt-to-pdf", { mode: "auto", rasterize: true, elements: [{ type: "erase" }] }), "edit");
   assert.equal(engineKindOf("crop-pdf", { mode: "auto" }), "render");
   assert.equal(engineKindOf("crop-pdf", { mode: "box" }), "core");
   assert.equal(engineKindOf("crop-pdf", { mode: "margins" }), "core");
@@ -161,30 +175,22 @@ test("only Highlight text looks for phrases, and only Flatten PDF turns pages in
   assert.equal(engineKindOf("fill-pdf-forms", { flatten: true, values: { name: "Ada" } }), "edit");
 });
 
-test("one task of a local tool still goes to the server: recognising the text of scans", () => {
-  assert.equal(needsServer("pdf-to-txt", { ocr: true }), true);
-  assert.equal(needsServer("pdf-to-txt", { ocr: false }), false);
-  assert.equal(needsServer("pdf-to-txt", {}), false);
-  assert.equal(needsServer("pdf-to-jpg", { ocr: true }), false);
-  // This build has a server, so the choice is offered; a static build leaves it out (scripts/harden-static.ts checks the built pages).
+test("no task of a local tool goes to the server: recognising the text of scans is on the device", () => {
   const toText = ALL_TOOLS.find((tool) => tool.slug === "pdf-to-txt");
-  assert.ok(toText?.fields.some((field) => field.key === "ocr"));
+  const switched = toText?.fields.find((field) => field.key === "ocr");
+  assert.ok(switched && switched.type === "toggle" && switched.default === false, "the choice is offered, and off until it is asked for");
+  // The same module reads the text of a page and draws the page for the reader of scans.
+  assert.equal(engineKindOf("pdf-to-txt", { ocr: true }), "render");
+  assert.equal(engineKindOf("pdf-to-txt", { ocr: false }), "render");
 });
 
-test("another one is the eraser of Edit PDF, which takes content out of a page", () => {
-  assert.equal(needsServer("edit-pdf", { elements: [{ type: "text" }, { type: "erase" }] }), true);
-  assert.equal(needsServer("edit-pdf", { elements: [{ type: "text" }, { type: "rect" }] }), false);
-  assert.equal(needsServer("edit-pdf", { elements: [] }), false);
-  assert.equal(needsServer("edit-pdf", {}), false);
-  assert.equal(needsServer("edit-pdf", { elements: "erase" }), false);
-  assert.equal(needsServer("edit-pdf", { elements: [null, "erase", ["erase"]] }), false);
-  // Only Edit PDF has an eraser; the engine refuses the element everywhere else.
-  for (const tool of STEP_3B) {
-    if (tool !== "edit-pdf") {
-      assert.equal(needsServer(tool, { elements: [{ type: "erase" }], rasterize: true, flatten: true, ocr: true }), false, tool);
-    }
-  }
-  // This build has a server, so the eraser is in the toolbar; a static build leaves it out (scripts/harden-static.ts checks the built pages).
+test("and so is the eraser of Edit PDF, which takes content out of a page", () => {
+  assert.equal(engineKindOf("edit-pdf", { elements: [{ type: "text" }, { type: "erase" }] }), "render");
+  assert.equal(engineKindOf("edit-pdf", { elements: [{ type: "text" }, { type: "rect" }] }), "edit");
+  assert.equal(engineKindOf("edit-pdf", { elements: [] }), "edit");
+  assert.equal(engineKindOf("edit-pdf", { elements: "erase" }), "edit");
+  assert.equal(engineKindOf("edit-pdf", { elements: [null, "erase", ["erase"]] }), "edit");
+  // Only Edit PDF has an eraser in its toolbar; the engine refuses the element everywhere else.
   const editor = ALL_TOOLS.find((tool) => tool.slug === "edit-pdf");
   assert.ok(editor?.workspace?.type === "editor" && editor.workspace.tools.includes("erase"));
   for (const tool of ALL_TOOLS) {
@@ -194,11 +200,18 @@ test("another one is the eraser of Edit PDF, which takes content out of a page",
   }
 });
 
+test("Optimize PDF offers only what the engine acts on", () => {
+  const optimize = ALL_TOOLS.find((tool) => tool.slug === "optimize-pdf");
+  const keys = optimize?.fields.map((field) => field.key) ?? [];
+  // Fonts are not cut down, and unused objects and object streams are not a choice: see the entry.
+  for (const gone of ["subsetFonts", "removeUnused", "objectStreams"]) {
+    assert.ok(!keys.includes(gone), gone);
+  }
+  assert.deepEqual(keys, ["imageDpi", "imageQuality", "grayscale", "compressStreams", "linearize", "removeThumbnails", "removeMetadata", "removeBookmarks", "removeJavascript", "removeAttachments"]);
+  assert.ok(!/subset/i.test(optimize?.description ?? ""));
+});
+
 test("trimming white margins automatically is local since step 3a", () => {
-  assert.equal(needsServer("crop-pdf", { mode: "auto" }), false);
-  assert.equal(needsServer("crop-pdf", { mode: "box" }), false);
-  assert.equal(needsServer("crop-pdf", { mode: "margins" }), false);
-  assert.equal(needsServer("merge-pdf", { mode: "auto" }), false);
   const crop = ALL_TOOLS.find((tool) => tool.slug === "crop-pdf");
   const mode = crop?.fields.find((field) => field.key === "mode");
   assert.ok(mode && (mode.type === "segmented" || mode.type === "select"));
@@ -208,11 +221,11 @@ test("trimming white margins automatically is local since step 3a", () => {
 test("a static build refuses a tool that needs the server, and the three tools in any case", () => {
   assert.deepEqual(staticBuildProblems([]), []);
   assert.deepEqual(staticBuildProblems([{ slug: "merge-pdf", execution: "local", neverLocal: false }]), []);
-  assert.deepEqual(staticBuildProblems([{ slug: "compress-pdf", execution: "server", neverLocal: false }]), ["compress-pdf still needs the server and must not be in a static build."]);
+  assert.deepEqual(staticBuildProblems([{ slug: "word-to-pdf", execution: "server", neverLocal: false }]), ["word-to-pdf still needs the server and must not be in a static build."]);
   // Even if someone marked one of the three as local by mistake.
   assert.deepEqual(staticBuildProblems([{ slug: "pdf-to-word", execution: "local", neverLocal: true }]), ["pdf-to-word never becomes local and must not be in a static build."]);
   // What a static build is given - the local tools - is fine; all 46 would not be.
   assert.deepEqual(staticBuildProblems(ALL_TOOLS.filter((tool) => tool.execution === "local")), []);
-  assert.equal(staticBuildProblems(ALL_TOOLS).length, 17);
+  assert.equal(staticBuildProblems(ALL_TOOLS).length, 11);
   assert.equal(staticBuildProblems(ALL_TOOLS).filter((problem) => problem.includes("never becomes local")).length, 3);
 });

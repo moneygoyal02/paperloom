@@ -1,0 +1,1015 @@
+{
+  "engine": "paperloom-engine.exe",
+  "reader": "MuPDF 1.28.6, qpdf 12.4.2",
+  "pagesOfEachFile": 12,
+  "totals": {
+    "a box in the middle": {
+      "clean": 53,
+      "pages as pictures": 1
+    },
+    "a band across the top": {
+      "clean": 52,
+      "pages as pictures": 1,
+      "refused": 1
+    },
+    "a word": {
+      "clean": 40,
+      "pages as pictures": 0
+    }
+  },
+  "files": [
+    {
+      "file": "chrome-article-aes128.pdf",
+      "pages": 3,
+      "a box in the middle": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 10,
+        "pagesAsPictures": 0,
+        "word": "Quarterly",
+        "problems": []
+      }
+    },
+    {
+      "file": "chrome-article-aes256.pdf",
+      "pages": 3,
+      "a box in the middle": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 10,
+        "pagesAsPictures": 0,
+        "word": "Quarterly",
+        "problems": []
+      }
+    },
+    {
+      "file": "chrome-article-linearized.pdf",
+      "pages": 3,
+      "a box in the middle": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 10,
+        "pagesAsPictures": 0,
+        "word": "Quarterly",
+        "problems": []
+      }
+    },
+    {
+      "file": "chrome-article-plain-objects.pdf",
+      "pages": 3,
+      "a box in the middle": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 10,
+        "pagesAsPictures": 0,
+        "word": "Quarterly",
+        "problems": []
+      }
+    },
+    {
+      "file": "chrome-article-rc4.pdf",
+      "pages": 3,
+      "a box in the middle": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 10,
+        "pagesAsPictures": 0,
+        "word": "Quarterly",
+        "problems": []
+      }
+    },
+    {
+      "file": "chrome-article-restricted.pdf",
+      "pages": 3,
+      "a box in the middle": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 10,
+        "pagesAsPictures": 0,
+        "word": "Quarterly",
+        "problems": []
+      }
+    },
+    {
+      "file": "chrome-article.pdf",
+      "pages": 3,
+      "a box in the middle": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 10,
+        "pagesAsPictures": 0,
+        "word": "Quarterly",
+        "problems": []
+      }
+    },
+    {
+      "file": "chrome-graphics.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "word": "Gradients",
+        "problems": []
+      }
+    },
+    {
+      "file": "chrome-scripts.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "word": "sentence",
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-alphabet.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 10,
+        "pagesAsPictures": 0,
+        "word": "abcdefghijklmnopqrstuvwxyz",
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-colorcir.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "word": "Green",
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-doretree.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-escher.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-example-annots.pdf",
+      "pages": 6,
+      "a box in the middle": {
+        "redactions": 6,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 6,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 17,
+        "pagesAsPictures": 0,
+        "word": "Solid",
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-example-spots2.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-example-text_graph_image_cmyk_rgb.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "word": "Image",
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-example-text_graphic_image.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "word": "Black",
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-golfer.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-grayalph.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-ridt91.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 1,
+        "why": [
+          "page 1: a picture that stands in the instructions of the page itself"
+        ],
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 1,
+        "why": [
+          "page 1: a picture that stands in the instructions of the page itself"
+        ],
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-snowflak.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-spots.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-tiger.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-transparency_example.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-vasarely.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "gs-waterfal.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "word": "Courier",
+        "problems": []
+      }
+    },
+    {
+      "file": "handmade-picture-encodings.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "word": "group",
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-annotations.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "word": "Quarterly",
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-boxes-rotation.pdf",
+      "pages": 8,
+      "a box in the middle": {
+        "redactions": 8,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 8,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 11,
+        "pagesAsPictures": 0,
+        "word": "Quarterly",
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-cjk-builtin.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "refused": "UNSUPPORTED_FILE",
+        "why": "Page 1 of \u201cmupdf-cjk-builtin.pdf\u201d has text or pictures this application cannot read, at or near a marked area. The page can neither be taken apart safely nor be"
+      },
+      "a word": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "word": "Latin",
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-columns-table.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 6,
+        "pagesAsPictures": 0,
+        "word": "Quarterly",
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-embedded-fonts.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "word": "Quarterly",
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-images.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-layers.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 3,
+        "pagesAsPictures": 0,
+        "word": "layer",
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-long.pdf",
+      "pages": 40,
+      "a box in the middle": {
+        "redactions": 12,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 12,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 360,
+        "pagesAsPictures": 0,
+        "word": "Paragraph",
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-rotated-text.pdf",
+      "pages": 4,
+      "a box in the middle": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 10,
+        "pagesAsPictures": 0,
+        "word": "degrees",
+        "pagesWhereTheWordRunsAtASlant": [
+          1
+        ],
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-shapes.pdf",
+      "pages": 1,
+      "a box in the middle": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 1,
+        "pagesAsPictures": 0,
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-text-fonts-aes128.pdf",
+      "pages": 2,
+      "a box in the middle": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 12,
+        "pagesAsPictures": 0,
+        "word": "quick",
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-text-fonts-aes256.pdf",
+      "pages": 2,
+      "a box in the middle": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 12,
+        "pagesAsPictures": 0,
+        "word": "quick",
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-text-fonts-linearized.pdf",
+      "pages": 2,
+      "a box in the middle": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 12,
+        "pagesAsPictures": 0,
+        "word": "quick",
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-text-fonts-plain-objects.pdf",
+      "pages": 2,
+      "a box in the middle": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 12,
+        "pagesAsPictures": 0,
+        "word": "quick",
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-text-fonts-rc4.pdf",
+      "pages": 2,
+      "a box in the middle": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 12,
+        "pagesAsPictures": 0,
+        "word": "quick",
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-text-fonts-restricted.pdf",
+      "pages": 2,
+      "a box in the middle": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 12,
+        "pagesAsPictures": 0,
+        "word": "quick",
+        "problems": []
+      }
+    },
+    {
+      "file": "mupdf-text-fonts.pdf",
+      "pages": 2,
+      "a box in the middle": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 12,
+        "pagesAsPictures": 0,
+        "word": "quick",
+        "problems": []
+      }
+    },
+    {
+      "file": "office-sheet.pdf",
+      "pages": 4,
+      "a box in the middle": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "word": "North",
+        "problems": []
+      }
+    },
+    {
+      "file": "office-slides.pdf",
+      "pages": 2,
+      "a box in the middle": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 2,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 6,
+        "pagesAsPictures": 0,
+        "word": "Shape",
+        "pagesWhereTheWordRunsAtASlant": [
+          2
+        ],
+        "problems": []
+      }
+    },
+    {
+      "file": "office-text-aes128.pdf",
+      "pages": 4,
+      "a box in the middle": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 25,
+        "pagesAsPictures": 0,
+        "word": "report",
+        "problems": []
+      }
+    },
+    {
+      "file": "office-text-aes256.pdf",
+      "pages": 4,
+      "a box in the middle": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 25,
+        "pagesAsPictures": 0,
+        "word": "report",
+        "problems": []
+      }
+    },
+    {
+      "file": "office-text-linearized.pdf",
+      "pages": 4,
+      "a box in the middle": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 25,
+        "pagesAsPictures": 0,
+        "word": "report",
+        "problems": []
+      }
+    },
+    {
+      "file": "office-text-plain-objects.pdf",
+      "pages": 4,
+      "a box in the middle": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 25,
+        "pagesAsPictures": 0,
+        "word": "report",
+        "problems": []
+      }
+    },
+    {
+      "file": "office-text-rc4.pdf",
+      "pages": 4,
+      "a box in the middle": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 25,
+        "pagesAsPictures": 0,
+        "word": "report",
+        "problems": []
+      }
+    },
+    {
+      "file": "office-text-restricted.pdf",
+      "pages": 4,
+      "a box in the middle": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 25,
+        "pagesAsPictures": 0,
+        "word": "report",
+        "problems": []
+      }
+    },
+    {
+      "file": "office-text.pdf",
+      "pages": 4,
+      "a box in the middle": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a band across the top": {
+        "redactions": 4,
+        "pagesAsPictures": 0,
+        "problems": []
+      },
+      "a word": {
+        "redactions": 25,
+        "pagesAsPictures": 0,
+        "word": "report",
+        "problems": []
+      }
+    }
+  ]
+}

@@ -452,6 +452,155 @@ test("the measured jobs of step 3b stay within their estimates", () => {
   }
 });
 
+test("the measured jobs of step 3c stay within their estimates", () => {
+  // docs/15-phase-3c-verification.md, "Memory" (node scripts/measure-engine-memory.mjs --step 3c):
+  // the sizes of the files and what the job took, in units of 1024 x 1024 bytes. The files: four
+  // photographs (7.7 MB), three scanned sheets (11.1 MB), an album of 26 photographs of 12
+  // megapixels (61 MB), the same after a review, a scan of 38 sheets (61 MB), an album of 52
+  // photographs (122 MB) and a fax of 400 sheets (21.5 MB). What the reader of scanned pages
+  // takes is part of the number; what qpdf takes is not (see below).
+  const measured: Array<[tool: Parameters<typeof estimatePeakBytes>[0], options: Record<string, unknown>, megabytes: number[], took: number]> = [
+    // Plain text of 1 and of 4 MB; four files of 1 MB take what one takes.
+    ["txt-to-pdf", {}, [1.0], 9.2],
+    ["txt-to-pdf", {}, [4.0], 32.7],
+    ["txt-to-pdf", {}, [1.0, 1.0, 1.0, 1.0], 9.2],
+    // A web page holds the pictures of the file as text, a third larger than they are: once in
+    // its pages as they are made, and once more when it is put together. (Until the pages were
+    // kept apart, the same files took 67.2, 329.7 and 403.0.)
+    ["pdf-to-html", { mode: "layout" }, [7.67], 41.5],
+    ["pdf-to-html", { mode: "layout" }, [11.07], 29.2],
+    ["pdf-to-html", { mode: "flow" }, [61.06], 293.4],
+    ["pdf-to-html", { mode: "layout" }, [60.74], 290.2],
+    ["pdf-to-html", { mode: "layout" }, [122.12], 583.6],
+    ["pdf-to-html", { mode: "flow", images: false }, [61.06], 125.9],
+    // Making pictures smaller: the file is open twice, and the new pictures are kept until it is written.
+    ["compress-pdf", { level: "recommended" }, [7.67], 37.7],
+    ["compress-pdf", { level: "extreme" }, [11.07], 25.4],
+    ["compress-pdf", { level: "recommended" }, [61.06], 176.8],
+    ["compress-pdf", { level: "low" }, [61.06], 196.7],
+    ["compress-pdf", { level: "extreme" }, [60.74], 135.8],
+    ["compress-pdf", { level: "recommended" }, [122.12], 299.6],
+    // Sheets in black and white are left as they are.
+    ["compress-pdf", { level: "recommended" }, [21.5], 48.4],
+    // Three files, one after the other: what one of them needs.
+    ["compress-pdf", { level: "recommended" }, [61.06, 61.06, 61.06], 176.8],
+    ["optimize-pdf", {}, [7.67], 37.7],
+    ["optimize-pdf", {}, [61.06], 176.8],
+    ["optimize-pdf", { imageDpi: 0 }, [61.06], 125.9],
+    // Two files, both open twice.
+    ["compare-pdf", { mode: "overlay" }, [11.07, 11.07], 44.8],
+    ["compare-pdf", { mode: "text" }, [61.06, 61.15], 248.8],
+    ["compare-pdf", { mode: "overlay" }, [61.06, 61.15], 223.8],
+    ["compare-pdf", { mode: "text" }, [122.12, 61.06], 369.5],
+    // Blacking out: pictures under a mark are made again, and every page that changed is drawn before and after.
+    ["redact-pdf", { elements: [{ type: "redact", page: 1 }] }, [7.67], 52.5],
+    ["redact-pdf", { elements: [{ type: "redact", page: 1 }] }, [11.07], 29.5],
+    ["redact-pdf", { elements: [{ type: "redact", page: 1 }] }, [61.06], 301.0],
+    ["redact-pdf", { elements: [{ type: "redact", page: 1 }] }, [61.06], 204.1],
+    ["redact-pdf", { terms: ["Photograph"] }, [61.06], 261.7],
+    ["redact-pdf", { elements: [{ type: "redact", page: 1 }] }, [60.74], 219.9],
+    ["redact-pdf", { elements: [{ type: "redact", page: 1 }] }, [61.15], 329.0],
+    ["redact-pdf", { elements: [{ type: "redact", page: 1 }] }, [122.12], 492.2],
+    ["redact-pdf", { elements: [{ type: "redact", page: 1 }] }, [21.5], 119.5],
+    // The question where a text stands reads the file like PDF to TXT.
+    ["find-text", { terms: ["Photograph"] }, [61.06], 125.9],
+    // The eraser of the editor is the work of Redact PDF.
+    ["edit-pdf", { elements: [{ type: "erase", page: 1 }] }, [61.06], 269.1],
+    // Recognising text: the engine and the reader of scanned pages, each with a memory of its own.
+    ["pdf-to-txt", { ocr: true }, [11.07], 163.1],
+    ["pdf-to-txt", { ocr: true }, [11.07, 11.07], 163.1],
+  ];
+  for (const [tool, options, megabytes, took] of measured) {
+    const estimate = estimatePeakBytes(
+      tool,
+      megabytes.map((size) => size * MB),
+      options,
+    );
+    const what = `${tool} ${JSON.stringify(options)} of ${megabytes.join("+")} MB`;
+    assert.ok(estimate >= took * MB, `${what} took ${took} MB, estimated ${(estimate / MB).toFixed(1)} MB`);
+  }
+  // Not far above where a large file is made smaller, compared or blacked out as much as it can
+  // be: an estimate that is much too high turns away files the device could take.
+  const close: Array<[tool: Parameters<typeof estimatePeakBytes>[0], options: Record<string, unknown>, megabytes: number[], took: number]> = [
+    ["pdf-to-html", { mode: "layout" }, [60.74], 290.2],
+    ["pdf-to-html", { mode: "layout" }, [122.12], 583.6],
+    ["compress-pdf", { level: "low" }, [61.06], 196.7],
+    ["compare-pdf", { mode: "text" }, [61.06, 61.15], 248.8],
+    ["redact-pdf", { elements: [{ type: "redact", page: 1 }] }, [61.15], 329.0],
+  ];
+  for (const [tool, options, megabytes, took] of close) {
+    const estimate = estimatePeakBytes(
+      tool,
+      megabytes.map((size) => size * MB),
+      options,
+    );
+    assert.ok(estimate <= took * MB * 1.35, `${tool} of ${megabytes.join("+")} MB: the estimate (${(estimate / MB).toFixed(1)} MB) is far above what it took (${took} MB)`);
+  }
+});
+
+test("each tool of step 3c is judged by what it does with its files", () => {
+  const file = 64 * MB;
+  const plain = estimatePeakBytes("rotate-pdf", [file]);
+  // Text that becomes pages, and a web page with the pictures of the file in it, take several times the file.
+  assert.ok(estimatePeakBytes("txt-to-pdf", [4 * MB]) > 9 * 4 * MB);
+  assert.ok(estimatePeakBytes("pdf-to-html", [file]) > 2 * plain);
+  // Without the pictures, a web page costs what reading the text costs.
+  assert.equal(estimatePeakBytes("pdf-to-html", [file], { images: false }), estimatePeakBytes("pdf-to-txt", [file]));
+  assert.equal(estimatePeakBytes("pdf-to-html", [file], { images: true }), estimatePeakBytes("pdf-to-html", [file]));
+  // Compress and Optimize work on one file at a time; Compare holds both.
+  assert.equal(estimatePeakBytes("compress-pdf", [file, file, file]), estimatePeakBytes("compress-pdf", [file]));
+  assert.equal(inputLimits("compress-pdf", 1024 * MB).basis, "largest");
+  assert.equal(inputLimits("compare-pdf", 1024 * MB).basis, "sum");
+  assert.ok(estimatePeakBytes("compare-pdf", [file, file]) > estimatePeakBytes("compare-pdf", [file, 1 * MB]));
+  // Blacking out costs more than changing a file - and the eraser of an editor is the same work,
+  // whichever of the editors it is used in and whatever else is put on the pages.
+  const erasing = { elements: [{ type: "text", page: 1 }, { type: "erase", page: 2 }] };
+  assert.ok(estimatePeakBytes("redact-pdf", [file]) > 1.5 * plain);
+  for (const editor of ["edit-pdf", "add-text", "add-annotations"] as const) {
+    assert.equal(estimatePeakBytes(editor, [file], erasing), estimatePeakBytes("redact-pdf", [file]), editor);
+    assert.equal(estimatePeakBytes(editor, [file], { elements: [{ type: "text", page: 1 }] }), estimatePeakBytes("add-text", [file]), editor);
+  }
+  // A tool that is no editor takes no elements: what looks like an eraser there changes nothing.
+  assert.equal(estimatePeakBytes("rotate-pdf", [file], erasing), plain);
+});
+
+test("the two helpers from other authors are counted with the task that calls them", () => {
+  const file = 61 * MB;
+  // Fast web view: qpdf holds the file that goes in and the one that comes out, next to the
+  // engine, whose memory does not shrink while qpdf works. Measured outside the engine's own
+  // memory - 4.3 times the file at most, 3.5 of them at the same time (docs/15-phase-3c-verification.md).
+  const optimized = estimatePeakBytes("optimize-pdf", [file], { linearize: false });
+  const arranged = estimatePeakBytes("optimize-pdf", [file], { linearize: true });
+  assert.equal(optimized, estimatePeakBytes("optimize-pdf", [file]));
+  assert.equal(arranged - optimized, Math.ceil(file * 3.5) + 24 * MB);
+  // Only Optimize PDF has that switch: the same word in the options of another tool counts nothing.
+  assert.equal(estimatePeakBytes("compress-pdf", [file], { linearize: true }), estimatePeakBytes("compress-pdf", [file]));
+
+  // Recognising text: a page of at most 12 million pixels is drawn, and Tesseract with what it
+  // has learned about English held 115 MB after the largest page it is given.
+  const read = estimatePeakBytes("pdf-to-txt", [file]);
+  const recognised = estimatePeakBytes("pdf-to-txt", [file], { ocr: true });
+  assert.equal(recognised - read, (48 + 120) * MB);
+  assert.equal(estimatePeakBytes("pdf-to-txt", [file], { ocr: false }), read);
+  // What that means for the device classes. The reader alone is more than half of what the
+  // smallest phone class is given for a task (256 MB, provisional): there, recognising text
+  // always asks first, and a scan above 32 MB is refused. A medium phone (384 MB) asks first
+  // above 3 MB and refuses above 88 MB; a computer of the medium class reads 128 MB without a question.
+  const smallPhone = classifyDevice({ mobile: true }).budgetBytes;
+  const recognising = (megabytes: number, budget: number) => assess(estimatePeakBytes("pdf-to-txt", [megabytes * MB], { ocr: true }), budget);
+  assert.equal(recognising(1, smallPhone), "warn");
+  assert.equal(recognising(32, smallPhone), "warn");
+  assert.equal(recognising(33, smallPhone), "refuse");
+  assert.equal(assess(estimatePeakBytes("pdf-to-txt", [64 * MB]), smallPhone), "warn");
+  const mediumPhone = classifyDevice({ mobile: true, deviceMemory: 4 }).budgetBytes;
+  assert.equal(recognising(1, mediumPhone), "run");
+  assert.equal(recognising(8, mediumPhone), "warn");
+  assert.equal(recognising(88, mediumPhone), "warn");
+  assert.equal(recognising(89, mediumPhone), "refuse");
+  const computer = classifyDevice({ mobile: false, deviceMemory: 4 }).budgetBytes;
+  assert.equal(recognising(128, computer), "run");
+});
+
 test("a task that ends normally leaves nothing behind", () => {
   const session = new MemoryStorage();
   const local = new MemoryStorage();

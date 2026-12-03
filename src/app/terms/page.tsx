@@ -59,8 +59,9 @@ export default function TermsPage() {
 
       <h2>Software from other authors</h2>
       <p>
-        The part of {APP_NAME} that works in your browser is built with open-source software from other authors, and it brings font files for text outside the Latin alphabet. They are named, with the licences they come under, in{" "}
-        <a href="/engine/THIRD-PARTY-LICENSES.txt">the licences of the software</a> and <a href="/engine/FONT-LICENSES.txt">the licences of the fonts</a>.
+        The part of {APP_NAME} that works in your browser is built with open-source software from other authors. It brings font files for text outside the Latin alphabet, and two programs of other authors that it calls for two things it does not do
+        itself: Tesseract, which recognises the text of scanned pages, and qpdf, which arranges a PDF for fast web view. They are named, with the licences they come under, in{" "}
+        <a href="/engine/THIRD-PARTY-LICENSES.txt">the licences of the software</a>, <a href="/engine/FONT-LICENSES.txt">the licences of the fonts</a> and <a href="/engine/HELPER-LICENSES.txt">the licences of the two programs</a>.
       </p>
 
       <h2>Changes</h2>

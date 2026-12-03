@@ -156,6 +156,32 @@ pub fn open(cx: &mut Context, input: InputFile, index: usize) -> Outcome<Seen> {
 /// Open one file of a job for the renderer and, with `keep`, for the core as well: page `n` of
 /// the one is page `n` of the other.
 pub fn open_both(cx: &mut Context, input: InputFile, index: usize, keep: bool) -> Outcome<(Seen, Option<OpenedPdf>)> {
+    let (seen, opened, _) = open_with_bytes(cx, input, index, keep, false)?;
+    Ok((seen, opened))
+}
+
+/// The file as it came, for a tool that may have to give it back unchanged: the bytes the
+/// renderer reads, or - for a file the renderer reads in another form - the bytes that were kept.
+pub struct AsItCame {
+    kept: Option<Vec<u8>>,
+}
+
+impl AsItCame {
+    pub fn bytes<'a>(&'a self, seen: &'a Seen) -> &'a [u8] {
+        match &self.kept {
+            Some(bytes) => bytes,
+            None => seen.pdf.data().as_ref(),
+        }
+    }
+}
+
+/// Open one file of a job for the renderer and for the core, and keep hold of the file as it came.
+pub fn open_keeping(cx: &mut Context, input: InputFile, index: usize) -> Outcome<(Seen, OpenedPdf, AsItCame)> {
+    let (seen, opened, kept) = open_with_bytes(cx, input, index, true, true)?;
+    Ok((seen, opened.ok_or_else(|| EngineError::internal("the document was not kept open"))?, AsItCame { kept }))
+}
+
+fn open_with_bytes(cx: &mut Context, input: InputFile, index: usize, keep: bool, keep_bytes: bool) -> Outcome<(Seen, Option<OpenedPdf>, Option<Vec<u8>>)> {
     let mut opened = open_pdf(&input, index)?;
     let InputFile { name, bytes, .. } = input;
     cx.opened(&name, &opened);
@@ -174,10 +200,27 @@ pub fn open_both(cx: &mut Context, input: InputFile, index: usize, keep: bool) -
             repack(stream).map_err(|()| undrawable(&name, index))?;
         }
     }
+    let mut kept: Option<Vec<u8>> = None;
     let direct = if opened.was_protected || opened.repaired || !brotli.is_empty() {
-        // The bytes are of no use any more; they go before the document is written out.
-        drop(bytes);
+        // The bytes are of no use to the renderer; unless someone wants them kept, they go
+        // before the document is written out.
+        if keep_bytes {
+            kept = Some(bytes);
+        } else {
+            drop(bytes);
+        }
         None
+    } else if keep_bytes {
+        // Should the renderer refuse the file, it must not take the bytes with it: both hold
+        // on to the same bytes, and they are not copied.
+        let shared = Arc::new(bytes);
+        match Pdf::new(shared.clone()).ok().filter(|pdf| pdf.pages().len() == pages) {
+            Some(pdf) => Some(pdf),
+            None => {
+                kept = Some(Arc::try_unwrap(shared).unwrap_or_else(|shared| shared.as_ref().clone()));
+                None
+            }
+        }
     } else {
         Pdf::new(bytes).ok().filter(|pdf| pdf.pages().len() == pages)
     };
@@ -188,7 +231,7 @@ pub fn open_both(cx: &mut Context, input: InputFile, index: usize, keep: bool) -
     if pdf.pages().len() != pages {
         return Err(undrawable(&name, index));
     }
-    Ok((Seen { name, pdf, lock }, keep.then_some(opened)))
+    Ok((Seen { name, pdf, lock }, keep.then_some(opened), kept))
 }
 
 /// What the renderer could not do while it read a file. It does not stop for any of it: it

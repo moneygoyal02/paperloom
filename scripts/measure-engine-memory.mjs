@@ -1,10 +1,15 @@
 // What the WebAssembly engine needs for jobs of different kinds and sizes, measured in Node with
 // the files that ship (public/engine). Every job runs in a process of its own.
 //
-//   node scripts/measure-engine-memory.mjs [--json file] [--only "to JPG|to PNG"] [--step 3b]
+//   node scripts/measure-engine-memory.mjs [--json file] [--only "to JPG|to PNG"] [--step 3c]
 //
 // `--step 3b` takes the jobs of the tools that step 3b made local, and those of other tools
-// that it had reason to measure again.
+// that it had reason to measure again; `--step 3c` those of step 3c.
+//
+// The two helpers from other authors are not the engine and are counted where they can be: the
+// memory of the reader of scanned pages (Tesseract) is part of "memory"; what qpdf holds while it
+// arranges a file for fast web view is not, because most of it is files held in memory outside
+// any WebAssembly memory (docs/15-phase-3c-verification.md says how that was measured).
 //
 // "Peak" is what the engine's allocator counted at most; "memory" is the size of the WebAssembly
 // memories afterwards, which is what the device really gave. The factors in src/engine/limits.ts
@@ -257,20 +262,79 @@ const JOBS = [
   { label: "large: scan to pictures, 600", tool: "flatten-pdf", files: [["large:scan-64.pdf", 1]], pages: 38, options: { rasterize: true, dpi: 600 } },
   { label: "large: 5000 pages to pictures, 72", tool: "flatten-pdf", files: [["large:text-5000.pdf", 1]], pages: 5000, options: { rasterize: true, dpi: 72 } },
   { label: "sheet of A0 to pictures, 200", tool: "flatten-pdf", files: [["large:plan-a0.pdf", 1]], pages: 1, options: { rasterize: true } },
+  // The tools of step 3c. `text:4` is a plain text file of 4 MB, made on the spot.
+  { label: "text to PDF: 1 MB", tool: "txt-to-pdf", files: [["text:1", 1]], options: {} },
+  { label: "text to PDF: 4 MB", tool: "txt-to-pdf", files: [["text:4", 1]], options: {} },
+  { label: "text to PDF: 4 x 1 MB", tool: "txt-to-pdf", files: [["text:1", 4]], options: {} },
+  { label: "web page: report", tool: "pdf-to-html", files: [["report.pdf", 1]], options: { mode: "flow" } },
+  { label: "web page: 600 pages", tool: "pdf-to-html", files: [["large-600-pages.pdf", 1]], options: { mode: "flow" } },
+  { label: "web page: photos, layout", tool: "pdf-to-html", files: [["photos.pdf", 1]], options: { mode: "layout" } },
+  { label: "web page: scans, layout", tool: "pdf-to-html", files: [["scanned.pdf", 1]], options: { mode: "layout" } },
+  { label: "large: web page of album 64 MB", tool: "pdf-to-html", files: [["large:album-64.pdf", 1]], options: { mode: "flow" } },
+  { label: "large: web page of scan 64 MB", tool: "pdf-to-html", files: [["large:scan-64.pdf", 1]], options: { mode: "layout" } },
+  { label: "large: web page, no pictures", tool: "pdf-to-html", files: [["large:album-64.pdf", 1]], options: { mode: "flow", images: false } },
+  { label: "large: web page of 5000 pages", tool: "pdf-to-html", files: [["large:text-5000.pdf", 1]], options: { mode: "flow" } },
+  { label: "large: web page of album 128 MB", tool: "pdf-to-html", files: [["large:album-128.pdf", 1]], options: { mode: "layout" } },
+  { label: "large: web page of a fax", tool: "pdf-to-html", files: [["large:fax-400.pdf", 1]], options: { mode: "layout" } },
+  { label: "compress: photos", tool: "compress-pdf", files: [["photos.pdf", 1]], options: { level: "recommended" } },
+  { label: "compress: scans, extreme", tool: "compress-pdf", files: [["scanned.pdf", 1]], options: { level: "extreme" } },
+  { label: "compress: 600 pages", tool: "compress-pdf", files: [["large-600-pages.pdf", 1]], options: { level: "recommended" } },
+  { label: "large: compress album 64 MB", tool: "compress-pdf", files: [["large:album-64.pdf", 1]], options: { level: "recommended" } },
+  { label: "large: compress album, low", tool: "compress-pdf", files: [["large:album-64.pdf", 1]], options: { level: "low" } },
+  { label: "large: compress scan, extreme", tool: "compress-pdf", files: [["large:scan-64.pdf", 1]], options: { level: "extreme" } },
+  { label: "large: compress 3 x album 64 MB", tool: "compress-pdf", files: [["large:album-64.pdf", 3]], options: { level: "recommended" } },
+  { label: "large: compress 5000 pages", tool: "compress-pdf", files: [["large:text-5000.pdf", 1]], options: { level: "recommended" } },
+  { label: "large: compress album 128 MB", tool: "compress-pdf", files: [["large:album-128.pdf", 1]], options: { level: "recommended" } },
+  { label: "large: compress a fax", tool: "compress-pdf", files: [["large:fax-400.pdf", 1]], options: { level: "recommended" } },
+  { label: "optimize: photos", tool: "optimize-pdf", files: [["photos.pdf", 1]], options: {} },
+  { label: "optimize: photos, fast web view", tool: "optimize-pdf", files: [["photos.pdf", 1]], options: { linearize: true } },
+  { label: "large: optimize album 64 MB", tool: "optimize-pdf", files: [["large:album-64.pdf", 1]], options: {} },
+  { label: "large: optimize, pictures kept", tool: "optimize-pdf", files: [["large:album-64.pdf", 1]], options: { imageDpi: 0 } },
+  { label: "large: optimize, fast web view", tool: "optimize-pdf", files: [["large:album-64.pdf", 1]], options: { imageDpi: 0, linearize: true } },
+  { label: "compare: report and appendix", tool: "compare-pdf", files: [["report.pdf", 1], ["appendix.pdf", 1]], options: { mode: "text" } },
+  { label: "compare: scans by their look", tool: "compare-pdf", files: [["scanned.pdf", 2]], options: { mode: "overlay" } },
+  { label: "large: compare 2 x 64 MB, text", tool: "compare-pdf", files: [["large:album-64.pdf", 1], ["large:reviewed-64.pdf", 1]], options: { mode: "text" } },
+  { label: "large: compare 2 x 64 MB, look", tool: "compare-pdf", files: [["large:album-64.pdf", 1], ["large:reviewed-64.pdf", 1]], options: { mode: "overlay" } },
+  { label: "large: compare 128 MB and 64 MB, text", tool: "compare-pdf", files: [["large:album-128.pdf", 1], ["large:album-64.pdf", 1]], options: { mode: "text" } },
+  { label: "redact: a word in the report", tool: "redact-pdf", files: [["report.pdf", 1]], options: { terms: ["revenue"] } },
+  { label: "redact: a word in 600 pages", tool: "redact-pdf", files: [["large-600-pages.pdf", 1]], options: { terms: ["document"] } },
+  { label: "redact: boxes on photos", tool: "redact-pdf", files: [["photos.pdf", 1]], options: { elements: onPages(4, (page) => ({ type: "redact", page, x: 0.2, y: 0.3, w: 0.5, h: 0.2 })) } },
+  { label: "redact: boxes on scans", tool: "redact-pdf", files: [["scanned.pdf", 1]], options: { elements: onPages(3, (page) => ({ type: "redact", page, x: 0.2, y: 0.3, w: 0.5, h: 0.2 })) } },
+  { label: "large: redact boxes, album 64 MB", tool: "redact-pdf", files: [["large:album-64.pdf", 1]], options: { elements: onPages(26, (page) => ({ type: "redact", page, x: 0.2, y: 0.3, w: 0.5, h: 0.2 })) } },
+  { label: "large: redact one box, album", tool: "redact-pdf", files: [["large:album-64.pdf", 1]], options: { elements: [{ type: "redact", page: 3, x: 0.2, y: 0.3, w: 0.5, h: 0.2 }] } },
+  { label: "large: redact a word, album", tool: "redact-pdf", files: [["large:album-64.pdf", 1]], options: { terms: ["Photograph"] } },
+  { label: "large: redact boxes, scan 64 MB", tool: "redact-pdf", files: [["large:scan-64.pdf", 1]], options: { elements: onPages(38, (page) => ({ type: "redact", page, x: 0.2, y: 0.3, w: 0.5, h: 0.2 })) } },
+  { label: "large: redact boxes, reviewed", tool: "redact-pdf", files: [["large:reviewed-64.pdf", 1]], options: { elements: onPages(26, (page) => ({ type: "redact", page, x: 0.03, y: 0.9, w: 0.6, h: 0.08 })) } },
+  { label: "large: redact a word, 5000 pages", tool: "redact-pdf", files: [["large:text-5000.pdf", 1]], options: { terms: ["quarterly"] } },
+  { label: "large: redact boxes, album 128 MB", tool: "redact-pdf", files: [["large:album-128.pdf", 1]], options: { elements: onPages(52, (page) => ({ type: "redact", page, x: 0.2, y: 0.3, w: 0.5, h: 0.2 })) } },
+  { label: "large: redact boxes on a fax", tool: "redact-pdf", files: [["large:fax-400.pdf", 1]], options: { elements: onPages(400, (page) => ({ type: "redact", page, x: 0.2, y: 0.3, w: 0.5, h: 0.2 })) } },
+  { label: "find: a word in 600 pages", tool: "find-text", files: [["large-600-pages.pdf", 1]], options: { terms: ["document"] } },
+  { label: "large: find a word, album 64 MB", tool: "find-text", files: [["large:album-64.pdf", 1]], options: { terms: ["Photograph"] } },
+  { label: "erase: a box in the report", tool: "edit-pdf", files: [["report.pdf", 1]], options: { elements: [{ type: "erase", page: 1, x: 0.1, y: 0.1, w: 0.5, h: 0.1 }] } },
+  { label: "large: erase boxes, album 64 MB", tool: "edit-pdf", files: [["large:album-64.pdf", 1]], options: { elements: onPages(26, (page) => ({ type: "erase", page, x: 0.2, y: 0.3, w: 0.5, h: 0.2 })) } },
+  { label: "recognise: scans, 3 pages", tool: "pdf-to-txt", files: [["scanned.pdf", 1]], options: { ocr: true } },
+  { label: "recognise: asked for, not needed", tool: "pdf-to-txt", files: [["report.pdf", 1]], options: { ocr: true } },
+  { label: "recognise: 2 x scans", tool: "pdf-to-txt", files: [["scanned.pdf", 2]], options: { ocr: true } },
 ];
 
 // What the page would assume for a job (src/engine/limits.ts) does not cover files of text and
-// structure, as said there, nor a sheet that is larger than A3: the engine's own limit guards
-// those. Every other row has to stay within its estimate, and the script ends with an error if
-// one does not.
-const NOT_COVERED = /600 pages|5000 pages(?! to pictures)|small text|sheet of A0|drawing, pixels unknown/;
+// structure, as said there, nor a sheet that is larger than A3, nor a web page made of sheets
+// that are stored far smaller than a web page can hold them (a fax): the engine's own limit
+// guards those. Every other row has to stay within its estimate, and the script ends with an
+// error if one does not.
+const NOT_COVERED = /600 pages|5000 pages(?! to pictures)|small text|sheet of A0|drawing, pixels unknown|web page of a fax/;
+
+/** The tools that step 3c made local, the question that goes with them, and the two parts of older tools it brought to the device. */
+const STEP_3C = new Set(["txt-to-pdf", "pdf-to-html", "compress-pdf", "optimize-pdf", "compare-pdf", "redact-pdf", "find-text"]);
+const OF_STEP_3C = (job) => STEP_3C.has(job.tool) || (job.tool === "pdf-to-txt" && job.options.ocr) || (job.tool === "edit-pdf" && (job.options.elements ?? []).some((element) => element.type === "erase"));
 
 /** The tools that step 3b made local, and the question that goes with them. */
 const STEP_3B = new Set(["edit-pdf", "add-text", "add-images", "add-shapes", "add-signatures", "highlight-text", "draw-on-pdf", "add-annotations", "fill-pdf-forms", "flatten-pdf", "form-fields"]);
 
 const only = process.argv.indexOf("--only");
 const step = process.argv.indexOf("--step");
-const ofStep = step > 0 && process.argv[step + 1] === "3b" ? JOBS.filter((job) => STEP_3B.has(job.tool) || job.step === "3b") : JOBS;
+const wanted = step > 0 ? process.argv[step + 1] : "";
+const ofStep = wanted === "3b" ? JOBS.filter((job) => (STEP_3B.has(job.tool) && !OF_STEP_3C(job)) || job.step === "3b") : wanted === "3c" ? JOBS.filter(OF_STEP_3C) : JOBS;
 const chosen = only > 0 && process.argv[only + 1] ? ofStep.filter((job) => new RegExp(process.argv[only + 1]).test(job.label)) : ofStep;
 const namedBy = (job) => [...job.files.map(([name]) => name), ...(job.assets ?? []).map(([, name]) => name)];
 if (chosen.some((job) => namedBy(job).some((name) => name.startsWith("large:") && !existsSync(join(largeFiles, name.slice("large:".length)))))) {

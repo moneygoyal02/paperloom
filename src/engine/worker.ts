@@ -7,16 +7,19 @@
  *   the module that draws pages with the first job that has to see a page, the picture decoders
  *   with the first picture that is not a JPEG, a font with the first text outside the Latin
  *   alphabet, the Brotli decoder and the password preparation with the first file or password
- *   that needs them.
+ *   that needs them - and the two helpers from other authors likewise: the reader of scanned
+ *   pages with the first page that has no text of its own, qpdf with the first file that is to
+ *   be arranged for fast web view.
  * - One job at a time; the pool sees to that.
  * - An error the engine reports on purpose is passed on as it is. Anything else - a trap, a panic,
  *   memory that ran out - marks this worker as unusable (`fatal`), and the pool replaces it.
  */
 import "./lockdown-worker";
 
-import { fetchEngineFont, fetchEngineModule, isEngineFont } from "./assets";
+import { fetchEngineFont, fetchEngineHelper, fetchEngineHelperData, fetchEngineModule, isEngineFont } from "./assets";
 import { installHostReports, knownFailure, unexpectedFailure } from "./failures";
-import { ENGINE_MANIFEST } from "./generated/manifest";
+import { ENGINE_MANIFEST, type EngineHelperName } from "./generated/manifest";
+import { startTextReader, type TextReader } from "./helpers";
 import {
   hasPlatformCipher,
   runJob,
@@ -32,7 +35,7 @@ import {
   type Saslprep,
   type SaslprepMemory,
 } from "./jobs";
-import { EngineError, LOCAL_CODES, type DiagnosticCommand, type EngineKind, type EngineModule, type WorkerAnswer, type WorkerRequest } from "./protocol";
+import { EngineError, LOCAL_CODES, type DiagnosticCommand, type EngineHelper, type EngineKind, type EngineModule, type WorkerAnswer, type WorkerRequest } from "./protocol";
 import { buildZip } from "./zip";
 
 interface WorkerScope {
@@ -122,7 +125,59 @@ async function needSaslprep(): Promise<{ bindings: Saslprep; memory: SaslprepMem
   return held.saslprep as { bindings: Saslprep; memory: SaslprepMemory };
 }
 
-const LOADERS: Record<EngineModule, () => Promise<unknown>> = { core: needCore, edit: needEdit, render: needRender, images: needImages, fonts: needFonts, brotli: needBrotli, saslprep: needSaslprep };
+// --------------------------------------------------------------------------- the helpers from other authors
+
+/** What this worker holds of the two helpers: the reader of scanned pages once it is started, and qpdf compiled. */
+const helpers: { reader?: TextReader; qpdf?: WebAssembly.Module; files: string[] } = { files: [] };
+
+/** Fetch a file of a helper, and note that it was fetched. */
+async function helperFile<Fetched extends { file: string; milliseconds: number; transferBytes: number | null }>(fetching: Promise<Fetched>): Promise<Fetched> {
+  const fetched = await fetching;
+  loadLog.milliseconds += fetched.milliseconds;
+  loadLog.loaded.push(fetched.file);
+  loadLog.transferBytes.push(fetched.transferBytes);
+  helpers.files.push(fetched.file);
+  return fetched;
+}
+
+/** Tesseract, started with what it has learned about English. Kept for the next page and the next job. */
+async function needTextReader(): Promise<TextReader> {
+  helpers.reader ??= await startTextReader(
+    async (fast) => (await helperFile(fetchEngineHelper(fast ? "tesseract" : "tesseract-plain"))).module,
+    async () => (await helperFile(fetchEngineHelperData("tesseract-eng"))).bytes,
+  );
+  return helpers.reader;
+}
+
+function dropTextReader(): void {
+  const names: EngineHelperName[] = ["tesseract", "tesseract-plain", "tesseract-eng"];
+  const files = names.map((name) => ENGINE_MANIFEST.helpers[name].file as string);
+  try {
+    helpers.reader?.end();
+  } catch {
+    // It has stopped; its memory goes with the last reference to it.
+  }
+  helpers.reader = undefined;
+  helpers.files = helpers.files.filter((file) => !files.includes(file));
+}
+
+/** qpdf, compiled. Every file it works on gets a start of its own (src/engine/helpers.ts). */
+async function needQpdf(): Promise<WebAssembly.Module> {
+  helpers.qpdf ??= (await helperFile(fetchEngineHelper("qpdf"))).module;
+  return helpers.qpdf;
+}
+
+const LOADERS: Record<EngineModule | EngineHelper, () => Promise<unknown>> = {
+  core: needCore,
+  edit: needEdit,
+  render: needRender,
+  images: needImages,
+  fonts: needFonts,
+  brotli: needBrotli,
+  saslprep: needSaslprep,
+  ocr: needTextReader,
+  qpdf: needQpdf,
+};
 
 /** A font file for text outside the Latin alphabet. Kept for the next job of this worker. */
 async function fontFile(name: string): Promise<Uint8Array> {
@@ -141,13 +196,14 @@ async function fontFile(name: string): Promise<Uint8Array> {
   return fetched.bytes;
 }
 
+/** The WebAssembly memories this worker holds: those of the engine's modules, and that of the reader of scanned pages. */
 function memoryBytes(): number {
-  return Object.values(held).reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0);
+  return Object.values(held).reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0) + (helpers.reader?.memoryBytes() ?? 0);
 }
 
 function heldModules(): string[] {
   const names = Object.keys(held) as EngineModule[];
-  return names.filter((name) => held[name]).map((name) => ENGINE_MANIFEST.modules[name].file);
+  return [...names.filter((name) => held[name]).map((name) => ENGINE_MANIFEST.modules[name].file as string), ...helpers.files];
 }
 
 // --------------------------------------------------------------------------- signs of life
@@ -162,6 +218,9 @@ function hostFor(id: number): JobHost {
     brotli: needBrotli,
     saslprep: needSaslprep,
     fontFile,
+    textReader: needTextReader,
+    dropTextReader,
+    qpdf: needQpdf,
     progress(fraction, message) {
       const now = performance.now();
       // At most ten messages a second; the last step always goes out.

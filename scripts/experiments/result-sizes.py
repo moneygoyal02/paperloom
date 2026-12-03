@@ -7,14 +7,16 @@ The input is the sample files of the engine check, tests/engine/reference/files:
     .venv/Scripts/python.exe ../scripts/experiments/result-sizes.py      (Windows)
     .venv/bin/python ../scripts/experiments/result-sizes.py              (elsewhere)
 
-Prints a table and writes docs/verification/phase-3b/result-sizes.json (another file can be named
+Prints a table and writes docs/verification/phase-3c/result-sizes.json (another file can be named
 as the first argument). The same pages and the same text do not mean the same size: in step 2a
 this comparison found that the local engine wrote pictures that are stored without compression as
 they were, and that a merge of text files came out a third larger than the server engine's
 (docs/10-phase-2-verification.md, section 5.8). Both were closed; the numbers of the earlier steps
-are kept in docs/verification/phase-2a/, phase-2b/ and phase-3a/result-sizes.json. Since step 3a
-the table also holds pages as pictures, pictures taken out of a file, and text; since step 3b
-what the editor, the form filler and Flatten PDF write.
+are kept in docs/verification/phase-2a/, phase-2b/, phase-3a/ and phase-3b/result-sizes.json. Since
+step 3a the table also holds pages as pictures, pictures taken out of a file, and text; since
+step 3b what the editor, the form filler and Flatten PDF write; since step 3c files that are made
+smaller, text as pages, a PDF as a web page, comparisons and redactions. A job that one of the
+engines answers with an error has the code of that answer in place of a size.
 """
 
 import json
@@ -35,19 +37,28 @@ SAMPLES = ROOT / "tests" / "engine" / "reference" / "files"
 BINARY = ROOT / "local-engine" / "target" / "release" / ("paperloom-engine.exe" if sys.platform == "win32" else "paperloom-engine")
 
 
-def python_engine(tool: str, names: list[str], options: dict, folder: Path, assets: dict | None) -> list[int]:
+def python_engine(tool: str, names: list[str], options: dict, folder: Path, assets: dict | None) -> list[int] | str:
+    try:
+        return python_engine_sizes(tool, names, options, folder, assets)
+    except Exception as error:  # noqa: BLE001 - an answer of the engine is part of the table
+        return str(getattr(error, "code", type(error).__name__))
+
+
+def python_engine_sizes(tool: str, names: list[str], options: dict, folder: Path, assets: dict | None) -> list[int]:
     runner = conftest.Runner(folder / "python")
     result = runner.run(tool, [SAMPLES / name for name in names], options, assets={key: SAMPLES / name for key, name in (assets or {}).items()} or None)
     return [path.stat().st_size for path in result.paths]
 
 
-def rust_engine(tool: str, names: list[str], options: dict, folder: Path, assets: dict | None) -> list[int]:
+def rust_engine(tool: str, names: list[str], options: dict, folder: Path, assets: dict | None) -> list[int] | str:
     out = folder / "rust"
     inputs = [{"path": str(SAMPLES / name), "name": name} for name in names]
     inputs += [{"path": str(SAMPLES / name), "name": name, "role": "asset", "key": key} for key, name in (assets or {}).items()]
     payload = {"tool": tool, "options": options, "outputDir": str(out), "seed": "sizes", "inputs": inputs}
     completed = subprocess.run([str(BINARY)], input=json.dumps(payload).encode(), capture_output=True, check=False)
     answer = json.loads(completed.stdout.decode().strip().splitlines()[-1])
+    if answer.get("event") != "result":
+        return str(answer.get("code", answer.get("event")))
     return [entry["size"] for entry in answer["outputs"]]
 
 
@@ -151,20 +162,54 @@ JOBS = [
     ("flatten-pdf", ["report.pdf"], {"rasterize": True}, None),
     ("flatten-pdf", ["photos.pdf"], {"rasterize": True}, None),
     ("flatten-pdf", ["large-600-pages.pdf"], {"rasterize": True, "dpi": 96}, None),
+    # Step 3c: text as pages, a PDF as a web page, files made smaller, comparisons, redactions.
+    ("txt-to-pdf", ["notes.txt"], {}, None),
+    ("txt-to-pdf", ["notes-windows.txt"], {"font": "serif"}, None),
+    ("pdf-to-html", ["report.pdf"], {"mode": "layout"}, None),
+    ("pdf-to-html", ["large-600-pages.pdf"], {"mode": "flow"}, None),
+    ("pdf-to-html", ["photos.pdf"], {"mode": "layout"}, None),
+    ("pdf-to-html", ["columns.pdf"], {"mode": "flow"}, None),
+    ("compress-pdf", ["photos.pdf"], {"level": "low"}, None),
+    ("compress-pdf", ["photos.pdf"], {"level": "recommended"}, None),
+    ("compress-pdf", ["photos.pdf"], {"level": "extreme"}, None),
+    ("compress-pdf", ["scanned.pdf"], {"level": "recommended"}, None),
+    ("compress-pdf", ["pictures.pdf"], {"level": "recommended"}, None),
+    ("compress-pdf", ["picture-encodings.pdf"], {"level": "extreme"}, None),
+    ("compress-pdf", ["large-600-pages.pdf"], {"level": "recommended"}, None),
+    ("compress-pdf", ["scripts.pdf"], {"level": "recommended"}, None),
+    ("compress-pdf", ["annotated.pdf"], {"level": "recommended"}, None),
+    ("optimize-pdf", ["photos.pdf"], {}, None),
+    ("optimize-pdf", ["photos.pdf"], {"imageDpi": 96, "imageQuality": 50, "grayscale": True}, None),
+    ("optimize-pdf", ["large-600-pages.pdf"], {"imageDpi": 0, "removeBookmarks": True}, None),
+    ("compare-pdf", ["report.pdf", "report-v2.pdf"], {"mode": "text"}, None),
+    ("compare-pdf", ["report.pdf", "report-v2.pdf"], {"mode": "overlay"}, None),
+    ("compare-pdf", ["scanned.pdf", "scanned.pdf"], {"mode": "overlay"}, None),
+    ("redact-pdf", ["customer-letter.pdf"], {"terms": ["Dana Whitfield"], "patterns": ["email", "phone", "card", "ssn"]}, None),
+    ("redact-pdf", ["large-600-pages.pdf"], {"terms": ["committee"]}, None),
+    ("redact-pdf", ["photos.pdf"], {"elements": on_pages(4, lambda page: {"type": "redact", "page": page, "x": 0.3, "y": 0.2, "w": 0.3, "h": 0.2})}, None),
+    ("redact-pdf", ["scanned.pdf"], {"elements": on_pages(3, lambda page: {"type": "redact", "page": page, "x": 0.1, "y": 0.08, "w": 0.5, "h": 0.06})}, None),
+    ("edit-pdf", ["report.pdf"], {"elements": [{"type": "erase", "page": 1, "x": 0.1, "y": 0.075, "w": 0.4, "h": 0.045}]}, None),
+    ("edit-pdf", ["photos.pdf"], {"elements": on_pages(4, lambda page: {"type": "erase", "page": page, "x": 0.3, "y": 0.2, "w": 0.3, "h": 0.2})}, None),
 ]
 
 rows = []
-print(f"{'job':<74} {'input':>10} {'python':>10} {'rust':>10}  rust/python")
+print(f"{'job':<96} {'input':>10} {'python':>10} {'rust':>10}  rust/python")
 for tool, names, options, assets in JOBS:
     with tempfile.TemporaryDirectory() as scratch:
         folder = Path(scratch)
         before = sum((SAMPLES / name).stat().st_size for name in names)
-        first = sum(python_engine(tool, names, options, folder, assets))
-        second = sum(rust_engine(tool, names, options, folder, assets))
+        first = python_engine(tool, names, options, folder, assets)
+        second = rust_engine(tool, names, options, folder, assets)
+        first = first if isinstance(first, str) else sum(first)
+        second = second if isinstance(second, str) else sum(second)
         rows.append({"tool": tool, "files": names, "options": options, "inputBytes": before, "serverEngineBytes": first, "localEngineBytes": second})
         label = tool + " " + (" + ".join(names) if len(set(names)) > 1 or len(names) == 1 else f"{len(names)} x {names[0]}")
-        print(f"{label:<74} {before:>10,} {first:>10,} {second:>10,}  {second / first:6.2f}")
+        if tool in ("compress-pdf", "optimize-pdf", "redact-pdf", "compare-pdf", "pdf-to-html", "txt-to-pdf") or (tool == "edit-pdf" and any(element.get("type") == "erase" for element in options.get("elements", []))):
+            label += " " + json.dumps({key: value for key, value in options.items() if key != "elements"})[:40]
+        shown = lambda size: f"{size:>10,}" if isinstance(size, int) else f"{size:>10}"
+        ratio = f"{second / first:6.2f}" if isinstance(first, int) and isinstance(second, int) and first else "     -"
+        print(f"{label[:96]:<96} {before:>10,} {shown(first)} {shown(second)}  {ratio}")
 
-target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "verification" / "phase-3b" / "result-sizes.json"
+target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "verification" / "phase-3c" / "result-sizes.json"
 target.parent.mkdir(parents=True, exist_ok=True)
 target.write_text(json.dumps({"note": "Size of the results: today's server engine (Python) and the native build of the local engine (Rust), same input files.", "rows": rows}, indent=2) + "\n", encoding="utf-8", newline="\n")

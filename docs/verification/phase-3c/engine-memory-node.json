@@ -1,0 +1,1188 @@
+{
+  "measured": "2026-12-03T22:11:42.124Z",
+  "node": "v22.14.0",
+  "rows": [
+    {
+      "label": "text to PDF: 1 MB",
+      "tool": "txt-to-pdf",
+      "inputBytes": 1048612,
+      "outputBytes": 87191,
+      "outputs": 1,
+      "enginePeakBytes": 6299238,
+      "memoryBytes": 9568256,
+      "memoryByModule": {
+        "edit": 9568256
+      },
+      "estimateBytes": 26739030,
+      "milliseconds": 323.66949999999997,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 9.124686728742375,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "text to PDF: 4 MB",
+      "tool": "txt-to-pdf",
+      "inputBytes": 4194359,
+      "outputBytes": 122456,
+      "outputs": 1,
+      "enginePeakBytes": 25173682,
+      "memoryBytes": 34275328,
+      "memoryByModule": {
+        "edit": 34275328
+      },
+      "estimateBytes": 56623627,
+      "milliseconds": 1054.2151000000001,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 8.171767843429711,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "text to PDF: 4 x 1 MB",
+      "tool": "txt-to-pdf",
+      "inputBytes": 4194448,
+      "outputBytes": 348764,
+      "outputs": 4,
+      "enginePeakBytes": 6299814,
+      "memoryBytes": 9568256,
+      "memoryByModule": {
+        "edit": 9568256
+      },
+      "estimateBytes": 26739030,
+      "milliseconds": 897.4269999999999,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 2.281171682185594,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "web page: report",
+      "tool": "pdf-to-html",
+      "inputBytes": 3450,
+      "outputBytes": 1497,
+      "outputs": 1,
+      "enginePeakBytes": 129395,
+      "memoryBytes": 2162688,
+      "memoryByModule": {
+        "render": 2162688
+      },
+      "estimateBytes": 67126114,
+      "milliseconds": 119.23579999999998,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 626.8660869565217,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "web page: 600 pages",
+      "tool": "pdf-to-html",
+      "inputBytes": 498933,
+      "outputBytes": 411476,
+      "outputs": 1,
+      "enginePeakBytes": 6030174,
+      "memoryBytes": 8257536,
+      "memoryByModule": {
+        "render": 8257536
+      },
+      "estimateBytes": 69603529,
+      "milliseconds": 991.0083000000001,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 16.55039053339827,
+      "aboveEstimate": false,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "web page: photos, layout",
+      "tool": "pdf-to-html",
+      "inputBytes": 8045671,
+      "outputBytes": 10721439,
+      "outputs": 1,
+      "enginePeakBytes": 29525334,
+      "memoryBytes": 43515904,
+      "memoryByModule": {
+        "render": 43515904
+      },
+      "estimateBytes": 107337219,
+      "milliseconds": 182.73789999999997,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 5.4086109163548945,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "web page: scans, layout",
+      "tool": "pdf-to-html",
+      "inputBytes": 11610718,
+      "outputBytes": 111844,
+      "outputs": 1,
+      "enginePeakBytes": 28033977,
+      "memoryBytes": 30539776,
+      "memoryByModule": {
+        "render": 30539776
+      },
+      "estimateBytes": 125162454,
+      "milliseconds": 246.26459999999997,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 2.630308995533265,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: web page of album 64 MB",
+      "tool": "pdf-to-html",
+      "inputBytes": 64025352,
+      "outputBytes": 85341385,
+      "outputs": 1,
+      "enginePeakBytes": 234788987,
+      "memoryBytes": 307560448,
+      "memoryByModule": {
+        "render": 307560448
+      },
+      "estimateBytes": 387235624,
+      "milliseconds": 744.2311000000001,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 4.80372912280123,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: web page of scan 64 MB",
+      "tool": "pdf-to-html",
+      "inputBytes": 63690992,
+      "outputBytes": 84897807,
+      "outputs": 1,
+      "enginePeakBytes": 233568855,
+      "memoryBytes": 304218112,
+      "memoryByModule": {
+        "render": 304218112
+      },
+      "estimateBytes": 385563824,
+      "milliseconds": 834.6485,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 4.776469991235182,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: web page, no pictures",
+      "tool": "pdf-to-html",
+      "inputBytes": 64025352,
+      "outputBytes": 2643,
+      "outputs": 1,
+      "enginePeakBytes": 128347180,
+      "memoryBytes": 131923968,
+      "memoryByModule": {
+        "render": 131923968
+      },
+      "estimateBytes": 160834258,
+      "milliseconds": 296.2559,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 2.0604957861067286,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: web page of 5000 pages",
+      "tool": "pdf-to-html",
+      "inputBytes": 3236836,
+      "outputBytes": 15182856,
+      "outputs": 1,
+      "enginePeakBytes": 54698522,
+      "memoryBytes": 73334784,
+      "memoryByModule": {
+        "render": 73334784
+      },
+      "estimateBytes": 83293044,
+      "milliseconds": 23669.8315,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 22.656317465574407,
+      "aboveEstimate": false,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "large: web page of album 128 MB",
+      "tool": "pdf-to-html",
+      "inputBytes": 128049945,
+      "outputBytes": 170693848,
+      "outputs": 1,
+      "enginePeakBytes": 469589190,
+      "memoryBytes": 611909632,
+      "memoryByModule": {
+        "render": 611909632
+      },
+      "estimateBytes": 707358589,
+      "milliseconds": 2039.0434999999998,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 4.778679381705318,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: web page of a fax",
+      "tool": "pdf-to-html",
+      "inputBytes": 22549430,
+      "outputBytes": 57532242,
+      "outputs": 1,
+      "enginePeakBytes": 138290467,
+      "memoryBytes": 175636480,
+      "memoryByModule": {
+        "render": 175636480
+      },
+      "estimateBytes": 179856014,
+      "milliseconds": 55851.2023,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 7.788954310596765,
+      "aboveEstimate": false,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "compress: photos",
+      "tool": "compress-pdf",
+      "inputBytes": 8045671,
+      "outputBytes": 291285,
+      "outputs": 1,
+      "enginePeakBytes": 36294021,
+      "memoryBytes": 39452672,
+      "memoryByModule": {
+        "render": 39452672
+      },
+      "estimateBytes": 90441310,
+      "milliseconds": 1482.8588,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 4.903590017538624,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "compress: scans, extreme",
+      "tool": "compress-pdf",
+      "inputBytes": 11610718,
+      "outputBytes": 40375,
+      "outputs": 1,
+      "enginePeakBytes": 23702711,
+      "memoryBytes": 26607616,
+      "memoryByModule": {
+        "render": 26607616
+      },
+      "estimateBytes": 100779947,
+      "milliseconds": 337.6677,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 2.2916426012585958,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "compress: 600 pages",
+      "tool": "compress-pdf",
+      "inputBytes": 498933,
+      "outputBytes": 110614,
+      "outputs": 1,
+      "enginePeakBytes": 4322711,
+      "memoryBytes": 6553600,
+      "memoryByModule": {
+        "render": 6553600
+      },
+      "estimateBytes": 68555770,
+      "milliseconds": 254.6936,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 13.135230582062121,
+      "aboveEstimate": false,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "large: compress album 64 MB",
+      "tool": "compress-pdf",
+      "inputBytes": 64025352,
+      "outputBytes": 7139087,
+      "outputs": 1,
+      "enginePeakBytes": 181718048,
+      "memoryBytes": 185335808,
+      "memoryByModule": {
+        "render": 185335808
+      },
+      "estimateBytes": 252782385,
+      "milliseconds": 18876.9784,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 2.89472532692987,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: compress album, low",
+      "tool": "compress-pdf",
+      "inputBytes": 64025352,
+      "outputBytes": 18601229,
+      "outputs": 1,
+      "enginePeakBytes": 192932525,
+      "memoryBytes": 206241792,
+      "memoryByModule": {
+        "render": 206241792
+      },
+      "estimateBytes": 252782385,
+      "milliseconds": 23207.4713,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 3.221251981558805,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: compress scan, extreme",
+      "tool": "compress-pdf",
+      "inputBytes": 63690992,
+      "outputBytes": 3024526,
+      "outputs": 1,
+      "enginePeakBytes": 140181972,
+      "memoryBytes": 142344192,
+      "memoryByModule": {
+        "render": 142344192
+      },
+      "estimateBytes": 251812741,
+      "milliseconds": 6007.0587,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 2.234918746437487,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: compress 3 x album 64 MB",
+      "tool": "compress-pdf",
+      "inputBytes": 192076056,
+      "outputBytes": 21417261,
+      "outputs": 3,
+      "enginePeakBytes": 181718432,
+      "memoryBytes": 185335808,
+      "memoryByModule": {
+        "render": 185335808
+      },
+      "estimateBytes": 252782385,
+      "milliseconds": 57167.2937,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 0.9649084423099566,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: compress 5000 pages",
+      "tool": "compress-pdf",
+      "inputBytes": 3236836,
+      "outputBytes": 2246807,
+      "outputs": 1,
+      "enginePeakBytes": 31741959,
+      "memoryBytes": 35586048,
+      "memoryByModule": {
+        "render": 35586048
+      },
+      "estimateBytes": 76495689,
+      "milliseconds": 2754.9476999999997,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 10.994084346565597,
+      "aboveEstimate": false,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "large: compress album 128 MB",
+      "tool": "compress-pdf",
+      "inputBytes": 128049945,
+      "outputBytes": 14276308,
+      "outputs": 1,
+      "enginePeakBytes": 309945337,
+      "memoryBytes": 314114048,
+      "memoryByModule": {
+        "render": 314114048
+      },
+      "estimateBytes": 438453705,
+      "milliseconds": 38756.934199999996,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 2.4530588279440493,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: compress a fax",
+      "tool": "compress-pdf",
+      "inputBytes": 22549430,
+      "outputBytes": 22440048,
+      "outputs": 1,
+      "enginePeakBytes": 48460110,
+      "memoryBytes": 50659328,
+      "memoryByModule": {
+        "render": 50659328
+      },
+      "estimateBytes": 132502211,
+      "milliseconds": 303.38009999999997,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "400 pictures in “fax-400.pdf” of one bit a pixel - black and white, as scanners store text - were left as stored: such pictures need their resolution."
+      ],
+      "factor": 2.246590179884813,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "optimize: photos",
+      "tool": "optimize-pdf",
+      "inputBytes": 8045671,
+      "outputBytes": 327088,
+      "outputs": 1,
+      "enginePeakBytes": 36293901,
+      "memoryBytes": 39452672,
+      "memoryByModule": {
+        "render": 39452672
+      },
+      "estimateBytes": 90441310,
+      "milliseconds": 1412.9258,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 4.903590017538624,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "optimize: photos, fast web view",
+      "tool": "optimize-pdf",
+      "inputBytes": 8045671,
+      "outputBytes": 328499,
+      "outputs": 1,
+      "enginePeakBytes": 36293901,
+      "memoryBytes": 39452672,
+      "memoryByModule": {
+        "render": 39452672
+      },
+      "estimateBytes": 143766983,
+      "milliseconds": 1512.2984,
+      "cipher": "none",
+      "modules": [
+        "render",
+        "helper:qpdf"
+      ],
+      "notes": [],
+      "factor": 4.903590017538624,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: optimize album 64 MB",
+      "tool": "optimize-pdf",
+      "inputBytes": 64025352,
+      "outputBytes": 7867541,
+      "outputs": 1,
+      "enginePeakBytes": 181718056,
+      "memoryBytes": 185335808,
+      "memoryByModule": {
+        "render": 185335808
+      },
+      "estimateBytes": 252782385,
+      "milliseconds": 20159.9307,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 2.89472532692987,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: optimize, pictures kept",
+      "tool": "optimize-pdf",
+      "inputBytes": 64025352,
+      "outputBytes": 64015818,
+      "outputs": 1,
+      "enginePeakBytes": 128241251,
+      "memoryBytes": 131923968,
+      "memoryByModule": {
+        "render": 131923968
+      },
+      "estimateBytes": 252782385,
+      "milliseconds": 283.6864,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "The result is not noticeably smaller than the original with these settings. The file was already compact."
+      ],
+      "factor": 2.0604957861067286,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: optimize, fast web view",
+      "tool": "optimize-pdf",
+      "inputBytes": 64025352,
+      "outputBytes": 64020045,
+      "outputs": 1,
+      "enginePeakBytes": 128241251,
+      "memoryBytes": 131923968,
+      "memoryByModule": {
+        "render": 131923968
+      },
+      "estimateBytes": 502036941,
+      "milliseconds": 1208.0994,
+      "cipher": "none",
+      "modules": [
+        "render",
+        "helper:qpdf"
+      ],
+      "notes": [
+        "The result is not noticeably smaller than the original with these settings. The file was already compact."
+      ],
+      "factor": 2.0604957861067286,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "compare: report and appendix",
+      "tool": "compare-pdf",
+      "inputBytes": 5690,
+      "outputBytes": 4952,
+      "outputs": 1,
+      "enginePeakBytes": 530566,
+      "memoryBytes": 2621440,
+      "memoryByModule": {
+        "render": 2621440
+      },
+      "estimateBytes": 67120813,
+      "milliseconds": 160.0321,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 460.7100175746924,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "compare: scans by their look",
+      "tool": "compare-pdf",
+      "inputBytes": 23221436,
+      "outputBytes": 108136,
+      "outputs": 1,
+      "enginePeakBytes": 35390469,
+      "memoryBytes": 46923776,
+      "memoryByModule": {
+        "render": 46923776
+      },
+      "estimateBytes": 115873880,
+      "milliseconds": 638.4879000000001,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 2.0207094858388603,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: compare 2 x 64 MB, text",
+      "tool": "compare-pdf",
+      "inputBytes": 128149293,
+      "outputBytes": 64032920,
+      "outputs": 1,
+      "enginePeakBytes": 258110637,
+      "memoryBytes": 260833280,
+      "memoryByModule": {
+        "render": 260833280
+      },
+      "estimateBytes": 336222380,
+      "milliseconds": 638.1615999999999,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 2.035386024330232,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: compare 2 x 64 MB, look",
+      "tool": "compare-pdf",
+      "inputBytes": 128149293,
+      "outputBytes": 14479209,
+      "outputs": 1,
+      "enginePeakBytes": 193543423,
+      "memoryBytes": 234618880,
+      "memoryByModule": {
+        "render": 234618880
+      },
+      "estimateBytes": 336222380,
+      "milliseconds": 38345.3864,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 1.8308246148498064,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: compare 128 MB and 64 MB, text",
+      "tool": "compare-pdf",
+      "inputBytes": 192075297,
+      "outputBytes": 128060535,
+      "outputs": 1,
+      "enginePeakBytes": 385315653,
+      "memoryBytes": 387448832,
+      "memoryByModule": {
+        "render": 387448832
+      },
+      "estimateBytes": 470466988,
+      "milliseconds": 848.8347999999999,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 2.0171715887025283,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "redact: a word in the report",
+      "tool": "redact-pdf",
+      "inputBytes": 3450,
+      "outputBytes": 2145,
+      "outputs": 1,
+      "enginePeakBytes": 2019776,
+      "memoryBytes": 4259840,
+      "memoryByModule": {
+        "render": 4259840
+      },
+      "estimateBytes": 142618756,
+      "milliseconds": 228.96069999999997,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
+      ],
+      "factor": 1234.736231884058,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "redact: a word in 600 pages",
+      "tool": "redact-pdf",
+      "inputBytes": 498933,
+      "outputBytes": 330665,
+      "outputs": 1,
+      "enginePeakBytes": 8481227,
+      "memoryBytes": 10813440,
+      "memoryByModule": {
+        "render": 10813440
+      },
+      "estimateBytes": 144402495,
+      "milliseconds": 6159.2693,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
+      ],
+      "factor": 21.6731304604025,
+      "aboveEstimate": false,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "redact: boxes on photos",
+      "tool": "redact-pdf",
+      "inputBytes": 8045671,
+      "outputBytes": 5503548,
+      "outputs": 1,
+      "enginePeakBytes": 52458794,
+      "memoryBytes": 54984704,
+      "memoryByModule": {
+        "render": 54984704
+      },
+      "estimateBytes": 171570752,
+      "milliseconds": 4083.6245999999996,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
+      ],
+      "factor": 6.834073130755657,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "redact: boxes on scans",
+      "tool": "redact-pdf",
+      "inputBytes": 11610718,
+      "outputBytes": 84436,
+      "outputs": 1,
+      "enginePeakBytes": 23703409,
+      "memoryBytes": 30867456,
+      "memoryByModule": {
+        "render": 30867456
+      },
+      "estimateBytes": 184404921,
+      "milliseconds": 658.9907000000001,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
+      ],
+      "factor": 2.6585311950561543,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: redact boxes, album 64 MB",
+      "tool": "redact-pdf",
+      "inputBytes": 64025352,
+      "outputBytes": 68161016,
+      "outputs": 1,
+      "enginePeakBytes": 278666593,
+      "memoryBytes": 315555840,
+      "memoryByModule": {
+        "render": 315555840
+      },
+      "estimateBytes": 373097604,
+      "milliseconds": 57028.346600000004,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
+      ],
+      "factor": 4.928607655292547,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: redact one box, album",
+      "tool": "redact-pdf",
+      "inputBytes": 64025352,
+      "outputBytes": 64176058,
+      "outputs": 1,
+      "enginePeakBytes": 211379083,
+      "memoryBytes": 213909504,
+      "memoryByModule": {
+        "render": 213909504
+      },
+      "estimateBytes": 373097604,
+      "milliseconds": 2945.1848999999997,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
+      ],
+      "factor": 3.3410125414070353,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: redact a word, album",
+      "tool": "redact-pdf",
+      "inputBytes": 64025352,
+      "outputBytes": 64017812,
+      "outputs": 1,
+      "enginePeakBytes": 206103586,
+      "memoryBytes": 274399232,
+      "memoryByModule": {
+        "render": 274399232
+      },
+      "estimateBytes": 373097604,
+      "milliseconds": 33568.4971,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
+      ],
+      "factor": 4.2857902913208505,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: redact boxes, scan 64 MB",
+      "tool": "redact-pdf",
+      "inputBytes": 63690992,
+      "outputBytes": 52420251,
+      "outputs": 1,
+      "enginePeakBytes": 217992477,
+      "memoryBytes": 230555648,
+      "memoryByModule": {
+        "render": 230555648
+      },
+      "estimateBytes": 371893908,
+      "milliseconds": 23504.0148,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
+      ],
+      "factor": 3.619909829634935,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: redact boxes, reviewed",
+      "tool": "redact-pdf",
+      "inputBytes": 64123941,
+      "outputBytes": 76924851,
+      "outputs": 1,
+      "enginePeakBytes": 289639308,
+      "memoryBytes": 344915968,
+      "memoryByModule": {
+        "render": 344915968
+      },
+      "estimateBytes": 373452524,
+      "milliseconds": 55912.7562,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
+      ],
+      "factor": 5.378895348930596,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: redact a word, 5000 pages",
+      "tool": "redact-pdf",
+      "inputBytes": 3236836,
+      "outputBytes": 3607054,
+      "outputs": 1,
+      "enginePeakBytes": 46412749,
+      "memoryBytes": 53346304,
+      "memoryByModule": {
+        "render": 53346304
+      },
+      "estimateBytes": 154258946,
+      "milliseconds": 263947.2826,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
+      ],
+      "factor": 16.481003053599256,
+      "aboveEstimate": false,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "large: redact boxes, album 128 MB",
+      "tool": "redact-pdf",
+      "inputBytes": 128049945,
+      "outputBytes": 136318004,
+      "outputs": 1,
+      "enginePeakBytes": 476028380,
+      "memoryBytes": 516096000,
+      "memoryByModule": {
+        "render": 516096000
+      },
+      "estimateBytes": 603586138,
+      "milliseconds": 111058.06319999999,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
+      ],
+      "factor": 4.030427346142163,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: redact boxes on a fax",
+      "tool": "redact-pdf",
+      "inputBytes": 22549430,
+      "outputBytes": 26641678,
+      "outputs": 1,
+      "enginePeakBytes": 122531466,
+      "memoryBytes": 125239296,
+      "memoryByModule": {
+        "render": 125239296
+      },
+      "estimateBytes": 223784284,
+      "milliseconds": 76552.5795,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
+      ],
+      "factor": 5.553989435653141,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "find: a word in 600 pages",
+      "tool": "find-text",
+      "inputBytes": 498933,
+      "outputBytes": 0,
+      "outputs": 0,
+      "enginePeakBytes": 3911968,
+      "memoryBytes": 6094848,
+      "memoryByModule": {
+        "render": 6094848
+      },
+      "estimateBytes": 17899816,
+      "milliseconds": 778.3147999999999,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 12.215764441317772,
+      "aboveEstimate": false,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "large: find a word, album 64 MB",
+      "tool": "find-text",
+      "inputBytes": 64025352,
+      "outputBytes": 0,
+      "outputs": 0,
+      "enginePeakBytes": 128240837,
+      "memoryBytes": 131923968,
+      "memoryByModule": {
+        "render": 131923968
+      },
+      "estimateBytes": 160834258,
+      "milliseconds": 300.4339,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 2.0604957861067286,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "erase: a box in the report",
+      "tool": "edit-pdf",
+      "inputBytes": 3450,
+      "outputBytes": 2015,
+      "outputs": 1,
+      "enginePeakBytes": 1875616,
+      "memoryBytes": 4194304,
+      "memoryByModule": {
+        "render": 4194304
+      },
+      "estimateBytes": 142618756,
+      "milliseconds": 158.33829999999995,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 1215.7402898550724,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: erase boxes, album 64 MB",
+      "tool": "edit-pdf",
+      "inputBytes": 64025352,
+      "outputBytes": 68163706,
+      "outputs": 1,
+      "enginePeakBytes": 278660737,
+      "memoryBytes": 282066944,
+      "memoryByModule": {
+        "render": 282066944
+      },
+      "estimateBytes": 373097604,
+      "milliseconds": 57056.0385,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 4.405550851169081,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "recognise: scans, 3 pages",
+      "tool": "pdf-to-txt",
+      "inputBytes": 11610718,
+      "outputBytes": 710,
+      "outputs": 1,
+      "enginePeakBytes": 66622411,
+      "memoryBytes": 170917888,
+      "memoryByModule": {
+        "render": 77004800,
+        "helper:tesseract": 93913088
+      },
+      "estimateBytes": 219062100,
+      "milliseconds": 3649.3197,
+      "cipher": "none",
+      "modules": [
+        "render",
+        "helper:tesseract",
+        "helper:tesseract-eng"
+      ],
+      "notes": [],
+      "factor": 14.72069927113896,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "recognise: asked for, not needed",
+      "tool": "pdf-to-txt",
+      "inputBytes": 3450,
+      "outputBytes": 713,
+      "outputs": 1,
+      "enginePeakBytes": 117419,
+      "memoryBytes": 2097152,
+      "memoryByModule": {
+        "render": 2097152
+      },
+      "estimateBytes": 192945747,
+      "milliseconds": 114.9237,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 607.8701449275362,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "recognise: 2 x scans",
+      "tool": "pdf-to-txt",
+      "inputBytes": 23221436,
+      "outputBytes": 1420,
+      "outputs": 2,
+      "enginePeakBytes": 66622603,
+      "memoryBytes": 170917888,
+      "memoryByModule": {
+        "render": 77004800,
+        "helper:tesseract": 93913088
+      },
+      "estimateBytes": 219062100,
+      "milliseconds": 6249.2418,
+      "cipher": "none",
+      "modules": [
+        "render",
+        "helper:tesseract",
+        "helper:tesseract-eng"
+      ],
+      "notes": [],
+      "factor": 7.36034963556948,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    }
+  ]
+}

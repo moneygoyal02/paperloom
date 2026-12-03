@@ -5,6 +5,7 @@
 //! - Fill PDF forms writes the values of the fields of a form, with the picture every field
 //!   shows of its value (`forms.rs`).
 //! - Flatten PDF makes annotations and form fields part of the page (`bake.rs`).
+//! - TXT to PDF makes pages out of a text file (`txt.rs`).
 //!
 //! Like the core, nothing here knows what a page looks like. Two things do need that - a mark
 //! that follows the lines of the text, and a page that is turned into a picture - and they are
@@ -21,6 +22,7 @@ pub mod letters;
 pub mod marks;
 pub mod paint;
 pub mod place;
+pub mod txt;
 
 use paperloom_core::options::{find, items, opt_bool, Options};
 use paperloom_core::session::{Context, Tool};
@@ -36,13 +38,15 @@ pub fn create(tool: &str, options: &Options, cx: &mut Context) -> Outcome<Box<dy
         name if place::is_editor(name) => single_file(place::Alone::new(place::Edit::new(name, options)?)),
         "fill-pdf-forms" => single_file(forms::Fill::new(options)?),
         "flatten-pdf" => per_file(bake::Flatten::new(options)?),
+        "txt-to-pdf" => Box::new(txt::TextToPdf::new(options)?),
         other => return paperloom_core::tools::create(other, options, cx),
     })
 }
 
 /// Whether a job of one of these tools has to see what the pages show: a mark that follows the
-/// text has to read it, and pages that become pictures have to be drawn. Such a job is run by
-/// the module that draws pages; every other one by this crate and the core alone.
+/// text has to read it, what is erased has to be found, and pages that become pictures have to
+/// be drawn. Such a job is run by the module that draws pages; every other one by this crate
+/// and the core alone.
 pub fn needs_pages(tool: &str, options: &Options) -> bool {
     if tool == "flatten-pdf" {
         return opt_bool(options, "rasterize", false);
@@ -51,7 +55,7 @@ pub fn needs_pages(tool: &str, options: &Options) -> bool {
         return false;
     }
     let marks = items(find(options, "elements")).iter().any(|element| match element {
-        Value::Map(entries) => entries.iter().any(|(key, value)| key == "type" && matches!(value, Value::Text(kind) if marks::is_mark(kind))),
+        Value::Map(entries) => entries.iter().any(|(key, value)| key == "type" && matches!(value, Value::Text(kind) if marks::is_mark(kind) || kind == place::ERASE)),
         _ => false,
     });
     marks || (tool == "highlight-text" && !items(find(options, "searches")).is_empty())

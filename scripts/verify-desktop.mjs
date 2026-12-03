@@ -24,7 +24,7 @@
 // --no-control leaves it out and says so in the report).
 //
 // The report of each browser is written to the folder of the step that is being verified,
-// docs/verification/phase-3b/ (--out for another folder). The folders of earlier steps are
+// docs/verification/phase-3c/ (--out for another folder). The folders of earlier steps are
 // their records and are not written to again.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -50,7 +50,7 @@ function option(name, fallback) {
 const flag = (name) => process.argv.includes(`--${name}`);
 
 const wanted = option("browsers", "chrome,edge,brave").split(",").filter(Boolean);
-const target = option("out", join(projectRoot, "docs", "verification", "phase-3b"));
+const target = option("out", join(projectRoot, "docs", "verification", "phase-3c"));
 const port = Number(option("port", "4173"));
 const sinkPort = Number(option("sink-port", "4174"));
 const heavy = !flag("light");
@@ -365,7 +365,20 @@ async function launch(id) {
       return null;
     },
     close: async () => {
+      const own = browser.process();
       await browser.close().catch(() => undefined);
+      // A browser whose page processes were ended from outside does not always go when it is asked
+      // to: Firefox stayed, with its helpers, after the run. What this script started, it ends.
+      if (own?.pid && own.exitCode === null) {
+        await sleep(1500);
+        if (own.exitCode === null) {
+          if (process.platform === "win32") {
+            spawnSync("taskkill", ["/T", "/F", "/PID", String(own.pid)], { windowsHide: true });
+          } else {
+            own.kill("SIGKILL");
+          }
+        }
+      }
       rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
       rmSync(downloads, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     },
@@ -600,9 +613,10 @@ async function controlOnAServerTool(browserId) {
 // --------------------------------------------------------------------------- the tools, used like a visitor
 
 /**
- * What a page may still fetch once files have been chosen: an engine module or a font file under
- * its hashed name; a script of the build that is loaded when it is needed (the engine's worker and
- * the loaders of its modules, PDF.js for the previews with its own data files); a part of the
+ * What a page may still fetch once files have been chosen: an engine module, a font file or a
+ * file of one of the two helpers from other authors (qpdf, and Tesseract with what it has learned
+ * about English) under its hashed name; a script of the build that is loaded when it is needed
+ * (the engine's worker and the loaders of its modules, PDF.js for the previews with its own data files); a part of the
  * typeface the pages are set in (the browser fetches the letters of an alphabet when text in that
  * alphabet first appears on screen - a file name, or the text typed for a watermark); and the
  * router's data for a page of this site that a link on the page leads to. All of them are files
@@ -612,7 +626,7 @@ async function controlOnAServerTool(browserId) {
  * (docs/11-phase-2b-verification.md). Anything else after that moment fails the walk.
  */
 const AFTER_THE_FILES = [
-  { what: "engine module or font", test: /^\/engine\/[A-Za-z]+(-[A-Za-z]+)?-[0-9a-f]{16}\.(wasm|ttf)$/ },
+  { what: "engine module, font or helper", test: /^\/engine\/[A-Za-z]+(-[A-Za-z]+)?-[0-9a-f]{16}\.(wasm|ttf|traineddata)$/ },
   { what: "script of the build", test: /^\/_next\/static\/[^?]+\.js$/ },
   { what: "part of the pages' typeface", test: /^\/_next\/static\/media\/inter-[a-z-]+\.[\w-]+\.woff2$/ },
   { what: "PDF.js and its data", test: /^\/pdfjs\/[^?]+$/ },
@@ -627,6 +641,9 @@ const AFTER_THE_FILES = [
  */
 const WALK_WINDOW = { width: 1280, height: 720 };
 
+/** The files of the two helpers from other authors, by the names they have in public/engine. */
+const HELPER_FILES = ["qpdf", "tesseract", "tesseract-plain", "tesseract-eng"];
+
 /** Where the picture of a page goes whose run failed: beside the other working files, not into the report. */
 const failures = join(projectRoot, "tests", ".tmp", "verify-failures");
 
@@ -635,7 +652,7 @@ async function walkTheTools(driver, id) {
   const outcomes = [];
   for (const scenario of SCENARIOS) {
     const record = newRecord();
-    const outcome = { id: scenario.id, tool: scenario.tool, title: scenario.title, covers: scenario.covers, draws: scenario.draws === true, places: scenario.places === true, status: "pass" };
+    const outcome = { id: scenario.id, tool: scenario.tool, title: scenario.title, covers: scenario.covers, draws: scenario.draws === true, places: scenario.places === true, helpers: scenario.helpers ?? [], status: "pass" };
     const logStart = readServerLog().length;
     const sinkStart = sinkHits.length;
     let chosenAt = null;
@@ -684,8 +701,13 @@ async function walkTheTools(driver, id) {
             ...log.filter((entry) => Date.parse(entry.time) >= chosenAt).map((entry) => `${entry.path}${entry.query}`),
           ];
     outcome.fetchedAfterTheFilesWereChosen = [...new Set(later)].sort();
-    // The modules of the engine the page asked for, by either record, during the whole scenario.
-    outcome.engineModules = [...new Set([...record.requests.map((request) => new URL(request.url).pathname), ...log.map((entry) => entry.path)].map((address) => /^\/engine\/([a-z]+)-[0-9a-f]{16}\.wasm$/.exec(address)?.[1]).filter(Boolean))].sort();
+    // The modules of the engine the page asked for, by either record, during the whole scenario -
+    // and the files of the two helpers from other authors, which are no modules of the engine.
+    const engineFiles = [...new Set([...record.requests.map((request) => new URL(request.url).pathname), ...log.map((entry) => entry.path)].map((address) => /^\/engine\/([a-z]+(?:-[a-z]+)?)-[0-9a-f]{16}\.(?:wasm|traineddata)$/.exec(address)?.[1]).filter(Boolean))].sort();
+    outcome.engineModules = engineFiles.filter((name) => !HELPER_FILES.includes(name));
+    // A browser fetches one of the two builds of Tesseract: the one without SIMD instructions stands for the other.
+    outcome.helpersFetched = [...new Set(engineFiles.filter((name) => HELPER_FILES.includes(name)).map((name) => (name === "tesseract-plain" ? "tesseract" : name)))].sort();
+    outcome.tesseractBuild = engineFiles.includes("tesseract-plain") ? "without SIMD instructions" : engineFiles.includes("tesseract") ? "with SIMD instructions" : null;
     outcome.notAllowedAfterTheFilesWereChosen = outcome.fetchedAfterTheFilesWereChosen.filter((address) => !AFTER_THE_FILES.some((kind) => kind.test.test(address)));
     outcome.markers = findMarkers([...record.requests.map(sentByBrowser), ...log.map(sentToServer)]);
     outcome.otherOrigin = sinkHits.slice(sinkStart).map((hit) => `${hit.method} ${hit.url}`);
@@ -746,14 +768,15 @@ async function verify(id) {
     const linkedTools = [...links].map((href) => new URL(href, site).pathname.slice(1)).filter((slug) => /^[a-z0-9]+(-[a-z0-9]+)+$/.test(slug) && !["engine-check", "verification-build"].includes(slug));
     const foreignTools = [...new Set(linkedTools)].filter((slug) => !LOCAL_TOOL_SLUGS.includes(slug));
     const missingTools = LOCAL_TOOL_SLUGS.filter((slug) => !builtFiles.has(`/${slug}.html`) || !linkedTools.includes(slug));
-    const serverTools = ["compress-pdf", "pdf-to-word", "pdf-to-excel", "pdf-to-pdfa", "word-to-pdf", "redact-pdf", "sign-pdf", "html-to-pdf"].filter((slug) => builtFiles.has(`/${slug}.html`));
+    const serverTools = ["pdf-to-word", "pdf-to-excel", "pdf-to-powerpoint", "pdf-to-pdfa", "word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf", "epub-to-pdf", "html-to-pdf", "sign-pdf", "linearize-pdf"].filter((slug) => builtFiles.has(`/${slug}.html`));
     step(`The build holds the ${LOCAL_TOOL_SLUGS.length} local tools and no other tool`, foreignTools.length === 0 && missingTools.length === 0 && serverTools.length === 0, `not local: ${[...foreignTools, ...serverTools].join(", ")}; missing: ${missingTools.join(", ")}`, { tools: LOCAL_TOOL_SLUGS });
-    // PDF to TXT is the tool with a choice that still needs a server (recognising the text of scans): this build must not offer it.
+    // PDF to TXT had a choice that needed a server until step 3c (recognising the text of scans). The
+    // page says that this, too, happens on the device - and nothing on it speaks of a server.
     await visitor.goto(`${site}/pdf-to-txt`, { waitUntil: driver.kind === "playwright" ? "networkidle" : "networkidle0", timeout: 60_000 });
     const toolPage = await visitor.evaluate(() => ({ text: document.body.textContent, placeNotes: document.querySelectorAll('[data-testid="place-note"]').length, privacy: document.querySelector('[data-testid="privacy-line"]')?.textContent.trim() ?? "" }));
     step(
-      "A tool page says that files stay on the device, and offers nothing that would need a server",
-      /stay on this device/.test(toolPage.privacy) && toolPage.placeNotes === 0 && !/Recognise text in scanned pages|development build|uploaded to the server|uses the server/i.test(toolPage.text),
+      "A tool page says that files stay on the device - recognising the text of scans included - and speaks of no server",
+      /stay on this device/.test(toolPage.privacy) && toolPage.placeNotes === 0 && /Turn on OCR to recognise the text/.test(toolPage.text) && /It runs on your device like everything else/.test(toolPage.text) && !/development build|uploaded to the server|uses the server/i.test(toolPage.text),
       toolPage.privacy,
     );
     // Moving between pages inside the application (its router fetches the next page's data).
@@ -893,7 +916,7 @@ async function verify(id) {
       });
       const late = outcomes.flatMap((outcome) => outcome.notAllowedAfterTheFilesWereChosen.map((address) => `${outcome.id}: ${address}`));
       const kinds = Object.fromEntries(AFTER_THE_FILES.map((kind) => [kind.what, [...new Set(outcomes.flatMap((outcome) => outcome.fetchedAfterTheFilesWereChosen.filter((address) => kind.test.test(address))))].sort()]));
-      step("After the files are chosen, a page fetches only engine modules and fonts, scripts of the build, and data of the site's own pages", late.length === 0, late.slice(0, 6).join(" | "), kinds);
+      step("After the files are chosen, a page fetches only engine modules, fonts and helpers, scripts of the build, and data of the site's own pages", late.length === 0, late.slice(0, 6).join(" | "), kinds);
       // Three modules run tasks, and each of the two larger ones holds the core: a task fetches
       // one of them. The module that draws pages is five times the size of the core; the module
       // of the tools that put something on pages is a little larger than the core.
@@ -909,10 +932,28 @@ async function verify(id) {
         wrongModule.join(" | ") || `runs that fetched their module: core ${fetchedBy("core")}, edit ${fetchedBy("edit")}, render ${fetchedBy("render")}`,
         { modulesByScenario: Object.fromEntries(outcomes.map((outcome) => [outcome.id, outcome.engineModules])) },
       );
-      // Two things a local tool cannot do yet need a server, and this build has none: the pages
-      // must not offer them. (Recognising the text of scans is checked on the page of PDF to TXT above.)
+      // The two helpers from other authors are larger than the core of the engine: a task fetches
+      // one only when it cannot do without it - qpdf for fast web view, Tesseract and what it has
+      // learned about English for a scanned page -, and no other task fetches any of them.
+      const helperProblems = outcomes
+        .filter((outcome) => JSON.stringify(outcome.helpersFetched) !== JSON.stringify([...outcome.helpers].sort()))
+        .map((outcome) => `${outcome.id}: fetched ${outcome.helpersFetched.join(", ") || "none"}, needs ${outcome.helpers.join(", ") || "none"}`);
+      const helped = outcomes.filter((outcome) => outcome.helpers.length > 0);
+      step(
+        "The two helpers from other authors are fetched by the tasks that need them - qpdf for fast web view, Tesseract for the text of a scan - and by no other",
+        helperProblems.length === 0 && helped.some((outcome) => outcome.helpers.includes("qpdf")) && helped.some((outcome) => outcome.helpers.includes("tesseract")),
+        helperProblems.join(" | ") || "no run needed a helper",
+        { helpersByScenario: Object.fromEntries(helped.map((outcome) => [outcome.id, outcome.helpersFetched])), tesseract: helped.map((outcome) => outcome.tesseractBuild).find(Boolean) ?? null },
+      );
+      // What needed a server until step 3c is offered by this build, and done on the device: the
+      // eraser of the editor takes content out of a page. (Recognising the text of scans is a run of its own above.)
       const editor = outcomes.find((outcome) => outcome.id === "edit-pdf");
-      step("Edit PDF offers no eraser: taking content out of a page is not part of this build", editor?.told?.eraserOffered === false, editor ? `eraserOffered: ${JSON.stringify(editor.told?.eraserOffered)}` : "the scenario did not run");
+      const eraser = outcomes.find((outcome) => outcome.id === "edit-pdf-eraser");
+      step(
+        "Edit PDF offers its eraser, and what it erases is gone from the file",
+        editor?.told?.eraserOffered === true && eraser?.status === "pass" && eraser.told?.erased === "Alpha page 1",
+        editor && eraser ? `eraserOffered: ${JSON.stringify(editor.told?.eraserOffered)}, the run with the eraser: ${eraser.status}` : "the scenarios did not run",
+      );
       const found = outcomes.flatMap((outcome) => outcome.markers.map((marker) => `${outcome.id}: ${marker}`));
       step(`None of the ${marked.markers.length} markers - names, text, details and passwords of the files, and what was typed - occurs in any address, header or body`, found.length === 0, found.slice(0, 6).join(" | "), {
         markers: marked.markers.length,

@@ -816,6 +816,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "paperloom-pixels"
+version = "0.1.0"
+
+[[package]]
 name = "paperloom-render"
 version = "0.1.0"
 dependencies = [
@@ -825,6 +829,7 @@ dependencies = [
  "jpeg-encoder",
  "paperloom-core",
  "paperloom-edit",
+ "paperloom-pixels",
  "png",
  "zune-jpeg",
 ]

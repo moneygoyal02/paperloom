@@ -5,6 +5,8 @@
 //! characters with their places (`Reader`). Places are in points, in the page as it is shown:
 //! after its rotation, from the top left corner, y downwards.
 
+use paperloom_core::lopdf::{Document, ObjectId};
+use paperloom_core::session::Context;
 use paperloom_core::Outcome;
 
 /// The kinds of element that are marks on text.
@@ -33,11 +35,32 @@ pub struct TextLine {
     pub direction: (f64, f64),
 }
 
-/// Reads the text of the pages of the file that is being worked on.
+/// A place on a page that is to be emptied: a box in points from the top left corner of the
+/// page as it is shown, and the colour the place is filled with afterwards, if any.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Area {
+    pub left: f64,
+    pub top: f64,
+    pub right: f64,
+    pub bottom: f64,
+    pub fill: Option<[f64; 3]>,
+}
+
+/// Reads the text of the pages of the file that is being worked on - and, since whoever can
+/// read a page knows what lies where on it, takes things out of a page.
 pub trait Reader {
     /// The lines of page `page`, counted from 0, as the file has it - whatever this job has
     /// done to the page since.
     fn lines(&mut self, page: usize) -> Outcome<Vec<TextLine>>;
+
+    /// Take out of a page what lies under these areas: its letters, the pixels of its
+    /// pictures, the drawings and remarks that lie in them. What is taken out is gone from the
+    /// file, not covered. The page - number `index`, counted from 0, as the file has it - has
+    /// been turned upright. With `strict`, a drawing goes when an area touches it; otherwise
+    /// when an area covers it.
+    fn erase(&mut self, _cx: &mut Context, _document: &mut Document, _index: usize, _page: ObjectId, _areas: &[Area], _strict: bool) -> Outcome<()> {
+        Err(crate::cannot_see_pages("Erasing content"))
+    }
 }
 
 /// The corners of a stretch of text: where it starts, above and below, and where it ends,
@@ -64,6 +87,11 @@ impl TextLine {
         let up = self.up();
         let raised = (ASCENT - DESCENT) / 2.0 * glyph.size;
         ((glyph.origin.0 + glyph.end.0) / 2.0 + up.0 * raised, (glyph.origin.1 + glyph.end.1) / 2.0 + up.1 * raised)
+    }
+
+    /// The corners of the stretch of the line that holds the characters at these places.
+    pub fn stretch(&self, picked: &[usize]) -> Option<Quad> {
+        self.quad(picked)
     }
 
     /// The corners of the stretch of the line that holds these characters.

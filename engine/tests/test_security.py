@@ -310,22 +310,6 @@ def test_redaction_validation(run, sensitive_pdf, text_pdf):
 # --------------------------------------------------------------------------- compare
 
 
-@pytest.fixture()
-def revised_pdf(tmp_path, text_pdf):
-    path = tmp_path / "report-v2.pdf"
-    document = pymupdf.open(str(text_pdf))
-    page = document[1]
-    target = page.search_for("twelve percent")[0]
-    page.add_redact_annot(target, fill=(1, 1, 1))
-    page.apply_redactions()
-    page.insert_text((target.x0, target.y1 - 2.5), "fifteen percent", fontsize=11)
-    extra = document.new_page(width=A4[0], height=A4[1])
-    extra.insert_text((72, 90), "Appendix added in version two", fontsize=14)
-    document.save(str(path))
-    document.close()
-    return path
-
-
 def test_compare_reports_text_changes(run, text_pdf, revised_pdf):
     result = run.run("compare-pdf", [text_pdf, revised_pdf], {"mode": "text"})
     stats = result.stats

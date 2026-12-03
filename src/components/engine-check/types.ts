@@ -20,8 +20,15 @@ export interface CheckCase {
   /** The engine modules the case needs: it ends with all of them fetched, and fetches no other. */
   modules?: string[];
   /**
-   * The files are pictures (PDF to JPG, PDF to PNG): the expected ones are those of the
-   * WebAssembly engine, and `expected.native` says how far the native ones are from them.
+   * The files of the helpers from other authors the case needs - "tesseract" (or
+   * "tesseract-plain" in a browser without SIMD), "tesseract-eng", "qpdf": it ends with all of
+   * them fetched, and fetches no other. An empty list says that it must fetch none.
+   */
+  helpers?: string[];
+  /**
+   * The files are pictures (PDF to JPG, PDF to PNG), or hold pictures the engine made (a
+   * photograph made smaller, a picture with a part painted over): the expected ones are those of
+   * the WebAssembly engine, and `expected.native` says how far the native ones are from them.
    */
   pictures?: boolean;
   inputBytes: number;

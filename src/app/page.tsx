@@ -25,7 +25,7 @@ const FEATURES = [
     icon: Layers,
     title: "One place for every PDF job",
     text: ALL_LOCAL
-      ? `${TOOLS.length} tools for arranging, marking and protecting documents, with one consistent way of working.`
+      ? `${TOOLS.length} tools for arranging, converting, editing, shrinking and protecting documents, with one consistent way of working.`
       : `${TOOLS.length} tools cover organizing, converting, editing and securing documents, with one consistent way of working.`,
   },
   {

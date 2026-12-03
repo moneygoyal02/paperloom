@@ -1,7 +1,8 @@
 /**
  * What a file really is, judged by its first bytes - for the tools that work in the browser,
  * where no server looks at an upload. The rules are those of the server (src/server/sniff.ts)
- * for the two kinds of file the local tools take: PDF files and pictures.
+ * for the three kinds of file the local tools take: PDF files, pictures and plain text - with
+ * one difference for text, which is said where it is made.
  */
 import type { FileKind } from "./file-kinds";
 
@@ -37,7 +38,36 @@ export function sniffHead(head: Uint8Array, candidates: FileKind[]): FileKind | 
   if (isImage) {
     return allows("image") ? "image" : null;
   }
-  return null;
+  // A document of an office program is not plain text, whatever its name says: those that are
+  // packed (ZIP, the older container) hold bytes no text has; the one that is written out as
+  // text announces itself.
+  if (text(head, 0, 5) === "{\\rtf") {
+    return null;
+  }
+  // Text that holds the tags of a web page is still text here: TXT to PDF prints it as it
+  // stands. (The server turns such a file away, because there it could have been meant for the
+  // tool that converts web pages.)
+  return allows("text") && looksLikeText(head) ? "text" : null;
+}
+
+/** Text has no byte that is zero and next to no control characters - unless it is UTF-16, which says so with its first two bytes. */
+function looksLikeText(head: Uint8Array): boolean {
+  if (head.length === 0) {
+    return false;
+  }
+  if ((head[0] === 0xff && head[1] === 0xfe) || (head[0] === 0xfe && head[1] === 0xff)) {
+    return true;
+  }
+  let control = 0;
+  for (const byte of head) {
+    if (byte === 0) {
+      return false;
+    }
+    if (byte < 9 || (byte > 13 && byte < 32)) {
+      control += 1;
+    }
+  }
+  return control <= head.length * 0.02;
 }
 
 /** The same for a file of the browser: only its first bytes are read. */

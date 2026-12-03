@@ -1,0 +1,68 @@
+{
+  "reviewed": "2026-12-03",
+  "how": "By hand: the National Vulnerability Database (services.nvd.nist.gov, keyword search) was asked for every entry that names Tesseract, Leptonica, qpdf or libjpeg-turbo, and each entry was read against the version that is compiled into the helper and against the way the helper is used here. No database lists these programs by the version an npm package was built from, so no script repeats this; it has to be done again whenever a helper package changes, and from time to time.",
+  "howTheHelpersAreUsed": [
+    "Tesseract is given the pixels of a page that the engine has drawn, and one model file: tesseract-eng-<checksum>.traineddata, a file of the build that is fetched with a checksum (subresource integrity) and that a visitor cannot replace. It is never given a file to open, and only the LSTM engine is used (the model file holds no other).",
+    "qpdf is given the PDF the engine has just written and is run with --linearize (and --deterministic-id, and the password of a protected file). It does not decode pictures for that.",
+    "Both run as WebAssembly in the worker of a task, which has no way to make a request (the policy of the page and the closed fetch of the worker): a fault in them can end the task or give a wrong result, and nothing else."
+  ],
+  "components": [
+    {
+      "component": "Tesseract 5.3.0 (in tesseract-wasm 0.11.0)",
+      "entries": [
+        "CVE-2026-73066",
+        "CVE-2026-73067",
+        "CVE-2026-88047",
+        "CVE-2026-88048",
+        "CVE-2026-88049",
+        "CVE-2026-88050",
+        "CVE-2026-88051",
+        "CVE-2026-88052",
+        "CVE-2026-88053",
+        "CVE-2026-88054",
+        "CVE-2026-119338",
+        "CVE-2026-119339",
+        "CVE-2026-119340",
+        "CVE-2026-119341"
+      ],
+      "assessment": "Thirteen of the fourteen entries of 2026 need a crafted .traineddata model file, a pre-adapted template file or the legacy engine; the model here is one fixed file of the build. CVE-2026-119338 is in code that exists from version 5.4.0 on (PAGE XML output) and is not part of 5.3.0. None is about recognising a crafted picture. Upstream has fixed some of them in 5.5.3 and 5.5.4 and had no fixed release for others when they were published; the package tesseract-wasm has no newer version than 0.11.0.",
+      "reachableThroughAVisitorsFile": false
+    },
+    {
+      "component": "Leptonica (in tesseract-wasm 0.11.0)",
+      "entries": [
+        "CVE-2026-112213",
+        "CVE-2026-137063"
+      ],
+      "assessment": "Both of November 2026, both in code that reads a file: a JPEG 2000 picture, and a stream of bytes of a file. The helper gets raw pixels and reads no file. Older entries are fixed before version 1.80.",
+      "reachableThroughAVisitorsFile": false
+    },
+    {
+      "component": "qpdf 12.2.0 (in @neslinesli93/qpdf-wasm 0.3.1)",
+      "entries": [
+        "CVE-2024-24246"
+      ],
+      "assessment": "The newest entry is for 11.9.0 and was fixed in 11.9.1; nothing is listed for 12.x.",
+      "reachableThroughAVisitorsFile": false
+    },
+    {
+      "component": "libjpeg-turbo 2.1.1 (in @neslinesli93/qpdf-wasm 0.3.1)",
+      "entries": [
+        "CVE-2023-2804",
+        "CVE-2021-46822",
+        "CVE-2020-17541",
+        "CVE-2021-29390",
+        "CVE-2020-35538"
+      ],
+      "assessment": "Entries for pictures of 12 bits a sample (versions from 2.1.90), for the readers of PPM and GIF files of its command-line tools, and for versions before 2.1. qpdf does not decode or encode pictures when it arranges a file for fast web view.",
+      "reachableThroughAVisitorsFile": false
+    },
+    {
+      "component": "zlib (in @neslinesli93/qpdf-wasm 0.3.1)",
+      "entries": [],
+      "assessment": "The version is not stated by the package; not reviewed by number. qpdf unpacks and packs the streams of the PDF the engine wrote.",
+      "reachableThroughAVisitorsFile": null
+    }
+  ],
+  "notChecked": "The source of the two packages on GitHub could not be reached from the computer of this verification, so what exactly they compile in - the version of Leptonica and of zlib, patches of their own - is taken from their descriptions on the npm registry and from what the programs say about themselves."
+}

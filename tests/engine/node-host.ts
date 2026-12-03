@@ -8,7 +8,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { installHostReports, type HostReports } from "../../src/engine/failures";
-import { ENGINE_MANIFEST } from "../../src/engine/generated/manifest";
+import { ENGINE_MANIFEST, type EngineHelperName } from "../../src/engine/generated/manifest";
+import { startTextReader, type TextReader } from "../../src/engine/helpers";
 import type { Brotli, BrotliMemory, Core, CoreMemory, Fonts, FontsMemory, Images, ImagesMemory, JobHost, Saslprep, SaslprepMemory } from "../../src/engine/jobs";
 import type { CheckCase, CheckManifest } from "../../src/components/engine-check/types";
 import type { EngineModule, JobFile } from "../../src/engine/protocol";
@@ -66,6 +67,16 @@ function moduleFromDisk(name: EngineModule): WebAssembly.Module {
   return new WebAssembly.Module(bytes);
 }
 
+/** A file of one of the helpers from other authors, read from disk and compared with the manifest like a module. */
+function helperFromDisk(name: EngineHelperName) {
+  const entry = ENGINE_MANIFEST.helpers[name];
+  const bytes = readFileSync(join(PROJECT_ROOT, "public", "engine", entry.file));
+  if (createHash("sha256").update(bytes).digest("hex") !== entry.sha256) {
+    throw new Error(`public/engine/${entry.file} does not have the checksum of the manifest.`);
+  }
+  return bytes;
+}
+
 export interface NodeEngine {
   host: JobHost;
   reports: HostReports;
@@ -89,7 +100,11 @@ function fontFromDisk(name: string): Uint8Array {
   return new Uint8Array(bytes);
 }
 
-export function nodeEngine(): NodeEngine {
+/**
+ * `plainTextReader`: read scanned pages with the build of Tesseract for browsers without the SIMD
+ * instructions of WebAssembly, whatever this version of Node could run.
+ */
+export function nodeEngine(choices: { plainTextReader?: boolean } = {}): NodeEngine {
   const reports = installHostReports();
   let core: { bindings: Core; memory: CoreMemory } | null = null;
   let edit: { bindings: Core; memory: CoreMemory } | null = null;
@@ -98,6 +113,8 @@ export function nodeEngine(): NodeEngine {
   let fonts: { bindings: Fonts; memory: FontsMemory } | null = null;
   let brotli: { bindings: Brotli; memory: BrotliMemory } | null = null;
   let saslprep: { bindings: Saslprep; memory: SaslprepMemory } | null = null;
+  let reader: TextReader | null = null;
+  let qpdf: WebAssembly.Module | null = null;
   const fontFiles = new Map<string, Uint8Array>();
   const loaded: string[] = [];
   const progress: Array<{ fraction: number; message: string }> = [];
@@ -169,19 +186,47 @@ export function nodeEngine(): NodeEngine {
       }
       return bytes;
     },
+    async textReader() {
+      if (!reader) {
+        reader = await startTextReader(
+          async (fast) => {
+            const program = fast && !choices.plainTextReader ? "tesseract" : "tesseract-plain";
+            loaded.push(`helper:${program}`);
+            return new WebAssembly.Module(helperFromDisk(program));
+          },
+          async () => {
+            loaded.push("helper:tesseract-eng");
+            return new Uint8Array(helperFromDisk("tesseract-eng"));
+          },
+        );
+      }
+      return reader;
+    },
+    dropTextReader() {
+      reader = null;
+    },
+    async qpdf() {
+      if (!qpdf) {
+        qpdf = new WebAssembly.Module(helperFromDisk("qpdf"));
+        loaded.push("helper:qpdf");
+      }
+      return qpdf;
+    },
     progress(fraction, message) {
       progress.push({ fraction, message });
     },
     alive() {},
-    memoryBytes: () => [core, edit, render, images, fonts, brotli, saslprep].reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0),
+    memoryBytes: () => [core, edit, render, images, fonts, brotli, saslprep].reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0) + (reader?.memoryBytes() ?? 0),
     modules: () => [...loaded],
     loadLog: () => ({ milliseconds: 0, loaded: [...loaded], transferBytes: loaded.map(() => null) }),
   };
-  const memoryByModule = (): Record<string, number> =>
-    Object.fromEntries(
+  const memoryByModule = (): Record<string, number> => ({
+    ...Object.fromEntries(
       Object.entries({ core, edit, render, images, fonts, brotli, saslprep })
         .filter(([, module]) => module !== null)
         .map(([name, module]) => [name, module?.memory.memory.buffer.byteLength ?? 0]),
-    );
+    ),
+    ...(reader ? { "helper:tesseract": reader.memoryBytes() } : {}),
+  });
   return { host, reports, loaded, progress, memoryByModule };
 }

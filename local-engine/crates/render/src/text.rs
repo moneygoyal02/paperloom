@@ -16,10 +16,10 @@ use hayro::hayro_interpret::font::{Glyph, GlyphRun};
 use hayro::hayro_interpret::hayro_cmap::{BfString, WritingMode};
 use hayro::hayro_interpret::util::TransformExt;
 use hayro::hayro_interpret::{
-    interpret_page, BlendMode, ClipPath, Context as Interpreter, Device, DrawMode, DrawProps, Image, ImageDrawProps, InterpreterCache, InterpreterSettings, SoftMask,
+    interpret_page, BlendMode, ClipPath, Context as Interpreter, Device, DrawMode, DrawProps, Image, ImageDrawProps, InterpreterCache, InterpreterSettings, Paint, SoftMask,
 };
 use hayro::hayro_syntax::page::Page;
-use hayro::kurbo::{BezPath, Shape};
+use hayro::kurbo::{Affine, BezPath, Shape};
 
 use crate::draw::shown_size;
 
@@ -56,6 +56,15 @@ pub struct Point {
 impl Point {
     fn along(self, direction: Point, distance: f64) -> Point {
         Point { x: self.x + direction.x * distance, y: self.y + direction.y * distance }
+    }
+
+    /// Of this point and `start`, the one that lies further back along `direction`.
+    fn min_along(self, start: Point, direction: Point) -> Point {
+        if (self.x - start.x) * direction.x + (self.y - start.y) * direction.y <= 0.0 {
+            self
+        } else {
+            start
+        }
     }
 }
 
@@ -109,6 +118,22 @@ pub struct Char {
     pub size: f64,
     /// A space the page does not draw, put where the pen was moved instead.
     pub made_up: bool,
+    /// Where what it was read from starts and ends, for a character that shares it with
+    /// others: the three letters of the one shape that stands for "ffi", or the letters of a
+    /// text the file gives for a stretch of several glyphs.
+    pub glyph: Option<(Point, Point)>,
+    /// The file says what this character is, in place of what its glyph says.
+    pub stated: bool,
+    /// The colour it is drawn in: red, green, blue.
+    pub colour: [u8; 3],
+}
+
+impl Char {
+    /// Where what this character was read from starts and ends: the whole of it, also where
+    /// the character is only one of several it stands for.
+    pub fn whole(&self) -> (Point, Point) {
+        self.glyph.unwrap_or((self.origin, self.end))
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -215,6 +240,32 @@ impl PageText {
         parts.join("\n\n")
     }
 
+    /// The words of the page row by row, as the page is read: the rows of level text from the
+    /// top, every row from its start to its end; then, line by line, text that runs up, down
+    /// or at a slant. The rectangles are those of the page as it is shown.
+    pub fn rows(&self) -> Vec<Vec<Word>> {
+        let mut level: Vec<Word> = Vec::new();
+        let mut turned: Vec<Vec<Word>> = Vec::new();
+        for line in self.blocks.iter().flat_map(|block| &block.lines) {
+            if !line.vertical && line.direction.x >= LEVEL {
+                line_words(line, 0.0, &mut level);
+            } else {
+                let mut words = Vec::new();
+                line_words(line, 0.0, &mut words);
+                turned.push(words);
+            }
+        }
+        let mut rows: Vec<Vec<Word>> = Vec::new();
+        for (_, mut row) in rows_of(level) {
+            let (order, _) = row_as_read(&mut row);
+            let mut places: Vec<Option<Word>> = row.into_iter().map(Some).collect();
+            rows.push(order.into_iter().filter_map(|index| places[index].take()).collect());
+        }
+        rows.extend(turned);
+        rows.retain(|row| !row.is_empty());
+        rows
+    }
+
     /// The text as plain lines: in the order of the file, or as it stands on the page.
     pub fn plain(&self, reading_order: bool) -> String {
         if reading_order {
@@ -249,13 +300,18 @@ fn line_words(line: &Line, degrees: f64, words: &mut Vec<Word>) {
     words.extend(current);
 }
 
-/// Words as rows of text: from the top, every row from its start to its end, gaps as spaces
-/// and room between rows as empty lines.
-fn in_rows(mut words: Vec<Word>) -> String {
-    if words.is_empty() {
-        return String::new();
+/// How many rows would fit between a row and the one above it; less than none when the two lie
+/// over each other by more than half.
+fn room(bounds: &Bounds, above: &Bounds) -> i64 {
+    if bounds.height() > 0.0 {
+        ((bounds.y0 - above.y1) / bounds.height()).round_ties_even() as i64
+    } else {
+        0
     }
-    let left = words.iter().map(|word| word.bounds.x0).fold(f64::INFINITY, f64::min);
+}
+
+/// Words as the rows they stand in, from the top. The words of a row are in no order yet.
+fn rows_of(mut words: Vec<Word>) -> Vec<(Bounds, Vec<Word>)> {
     // From the top; words that end at one height from the left.
     words.sort_by(|first, second| first.bounds.y1.total_cmp(&second.bounds.y1).then(first.bounds.x0.total_cmp(&second.bounds.x0)));
 
@@ -272,9 +328,6 @@ fn in_rows(mut words: Vec<Word>) -> String {
     }
     rows.sort_by(|(first, _), (second, _)| first.y1.total_cmp(&second.y1));
 
-    // How many rows would fit between a row and the one above it; less than none when the
-    // two lie over each other by more than half.
-    let room = |bounds: &Bounds, above: &Bounds| if bounds.height() > 0.0 { ((bounds.y0 - above.y1) / bounds.height()).round_ties_even() as i64 } else { 0 };
     // Rows that lie over each other are one row: the lines of two columns that are set a
     // little apart, a word that is raised or lowered.
     let mut joined: Vec<(Bounds, Vec<Word>)> = Vec::with_capacity(rows.len());
@@ -287,6 +340,26 @@ fn in_rows(mut words: Vec<Word>) -> String {
             _ => joined.push((bounds, row)),
         }
     }
+    joined
+}
+
+/// The words of a row in the order they are read: from the left, or - for a row of Hebrew or
+/// Arabic - from its right end. The second answer says which.
+fn row_as_read(row: &mut [Word]) -> (Vec<usize>, bool) {
+    row.sort_by(|first, second| first.bounds.x0.total_cmp(&second.bounds.x0));
+    let ways: Vec<Way> = row.iter().map(|word| word_way(&word.text)).collect();
+    let from_right = reads_from_right(&ways);
+    (reading_order(&ways, from_right), from_right)
+}
+
+/// Words as rows of text: from the top, every row from its start to its end, gaps as spaces
+/// and room between rows as empty lines.
+fn in_rows(words: Vec<Word>) -> String {
+    if words.is_empty() {
+        return String::new();
+    }
+    let left = words.iter().map(|word| word.bounds.x0).fold(f64::INFINITY, f64::min);
+    let joined = rows_of(words);
 
     let mut text = String::new();
     let mut above: Option<Bounds> = None;
@@ -299,12 +372,9 @@ fn in_rows(mut words: Vec<Word>) -> String {
         }
         above = Some(bounds);
 
-        row.sort_by(|first, second| first.bounds.x0.total_cmp(&second.bounds.x0));
-        // A row of Hebrew or Arabic is read from its right end.
-        let ways: Vec<Way> = row.iter().map(|word| word_way(&word.text)).collect();
-        let from_right = reads_from_right(&ways);
+        let (order, from_right) = row_as_read(&mut row);
         let mut before: Option<Bounds> = None;
-        for index in reading_order(&ways, from_right) {
+        for index in order {
             let word = &row[index];
             let letters = word.text.chars().count() as f64;
             // A gap is as many spaces as letters of the word after it would fit in.
@@ -366,6 +436,12 @@ fn word_way(word: &str) -> Way {
         }
     }
     found
+}
+
+/// Whether a text is read from the right: when more of its letters are than not.
+pub fn from_the_right(text: &str) -> bool {
+    let ways: Vec<Way> = text.chars().map(way).collect();
+    reads_from_right(&ways)
 }
 
 /// Whether a line is one of a text that runs from the right: when more of it does than not.
@@ -573,11 +649,15 @@ struct Stated {
     text: String,
     /// The text has been put where the first glyph of the stretch is.
     placed: bool,
+    /// The characters it became: their block, line and place in the line.
+    chars: Vec<(usize, usize, usize)>,
+    /// Where the first glyph of the stretch starts, the direction it runs in and its height.
+    start: Option<(Point, Point, f64)>,
 }
 
 /// A text string of a PDF as text: UTF-16 or UTF-8 when it starts with their mark, otherwise
 /// in the encoding of the PDF standard, which is Latin-1 for all but a few characters.
-fn text_string(bytes: &[u8]) -> String {
+pub(crate) fn text_string(bytes: &[u8]) -> String {
     match bytes {
         [0xFE, 0xFF, rest @ ..] => char::decode_utf16(rest.chunks_exact(2).map(|pair| u16::from_be_bytes([pair[0], pair[1]]))).map(|unit| unit.unwrap_or('\u{FFFD}')).collect(),
         [0xFF, 0xFE, rest @ ..] => char::decode_utf16(rest.chunks_exact(2).map(|pair| u16::from_le_bytes([pair[0], pair[1]]))).map(|unit| unit.unwrap_or('\u{FFFD}')).collect(),
@@ -623,8 +703,16 @@ fn text_string(bytes: &[u8]) -> String {
     }
 }
 
+/// Takes the pictures of a page while its text is read.
+pub trait Pictures {
+    /// A picture the page draws: where it is put - the transformation takes its pixels, counted
+    /// from its top left corner, to their places on the page as it is shown - and how many
+    /// blocks of text came before it.
+    fn picture(&mut self, image: &Image<'_, '_>, placed: Affine, blocks_before: usize);
+}
+
 /// Puts the characters of a page into lines and blocks as they come.
-struct Gatherer {
+struct Gatherer<'s> {
     page: PageText,
     pen: Option<Pen>,
     /// One entry for every marked stretch of the file that is open; it holds the text the
@@ -633,11 +721,25 @@ struct Gatherer {
     /// What of the page can be seen where the file is being read: the page itself, and inside
     /// it the rectangle around every area the file limits its drawing to.
     seen: Vec<Bounds>,
+    /// The colour of the glyphs that are being read.
+    ink: [u8; 3],
+    /// Who takes the pictures of the page, if anyone does.
+    pictures: Option<&'s mut dyn Pictures>,
+    /// While a text the file states is put down: where its characters went.
+    stating: Option<Vec<(usize, usize, usize)>>,
 }
 
-impl Gatherer {
+impl<'s> Gatherer<'s> {
     fn new(width: f64, height: f64) -> Self {
-        Self { page: PageText { blocks: Vec::new(), width, height, unknown: 0 }, pen: None, stated: Vec::new(), seen: vec![Bounds { x0: 0.0, y0: 0.0, x1: width, y1: height }] }
+        Self {
+            page: PageText { blocks: Vec::new(), width, height, unknown: 0 },
+            pen: None,
+            stated: Vec::new(),
+            seen: vec![Bounds { x0: 0.0, y0: 0.0, x1: width, y1: height }],
+            ink: [0; 3],
+            pictures: None,
+            stating: None,
+        }
     }
 
     fn limit(&mut self, area: Bounds) {
@@ -645,7 +747,15 @@ impl Gatherer {
         self.seen.push(so_far.common(area));
     }
 
+    #[cfg(test)]
     fn put(&mut self, character: char, origin: Point, direction: Point, advance: f64, size: f64, vertical: bool) {
+        self.put_part(character, origin, direction, advance, size, vertical, None);
+    }
+
+    /// Put a character that is one of several its glyph stands for; `glyph` is where the whole
+    /// glyph starts and ends.
+    #[allow(clippy::too_many_arguments)]
+    fn put_part(&mut self, character: char, origin: Point, direction: Point, advance: f64, size: f64, vertical: bool, glyph: Option<(Point, Point)>) {
         let end = origin.along(direction, advance);
         let size = if size > 0.0 { size } else { 1.0 };
         // Text that cannot be seen - beside the page, or outside the area the file limits its
@@ -696,7 +806,7 @@ impl Gatherer {
             Step::Same { space } => {
                 if space {
                     if let (Some(pen), Some(line)) = (&self.pen, self.page.blocks.last_mut().and_then(|block| block.lines.last_mut())) {
-                        line.chars.push(Char { character: ' ', origin: pen.at, end: origin, size, made_up: true });
+                        line.chars.push(Char { character: ' ', origin: pen.at, end: origin, size, made_up: true, glyph: None, stated: false, colour: self.ink });
                     }
                 }
             }
@@ -707,8 +817,12 @@ impl Gatherer {
             }
             Step::NewBlock => self.page.blocks.push(Block { lines: vec![Line { chars: Vec::new(), direction, vertical }] }),
         }
-        if let Some(line) = self.page.blocks.last_mut().and_then(|block| block.lines.last_mut()) {
-            line.chars.push(Char { character, origin, end, size, made_up: false });
+        let block = self.page.blocks.len().saturating_sub(1);
+        if let Some((line_index, line)) = self.page.blocks.last_mut().and_then(|block| block.lines.iter_mut().enumerate().last()) {
+            line.chars.push(Char { character, origin, end, size, made_up: false, glyph, stated: self.stating.is_some(), colour: self.ink });
+            if let Some(placed) = &mut self.stating {
+                placed.push((block, line_index, line.chars.len() - 1));
+            }
         }
         // The line keeps the direction it started with; the pen follows the glyphs.
         let line_direction = self.pen.as_ref().filter(|_| matches!(step, Step::Same { .. })).map_or(direction, |pen| pen.direction);
@@ -716,11 +830,17 @@ impl Gatherer {
     }
 }
 
-impl<'a> Device<'a> for Gatherer {
+impl<'a> Device<'a> for Gatherer<'_> {
     fn draw_path(&mut self, _: &BezPath, _: DrawProps<'a>, _: &DrawMode) {}
     fn push_transparency_group(&mut self, _: f32, _: Option<SoftMask<'a>>, _: BlendMode) {}
-    fn draw_image(&mut self, _: Image<'a, '_>, _: ImageDrawProps<'a>) {}
     fn pop_transparency_group(&mut self) {}
+
+    fn draw_image(&mut self, image: Image<'a, '_>, props: ImageDrawProps<'a>) {
+        let blocks = self.page.blocks.len();
+        if let Some(pictures) = &mut self.pictures {
+            pictures.picture(&image, props.transform, blocks);
+        }
+    }
 
     fn push_clip_path(&mut self, clip: &ClipPath) {
         let around = clip.path.bounding_box();
@@ -739,7 +859,7 @@ impl<'a> Device<'a> for Gatherer {
 
     fn begin_marked_content(&mut self, _tag: &[u8], properties: Option<&hayro::hayro_syntax::object::Dict<'_>>) {
         let text = properties.and_then(|properties| properties.get::<hayro::hayro_syntax::object::String<'_>>(b"ActualText"));
-        self.stated.push(text.map(|text| Stated { text: text_string(text.as_bytes()), placed: false }));
+        self.stated.push(text.map(|text| Stated { text: text_string(text.as_bytes()), placed: false, chars: Vec::new(), start: None }));
     }
 
     fn end_marked_content(&mut self) {
@@ -748,6 +868,14 @@ impl<'a> Device<'a> for Gatherer {
 
     fn draw_glyph_run(&mut self, run: &GlyphRun<'_, 'a>, props: DrawProps<'a>, _: &DrawMode) {
         let vertical = run.writing_mode() == WritingMode::Vertical;
+        self.ink = match &props.paint {
+            Paint::Color(colour) => {
+                let [red, green, blue, _] = colour.to_rgba().to_rgba8();
+                [red, green, blue]
+            }
+            // Text that is filled with a pattern has no one colour.
+            Paint::Pattern(_) => [0; 3],
+        };
         let glyphs: Vec<Placed> = run
             .glyphs()
             .iter()
@@ -794,11 +922,17 @@ impl<'a> Device<'a> for Gatherer {
             let mut letters = String::new();
             // What the file says the stretch of glyphs stands for goes before what the glyphs
             // say: it is put where the first glyph is, and the others add nothing.
+            let mut states_first = false;
+            let mut states_more = false;
             match self.stated.iter_mut().rev().flatten().next() {
                 Some(stated) => {
                     if !stated.placed {
                         stated.placed = true;
+                        stated.start = Some((glyph.origin, direction, size));
                         letters.push_str(&stated.text);
+                        states_first = true;
+                    } else {
+                        states_more = true;
                     }
                 }
                 None => match &glyph.text {
@@ -826,9 +960,39 @@ impl<'a> Device<'a> for Gatherer {
             if count > 1 && spelled.chars().any(|character| way(character) == Way::Right) {
                 spelled = spelled.chars().rev().collect();
             }
+            let whole = (count > 1).then(|| (glyph.origin, glyph.origin.along(direction, advance)));
+            if states_first {
+                self.stating = Some(Vec::new());
+            }
             for (position, character) in spelled.chars().enumerate() {
                 let part = advance / count as f64;
-                self.put(character, glyph.origin.along(direction, part * position as f64), direction, part, size, vertical);
+                self.put_part(character, glyph.origin.along(direction, part * position as f64), direction, part, size, vertical, whole);
+            }
+            if states_first {
+                let placed = self.stating.take().unwrap_or_default();
+                if let Some(stated) = self.stated.iter_mut().rev().flatten().next() {
+                    stated.chars = placed;
+                }
+            }
+            if states_more {
+                // The text was put where the first glyph of the stretch is; it reaches as far
+                // as the glyphs of the stretch do, while they stay on its line.
+                let reach = self.stated.iter().rev().flatten().next().and_then(|stated| stated.start.map(|start| (start, stated.chars.clone())));
+                if let Some(((start, along, height), placed)) = reach {
+                    let end = glyph.origin.along(direction, advance);
+                    let same_way = along.x * direction.x + along.y * direction.y > 0.9998;
+                    let off = (-(end.x - start.x) * along.y + (end.y - start.y) * along.x).abs();
+                    let ahead = (end.x - start.x) * along.x + (end.y - start.y) * along.y;
+                    if same_way && off < OFF_BASELINE * height {
+                        for (block, line, index) in placed {
+                            if let Some(character) = self.page.blocks.get_mut(block).and_then(|block| block.lines.get_mut(line)).and_then(|line| line.chars.get_mut(index)) {
+                                let (from, to) = character.glyph.unwrap_or((start, start));
+                                let reached = (to.x - start.x) * along.x + (to.y - start.y) * along.y;
+                                character.glyph = Some((from.min_along(start, along), if ahead > reached { end } else { to }));
+                            }
+                        }
+                    }
+                }
             }
             if count == 0 {
                 // A glyph that adds no text still moves the pen.
@@ -847,8 +1011,14 @@ impl<'a> Device<'a> for Gatherer {
 
 /// Read the text of a page.
 pub fn read<'a>(page: &'a Page<'a>, cache: &InterpreterCache<'a>, settings: &InterpreterSettings) -> PageText {
+    read_seeing(page, cache, settings, None)
+}
+
+/// Read the text of a page, and hand the pictures it draws to whoever takes them.
+pub fn read_seeing<'a>(page: &'a Page<'a>, cache: &InterpreterCache<'a>, settings: &InterpreterSettings, pictures: Option<&mut dyn Pictures>) -> PageText {
     let (width, height) = shown_size(page);
     let mut gatherer = Gatherer::new(width, height);
+    gatherer.pictures = pictures;
     let frame = hayro::kurbo::Rect::new(0.0, 0.0, width, height);
     let mut interpreter = Interpreter::new(page.initial_transform(true).to_kurbo(), frame, cache, page.xref(), settings.clone());
     interpret_page(page, &mut interpreter, &mut gatherer);
@@ -876,7 +1046,7 @@ fn in_reading_order(line: &mut Line) {
 mod tests {
     use super::*;
 
-    fn gatherer() -> Gatherer {
+    fn gatherer() -> Gatherer<'static> {
         Gatherer::new(600.0, 800.0)
     }
 

@@ -13,10 +13,19 @@ without repairing anything and reads its pages. Prints one JSON object with what
              ``[page, left, top, right, bottom]`` in parts of the page. Both files are drawn by
              MuPDF, and the answer says for each region which part of it looks different, and
              for each page that has a region which part of the rest of it does.
+``blanked``  a list of such regions that lie on a picture of the page. The answer says, for
+             each, what the picture ITSELF holds there - taken out of the file, not drawn with
+             what lies over it: how far its pixels are apart, and its brightest one. Under a
+             redaction that is one colour; anything else is what was to be removed.
+``absent``   a list of texts that must not be in the file at all. qpdf unpacks every stream, and
+             the answer names those that still stand somewhere - in what a page draws, in a
+             remark, in what the document says about itself -, written plainly or as the
+             numbers of their letters.
 """
 
 from __future__ import annotations
 
+import io
 import json
 import sys
 
@@ -70,6 +79,67 @@ def changed(result: pymupdf.Document, original: pymupdf.Document, regions: list[
     return {"inside": inside, "outside": outside}
 
 
+def blanked(document: pymupdf.Document, regions: list[list[float]]) -> list[dict[str, object]]:
+    """What the pictures of the file hold inside each region: the pixels as they are stored."""
+    answers: list[dict[str, object]] = []
+    for number, left, top, right, bottom in regions:
+        page = document[int(number) - 1]
+        # The page as a reader shows it; the samples are not turned, so this is where the picture is.
+        box = pymupdf.Rect(left * page.rect.width, top * page.rect.height, right * page.rect.width, bottom * page.rect.height)
+        answer: dict[str, object] = {"picture": False}
+        for item in page.get_images(full=True):
+            for placed in page.get_image_rects(item[0]):
+                if answer["picture"] or not placed.contains(box):
+                    continue
+                pixels = pymupdf.Pixmap(document, item[0])
+                if pixels.alpha or pixels.colorspace is None or pixels.colorspace.n != 3:
+                    pixels = pymupdf.Pixmap(pymupdf.csRGB, pixels)
+                    if pixels.alpha:
+                        pixels = pymupdf.Pixmap(pixels, 0)
+                across, down = pixels.width / placed.width, pixels.height / placed.height
+                # A tenth is left out at every side: a picture that is packed with loss rings at an edge.
+                inset_x, inset_y = (box.width * across) / 10, (box.height * down) / 10
+                x0, x1 = int((box.x0 - placed.x0) * across + inset_x), int((box.x1 - placed.x0) * across - inset_x)
+                y0, y1 = int((box.y0 - placed.y0) * down + inset_y), int((box.y1 - placed.y0) * down - inset_y)
+                lowest, highest = 255, 0
+                samples, stride = pixels.samples, pixels.width * 3
+                for row in range(y0, y1):
+                    line = samples[row * stride + x0 * 3 : row * stride + x1 * 3]
+                    lowest, highest = min(lowest, min(line)), max(highest, max(line))
+                answer = {"picture": True, "pixels": [x1 - x0, y1 - y0], "spread": highest - lowest, "brightest": highest}
+        answers.append(answer)
+    return answers
+
+
+def still_there(pdf: pikepdf.Pdf, texts: list[str]) -> list[str]:
+    """The texts that stand somewhere in the file once every stream is unpacked."""
+    forms: dict[str, list[bytes]] = {}
+    for text in texts:
+        plain = [text.encode("utf-8"), text.encode("utf-16-be"), text.encode("latin-1", "ignore")]
+        # A string may also be written as the numbers of its bytes.
+        forms[text] = [form for form in {*plain, *(form.hex().encode() for form in plain), *(form.hex().upper().encode() for form in plain)} if form]
+    found: set[str] = set()
+
+    def look(data: bytes) -> None:
+        for text, wanted in forms.items():
+            if text not in found and any(form in data for form in wanted):
+                found.add(text)
+
+    for item in pdf.objects:
+        try:
+            # Resolved: the object itself, not the number it is known by.
+            look(item.unparse(resolved=True))
+            if isinstance(item, pikepdf.Stream):
+                try:
+                    look(item.read_bytes())
+                except Exception:  # a stream qpdf cannot unpack is looked at as it is stored
+                    look(item.read_raw_bytes())
+        except Exception:  # an object that cannot be written out holds no text either
+            continue
+    look(pdf.trailer.unparse(resolved=True))
+    return [text for text in texts if text in found]
+
+
 def main() -> None:
     path = sys.argv[1]
     password = sys.argv[2] if len(sys.argv) > 2 else ""
@@ -85,6 +155,15 @@ def main() -> None:
             found["hasXmp"] = "/Metadata" in pdf.Root
             found["outline"] = len(list(pdf.open_outline().root)) if "/Outlines" in pdf.Root else 0
             found["hasForm"] = "/AcroForm" in pdf.Root
+            # Arranged for fast web view: a reader can show the first page before the rest has arrived.
+            # qpdf also checks that the tables such a file begins with say where everything is.
+            found["linearized"] = bool(pdf.is_linearized)
+            if found["linearized"]:
+                said = io.StringIO()
+                found["linearizationSound"] = bool(pdf.check_linearization(said))
+                found["linearizationSays"] = said.getvalue().strip()[:300]
+            if look.get("absent"):
+                found["stillThere"] = still_there(pdf, look["absent"])
             if pdf.is_encrypted:
                 allow = pdf.allow
                 found["encryption"] = {
@@ -115,6 +194,8 @@ def main() -> None:
     # As a reader shows the page: after its rotation.
     found["sizes"] = [[round(page.rect.width, 1), round(page.rect.height, 1)] for page in pages]
     found["images"] = [len(page.get_images(full=True)) for page in pages]
+    # How the pictures of each page are stored: their colours, and their width and height in pixels.
+    found["pictures"] = [[{"colours": item[5], "width": item[2], "height": item[3]} for item in page.get_images(full=True)] for page in pages]
     found["fonts"] = sorted({font[3] for page in pages for font in page.get_fonts(full=True)})
     # What a reader lists beside the page: remarks of every kind, each with what it says and where it is.
     found["annotations"] = [
@@ -145,6 +226,8 @@ def main() -> None:
             original.authenticate(look.get("againstPassword", password))
         found["changed"] = changed(document, original, look.get("regions", []))
         original.close()
+    if look.get("blanked"):
+        found["blanked"] = blanked(document, look["blanked"])
     document.close()
     found["ok"] = not found["problems"] and not found["repairedByMuPDF"]
     print(json.dumps(found))

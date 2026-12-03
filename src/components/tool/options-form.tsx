@@ -219,7 +219,8 @@ export function OptionsForm({ tool, values, assets, capabilities, disabled = fal
 
   const renderField = (field: OptionField) => {
     const id = `${formId}-${field.key}`;
-    const unavailable = field.requires === "ocr" && !capabilities.ocr;
+    // A tool that works on this device recognises text with its own helper; only a tool of the server depends on what the server has.
+    const unavailable = field.requires === "ocr" && !capabilities.ocr && tool.execution !== "local";
     const isDisabled = disabled || unavailable;
     const value = values[field.key];
     switch (field.type) {

@@ -233,7 +233,7 @@ One machine with `QUEUE_MODE=external` and several workers handles a substantial
 
 ## 8. The static build
 
-`npm run build:static` writes a site of plain files to `out/`. It needs no server, no database and no Python: any static host can serve it. It contains only the tools that process files in the browser - 29 of the 46 since phase 3, step 3b (`docs/06-features-and-limitations.md`) - in 37 page files: the homepage, the list of tools, the 29 tool pages, privacy, security, terms, the engine check (`/engine-check`), and the not-found page in two files. No page of this build offers a tool that needs a server or speaks of one; the two parts of local tools that still need a server - recognising the text of scanned pages in PDF to TXT, and the eraser of Edit PDF - are not offered.
+`npm run build:static` writes a site of plain files to `out/`. It needs no server, no database and no Python: any static host can serve it. It contains only the tools that process files in the browser - 35 of the 46 since phase 3 (`docs/06-features-and-limitations.md`) - in 43 page files: the homepage, the list of tools, the 35 tool pages, privacy, security, terms, the engine check (`/engine-check`), and the not-found page in two files. No page of this build offers a tool that needs a server or speaks of one, and since step 3c no part of a local tool needs one: recognising the text of scanned pages in PDF to TXT and the eraser of Edit PDF work on the device like the rest.
 
 `APP_URL` is not needed for this build. Set it to the address the site will have - `APP_URL=https://pdf.example.org npm run build:static` - if the pages are to name their canonical address; without it they name none. An address of the build computer is refused.
 
@@ -247,29 +247,33 @@ What the build does besides exporting the pages (`scripts/harden-static.ts`):
 | `out/vercel.json` | The same headers for Vercel, with addresses that need no `.html` |
 | `out/build-report.json` | What the build checked and found |
 
-The build fails if a tool that needs a server would be in it, if a page offers something only a server could do, if a page asks for an engine file before a task needs it, if an engine file or a font file is not the one of its manifest or a module is above its size limit, if the licences of the fonts or of the packages in the engine modules are missing, or if the built files contain an address of another origin that is not a known piece of text.
+The build fails if a tool that needs a server would be in it, if a page offers something only a server could do, if a page asks for an engine file before a task needs it, if an engine file, a font file or a file of one of the two helpers is not the one of its manifest or a module is above its size limit, if the licences of the fonts, of the packages in the engine modules or of the helpers are missing, or if the built files contain an address of another origin that is not a known piece of text.
 
 What `out/engine/` holds, and when a browser fetches it:
 
 | File | Size, compressed at the highest Brotli setting | Fetched |
 | --- | ---: | --- |
-| `core-<checksum>.wasm` | 0.297 MB | by the first task of a tool that neither puts something on pages nor has to see them: the 16 tools of phase 2, and Crop PDF by frame or fixed margins |
-| `edit-<checksum>.wasm` | 0.349 MB (1.1 MB as it is) | instead of the core, by the first task of a tool that puts something on pages: the editor and its seven tools, Fill PDF forms, Flatten PDF. It holds the core |
-| `render-<checksum>.wasm` | 1.48 MB (5.3 MB as it is) | instead of either, by the first task that has to see the pages: PDF to JPG, PDF to PNG, PDF to TXT, Crop PDF with automatic margins, a mark that follows the lines of the text or a phrase that is looked for, and Flatten PDF when it turns pages into pictures. It holds the core and the tools of the module above |
+| `core-<checksum>.wasm` | 0.298 MB | by the first task of a tool that neither puts something on pages nor has to see them: the 16 tools of phase 2, and Crop PDF by frame or fixed margins |
+| `edit-<checksum>.wasm` | 0.356 MB (1.1 MB as it is) | instead of the core, by the first task of a tool that puts something on pages: the editor and its seven tools, Fill PDF forms, Flatten PDF, TXT to PDF. It holds the core |
+| `render-<checksum>.wasm` | 1.58 MB (5.6 MB as it is) | instead of either, by the first task that has to see the pages: PDF to JPG, PDF to PNG, PDF to TXT, PDF to HTML, Crop PDF with automatic margins, a mark that follows the lines of the text or a phrase that is looked for, Flatten PDF when it turns pages into pictures, Compress PDF, Optimize PDF, Compare PDF, Redact PDF and the eraser of an editor. It holds the core and the tools of the module above |
 | `images-<checksum>.wasm` | 0.252 MB | by the first picture that is not a JPEG |
 | `fonts-<checksum>.wasm` | 0.060 MB | by the first text outside the Latin alphabet, with one of the font files |
 | `brotli-<checksum>.wasm` | 0.059 MB | by the first file whose streams are compressed with Brotli |
 | `saslprep-<checksum>.wasm` | 0.064 MB | by the first password beyond plain letters, digits and signs |
 | `NotoSans-*-<checksum>.ttf` (four styles) | 0.19 MB each | by text in Greek or Cyrillic, in the style that is asked for |
 | `DroidSansFallback-<checksum>.ttf` | 1.32 MB | by text in Chinese, Japanese or Korean |
-| `manifest.json`, `FONT-LICENSES.txt`, `THIRD-PARTY-LICENSES.txt` | | never by a page; the terms page links to the two licence files |
+| `qpdf-<checksum>.wasm` | 0.355 MB (1.3 MB as it is) | by the first file that Optimize PDF is to arrange for fast web view. qpdf, a program from other authors |
+| `tesseract-<checksum>.wasm`, `tesseract-plain-<checksum>.wasm` | 0.569 and 0.564 MB (1.8 MB each as they are) | one of the two, by the first page without text of its own when PDF to TXT is asked to recognise text: the first in a browser that has the SIMD instructions of WebAssembly, the second in one that has not. Tesseract, a program from other authors |
+| `tesseract-eng-<checksum>.traineddata` | 1.63 MB (4.11 MB as it is) | together with it: what Tesseract has learned about English |
+| `manifest.json`, `FONT-LICENSES.txt`, `THIRD-PARTY-LICENSES.txt`, `HELPER-LICENSES.txt` | | never by a page; the terms page links to the three licence files |
 
-Things a host has to do right, none of which has been checked on a real host yet (`docs/11-phase-2b-verification.md`, section 10; `docs/13-phase-3a-verification.md`, section 11; `docs/14-phase-3b-verification.md`, section 11):
+Things a host has to do right, none of which has been checked on a real host yet (`docs/11-phase-2b-verification.md`, section 10; `docs/13-phase-3a-verification.md`, section 11; `docs/14-phase-3b-verification.md`, section 11; `docs/15-phase-3c-verification.md`, section 11):
 
 - Send the headers. On a host that cannot (plain file storage), pages still carry their own policy, but the engine's worker is then protected by the lock-down alone.
 - Label `.wasm` files as `application/wasm`. Without it the engine still loads, more slowly.
 - Serve `.ttf` files. Their label does not matter: the worker reads them as bytes and compares them with their checksum.
-- Compress, `.wasm` and `.ttf` included. The core module is 0.297 MB at the highest Brotli setting; the test server, which compresses while it serves as hosts do (Brotli setting 9), sent 0.332 MB. For the module of the tools that put something on pages the two figures are 0.349 and 0.394 MB, for the module that draws pages 1.48 and 1.67 MB - and 5.3 MB from a host that does not compress `.wasm` files, or leaves large files as they are. The font files are 0.46 MB each and 3.56 MB as they are; a host that compresses them sends 0.19 MB and 1.32 MB.
+- Compress, `.wasm` and `.ttf` included. The core module is 0.298 MB at the highest Brotli setting; the test server, which compresses while it serves as hosts do (Brotli setting 9), sent 0.332 MB. For the module of the tools that put something on pages the two figures are 0.356 and 0.401 MB, for the module that draws pages 1.58 and 1.79 MB - and 5.6 MB from a host that does not compress `.wasm` files, or leaves large files as they are. The font files are 0.46 MB each and 3.56 MB as they are; a host that compresses them sends 0.19 MB and 1.32 MB.
+- **Compress the language data of the text recognition, `.traineddata`.** It is 4.11 MB as it is and 1.63 MB compressed, and it is the largest file a visitor can be made to fetch. Hosts decide what they compress by the kind of a file, and this ending has no kind that a host knows: the test server of this project sends it whole, and so will a host that is not told otherwise. Where the host lets a file be given a content type that it compresses, give it one - the worker reads the file as bytes and compares it with its checksum, so its label does not matter. Where it does not, the file can be shipped compressed and unpacked in the worker; that is not built (`docs/15-phase-3c-verification.md`, section 11). The tool tells a visitor that it fetches "a few megabytes" the first time, which is true either way.
 - Serve `/tools` for `tools.html`. Cloudflare Pages and Netlify do; `vercel.json` asks Vercel to.
 - `Connection-Allowlist: (response-origin)` makes Chromium 152 and later refuse every connection to another origin, links included. The site has no such link. If one is ever added, it has to be allowed in that header (`scripts/harden-static.ts`).
 
@@ -280,4 +284,4 @@ Two things to know when building:
 
 To look at the build locally with the same headers: `npm run serve:static`, then http://localhost:4173.
 
-The sample files of the engine check (23 MB) are part of a build only while `public/check-samples/` exists. `npm run check:prepare` creates that folder from `tests/engine/reference/`; it is needed for a build that is to be verified, as in steps 2a, 2b, 3a and 3b. A build for visitors does not need the samples: delete `public/check-samples/` before making one.
+The sample files of the engine check (23 MB) are part of a build only while `public/check-samples/` exists. `npm run check:prepare` creates that folder from `tests/engine/reference/`; it is needed for a build that is to be verified, as in steps 2a, 2b, 3a, 3b and 3c. A build for visitors does not need the samples: delete `public/check-samples/` before making one.

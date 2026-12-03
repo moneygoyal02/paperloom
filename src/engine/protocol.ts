@@ -7,7 +7,7 @@
 
 /**
  * The tools that run on the visitor's device: the 16 of phase 2 (docs/09-phase-2-plan.md,
- * section 3.1) and, of phase 3, those the engine has so far (docs/12-phase-3-plan.md).
+ * section 3.1) and the 19 of phase 3 (docs/12-phase-3-plan.md).
  */
 export const LOCAL_TOOLS = [
   "merge-pdf",
@@ -39,6 +39,12 @@ export const LOCAL_TOOLS = [
   "add-annotations",
   "fill-pdf-forms",
   "flatten-pdf",
+  "txt-to-pdf",
+  "pdf-to-html",
+  "compress-pdf",
+  "optimize-pdf",
+  "compare-pdf",
+  "redact-pdf",
 ] as const;
 
 export type LocalTool = (typeof LOCAL_TOOLS)[number];
@@ -50,26 +56,29 @@ export type LocalTool = (typeof LOCAL_TOOLS)[number];
  * - `core`: every tool that only rearranges, marks or protects a PDF.
  * - `edit`: the tools that put something on pages - the editor, the form filler, Flatten PDF.
  *   They are a module of their own so that the core does not grow by what they need.
- * - `render`: a job that has to see what a page shows - to draw it, or to read its text. That
- *   module is several times the size of the others. It holds the tools of `edit` too, for the
- *   two of their jobs that have to see the pages (`needsPages`); every other job of theirs
- *   never fetches it.
+ * - `render`: a job that has to see what a page shows - to draw it, to read its text, or to
+ *   take something out of it. That module is several times the size of the others. It holds
+ *   the tools of `edit` too, for those of their jobs that have to see the pages (`needsPages`);
+ *   every other job of theirs never fetches it.
  */
 export type EngineKind = "core" | "edit" | "render";
 
-const RENDER_TOOLS: ReadonlySet<string> = new Set(["pdf-to-jpg", "pdf-to-png", "pdf-to-txt"]);
+const RENDER_TOOLS: ReadonlySet<string> = new Set(["pdf-to-jpg", "pdf-to-png", "pdf-to-txt", "pdf-to-html", "compress-pdf", "optimize-pdf", "compare-pdf", "redact-pdf", "find-text"]);
 
 /** The tools of the editor: they place the elements a visitor put on the pages of one PDF. */
 export const EDITOR_TOOLS: ReadonlySet<string> = new Set(["edit-pdf", "add-text", "add-images", "add-shapes", "add-signatures", "highlight-text", "draw-on-pdf", "add-annotations"]);
 
 /** Everything the module `edit` is fetched for: its tools, and the question about a form. */
-const EDIT_TOOLS: ReadonlySet<string> = new Set([...EDITOR_TOOLS, "fill-pdf-forms", "flatten-pdf", "form-fields"]);
+const EDIT_TOOLS: ReadonlySet<string> = new Set([...EDITOR_TOOLS, "fill-pdf-forms", "flatten-pdf", "txt-to-pdf", "form-fields"]);
 
-/** The kinds of element that are marks on text: they follow its lines. */
-const MARKS: ReadonlySet<string> = new Set(["highlight", "underline", "strikeout"]);
+/**
+ * The kinds of element that have to see the page they are put on: marks on text, which follow
+ * its lines, and the eraser, which takes out what lies under it.
+ */
+const SEEING: ReadonlySet<string> = new Set(["highlight", "underline", "strikeout", "erase"]);
 
 /** A yes/no option as the engine reads it (`opt_bool` in local-engine/crates/core/src/options.rs). */
-function isSwitchedOn(value: unknown): boolean {
+export function isSwitchedOn(value: unknown): boolean {
   if (typeof value === "boolean") {
     return value;
   }
@@ -87,9 +96,9 @@ function isSwitchedOn(value: unknown): boolean {
 
 /**
  * Whether a job of the tools that put something on pages has to see the pages: a mark that
- * follows the text has to read it, and pages that become pictures have to be drawn. The engine
- * decides the same way (`needs_pages` in local-engine/crates/edit/src/lib.rs); a job that is
- * sent to the wrong module is refused there.
+ * follows the text has to read it, what is erased has to be found, and pages that become
+ * pictures have to be drawn. The engine decides the same way (`needs_pages` in
+ * local-engine/crates/edit/src/lib.rs); a job that is sent to the wrong module is refused there.
  */
 export function needsPages(tool: string, options: Record<string, unknown>): boolean {
   if (tool === "flatten-pdf") {
@@ -99,8 +108,8 @@ export function needsPages(tool: string, options: Record<string, unknown>): bool
     return false;
   }
   const elements: unknown[] = Array.isArray(options.elements) ? options.elements : [];
-  const marks = elements.some((element) => typeof element === "object" && element !== null && !Array.isArray(element) && MARKS.has((element as { type?: unknown }).type as string));
-  return marks || (tool === "highlight-text" && Array.isArray(options.searches) && options.searches.length > 0);
+  const seeing = elements.some((element) => typeof element === "object" && element !== null && !Array.isArray(element) && SEEING.has((element as { type?: unknown }).type as string));
+  return seeing || (tool === "highlight-text" && Array.isArray(options.searches) && options.searches.length > 0);
 }
 
 export function engineKindOf(tool: string, options: Record<string, unknown>): EngineKind {
@@ -116,9 +125,9 @@ export function engineKindOf(tool: string, options: Record<string, unknown>): En
 
 /**
  * What the interface asks about a file before a task: can it be opened, what does it say about
- * itself, and which fields does its form have.
+ * itself, which fields does its form have, and where does a text stand on its pages.
  */
-export const ENGINE_QUESTIONS = ["describe-pdf", "document-info", "form-fields"] as const;
+export const ENGINE_QUESTIONS = ["describe-pdf", "document-info", "form-fields", "find-text"] as const;
 
 export type EngineQuestion = (typeof ENGINE_QUESTIONS)[number];
 
@@ -140,6 +149,16 @@ export function isEngineQuestion(tool: string): tool is EngineQuestion {
  * others are fetched by the job that needs them.
  */
 export type EngineModule = "core" | "edit" | "render" | "images" | "fonts" | "brotli" | "saslprep";
+
+/**
+ * The helpers from other authors, which are no part of the engine: `ocr` (Tesseract) reads the
+ * text of scanned pages, `qpdf` arranges a PDF for fast web view. Each is fetched by the first
+ * job that needs it, and by nothing else.
+ */
+export type EngineHelper = "ocr" | "qpdf";
+
+/** What a job can turn out to need while it runs: the engine says so, and the job is run again with it. */
+export type WantedModule = "brotli" | "saslprep" | "ocr";
 
 export interface JobFile {
   blob: Blob;
@@ -222,7 +241,7 @@ export interface EngineFailure {
 /** Measurements and probes for the check page. They never touch a visitor's file. */
 export type DiagnosticCommand =
   | { command: "state" }
-  | { command: "load"; module: EngineModule }
+  | { command: "load"; module: EngineModule | EngineHelper }
   | { command: "allocate"; megabytes: number; limitBytes?: number }
   | { command: "release" }
   | { command: "fail" }

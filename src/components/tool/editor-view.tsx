@@ -45,8 +45,9 @@ import { REDACTION_PATTERNS } from "@/lib/tools/validate";
 import { DraftNumberInput } from "../draft-number-input";
 import { renderPage } from "../pdf/pdfjs";
 import { useFitWidth } from "../pdf/use-fit-width";
-import { api, useLimits } from "../providers";
+import { useLimits } from "../providers";
 import { Alert, Button, Spinner } from "../ui";
+import { engineClient } from "./local-engine";
 import { SignatureModal, type SignatureResult } from "./signature-modal";
 import type { PdfState } from "./use-pdf-documents";
 import { useUploads, type UploadItem } from "./use-uploads";
@@ -99,7 +100,7 @@ const TOOLS: Record<EditorToolId, { label: string; icon: LucideIcon; hint: strin
   strikeout: { label: "Strike out", icon: Strikethrough, hint: "Drag over the text to strike it out." },
   note: { label: "Note", icon: StickyNote, hint: "Click on the page to pin a sticky note." },
   comment: { label: "Comment", icon: MessageSquare, hint: "Drag a box, then type your comment." },
-  erase: { label: "Eraser", icon: Eraser, hint: "Drag over content to delete it from the page for good. The eraser still uses the server: a task with it sends the file there." },
+  erase: { label: "Eraser", icon: Eraser, hint: "Drag over content to delete it from the page for good: the letters, the part of a picture and the drawings under the box are taken out of the file, and the place is left white." },
   redact: { label: "Redact", icon: EyeOff, hint: "Drag over everything that must be removed permanently." },
 };
 
@@ -307,6 +308,11 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
         if (element.type === "redact") {
           output.color = redactColor;
           delete output.text;
+          if (element.auto) {
+            // A box the search made lies exactly around the letters it found: the engine fills
+            // it a little larger than what it takes out, so that the letters next to it stay.
+            output.auto = true;
+          }
         }
         if (assetLocalId) {
           const upload = images.items.find((entry) => entry.localId === assetLocalId);
@@ -717,23 +723,26 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
       setSearchMessage({ tone: "warning", text: "Type at least two characters, or tick a pattern." });
       return;
     }
-    if (!item.uploadId) {
-      setSearchMessage({ tone: "warning", text: "Wait until the file has finished uploading." });
+    if (item.status !== "ready") {
+      setSearchMessage({ tone: "warning", text: "Wait until the file has been checked." });
       return;
     }
     setSearching(true);
     setSearchMessage(null);
     try {
-      const data = await api<{ matches: Array<{ page: number; rect: number[]; text: string }>; truncated: boolean; hasText: boolean }>("/api/inspect", {
-        body: { uploadId: item.uploadId, password: item.password ?? undefined, action: "search", terms: term.length >= 2 ? [term] : [], patterns },
-      });
+      // The engine of this device reads the pages and says where the text stands; the file goes nowhere.
+      const client = await engineClient();
+      const asked = client.ask("find-text", { blob: item.file, name: item.name, password: item.password ?? undefined }, { terms: term.length >= 2 ? [term] : [], patterns });
+      const data = (await asked.done) as unknown as { matches: Array<{ page: number; rect: number[]; text: string }>; truncated: boolean; hasText: boolean };
       const existing = elementsRef.current.filter((element) => element.type === "redact");
       const additions: EditorElement[] = [];
       for (const match of data.matches) {
         const [x, y, w, h] = match.rect;
         const duplicate = [...existing, ...additions].some((element) => element.page === match.page && Math.abs((element.x ?? 0) - x) < 0.004 && Math.abs((element.y ?? 0) - y) < 0.004 && Math.abs((element.w ?? 0) - w) < 0.008);
         if (!duplicate) {
-          additions.push({ id: newElementId(), page: match.page, type: "redact", x: clamp(x - 0.002), y: clamp(y - 0.001), w: w + 0.004, h: h + 0.002, text: match.text, auto: true });
+          // The box is exactly the place of the letters that were found - no wider, so that a
+          // narrow letter next to it is not taken out with them.
+          additions.push({ id: newElementId(), page: match.page, type: "redact", x: clamp(x), y: clamp(y), w, h, text: match.text, auto: true });
         }
       }
       if (additions.length) {

@@ -12,12 +12,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { JobFacts } from "@/engine/limits";
 import { EngineError, isLocalTool, LOCAL_CODES } from "@/engine/protocol";
 import { pdfDate } from "@/lib/format";
-import { needsServer } from "@/lib/tools/registry";
 import type { ToolDefinition } from "@/lib/tools/types";
 
 import { api, RequestError } from "../providers";
 import { engineClient, roundedSize } from "./local-engine";
-import { sendFile, type UploadItem } from "./use-uploads";
+import type { UploadItem } from "./use-uploads";
 
 export interface JobOutput {
   index: number;
@@ -110,10 +109,11 @@ function localView(tool: string, files: UploadItem[], began: number, progress: n
 const failed = (code: string, message: string, detail: Record<string, unknown> = {}): JobState => ({ phase: "failed", error: { code, message, detail } });
 
 /**
- * The tools that can leave remarks on a page - marks, notes, comments. A remark says when it was
- * made, and the engine has no clock: the time of this device is handed to it with the task.
+ * The tools that write down when something was made: those that can leave remarks on a page -
+ * marks, notes, comments - and the report of a comparison. The engine has no clock: the time of
+ * this device is handed to it with the task.
  */
-const MAKES_REMARKS: ReadonlySet<string> = new Set(["edit-pdf", "highlight-text", "add-annotations"]);
+const TELLS_THE_TIME: ReadonlySet<string> = new Set(["edit-pdf", "highlight-text", "add-annotations", "compare-pdf"]);
 
 export function useJob() {
   const [state, setState] = useState<JobState>({ phase: "idle" });
@@ -164,7 +164,7 @@ export function useJob() {
         setState(
           failed(
             LOCAL_CODES.tooLarge,
-            `These files are too large to be processed safely on this device. This task would need about ${roundedSize(admission.estimateBytes)} of memory; this device is given ${roundedSize(admission.budgetBytes)}. Try fewer or smaller files, or a computer with more memory.`,
+            `This task is too large to be processed safely on this device. It would need about ${roundedSize(admission.estimateBytes)} of memory; this device is given ${roundedSize(admission.budgetBytes)}. Try fewer or smaller files, or a computer with more memory.`,
             { ...admission },
           ),
         );
@@ -176,7 +176,7 @@ export function useJob() {
       }
 
       setState({ phase: "running", job: localView(tool.slug, files, began, 0, "Starting") });
-      const options = MAKES_REMARKS.has(tool.slug) ? { ...request.options, now: pdfDate(new Date(began)) } : request.options;
+      const options = TELLS_THE_TIME.has(tool.slug) ? { ...request.options, now: pdfDate(new Date(began)) } : request.options;
       const running = client.run(tool.slug, jobFiles, options, {
         assets,
         facts: request.facts,
@@ -243,34 +243,11 @@ export function useJob() {
   const startOnServer = useCallback(async (request: JobRequest, token: number) => {
     const { tool } = request;
     try {
-      // A task of a local tool that has to go to the server brings files that were never
-      // uploaded: they are sent now.
-      const ids = new Map<string, string>();
-      const late = [...request.files, ...Object.values(request.assets)].filter((item) => !item.uploadId);
-      for (const [position, item] of late.entries()) {
-        const assetKey = Object.entries(request.assets).find(([, asset]) => asset === item)?.[0];
-        const describe = (fraction: number): void => {
-          if (run.current === token) {
-            setState({ phase: "starting", message: `Uploading ${late.length > 1 ? `file ${position + 1} of ${late.length}` : `“${item.name}”`} (${Math.round(fraction * 100)}%)` });
-          }
-        };
-        describe(0);
-        const sent = await sendFile(item.file, { toolSlug: tool.slug }, assetKey, describe).done;
-        if (run.current !== token) {
-          return;
-        }
-        ids.set(item.localId, sent.id);
-      }
-      const idOf = (item: UploadItem): string | null => item.uploadId ?? ids.get(item.localId) ?? null;
-      const files = request.files.flatMap((item) => {
-        const id = idOf(item);
-        return id ? [{ id, ...(item.password ? { password: item.password } : {}) }] : [];
-      });
+      const files = request.files.flatMap((item) => (item.uploadId ? [{ id: item.uploadId, ...(item.password ? { password: item.password } : {}) }] : []));
       const assets: Record<string, string> = { ...request.uploadedAssets };
       for (const [key, item] of Object.entries(request.assets)) {
-        const id = idOf(item);
-        if (id) {
-          assets[key] = id;
+        if (item.uploadId) {
+          assets[key] = item.uploadId;
         }
       }
 
@@ -324,7 +301,7 @@ export function useJob() {
       cancelLocal.current = null;
       forgetResults();
       setState({ phase: "starting" });
-      const local = request.tool.execution === "local" && !needsServer(request.tool.slug, request.options);
+      const local = request.tool.execution === "local";
       try {
         await (local ? startLocal(request, token) : startOnServer(request, token));
       } catch (error) {

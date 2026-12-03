@@ -105,7 +105,7 @@ function checkFile(file: File, rules: UploadRules): Transfer {
   };
 }
 
-/** Upload a file to the server of a development build. Also used when a task of a local tool has to go there. */
+/** Upload a file to the server of a development build. */
 export function sendFile(file: File, rules: Pick<UploadRules, "toolSlug">, assetKey: string | undefined, onProgress: (fraction: number) => void): { abort: () => void; done: Promise<{ id: string; kind: FileKind }> } {
   const request = new XMLHttpRequest();
   let cancelled = false;
@@ -326,8 +326,6 @@ export function useUploads(rules: UploadRules) {
 
   const setPassword = useCallback((localId: string, password: string | null) => patch(localId, { password }), [patch]);
 
-  /** Remember what the server calls a file that was uploaded late, for a task of a local tool that had to go there. */
-  const setUploadId = useCallback((localId: string, uploadId: string) => patch(localId, { uploadId }), [patch]);
 
   /** Forget everything without deleting server files (used after a job, which owns its inputs). */
   const reset = useCallback(() => {
@@ -363,13 +361,12 @@ export function useUploads(rules: UploadRules) {
       move,
       sortByName,
       setPassword,
-      setUploadId,
       reset,
       uploading: items.some((item) => item.status === "uploading"),
       allReady: items.length > 0 && items.every((item) => item.status === "ready"),
       hasErrors: items.some((item) => item.status === "error"),
     }),
-    [items, notice, add, remove, replace, retry, move, sortByName, setPassword, setUploadId, reset],
+    [items, notice, add, remove, replace, retry, move, sortByName, setPassword, reset],
   );
 }
 

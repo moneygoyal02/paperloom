@@ -10,12 +10,12 @@ export const ENGINE_MANIFEST = {
   },
   "modules": {
     "core": {
-      "file": "core-839364cc39a98c5e.wasm",
+      "file": "core-8047f3dde103c095.wasm",
       "bytes": 923430,
       "gzipBytes": 379736,
-      "brotliBytes": 297323,
-      "sha256": "839364cc39a98c5e1af1b1603db7179bf489e0cb2a9f46b0aedc079d057db47d",
-      "integrity": "sha256-g5NkzDmpjF4a8bFgPbcXm/SJ4Msqn0awrtwHnQV9tH0=",
+      "brotliBytes": 297571,
+      "sha256": "8047f3dde103c0959bfe71730c3a740526a69da1172a5b24887a7d6dc2b0767a",
+      "integrity": "sha256-gEfz3eEDwJWb/nFzDDp0BSamnaEXKlskiHp9bcKwdno=",
       "budget": {
         "targetBrotliBytes": 300000,
         "limitBrotliBytes": 330000
@@ -70,24 +70,24 @@ export const ENGINE_MANIFEST = {
       }
     },
     "edit": {
-      "file": "edit-a28da4fbf8840b56.wasm",
-      "bytes": 1087244,
-      "gzipBytes": 448701,
-      "brotliBytes": 349425,
-      "sha256": "a28da4fbf8840b562d879b2218db7fb5a7c5d2c386bd4781f5216ca82fb202ab",
-      "integrity": "sha256-oo2k+/iEC1Yth5siGNt/tafF0sOGvUeB9SFsqC+yAqs=",
+      "file": "edit-e95a08abfee4cac9.wasm",
+      "bytes": 1109520,
+      "gzipBytes": 457714,
+      "brotliBytes": 356099,
+      "sha256": "e95a08abfee4cac9628d203f2f9ac281e47d02106644c9490daf1263412156a1",
+      "integrity": "sha256-6VoIq/7kyslijSA/L5rCgeR9AhBmRMlJDa8SY0EhVqE=",
       "budget": {
         "targetBrotliBytes": 360000,
         "limitBrotliBytes": 396000
       }
     },
     "render": {
-      "file": "render-e6069294aaba6de2.wasm",
-      "bytes": 5339238,
-      "gzipBytes": 2000438,
-      "brotliBytes": 1476919,
-      "sha256": "e6069294aaba6de2784bfb5fdb8a3bca617ccb3f83d412e37252d34f85351c54",
-      "integrity": "sha256-5gaSlKq6beJ4S/tf24o7ymF8yz+D1BLjclLTT4U1HFQ=",
+      "file": "render-66649255590bb36b.wasm",
+      "bytes": 5649771,
+      "gzipBytes": 2141050,
+      "brotliBytes": 1584232,
+      "sha256": "66649255590bb36b8160bc7a6904b07ee5cfac624e577170116af5ea349e7366",
+      "integrity": "sha256-ZmSSVVkLs2uBYLx6aQSwfuXPrGJOV3FwEWr16jSec2Y=",
       "budget": {
         "targetBrotliBytes": 1600000,
         "limitBrotliBytes": 1760000
@@ -135,6 +135,40 @@ export const ENGINE_MANIFEST = {
       "sha256": "ee38813ea00c3e32add4268fff7fff9e39417b4913cb13be2415164a47807cc2",
       "integrity": "sha256-7jiBPqAMPjKt1CaP/3//njlBe0kTyxO+JBUWSkeAfMI="
     }
+  },
+  "helpers": {
+    "tesseract": {
+      "file": "tesseract-3822dc6ee83d507f.wasm",
+      "bytes": 1839004,
+      "gzipBytes": 736686,
+      "brotliBytes": 569373,
+      "sha256": "3822dc6ee83d507f2bd2f83b97a3dd5dabf3ea71a9836d951602c9054615137e",
+      "integrity": "sha256-OCLcbug9UH8r0vg7l6PdXavz6nGpg22VFgLJBUYVE34="
+    },
+    "tesseract-plain": {
+      "file": "tesseract-plain-94d9ce820d31a758.wasm",
+      "bytes": 1808229,
+      "gzipBytes": 729588,
+      "brotliBytes": 564085,
+      "sha256": "94d9ce820d31a75814d0b4e5d099405b8738b11633bcef8c0d078a53b2b1ded2",
+      "integrity": "sha256-lNnOgg0xp1gU0LTl0JlAW4c4sRYzvO+MDQeKU7Kx3tI="
+    },
+    "tesseract-eng": {
+      "file": "tesseract-eng-7d4322bd2a774972.traineddata",
+      "bytes": 4113088,
+      "gzipBytes": 1962155,
+      "brotliBytes": 1633293,
+      "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+      "integrity": "sha256-fUMivSp3SXJIeWg/w5EstULxmQbIO8waUhMlVkJxcLI="
+    },
+    "qpdf": {
+      "file": "qpdf-69a17eecb26ef73e.wasm",
+      "bytes": 1334286,
+      "gzipBytes": 449654,
+      "brotliBytes": 355462,
+      "sha256": "69a17eecb26ef73e6b853487500802b18523c7b453382de0063bb2d387edb6bd",
+      "integrity": "sha256-aaF+7LJu9z5rhTSHUAgCsYUjx7RTOC3gBjuy04fttr0="
+    }
   }
 } as const;
 
@@ -142,3 +176,6 @@ export type EngineModuleName = keyof typeof ENGINE_MANIFEST.modules;
 
 /** The font files for text outside the Latin alphabet. */
 export type EngineFontName = keyof typeof ENGINE_MANIFEST.fonts;
+
+/** The files of the helpers from other authors: Tesseract with its language data, and qpdf. */
+export type EngineHelperName = keyof typeof ENGINE_MANIFEST.helpers;

@@ -40,6 +40,9 @@ fn out_of_memory(requested: usize, used: usize, limit: usize) {
 pub fn start() {
     alloc::set_out_of_memory_hook(Some(out_of_memory));
     std::panic::set_hook(Box::new(|info| host_panicked(&info.to_string())));
+    // A worker can fetch the reader of scanned pages when a job wants it (`modulesWanted`).
+    #[cfg(feature = "render")]
+    paperloom_render::ocr::offer();
 }
 
 fn thrown(error: EngineError) -> JsValue {
@@ -166,12 +169,19 @@ pub fn set_password_preparer(preparer: Function) {
 }
 
 /// The modules a job needed since this was last asked and that were not there, as a list of
-/// names separated by commas: `brotli`, `saslprep`. When it is not empty, what the engine made
-/// of the job is not to be used: the modules are to be fetched and given to the engine
-/// (`setBrotliDecoder`, `setPasswordPreparer`), and the job run again.
+/// names separated by commas: `brotli`, `saslprep` and - from the module that draws pages -
+/// `ocr`. When it is not empty, what the engine made of the job is not to be used: the modules
+/// are to be fetched and given to the engine (`setBrotliDecoder`, `setPasswordPreparer`,
+/// `setTextReader`), and the job run again.
 #[wasm_bindgen(js_name = modulesWanted)]
 pub fn modules_wanted() -> String {
-    paperloom_core::host::modules_wanted().join(",")
+    #[allow(unused_mut)]
+    let mut wanted = paperloom_core::host::modules_wanted();
+    #[cfg(feature = "render")]
+    if paperloom_render::ocr::take_wanted() {
+        wanted.push("ocr");
+    }
+    wanted.join(",")
 }
 
 // --------------------------------------------------------------------------- files in
@@ -540,4 +550,30 @@ pub fn form_fields(name: String, data: InputBuffer, password: Option<String>) ->
     paperloom_edit::forms::describe(&input)
         .map(|facts| map_to_json(&facts))
         .map_err(thrown)
+}
+
+// --------------------------------------------------------------------------- reading scanned pages
+//
+// Only in the module that draws pages (the feature `render`): it draws a page that has no text
+// of its own, and what reads the picture is given to it here.
+
+/// Give the engine its reader of scanned pages: a function `(pixels, width, height, dpi)` that
+/// answers with the text of the picture, or throws. `pixels` - four bytes a pixel - is a view
+/// into the engine's memory and good only until the function returns: the reader has to take
+/// what it needs before it does anything else. The reader is a module of its own; see
+/// `modulesWanted`.
+#[cfg(feature = "render")]
+#[wasm_bindgen(js_name = setTextReader)]
+pub fn set_text_reader(reader: Function) {
+    paperloom_render::ocr::set_reader(Box::new(move |pixels, width, height, dpi| {
+        // Not a copy: a page at 300 dots per inch is 35 MB, and the reader copies it into its
+        // own memory at once. Nothing of the engine runs while the reader does.
+        let view = unsafe { Uint8Array::view(pixels) };
+        let given = Array::of4(&view, &JsValue::from(width), &JsValue::from(height), &JsValue::from_f64(dpi));
+        let answer = js_sys::Reflect::apply(&reader, &JsValue::NULL, &given).map_err(|thrown| {
+            let said = thrown.as_string().or_else(|| js_sys::Reflect::get(&thrown, &JsValue::from_str("message")).ok().and_then(|message| message.as_string()));
+            said.unwrap_or_else(|| "the reader failed".to_string())
+        })?;
+        answer.as_string().ok_or_else(|| "the reader gave no text".to_string())
+    }));
 }

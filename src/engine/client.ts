@@ -116,8 +116,8 @@ export class EngineClient {
           new EngineError({
             code: LOCAL_CODES.tooLarge,
             message: refused
-              ? "These files are too large to be processed safely on this device."
-              : "These files are large for this device. Processing may fail or slow the device down; confirm to try anyway.",
+              ? "This task is too large to be processed safely on this device."
+              : "This task is large for this device. Processing may fail or slow the device down; confirm to try anyway.",
             detail: { ...admission, needsConfirmation: !refused },
           }),
         ),
@@ -157,10 +157,14 @@ export class EngineClient {
 
   /**
    * A question about one file, which goes before waiting tasks: "describe-pdf" - can it be opened,
-   * with this password, and how many pages has it - or "document-info" - what does it say about itself.
+   * with this password, and how many pages has it -, "document-info" - what does it say about
+   * itself -, "form-fields", or "find-text" - where on its pages does a text stand, which comes
+   * with what is looked for (`options`).
    */
-  ask(question: EngineQuestion, file: JobFile): Running<Record<string, unknown>> {
-    const running = this.run(question, [file], {});
+  ask(question: EngineQuestion, file: JobFile, options: Record<string, unknown> = {}): Running<Record<string, unknown>> {
+    // A question is not asked twice: where the task itself would ask the visitor first, the
+    // question goes ahead - the engine's own limit stops it if the device cannot take it.
+    const running = this.run(question, [file], options, { accepted: true });
     return { done: running.done.then((result) => result.stats), cancel: running.cancel };
   }
 

@@ -1,0 +1,260 @@
+{
+  "note": "Time of the server engine (Python, MuPDF, one core) for the large jobs of step 3c; the local engine's times for the same jobs are in engine-memory-node.json.",
+  "rows": [
+    {
+      "label": "text to PDF: 4 MB",
+      "tool": "txt-to-pdf",
+      "files": [
+        "text:4"
+      ],
+      "inputBytes": 4194359,
+      "outputBytes": 1147741,
+      "seconds": 23.97,
+      "answer": null
+    },
+    {
+      "label": "large: web page of album 64 MB",
+      "tool": "pdf-to-html",
+      "files": [
+        "album-64.pdf"
+      ],
+      "inputBytes": 64025352,
+      "outputBytes": 88008118,
+      "seconds": 2.08,
+      "answer": null
+    },
+    {
+      "label": "large: web page of scan 64 MB",
+      "tool": "pdf-to-html",
+      "files": [
+        "scan-64.pdf"
+      ],
+      "inputBytes": 63690992,
+      "outputBytes": 87551956,
+      "seconds": 1.76,
+      "answer": null
+    },
+    {
+      "label": "large: web page of 5000 pages",
+      "tool": "pdf-to-html",
+      "files": [
+        "text-5000.pdf"
+      ],
+      "inputBytes": 3236836,
+      "outputBytes": 15097273,
+      "seconds": 8.08,
+      "answer": null
+    },
+    {
+      "label": "large: web page of a fax",
+      "tool": "pdf-to-html",
+      "files": [
+        "fax-400.pdf"
+      ],
+      "inputBytes": 22549430,
+      "outputBytes": 76947413,
+      "seconds": 64.29,
+      "answer": null
+    },
+    {
+      "label": "large: compress album 64 MB",
+      "tool": "compress-pdf",
+      "files": [
+        "album-64.pdf"
+      ],
+      "inputBytes": 64025352,
+      "outputBytes": 7098951,
+      "seconds": 10.52,
+      "answer": null
+    },
+    {
+      "label": "large: compress album, low",
+      "tool": "compress-pdf",
+      "files": [
+        "album-64.pdf"
+      ],
+      "inputBytes": 64025352,
+      "outputBytes": 18163152,
+      "seconds": 15.71,
+      "answer": null
+    },
+    {
+      "label": "large: compress scan, extreme",
+      "tool": "compress-pdf",
+      "files": [
+        "scan-64.pdf"
+      ],
+      "inputBytes": 63690992,
+      "outputBytes": 3048898,
+      "seconds": 6.22,
+      "answer": null
+    },
+    {
+      "label": "large: compress 5000 pages",
+      "tool": "compress-pdf",
+      "files": [
+        "text-5000.pdf"
+      ],
+      "inputBytes": 3236836,
+      "outputBytes": 1839288,
+      "seconds": 6.15,
+      "answer": null
+    },
+    {
+      "label": "large: compress album 128 MB",
+      "tool": "compress-pdf",
+      "files": [
+        "album-128.pdf"
+      ],
+      "inputBytes": 128049945,
+      "outputBytes": 14194166,
+      "seconds": 20.63,
+      "answer": null
+    },
+    {
+      "label": "large: optimize album 64 MB",
+      "tool": "optimize-pdf",
+      "files": [
+        "album-64.pdf"
+      ],
+      "inputBytes": 64025352,
+      "outputBytes": 7799947,
+      "seconds": 10.35,
+      "answer": null
+    },
+    {
+      "label": "large: optimize, fast web view",
+      "tool": "optimize-pdf",
+      "files": [
+        "album-64.pdf"
+      ],
+      "inputBytes": 64025352,
+      "outputBytes": 64020099,
+      "seconds": 0.72,
+      "answer": null
+    },
+    {
+      "label": "large: compare 2 x 64 MB, text",
+      "tool": "compare-pdf",
+      "files": [
+        "album-64.pdf",
+        "reviewed-64.pdf"
+      ],
+      "inputBytes": 128149293,
+      "outputBytes": 128143126,
+      "seconds": 1.03,
+      "answer": null
+    },
+    {
+      "label": "large: compare 2 x 64 MB, look",
+      "tool": "compare-pdf",
+      "files": [
+        "album-64.pdf",
+        "reviewed-64.pdf"
+      ],
+      "inputBytes": 128149293,
+      "outputBytes": 16159817,
+      "seconds": 34.41,
+      "answer": null
+    },
+    {
+      "label": "large: redact boxes, album 64 MB",
+      "tool": "redact-pdf",
+      "files": [
+        "album-64.pdf"
+      ],
+      "inputBytes": 64025352,
+      "outputBytes": 723668192,
+      "seconds": 47.55,
+      "answer": null
+    },
+    {
+      "label": "large: redact one box, album",
+      "tool": "redact-pdf",
+      "files": [
+        "album-64.pdf"
+      ],
+      "inputBytes": 64025352,
+      "outputBytes": 89335835,
+      "seconds": 2.34,
+      "answer": null
+    },
+    {
+      "label": "large: redact a word, album",
+      "tool": "redact-pdf",
+      "files": [
+        "album-64.pdf"
+      ],
+      "inputBytes": 64025352,
+      "outputBytes": 64015424,
+      "seconds": 0.77,
+      "answer": null
+    },
+    {
+      "label": "large: redact boxes, scan 64 MB",
+      "tool": "redact-pdf",
+      "files": [
+        "scan-64.pdf"
+      ],
+      "inputBytes": 63690992,
+      "outputBytes": 191514896,
+      "seconds": 24.49,
+      "answer": null
+    },
+    {
+      "label": "large: redact a word, 5000 pages",
+      "tool": "redact-pdf",
+      "files": [
+        "text-5000.pdf"
+      ],
+      "inputBytes": 3236836,
+      "outputBytes": 2040784,
+      "seconds": 307.47,
+      "answer": null
+    },
+    {
+      "label": "large: redact boxes on a fax",
+      "tool": "redact-pdf",
+      "files": [
+        "fax-400.pdf"
+      ],
+      "inputBytes": 22549430,
+      "outputBytes": 26817187,
+      "seconds": 37.11,
+      "answer": null
+    },
+    {
+      "label": "redact: a word in 600 pages",
+      "tool": "redact-pdf",
+      "files": [
+        "sample:large-600-pages.pdf"
+      ],
+      "inputBytes": 498933,
+      "outputBytes": 236930,
+      "seconds": 4.41,
+      "answer": null
+    },
+    {
+      "label": "large: erase boxes, album 64 MB",
+      "tool": "edit-pdf",
+      "files": [
+        "album-64.pdf"
+      ],
+      "inputBytes": 64025352,
+      "outputBytes": 723671455,
+      "seconds": 46.05,
+      "answer": null
+    },
+    {
+      "label": "recognise: scans, 3 pages",
+      "tool": "pdf-to-txt",
+      "files": [
+        "sample:scanned.pdf"
+      ],
+      "inputBytes": 11610718,
+      "outputBytes": 754,
+      "seconds": 2.03,
+      "answer": null
+    }
+  ]
+}

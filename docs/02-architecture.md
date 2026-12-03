@@ -6,9 +6,9 @@ The workspace was empty (no existing repository or framework), so the recommende
 > `docs/08-local-processing-plan.md`: accounts, plans, billing, API keys and history are gone,
 > and every visitor is anonymous. The server is transitional - phases 2 to 5 of that plan move
 > the processing into the browser and remove it. Since phase 2, sixteen tools run in the browser
-> and no longer use the server, since the first step of phase 3 nineteen, and since its second
-> step twenty-nine; that path is described in section 9. The other 17 tools use the design of
-> sections 1 to 8 unchanged.
+> and no longer use the server, since the first step of phase 3 nineteen, since its second step
+> twenty-nine, and since its third thirty-five; that path is described in section 9. The other 11
+> tools use the design of sections 1 to 8 unchanged.
 
 ## 1. Overview
 
@@ -164,13 +164,14 @@ The tests behind each item are listed in `docs/05-testing.md`.
 
 ## 9. The local engine (phases 2 and 3 of the local-processing plan)
 
-Twenty-nine of the 46 tools no longer use anything of sections 1 to 7: they run in the
+Thirty-five of the 46 tools no longer use anything of sections 1 to 7: they run in the
 visitor's browser. This section describes that path as it is built. The plans behind it are
 `docs/09-phase-2-plan.md` and `docs/12-phase-3-plan.md`; what was measured is in
 `docs/10-phase-2-verification.md` (the foundation, step 2a), `docs/11-phase-2b-verification.md`
 (the 16 tools of phase 2, step 2b), `docs/13-phase-3a-verification.md` (pages as pictures and
-as text, step 3a) and `docs/14-phase-3b-verification.md` (the editor, forms and Flatten, step
-3b).
+as text, step 3a), `docs/14-phase-3b-verification.md` (the editor, forms and Flatten, step
+3b) and `docs/15-phase-3c-verification.md` (redaction, comparison, smaller files, web pages,
+text as pages and the two borrowed programs, step 3c).
 
 ### 9.1 Overview
 
@@ -193,15 +194,21 @@ Tool page (React)                                  src/components/tool/*
    WebAssembly modules, built from Rust            local-engine/  ->  public/engine/<module>-<checksum>.wasm
         core      the 16 tools of phase 2          fetched with the first task of one of these tools
         edit      the core, and the tools that     fetched INSTEAD of the core by a task of the editor, the
-                  put something on pages           form filler or Flatten PDF, and by the question about a form
+                  put something on pages           form filler, Flatten PDF or TXT to PDF, and by the
+                                                   question about a form
         render    the core, those tools, and a     fetched INSTEAD of either by a task that has to see pages
-                  renderer: pages as pictures,     (PDF to JPG, PDF to PNG, PDF to TXT, automatic cropping,
-                  their text                       marks that follow the text, pages flattened to pictures)
+                  renderer: pages as pictures,     (PDF to JPG, PDF to PNG, PDF to TXT, PDF to HTML, automatic
+                  their text; and the tools that   cropping, marks that follow the text, pages flattened to
+                  work with what a page shows      pictures, Compress, Optimize, Compare, Redact, the eraser)
         images    PNG, WebP, GIF, BMP, TIFF        fetched with the first picture that is not a JPEG
         fonts     cuts a font down to used glyphs  fetched with the first text outside the Latin alphabet,
                                                    together with the font file that has the characters
         brotli    decoder for Brotli streams       fetched with the first file whose streams need it
         saslprep  Unicode rules for passwords      fetched with the first password beyond plain ASCII
+   Two programs from other authors (helpers)       public/engine/<helper>-<checksum>.wasm, .traineddata
+        qpdf      arranges a PDF for fast web view fetched with the first file that Optimize PDF is to arrange
+        tesseract reads the text of a picture      fetched, with what it has learned about English, with the
+                                                   first page without text of its own that PDF to TXT reads
 ```
 
 The same Rust code is also built as a native program (`local-engine/crates/cli`). It takes the
@@ -217,7 +224,10 @@ local-engine/crates/
   wasm             the browser interface of the core (wasm-bindgen)
   edit             the tools that put something on pages: the editor, forms, Flatten (section 9.7)
   wasm-edit        the browser interface of core and edit together - the same interface as `wasm`
-  render           the tools that have to see a page: drawing, reading text (section 9.6)
+  render           the tools that have to see a page: drawing, reading text (section 9.6), and since
+                   step 3c taking content out of a page, comparing, making smaller, web pages (section 9.8)
+  pixels           work on pixels that several tools share: the JPEG writer, scaling, laying two pages
+                   over each other
   wasm-render      the browser interface of core, edit and render together - the same interface again
   images           picture decoders, a module of its own
   fonts            font reader and subsetter, a module of its own
@@ -278,16 +288,18 @@ next to them (`public/engine/FONT-LICENSES.txt`).
 
 ### 9.4 The page side
 
-- `src/lib/tools/registry.ts` gives every tool the field `execution`. Twenty-nine tools are
-  `local`; two of them have a choice that still needs the server (`needsServer`): recognising
-  the text of scanned pages in PDF to TXT, and the eraser of Edit PDF. Both come later in
-  phase 3. A build with a server says so as soon as such a choice is made, and uploads when the
-  task starts; a static build does not offer them.
+- `src/lib/tools/registry.ts` gives every tool the field `execution`. Thirty-five tools are
+  `local`, and no choice of any of them needs the server: the mark for such a choice
+  (`needsServer`) went with step 3c, when the recognition of scanned text and the eraser of
+  Edit PDF became local.
 - `src/engine/protocol.ts` says which module runs a job (`engineKindOf`): the one that draws
   pages for the three tools of step 3a, for Crop PDF when it has to find the margins itself,
-  and for the two jobs of step 3b that have to see the pages (`needsPages`: a mark that follows
-  the text, pages flattened to pictures); the module of the tools that put something on pages
-  for every other job of theirs; the core for everything else.
+  for the jobs of step 3b that have to see the pages (`needsPages`: a mark that follows
+  the text, pages flattened to pictures, an eraser among the elements), and for five tools of
+  step 3c and the question where a text stands; the module of the tools that put something on
+  pages for every other job of theirs and for TXT to PDF; the core for everything else.
+- `src/engine/helpers.ts` starts the two programs from other authors inside the worker
+  (section 9.8), and `src/engine/worker.ts` fetches them when a job turns out to need them.
 - `src/components/tool/use-uploads.ts`, `use-job.ts`, `result-panel.tsx` and
   `tool-workspace.tsx` choose between the engine client and the server path by that field. For a
   local tool a chosen file is checked by content in the page (`src/lib/sniff-content.ts`, the
@@ -308,14 +320,16 @@ next to them (`public/engine/FONT-LICENSES.txt`).
 
 | Build | Command | Contains |
 | --- | --- | --- |
-| Development and server | `npm run dev`, `npm run build` | All 46 tools: 29 through the local engine, 17 through the server, each marked on its page |
-| Static | `npm run build:static` | The 29 local tools only, as files for any static host. `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a server tool, a server text, an address of another origin or an engine file outside the manifest is in it |
+| Development and server | `npm run dev`, `npm run build` | All 46 tools: 35 through the local engine, 11 through the server, each marked on its page |
+| Static | `npm run build:static` | The 35 local tools only, as files for any static host. `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a server tool, a server text, an address of another origin or an engine file outside the manifest is in it |
 
 The engine modules are committed under names that carry their checksums, with a manifest
 (`public/engine/manifest.json`), so installing and building need no Rust toolchain.
 `npm run build:engine` builds them again, checks their size budgets and writes
 `public/engine/THIRD-PARTY-LICENSES.txt`, the licences of the packages that are compiled into
-them.
+them. The files of the two helpers are committed the same way; `npm run build:helpers` copies
+them out of their npm packages again, and `npm run check:helpers` fails when a package gives
+another file than the one that was reviewed.
 
 ### 9.6 Seeing pages (phase 3, step 3a)
 
@@ -388,9 +402,72 @@ local-engine/crates/render/src
   fills no forms, shows them all the same; and Flatten PDF has something to make part of the
   page. Where another program left the picture out, `annotations.rs` and `forms.rs` make one.
 - **The eraser is not here.** It takes content out of a page, which is the work of Redact PDF
-  and needs its proof (`docs/12-phase-3-plan.md`, section 6.3). The engine answers such an
-  element with a sentence.
+  and needs its proof (`docs/12-phase-3-plan.md`, section 6.3). A job with such an element runs
+  in the module that draws (section 9.8); this module answers it with a sentence.
 - **Pictures.** A JPEG goes into the file as it is. Any other picture is unpacked by the
   pictures module and packed again; that module holds a picture once while it does so
   (`crates/images`: packed from where the pixels are, in pieces, into pieces), and refuses one
   with more pixels than the device can unpack.
+
+### 9.8 Taking content out, comparing, making smaller - and two borrowed programs (phase 3, step 3c)
+
+```
+local-engine/crates/render/src
+  lex.rs        the instructions of a page, read with the place of every byte: what is not changed
+                is written back as the bytes it was
+  content.rs    a small machine that follows those instructions: where every letter of every font
+                lands, which picture and which drawing an instruction paints
+  redact.rs     Redact PDF, and the eraser of an editor: what lies under a mark is taken out of the
+                instructions; pictures are cut; then every changed page is read again as its proof
+  find.rs       where a phrase stands, and what looks like an address or a number (pattern.rs: a
+                small matcher for those patterns) - the question the redaction page asks
+  compare.rs    Compare PDF: the text of both files, their differences (diff.rs), a report whose
+                sheets show the pages of both - or the pages laid over each other as pictures
+  compress.rs   Compress PDF and Optimize PDF: pictures scaled and packed again, loose streams
+                packed, what is unused or there twice left out
+  to_html.rs    PDF to HTML: text in its place or as text that flows, pictures inside the page
+  ocr.rs        a page without text, drawn for a reader of pictures that the surroundings give
+local-engine/crates/pixels/src
+  jpeg.rs, scale.rs, overlay.rs   the JPEG writer of step 3a, scaling, two pages over each other
+local-engine/crates/edit/src
+  txt.rs        TXT to PDF: text in three encodings, laid out with the writer of section 9.7
+src/engine
+  helpers.ts    Tesseract and qpdf, started inside the worker from the bytes it fetched
+  generated/    their JavaScript sides, cut down (scripts/vendor-helpers.mjs)
+```
+
+- **Redaction removes, and then proves.** The tool reads the instructions of a page with a reader
+  of its own that keeps the place of every byte, so that it can write a page again without the
+  letters a mark takes and with every other byte as it was. Then it does not trust itself: each
+  changed page is read again from the file as it will be written, by the renderer of section 9.6,
+  which shares no code with what took the letters out. No letter may be left under a mark, what
+  was searched for may not be found, every other letter has to be where it was, and drawn small
+  the page has to look as before outside the marks. A page that fails becomes a picture of
+  itself with the marks in its pixels, and the result says so; a file in which nothing could be
+  proven is refused. The eraser of Edit PDF is this tool with another colour.
+- **Compare gives its report the pages themselves.** The pages of both files are taken into the
+  report as they are and drawn side by side with the marks over them; only the comparison by
+  the look draws pictures.
+- **The work on pixels is a crate of its own** (`pixels`), with full optimisation, while the
+  tools around it are built for size like the core: that is how the module stays within its
+  target of 1.6 MB with six tools more in it.
+- **Two things are left to programs that exist and are good at them** (`docs/08-local-processing-plan.md`,
+  decision D2): Tesseract reads the text of a picture, qpdf arranges a PDF for fast web view.
+  They are C++ programs that two npm packages provide compiled to WebAssembly. The engine does
+  not hold them and does not know them: it draws a page and asks its surroundings for a reader
+  (`ocr.rs`), and it writes a file that the worker then hands to qpdf. A job that turns out to
+  need a helper says so, the worker fetches it and runs the job again - as it does for fonts.
+  So a visitor who never asks for either never fetches it.
+- **The helpers are pinned and cut down.** `scripts/engine-helpers.mjs` holds the checksum of
+  every file that is taken from the two packages; `scripts/vendor-helpers.mjs` copies the
+  WebAssembly files and the language data unchanged, under names that carry their checksums,
+  and writes their JavaScript sides without anything that could fetch a file, start a worker,
+  read from the computer or make code from text. The worker fetches a helper like a module -
+  with its checksum, under the policy of the page - and starts it from the bytes. The native
+  program of the engine is given the same WebAssembly files, run by Node, when the reference is
+  made (`scripts/engine-helper.mjs`), so that a helper is the same program everywhere.
+- **Memory** is reckoned per tool from what was measured (`src/engine/limits.ts`,
+  `docs/15-phase-3c-verification.md`, section 5.7): a redaction holds the file twice and the
+  pictures it cut until the file is written; a web page holds its pages as texts of their own
+  and is put together once, at exactly its size; the reader of scanned pages has a memory of
+  its own beside the engine's.

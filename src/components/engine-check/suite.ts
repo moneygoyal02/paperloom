@@ -11,7 +11,7 @@
  * Nothing here is sent anywhere. The report stays in the page until someone saves it.
  */
 import { EngineClient } from "@/engine/client";
-import { ENGINE_MANIFEST } from "@/engine/generated/manifest";
+import { ENGINE_MANIFEST, type EngineHelperName } from "@/engine/generated/manifest";
 import {
   applyLearnedLimit,
   assess,
@@ -271,6 +271,40 @@ function moduleProblems(entry: CheckCase, result: JobResult): string[] {
   return problems;
 }
 
+const HELPER_NAMES = Object.keys(ENGINE_MANIFEST.helpers) as EngineHelperName[];
+const helperFile = (name: EngineHelperName): string => ENGINE_MANIFEST.helpers[name].file;
+
+/**
+ * The files of the two helpers from other authors among the files a job fetched, by name. A
+ * browser fetches one of the two builds of Tesseract - the one without SIMD instructions only
+ * where it cannot run the other -, so the plain build stands for "tesseract" here.
+ */
+function helpersAmong(files: string[]): string[] {
+  return [...new Set(HELPER_NAMES.filter((name) => files.includes(helperFile(name))).map((name) => (name === "tesseract-plain" ? "tesseract" : name)))];
+}
+
+/**
+ * The same for the helpers a case names: it has to end with all of them there and must not have
+ * fetched any other. A file whose pages all have their text does not bring in the recogniser of
+ * text, a file that is only optimized no qpdf.
+ */
+function helperProblems(entry: CheckCase, result: JobResult): string[] {
+  if (!entry.helpers) {
+    return [];
+  }
+  const problems: string[] = [];
+  const needless = helpersAmong(result.metrics.modulesLoaded).filter((name) => !entry.helpers?.includes(name));
+  if (needless.length) {
+    problems.push(`fetched without need: the helper ${needless.join(", ")}`);
+  }
+  const there = helpersAmong(result.metrics.modules);
+  const missing = entry.helpers.filter((name) => !there.includes(name));
+  if (missing.length) {
+    problems.push(`ended without the helper ${missing.join(", ")}`);
+  }
+  return problems;
+}
+
 const environment: SectionRun = async (context, record) => {
   const scope = globalThis as unknown as Record<string, unknown>;
   record.expect("WebAssembly is available", typeof WebAssembly === "object" && typeof WebAssembly.instantiate === "function");
@@ -452,6 +486,24 @@ const loading: SectionRun = async (context, record) => {
     after.every((loaded) => loaded.length === 0),
     JSON.stringify(after),
   );
+  // The tools of step 3c are part of the modules that are there: making a file smaller, a web
+  // page, a comparison, blacking out, the eraser of the editor and the question where a text
+  // stands have to see the pages; plain text that becomes pages puts something on them.
+  const later3c = [
+    await fetchedBy("compress-text-by-its-structure"),
+    await fetchedBy("html-as-the-pages-look"),
+    await fetchedBy("compare-two-versions-by-their-text"),
+    await fetchedBy("redact-what-was-searched-for"),
+    await fetchedBy("edit-eraser-on-a-photograph"),
+    await fetchedBy("find-words-on-several-pages"),
+    await fetchedBy("text-in-the-code-page-of-windows"),
+    await fetchedBy("optimize-without-fast-web-view-fetches-no-helper"),
+  ].map((result) => result.metrics.modulesLoaded);
+  record.expect(
+    "Compressing, a web page, a comparison, blacking out, the eraser, the question where a text stands, plain text as pages and optimizing fetch nothing after that - no module, and no helper",
+    later3c.every((loaded) => loaded.length === 0),
+    JSON.stringify(later3c),
+  );
   record.expect(`The worker ends with all ${MODULE_NAMES.length} modules, each fetched once`, MODULE_NAMES.length === 7 && JSON.stringify(fixed.metrics.modules.slice().sort()) === JSON.stringify(MODULE_NAMES.map(moduleFile).sort()), JSON.stringify(fixed.metrics.modules));
 
   const snapshot = context.client.snapshot();
@@ -504,6 +556,53 @@ const loading: SectionRun = async (context, record) => {
   } finally {
     editor.dispose();
   }
+
+  // The two helpers from other authors - qpdf, which arranges a file for fast web view, and
+  // Tesseract, which reads the text of scanned pages - are no part of the engine, and each is
+  // larger than its core. As on the pages of Optimize PDF and PDF to TXT: a helper arrives with
+  // the first job that cannot do without it, and once. (A worker of its own, kept whatever it
+  // holds: Tesseract takes more memory than a worker is kept with.)
+  const helped = new EngineClient({ profile: context.profile, pool: { retireBytes: Number.MAX_SAFE_INTEGER } });
+  try {
+    const sizeOf = (name: EngineHelperName): Record<string, number> => ({ bytesOfTheFile: ENGINE_MANIFEST.helpers[name].bytes, bytesAtTheHighestCompression: ENGINE_MANIFEST.helpers[name].brotliBytes });
+    const optimized = await runCase(context, helped, context.samples.find("optimize-without-fast-web-view-fetches-no-helper"));
+    record.expect("Optimizing a file fetches the module that draws pages, and no helper", JSON.stringify(optimized.metrics.modules) === JSON.stringify([moduleFile("render")]), JSON.stringify(optimized.metrics.modules));
+    const arranged = await runCase(context, helped, context.samples.find("optimize-for-fast-web-view"));
+    record.expect("The first file that is to be arranged for fast web view fetches qpdf, and only that", JSON.stringify(arranged.metrics.modulesLoaded) === JSON.stringify([helperFile("qpdf")]), JSON.stringify(arranged.metrics.modulesLoaded), {
+      ...what(arranged),
+      ...sizeOf("qpdf"),
+    });
+    const arrangedAgain = await runCase(context, helped, context.samples.find("optimize-600-pages-for-fast-web-view"));
+    record.expect("The next such file fetches nothing", arrangedAgain.metrics.modulesLoaded.length === 0, JSON.stringify(arrangedAgain.metrics.modulesLoaded));
+
+    const notNeeded = await runCase(context, helped, context.samples.find("txt-recognition-asked-for-and-not-needed"));
+    record.expect("Recognising text that is asked for and not needed - every page has its text - fetches nothing", notNeeded.metrics.modulesLoaded.length === 0, JSON.stringify(notNeeded.metrics.modulesLoaded));
+    const recognised = await runCase(context, helped, context.samples.find("txt-recognised-from-scans"));
+    const readerFiles = recognised.metrics.modulesLoaded;
+    const program = (["tesseract", "tesseract-plain"] as const).find((name) => readerFiles.includes(helperFile(name)));
+    record.expect(
+      "The first page without text of its own fetches Tesseract and what it has learned about English, and only those",
+      readerFiles.length === 2 && program !== undefined && readerFiles.includes(helperFile("tesseract-eng")),
+      JSON.stringify(readerFiles),
+      {
+        ...what(recognised),
+        build: program === "tesseract" ? "with SIMD instructions" : program === "tesseract-plain" ? "without SIMD instructions (this browser cannot run the other)" : "none",
+        program: program ? sizeOf(program) : null,
+        languageData: sizeOf("tesseract-eng"),
+        totalMilliseconds: Math.round(recognised.metrics.milliseconds),
+      },
+    );
+    const recognisedAgain = await runCase(context, helped, context.samples.find("txt-recognised-where-there-is-no-text"));
+    record.expect("The next scan fetches nothing", recognisedAgain.metrics.modulesLoaded.length === 0, JSON.stringify(recognisedAgain.metrics.modulesLoaded), { totalMilliseconds: Math.round(recognisedAgain.metrics.milliseconds) });
+    const expected = [moduleFile("render"), helperFile("qpdf"), helperFile("tesseract-eng"), ...(program ? [helperFile(program)] : [])].sort();
+    record.expect(
+      "That worker ends with the module that draws pages and the files of both helpers, each fetched once",
+      JSON.stringify(recognisedAgain.metrics.modules.slice().sort()) === JSON.stringify(expected) && helped.snapshot().created === 1,
+      `${JSON.stringify(recognisedAgain.metrics.modules)} ${JSON.stringify(helped.snapshot())}`,
+    );
+  } finally {
+    helped.dispose();
+  }
 };
 
 /** What a case that gives files has to give. */
@@ -524,7 +623,7 @@ const results: SectionRun = async (context, record) => {
       }
       const result = await runCase(context, context.client, entry);
       const problems = await differences(entry, result);
-      problems.push(...moduleProblems(entry, result));
+      problems.push(...moduleProblems(entry, result), ...helperProblems(entry, result));
       if (result.metrics.cipher !== "none") {
         context.protectedCases.add(entry.id);
       }
@@ -588,6 +687,21 @@ const results: SectionRun = async (context, record) => {
     "fields-of-every-kind",
     "highlight-600-pages",
     "flatten-to-pictures",
+    // The tools of step 3c.
+    "text-notes-as-pages",
+    "html-as-the-pages-look",
+    "html-of-scans",
+    "compress-photographs",
+    "compress-text-by-its-structure",
+    "optimize-for-fast-web-view",
+    "compare-two-versions-by-their-text",
+    "compare-two-versions-by-their-look",
+    "redact-what-was-searched-for",
+    "redact-scans",
+    "redact-a-word-on-600-pages",
+    "edit-eraser-on-a-photograph",
+    "find-a-name-and-what-looks-like-an-address",
+    "txt-recognised-from-scans",
   ];
   for (const id of timed) {
     const entry = context.samples.find(id);
@@ -889,6 +1003,31 @@ const memory: SectionRun = async (context, record) => {
   await measure("the remarks of one file and the form of another made part of their pages", "flatten-pdf", await samples.files([{ name: "annotated.pdf" }, { name: "form-kinds.pdf" }]), {}, true);
   await measure("a picture file (8 MB) flattened to pictures at 200 dots per inch", "flatten-pdf", photos, { rasterize: true }, true, { facts: { pages: 4 } });
   await measure("600 pages of text flattened to pictures at 96 dots per inch (0.5 MB)", "flatten-pdf", await samples.repeated("large-600-pages.pdf", 1), { rasterize: true, dpi: 96 }, true, { facts: { pages: 600 } });
+
+  // The tools of step 3c. Each has a model of its own (src/engine/limits.ts): a file that is made
+  // smaller or blacked out is open twice and gets new pictures, a web page holds the pictures of
+  // the file written out as text, a comparison holds two files, and the two helpers from other
+  // authors take memory of their own next to the engine's.
+  const manyPages = await samples.repeated("large-600-pages.pdf", 1);
+  const lines = Array.from({ length: 16_000 }, (_, index) => `Line ${index + 1}: the quick brown fox jumps over the lazy dog, and the dog does not mind.`).join("\n");
+  const plainText: JobFile[] = [{ blob: new File([lines], "notes-1-mb.txt", { type: "text/plain" }), name: "notes-1-mb.txt" }];
+  await measure(`plain text (${megabytes(plainText[0].blob.size)} MB) as pages`, "txt-to-pdf", plainText, {}, true);
+  await measure("a picture file (8 MB) as a web page", "pdf-to-html", photos, { mode: "layout" }, true);
+  await measure("a scan (12 MB) as a web page", "pdf-to-html", scan, { mode: "layout" }, true);
+  await measure("600 pages of text as a web page (0.5 MB)", "pdf-to-html", manyPages, { mode: "flow" }, false);
+  await measure("a picture file (8 MB) made smaller", "compress-pdf", photos, { level: "recommended" }, true);
+  await measure("a scan (12 MB) made smaller as far as it goes", "compress-pdf", scan, { level: "extreme" }, true);
+  await measure("a picture file (8 MB), a report and a scan (12 MB) made smaller in one task", "compress-pdf", [...photos, ...report, ...scan], { level: "recommended" }, true);
+  await measure("a picture file (8 MB) optimized", "optimize-pdf", photos, {}, true);
+  await measure("a picture file (8 MB) optimized and arranged for fast web view", "optimize-pdf", photos, { linearize: true }, true);
+  await measure("a picture file (8 MB) and a scan (12 MB) compared by their look", "compare-pdf", [...photos, ...scan], { mode: "overlay" }, true);
+  await measure("two versions of a report compared by their text", "compare-pdf", await samples.files([{ name: "report.pdf" }, { name: "report-v2.pdf" }]), { mode: "text" }, true);
+  await measure("a box blacked out on each page of a picture file (8 MB)", "redact-pdf", photos, { elements: onEveryPage(4, { type: "redact", x: 0.3, y: 0.3, w: 0.3, h: 0.2 }) }, true);
+  await measure("a box blacked out on each page of a scan (12 MB)", "redact-pdf", scan, { elements: onEveryPage(3, { type: "redact", x: 0.1, y: 0.1, w: 0.6, h: 0.1 }) }, true);
+  await measure("a word blacked out wherever it stands in 600 pages of text (0.5 MB)", "redact-pdf", manyPages, { terms: ["committee"] }, true);
+  await measure("a part of each page of a picture file (8 MB) erased in the editor", "edit-pdf", photos, { elements: onEveryPage(4, { type: "erase", x: 0.2, y: 0.2, w: 0.2, h: 0.1 }) }, true);
+  await measure("the places of a word in 600 pages of text (0.5 MB)", "find-text", manyPages, { terms: ["committee"] }, true);
+  await measure("the text of a scan (12 MB) recognised", "pdf-to-txt", scan, { ocr: true }, true);
 
   if (context.settings.heavy) {
     oneLarge.push(await measure("protect one file of 128 MB", "protect-pdf", large(128), password, true));

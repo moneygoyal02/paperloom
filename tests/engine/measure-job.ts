@@ -10,7 +10,8 @@
  * a JPEG file of 8 MB: the beginning of a real one, up to where its picture data starts, and then
  * bytes that do not compress. The engine reads the beginning and stores the rest as it is, so for
  * its memory this is a photo of that size. `large:<name>` stands for a large file with real
- * pictures (scripts/make-large-render-samples.py, written to tests/.tmp/large-render), and
+ * pictures (scripts/make-large-render-samples.py, written to tests/.tmp/large-render),
+ * `text:4` for a plain text file of 4 MB - lines of words, with a paragraph now and then -, and
  * `path:<file>` for any file on this computer.
  *
  * `assets` are the pictures a job places, each with the name its elements know it by; they are
@@ -89,6 +90,19 @@ async function main(): Promise<void> {
         made += 1;
         return { blob: syntheticPicture(megabytes, made), name: `picture-${megabytes}-${made}.jpg` };
       });
+    }
+    if (name.startsWith("text:")) {
+      const megabytes = Number(name.slice("text:".length));
+      const words = ["quarterly", "figures", "follow", "the", "plan", "closely", "and", "every", "department", "reports", "its", "own", "numbers", "in", "table", "below"];
+      const lines: string[] = [];
+      let length = 0;
+      for (let line = 0; length < megabytes * 1024 * 1024; line += 1) {
+        const text = line % 40 === 39 ? "" : Array.from({ length: 12 }, (_, word) => words[(line * 7 + word * 3) % words.length]).join(" ");
+        lines.push(text);
+        length += text.length + 1;
+      }
+      const file = { blob: new Blob([lines.join("\n")], { type: "text/plain" }), name: `text-${megabytes}.txt` };
+      return Array.from({ length: count }, () => file);
     }
     if (name.startsWith("path:") || name.startsWith("large:")) {
       const location = name.startsWith("path:") ? name.slice("path:".length) : join(CHECK_FOLDER, "..", "..", ".tmp", "large-render", name.slice("large:".length));

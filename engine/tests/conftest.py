@@ -141,23 +141,22 @@ RUST_TOOLS |= {
     "fill-pdf-forms",
     "flatten-pdf",
 }
+# ... and the tools of step 3c of phase 3: the delicate and the borrowed.
+RUST_TOOLS |= {
+    "txt-to-pdf",
+    "compare-pdf",
+    "pdf-to-html",
+    "compress-pdf",
+    "optimize-pdf",
+    "redact-pdf",
+}
 if os.environ.get("PAPERLOOM_RUST_TOOLS"):
     RUST_TOOLS &= {name.strip() for name in os.environ["PAPERLOOM_RUST_TOOLS"].split(",")}
 
 
-def erases(options: dict | None) -> bool:
-    elements = (options or {}).get("elements")
-    return isinstance(elements, list) and any(isinstance(element, dict) and element.get("type") == "erase" for element in elements)
-
-
 def runs_in_rust(tool: str, options: dict | None) -> bool:
-    """Whether this job goes to the Rust engine. Two parts of two tools stay with the Python engine:
-    recognising the text of scanned pages (OCR) is done by a helper of the browser, which the
-    native program does not have; and the eraser of Edit PDF takes content out of a page, which
-    comes to the Rust engine with the tool that redacts."""
-    if not RUST_ENGINE or tool not in RUST_TOOLS:
-        return False
-    return not (options or {}).get("ocr") and not (tool == "edit-pdf" and erases(options))
+    """Whether this job goes to the Rust engine: every job of the tools it has."""
+    return RUST_ENGINE and tool in RUST_TOOLS
 
 
 def run_rust_engine(tool: str, files: list[Any], options: dict | None, passwords: dict | None, output_dir: Path, assets: dict | None = None) -> SimpleNamespace:
@@ -168,7 +167,14 @@ def run_rust_engine(tool: str, files: list[Any], options: dict | None, passwords
         "outputDir": str(output_dir),
         "inputs": [{"path": str(Path(item)), "name": Path(item).name, "password": (passwords or {}).get(index)} for index, item in enumerate(files)]
         + [{"path": str(Path(item)), "name": Path(item).name, "role": "asset", "key": key} for key, item in (assets or {}).items()],
+        # Fast web view is the work of a helper the engine does not hold itself (in a browser:
+        # qpdf as a module of its own). Here the helper is the qpdf of this environment.
+        "linearizer": [sys.executable, str(Path(__file__).with_name("linearize_helper.py"))],
     }
+    if HOST_ENV.get("tessdata"):
+        # Reading scanned pages is the work of such a helper as well (in a browser: Tesseract as a
+        # module of its own). Here it is the Tesseract of this environment, with its language data.
+        payload["recogniser"] = [sys.executable, str(Path(__file__).with_name("ocr_helper.py")), str(HOST_ENV["tessdata"])]
     completed = subprocess.run([str(RUST_BINARY)], input=json.dumps(payload).encode("utf-8"), capture_output=True, timeout=300)
     if os.environ.get("PAPERLOOM_ENGINE_LOG"):
         # Which tests really went through the Rust engine: one line per job.
@@ -265,6 +271,9 @@ class Runner:
         if name == "form-fields" and runs_in_rust("fill-pdf-forms", None):
             # What the interface asks about a form is a question to the Rust engine as well.
             return run_rust_engine("form-fields", [file], options, {0: password} if password else None, self._rust_output_dir()).stats
+        if name == "search" and runs_in_rust("redact-pdf", None):
+            # ... and so is where something stands in a file, which the page for redacting asks.
+            return run_rust_engine("find-text", [file], options, {0: password} if password else None, self._rust_output_dir()).stats
         job = self._job("inspect", [file], options, {0: password} if password else None, None, None)
         return INSPECTORS[name](job)
 
@@ -325,6 +334,23 @@ def text_pdf(samples: Path) -> Path:
         _text_page(document, f"Alpha page {number}")
     document.set_metadata({"title": "Annual Report", "author": "Dana Whitfield", "subject": "Finance", "keywords": "secret, internal", "creator": "UnitTest"})
     document.set_toc([[1, "Introduction", 1], [1, "Results", 2], [2, "Details", 3]])
+    document.save(str(path))
+    document.close()
+    return path
+
+
+@pytest.fixture(scope="session")
+def revised_pdf(samples: Path, text_pdf: Path) -> Path:
+    """The report in a second version: two words changed on page 2, and a page added."""
+    path = samples / "report-v2.pdf"
+    document = pymupdf.open(str(text_pdf))
+    page = document[1]
+    target = page.search_for("twelve percent")[0]
+    page.add_redact_annot(target, fill=(1, 1, 1))
+    page.apply_redactions()
+    page.insert_text((target.x0, target.y1 - 2.5), "fifteen percent", fontsize=11)
+    extra = document.new_page(width=A4[0], height=A4[1])
+    extra.insert_text((72, 90), "Appendix added in version two", fontsize=14)
     document.save(str(path))
     document.close()
     return path

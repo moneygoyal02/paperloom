@@ -9,21 +9,24 @@ section 10 and worked out for phase 2 in `docs/09-phase-2-plan.md`. Step 2a of p
 foundation and its verification - was approved the same day with the decisions at the end of
 section 10, is built, and has passed its desktop gate: `docs/10-phase-2-verification.md`. Step 2b
 is built as well, and the acceptance criteria of phase 2 are met on desktop browsers
-(`docs/11-phase-2b-verification.md`). Phase 3 is under way in three steps (`docs/12-phase-3-plan.md`).
-Its first two steps were built and verified on desktop browsers on 3 December 2026: 3a - pages as
-pictures and as text (`docs/13-phase-3a-verification.md`) - and 3b - the editor, forms and Flatten
-PDF (`docs/14-phase-3b-verification.md`). **29 of the 46 tools process files in the browser**.
-Phones, Safari and the real host are deferred by decision and still open. The other 17 tools use
-the server until the rest of phase 3 and phases 4 and 5.
+(`docs/11-phase-2b-verification.md`). Phase 3 was done in three steps (`docs/12-phase-3-plan.md`),
+each built and verified on desktop browsers on 3 and 4 December 2026: 3a - pages as pictures and
+as text (`docs/13-phase-3a-verification.md`) -, 3b - the editor, forms and Flatten PDF
+(`docs/14-phase-3b-verification.md`) - and 3c - Redact, Compare, Compress, Optimize, PDF to HTML,
+TXT to PDF, the recognition of scanned text and the eraser of Edit PDF
+(`docs/15-phase-3c-verification.md`). **35 of the 46 tools process files in the browser**.
+Phones, Safari and the real host are deferred by decision and still open. The other 11 tools use
+the server until phases 4 and 5.
 
 How to read the figures: everything in section 4 was measured with a throw-away **prototype**, in
 headless Chrome 139 on one Windows computer and in Node. None of it is a result of the production
 engine. The results of the **production** engine - the 16 tools of phase 2, the three of step
-3a and the ten of step 3b, in five browsers on one computer - are in
+3a, the ten of step 3b and the six of step 3c, in five browsers on one computer - are in
 `docs/10-phase-2-verification.md`, `docs/11-phase-2b-verification.md`,
-`docs/13-phase-3a-verification.md` and `docs/14-phase-3b-verification.md`; where they correct a
-figure of this page (memory above all), those pages say so. What is still
-only **planned** is listed at the end of section 4.3 and in `docs/09-phase-2-plan.md`, section 2.
+`docs/13-phase-3a-verification.md`, `docs/14-phase-3b-verification.md` and
+`docs/15-phase-3c-verification.md`; where they correct a figure of this page (memory above all),
+those pages say so. What is still only **planned** is listed at the end of section 4.3 and in
+`docs/09-phase-2-plan.md`, section 2.
 
 ## 1. What was asked
 
@@ -424,6 +427,8 @@ Version 1 has 43 tools. "Same" means the same result as today within normal rewr
 
 Phase 2 holds 16 tools, phase 3 holds 19 and phase 4 holds 8.
 
+What phase 3 built differs from this table in three rows, and its records say so: Compress PDF works on a file with one worker and does not cut fonts down (`docs/15-phase-3c-verification.md`, section 11); PDF to TXT reads scanned pages in English only; and the fast web view of Optimize PDF already brings qpdf, compiled to WebAssembly, which Linearize PDF will use in phase 4.
+
 Not in version 1:
 
 | Left out | Why | Status |
@@ -484,7 +489,7 @@ keep using the server path in development builds, so nothing is ever half-broken
 | --- | --- | --- | --- |
 | 1 - Accounts out | Remove login, registration, password reset, account, pricing and API pages, their routes and tables, plans, quotas, billing, teams, API keys and history. Today's version is tagged in git first | No sign-in anywhere; every tool open to everyone; tests green | Done |
 | 2 - Foundation and 16 structural tools | Step 2a: Rust workspace, build script, adaptive worker pool, local engine client behind the four seams, loading rules, network restrictions, three operations, and their verification in Chrome, Firefox and Safari on a computer and on real phones. Step 2b: the 16 tools, the phone safeguards with measured thresholds, tests that inspect every request. Detailed in `docs/09-phase-2-plan.md` | The acceptance criteria of that page. Among them: these tools transmit nothing; results match today's engine on the sample set; the core download stays at about 0.3 MB; the checks are recorded for every browser and device | **Done on desktop browsers on 2 December 2026.** Step 2a: built, and verified in Chrome, Edge, Brave and Firefox on the development computer (`docs/10-phase-2-verification.md`). Step 2b: the 16 tools run locally, the static build holds exactly these, and the acceptance criteria are met in the same browsers (`docs/11-phase-2b-verification.md`). **Open by decision**: every check on a phone, in Safari and on the real host; the memory limits for phones stay provisional until then |
-| 3 - 19 rendering and text tools | Render module, text extraction with reading order, OCR through Tesseract, image pipeline, overlay writer, form appearances, redaction with proof. In three steps, detailed in `docs/12-phase-3-plan.md` | Same checks, plus redaction and extraction tests, and what the renderer draws and reads compared with a second renderer | **Steps 3a and 3b done on desktop browsers on 3 December 2026.** 3a: PDF to JPG, PDF to PNG, PDF to TXT and the automatic margins of Crop PDF run locally; the renderer was compared with MuPDF page by page (`docs/13-phase-3a-verification.md`). 3b: the eight tools of the editor, Fill PDF forms and Flatten PDF run locally, in a module of their own; what they write was compared with the server engine page by page; the eraser of Edit PDF stays on the server until Redact PDF is local (`docs/14-phase-3b-verification.md`). The static build holds 29 tools. Planned: step 3c, six tools, the recognition of scanned text and the eraser. **Open by decision**, as for phase 2: phones, Safari, the real host |
+| 3 - 19 rendering and text tools | Render module, text extraction with reading order, OCR through Tesseract, image pipeline, overlay writer, form appearances, redaction with proof. In three steps, detailed in `docs/12-phase-3-plan.md` | Same checks, plus redaction and extraction tests, and what the renderer draws and reads compared with a second renderer | **Done on desktop browsers on 3 and 4 December 2026.** 3a: PDF to JPG, PDF to PNG, PDF to TXT and the automatic margins of Crop PDF run locally; the renderer was compared with MuPDF page by page (`docs/13-phase-3a-verification.md`). 3b: the eight tools of the editor, Fill PDF forms and Flatten PDF run locally, in a module of their own; what they write was compared with the server engine page by page (`docs/14-phase-3b-verification.md`). 3c: Redact PDF, Compare PDF, Compress PDF, Optimize PDF, PDF to HTML and TXT to PDF run locally, and so do the recognition of scanned text - by Tesseract, compiled to WebAssembly - and the eraser of Edit PDF; a redaction is proven by reading its result again, and what the new tools write was judged by programs that had no part in it (`docs/15-phase-3c-verification.md`). The static build holds 35 tools. **Not built, though planned for this phase**: East Asian text in fonts that are not part of a file, other languages than English for the recognition of text, results that are written piece by piece, several workers for one file (`docs/12-phase-3-plan.md`, section 8). **Open by decision**, as for phase 2: phones, Safari, the real host |
 | 4 - 8 conversion and signing tools | Office module and fonts, HTML through the print dialog, PDF to PowerPoint as pictures, signing, Linearize through qpdf; the tools of section 6 that are not in version 1 leave the interface | Same checks, plus the visual regression set for the Office conversions; a conversion that does not pass is held back | |
 | 5 - Server removal | Delete the server, database, internal upload and task routes and the Python engine; static export; Content-Security-Policy; rewritten privacy, security and help texts; new deployment guide; optional offline mode | The site runs from static files only; the tests that inspect every request pass for all 43 tools on the chosen host | |
 

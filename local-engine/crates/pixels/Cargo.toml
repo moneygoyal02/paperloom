@@ -1,0 +1,8 @@
+[package]
+name = "paperloom-pixels"
+description = "What the Paperloom engine does for every pixel of a picture: packing as JPEG, scaling down"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]

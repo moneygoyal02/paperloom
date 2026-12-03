@@ -1,0 +1,339 @@
+{
+  "reader": "tesseract-wasm 0.11.0 (Tesseract 5.3.0), English",
+  "pagesOfEachFile": 4,
+  "resolutions": [
+    "300",
+    "200",
+    "150",
+    "100",
+    "200, rough"
+  ],
+  "rows": [
+    {
+      "what": "three pages of a report",
+      "file": "report.pdf",
+      "pages": 3,
+      "words": 105,
+      "resolutions": {
+        "300": {
+          "wordsRead": 105,
+          "wordsRight": 105,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 512903
+        },
+        "200": {
+          "wordsRead": 105,
+          "wordsRight": 105,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 258817
+        },
+        "150": {
+          "wordsRead": 105,
+          "wordsRight": 105,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 164620
+        },
+        "100": {
+          "wordsRead": 105,
+          "wordsRight": 105,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 85882
+        },
+        "200, rough": {
+          "wordsRead": 105,
+          "wordsRight": 105,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 1304148
+        }
+      }
+    },
+    {
+      "what": "four pages of prose",
+      "file": "large-600-pages.pdf",
+      "pages": 4,
+      "words": 388,
+      "resolutions": {
+        "300": {
+          "wordsRead": 388,
+          "wordsRight": 388,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 1052200
+        },
+        "200": {
+          "wordsRead": 388,
+          "wordsRight": 388,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 550699
+        },
+        "150": {
+          "wordsRead": 388,
+          "wordsRight": 388,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 358330
+        },
+        "100": {
+          "wordsRead": 388,
+          "wordsRight": 388,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 192825
+        },
+        "200, rough": {
+          "wordsRead": 388,
+          "wordsRight": 387,
+          "shareOfTheWordsOfThePage": 0.9974,
+          "shareOfWhatWasRead": 0.9974,
+          "shareWhateverTheCase": 0.9974,
+          "scanBytes": 1813684
+        }
+      }
+    },
+    {
+      "what": "two columns and a table",
+      "file": "columns.pdf",
+      "pages": 1,
+      "words": 307,
+      "resolutions": {
+        "300": {
+          "wordsRead": 307,
+          "wordsRight": 307,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 542487
+        },
+        "200": {
+          "wordsRead": 307,
+          "wordsRight": 307,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 301263
+        },
+        "150": {
+          "wordsRead": 307,
+          "wordsRight": 307,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 200695
+        },
+        "100": {
+          "wordsRead": 310,
+          "wordsRight": 300,
+          "shareOfTheWordsOfThePage": 0.9772,
+          "shareOfWhatWasRead": 0.9677,
+          "shareWhateverTheCase": 0.9772,
+          "scanBytes": 110688
+        },
+        "200, rough": {
+          "wordsRead": 308,
+          "wordsRight": 306,
+          "shareOfTheWordsOfThePage": 0.9967,
+          "shareOfWhatWasRead": 0.9935,
+          "shareWhateverTheCase": 0.9967,
+          "scanBytes": 508440
+        }
+      }
+    },
+    {
+      "what": "a record: name, e-mail address, numbers",
+      "file": "customer-letter.pdf",
+      "pages": 1,
+      "words": 29,
+      "resolutions": {
+        "300": {
+          "wordsRead": 28,
+          "wordsRight": 27,
+          "shareOfTheWordsOfThePage": 0.931,
+          "shareOfWhatWasRead": 0.9643,
+          "shareWhateverTheCase": 0.931,
+          "scanBytes": 246488
+        },
+        "200": {
+          "wordsRead": 28,
+          "wordsRight": 27,
+          "shareOfTheWordsOfThePage": 0.931,
+          "shareOfWhatWasRead": 0.9643,
+          "shareWhateverTheCase": 0.931,
+          "scanBytes": 117237
+        },
+        "150": {
+          "wordsRead": 29,
+          "wordsRight": 29,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 72571
+        },
+        "100": {
+          "wordsRead": 29,
+          "wordsRight": 29,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 38567
+        },
+        "200, rough": {
+          "wordsRead": 29,
+          "wordsRight": 29,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 458339
+        }
+      }
+    },
+    {
+      "what": "print from 12 down to 5 points",
+      "file": "small-print.pdf",
+      "pages": 1,
+      "words": 78,
+      "resolutions": {
+        "300": {
+          "wordsRead": 78,
+          "wordsRight": 78,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 184017
+        },
+        "200": {
+          "wordsRead": 78,
+          "wordsRight": 78,
+          "shareOfTheWordsOfThePage": 1.0,
+          "shareOfWhatWasRead": 1.0,
+          "shareWhateverTheCase": 1.0,
+          "scanBytes": 93279
+        },
+        "150": {
+          "wordsRead": 78,
+          "wordsRight": 77,
+          "shareOfTheWordsOfThePage": 0.9872,
+          "shareOfWhatWasRead": 0.9872,
+          "shareWhateverTheCase": 0.9872,
+          "scanBytes": 58020
+        },
+        "100": {
+          "wordsRead": 78,
+          "wordsRight": 62,
+          "shareOfTheWordsOfThePage": 0.7949,
+          "shareOfWhatWasRead": 0.7949,
+          "shareWhateverTheCase": 0.7949,
+          "scanBytes": 30044
+        },
+        "200, rough": {
+          "wordsRead": 78,
+          "wordsRight": 75,
+          "shareOfTheWordsOfThePage": 0.9615,
+          "shareOfWhatWasRead": 0.9615,
+          "shareWhateverTheCase": 0.9615,
+          "scanBytes": 437004
+        }
+      }
+    },
+    {
+      "what": "German, French, Spanish, Polish, Czech, and a sentence in English",
+      "file": "other-languages.pdf",
+      "pages": 1,
+      "words": 59,
+      "resolutions": {
+        "300": {
+          "wordsRead": 59,
+          "wordsRight": 23,
+          "shareOfTheWordsOfThePage": 0.3898,
+          "shareOfWhatWasRead": 0.3898,
+          "shareWhateverTheCase": 0.3898,
+          "scanBytes": 216661
+        },
+        "200": {
+          "wordsRead": 60,
+          "wordsRight": 23,
+          "shareOfTheWordsOfThePage": 0.3898,
+          "shareOfWhatWasRead": 0.3833,
+          "shareWhateverTheCase": 0.3898,
+          "scanBytes": 116722
+        },
+        "150": {
+          "wordsRead": 59,
+          "wordsRight": 23,
+          "shareOfTheWordsOfThePage": 0.3898,
+          "shareOfWhatWasRead": 0.3898,
+          "shareWhateverTheCase": 0.3898,
+          "scanBytes": 76486
+        },
+        "100": {
+          "wordsRead": 59,
+          "wordsRight": 23,
+          "shareOfTheWordsOfThePage": 0.3898,
+          "shareOfWhatWasRead": 0.3898,
+          "shareWhateverTheCase": 0.3898,
+          "scanBytes": 41937
+        },
+        "200, rough": {
+          "wordsRead": 59,
+          "wordsRight": 23,
+          "shareOfTheWordsOfThePage": 0.3898,
+          "shareOfWhatWasRead": 0.3898,
+          "shareWhateverTheCase": 0.3898,
+          "scanBytes": 447017
+        }
+      }
+    }
+  ],
+  "sentenceBySentenceAt300": [
+    {
+      "language": "German",
+      "words": 11,
+      "wordsRight": 4,
+      "read": "Ein Café in Zurich: schéne GriiBe, StraRe, UbergréBe, Apfel und Ol."
+    },
+    {
+      "language": "French",
+      "words": 12,
+      "wordsRight": 4,
+      "read": "Un café a Paris: gargon, naive, facade, éléve, ou, coeur, déja vu."
+    },
+    {
+      "language": "Spanish",
+      "words": 11,
+      "wordsRight": 4,
+      "read": "Un sefior en Espafia: manana, nifo, corazon, ¢qué tal?, afo nuevo."
+    },
+    {
+      "language": "Polish",
+      "words": 8,
+      "wordsRight": 0,
+      "read": "Zazotc gesla jazn: zdzbto, piec, todz, swieto, maka."
+    },
+    {
+      "language": "Czech",
+      "words": 6,
+      "wordsRight": 0,
+      "read": "Prilis Zlutoucky kd upél dabelské ddy."
+    },
+    {
+      "language": "English",
+      "words": 11,
+      "wordsRight": 11,
+      "read": "The quick brown fox jumps over the lazy dog, 1234567890 times."
+    }
+  ]
+}

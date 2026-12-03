@@ -798,7 +798,7 @@ zune-jpeg 0.5.15
 Code from elsewhere inside Paperloom's own packages (2)
 -------------------------------------------------------------------------------
 
-paperloom-render (in local-engine/crates/render/src/jpeg.rs)
+paperloom-pixels (in local-engine/crates/pixels/src/jpeg.rs)
     Holds:    the writer of JPEG files. Its transform has the arithmetic of jfdctint.c, and its code tables are made the way jchuff.c makes them - both files of the Independent JPEG Group's software. This software is based in part on the work of the Independent JPEG Group
     Licence:  IJG
     Source:   https://www.ijg.org/
@@ -6840,7 +6840,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 ===============================================================================
-[106]  first found in: local-engine/crates/render/src/jpeg.rs of Paperloom, LICENSE-IJG
+[106]  first found in: local-engine/crates/pixels/src/jpeg.rs of Paperloom, LICENSE-IJG
 ===============================================================================
 
 The JPEG writer of Paperloom and the Independent JPEG Group's software

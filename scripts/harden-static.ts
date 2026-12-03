@@ -247,24 +247,47 @@ const PACKAGE_LICENCES = "THIRD-PARTY-LICENSES.txt";
 if (!existsSync(join(out, "engine", PACKAGE_LICENCES))) {
   problems.push(`The licences of the packages in the engine modules (public/engine/${PACKAGE_LICENCES}) are missing from the build; npm run build:engine writes them.`);
 }
-const engineFiles = new Set(["manifest.json", FONT_LICENCES, PACKAGE_LICENCES, ...Object.values(ENGINE_MANIFEST.modules).map((entry) => entry.file), ...Object.values(ENGINE_MANIFEST.fonts).map((entry) => entry.file)]);
+// The two helpers from other authors - Tesseract with its language data, and qpdf: fetched by
+// name when a task needs them, and only then (the engine check shows it in a browser).
+for (const [name, entry] of Object.entries(ENGINE_MANIFEST.helpers)) {
+  const path = join(out, "engine", entry.file);
+  if (!existsSync(path)) {
+    problems.push(`The helper file ${entry.file} is missing from the build.`);
+    continue;
+  }
+  if (createHash("sha256").update(readFileSync(path)).digest("hex") !== entry.sha256) {
+    problems.push(`The helper file ${entry.file} is not the file of the manifest.`);
+  }
+  notes.push(`helper ${name}: ${(entry.bytes / 1_000_000).toFixed(2)} MB (${(entry.brotliBytes / 1_000_000).toFixed(2)} MB compressed), fetched only by a task that needs it`);
+}
+const HELPER_LICENCES = "HELPER-LICENSES.txt";
+if (!existsSync(join(out, "engine", HELPER_LICENCES))) {
+  problems.push(`The licences of the helpers (public/engine/${HELPER_LICENCES}) are missing from the build; the helpers may only be passed on together with them.`);
+}
+const engineFiles = new Set([
+  "manifest.json",
+  FONT_LICENCES,
+  PACKAGE_LICENCES,
+  HELPER_LICENCES,
+  ...Object.values(ENGINE_MANIFEST.modules).map((entry) => entry.file),
+  ...Object.values(ENGINE_MANIFEST.fonts).map((entry) => entry.file),
+  ...Object.values(ENGINE_MANIFEST.helpers).map((entry) => entry.file),
+]);
 const strangers = readdirSync(join(out, "engine")).filter((name) => !engineFiles.has(name));
 if (strangers.length > 0) {
   problems.push(`out/engine holds files that are not in the manifest: ${strangers.join(", ")}`);
 }
 
-// 2b. No page offers what only a server could do, or speaks of one.
+// 2b. No page speaks of a server, or of something this build is said not to have.
 for (const page of pages) {
   const text = readFileSync(page, "utf8");
   for (const [phrase, why] of [
-    ["Recognise text in scanned pages", "recognising the text of scans (OCR) in PDF to TXT still needs the server"],
-    ["add notes and erase content", "the eraser of Edit PDF takes content out of a page, which still needs the server"],
-    ["The eraser still uses the server", "the eraser of Edit PDF takes content out of a page, which still needs the server"],
     ["still sends your files to the server", "the note of a tool that uses the server"],
-    ["This choice still uses the server", "the note of a choice that uses the server"],
+    ["still uses the server", "the note of a choice or a part of a tool that uses the server"],
+    ["is not part of this version", "the note of something a build without a server was said not to have"],
   ] as const) {
     if (text.includes(phrase)) {
-      problems.push(`${web(page)} contains “${phrase}” (${why}); a static build has no server.`);
+      problems.push(`${web(page)} contains “${phrase}” (${why}); a static build has no server, and every tool in it works with everything it offers.`);
     }
   }
 }
@@ -307,9 +330,9 @@ for (const file of files) {
   if (path.startsWith("/check-samples/") || !/\.(html|js|mjs|css|txt|json|svg)$/.test(file) || statSync(file).size > 8_000_000) {
     continue;
   }
-  // The licence texts of some eighty packages name where each licence and each project can be
-  // found. The file is plain text that no page loads and nothing runs.
-  if (path === `/engine/${PACKAGE_LICENCES}`) {
+  // The licence texts of some eighty packages, and of the helpers, name where each licence and
+  // each project can be found. The files are plain text that no page loads and nothing runs.
+  if (path === `/engine/${PACKAGE_LICENCES}` || path === `/engine/${HELPER_LICENCES}`) {
     continue;
   }
   for (const match of readFileSync(file, "utf8").matchAll(ADDRESS)) {

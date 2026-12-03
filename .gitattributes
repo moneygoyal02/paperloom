@@ -11,6 +11,7 @@
 *.gif binary
 *.webp binary
 *.tiff binary
+*.traineddata binary
 
 # The reference files of the engine check are compared by checksum, whatever they look like
 # (one of them is a text file named .pdf): never convert them.

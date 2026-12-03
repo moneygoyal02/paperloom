@@ -9,9 +9,11 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [features]
-default = ["edit"]
+default = ["edit", "render"]
 # What only the modules with the tools for forms can be asked (see crates/wasm/src/bindings.rs).
 edit = []
+# What only the module that draws pages can be given: the reader of scanned pages.
+render = []
 # See the feature of the same name in crates/core.
 trace-alloc = ["paperloom-core/trace-alloc"]
 
