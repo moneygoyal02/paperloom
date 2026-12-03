@@ -32,7 +32,7 @@ use crate::{unique_name, InputFile, PDF_MIME};
 /// A file that was handed to its receiver: what is known about it.
 pub struct OutputInfo {
     pub name: String,
-    pub mime: &'static str,
+    pub mime: String,
     pub size: usize,
     /// Facts about this file, such as its number of pages.
     pub extra: Vec<(String, Value)>,
@@ -59,6 +59,27 @@ pub struct Draft {
 impl Draft {
     pub fn new(name: String, document: Document, pages: usize) -> Self {
         Self { name, document, pages, extra: Vec::new(), seal: None }
+    }
+
+    pub fn with(mut self, key: &str, value: impl Into<Value>) -> Self {
+        self.extra.push((key.to_string(), value.into()));
+        self
+    }
+}
+
+/// A result that is not a PDF - the picture of a page, a text file - with its bytes as they are.
+pub struct Made {
+    /// The name the file should get; a second file of the same name is renamed.
+    pub name: String,
+    pub mime: &'static str,
+    pub bytes: Vec<u8>,
+    /// Facts about this file, such as the page it shows.
+    pub extra: Vec<(String, Value)>,
+}
+
+impl Made {
+    pub fn new(name: String, mime: &'static str, bytes: Vec<u8>) -> Self {
+        Self { name, mime, bytes, extra: Vec::new() }
     }
 
     pub fn with(mut self, key: &str, value: impl Into<Value>) -> Self {
@@ -156,17 +177,33 @@ pub trait Tool {
     /// every file and once more when all files have been added.
     fn next(&mut self, cx: &mut Context) -> Outcome<Option<Draft>>;
 
+    /// The next result that is not a PDF, if one is due. Asked whenever `next` has nothing, in
+    /// the same way: until it answers with nothing.
+    fn next_file(&mut self, _cx: &mut Context) -> Outcome<Option<Made>> {
+        Ok(None)
+    }
+
     /// The last word: checks that can only be made when everything is done, and the statistics.
     fn end(&mut self, cx: &mut Context) -> Outcome<Vec<(String, Value)>>;
 }
 
 struct Current {
     name: String,
-    document: Document,
-    pages: usize,
     extra: Vec<(String, Value)>,
-    sealed: Option<Sealed>,
+    body: Body,
 }
+
+/// What a result that is ready consists of.
+enum Body {
+    Pdf { document: Document, pages: usize, sealed: Option<Sealed> },
+    File { mime: &'static str, bytes: Vec<u8> },
+}
+
+/// Makes the tool a job asked for. A module that has more tools than this crate gives its own.
+pub type Factory = fn(&str, &Options, &mut Context) -> Outcome<Box<dyn Tool>>;
+
+/// A file is handed to its receiver in pieces of this size at most.
+const FILE_PIECE: usize = 1024 * 1024;
 
 pub struct Session {
     tool: Box<dyn Tool>,
@@ -185,9 +222,19 @@ fn output_name(mut record: &[u8]) -> &str {
 impl Session {
     /// Start a job. `expected` is the number of files that will be added.
     pub fn new(tool: &str, options: &Options, expected: usize, env: Env) -> Outcome<Self> {
+        Self::with_tools(tool, options, expected, env, crate::tools::create)
+    }
+
+    /// The same, for a module that has more tools than this crate: `create` makes the tool.
+    pub fn with_tools(tool: &str, options: &Options, expected: usize, env: Env, create: Factory) -> Outcome<Self> {
         let mut cx = Context { env, expected, complete: false, kept: Kept::new(expected) };
-        let tool = crate::tools::create(tool, options, &mut cx)?;
+        let tool = create(tool, options, &mut cx)?;
         Ok(Self { tool, cx, written: 0, current: None, bulk_threshold: None })
+    }
+
+    /// What the tool of this job shares with it: for a caller that opens a file the way a tool does.
+    pub fn context(&mut self) -> &mut Context {
+        &mut self.cx
     }
 
     /// Streams of at least this many bytes of a protected result are offered to the caller for
@@ -232,19 +279,32 @@ impl Session {
         if self.current.is_some() {
             return Err(EngineError::internal("the previous result has not been written"));
         }
-        let Some(mut draft) = self.tool.next(&mut self.cx)? else { return Ok(false) };
-        tidy(&mut draft.document);
-        let sealed = match &draft.seal {
-            Some(protection) => Some(seal(&mut draft.document, protection, &mut self.cx.env, self.bulk_threshold)?),
-            None => None,
-        };
-        let name = unique_name(&draft.name, |candidate| self.cx.kept.each(Kind::Output).any(|record| output_name(record).eq_ignore_ascii_case(candidate)));
-        self.current = Some(Current { name, document: draft.document, pages: draft.pages, extra: draft.extra, sealed });
+        if let Some(mut draft) = self.tool.next(&mut self.cx)? {
+            tidy(&mut draft.document);
+            let sealed = match &draft.seal {
+                Some(protection) => Some(seal(&mut draft.document, protection, &mut self.cx.env, self.bulk_threshold)?),
+                None => None,
+            };
+            let name = self.free_name(&draft.name);
+            self.current = Some(Current { name, extra: draft.extra, body: Body::Pdf { document: draft.document, pages: draft.pages, sealed } });
+            return Ok(true);
+        }
+        let Some(made) = self.tool.next_file(&mut self.cx)? else { return Ok(false) };
+        let name = self.free_name(&made.name);
+        self.current = Some(Current { name, extra: made.extra, body: Body::File { mime: made.mime, bytes: made.bytes } });
         Ok(true)
     }
 
+    /// The name a result gets: the one it asks for, unless an earlier result of this job has it.
+    fn free_name(&self, wanted: &str) -> String {
+        unique_name(wanted, |candidate| self.cx.kept.each(Kind::Output).any(|record| output_name(record).eq_ignore_ascii_case(candidate)))
+    }
+
     fn sealed(&self) -> Option<(&Sealed, &Document)> {
-        self.current.as_ref().and_then(|current| current.sealed.as_ref().map(|sealed| (sealed, &current.document)))
+        match self.current.as_ref().map(|current| &current.body) {
+            Some(Body::Pdf { document, sealed: Some(sealed), .. }) => Some((sealed, document)),
+            _ => None,
+        }
     }
 
     /// True when the result that is ready will be written protected.
@@ -272,27 +332,39 @@ impl Session {
     /// The caller has encrypted stream `index` (AES-CBC with PKCS#7 padding under its key and
     /// vector) and keeps the `length` bytes of ciphertext until the file is written.
     pub fn bulk_taken(&mut self, index: usize, length: usize) -> Outcome<()> {
-        let current = self.current.as_mut().ok_or_else(|| EngineError::internal("no result is being written"))?;
-        let sealed = current.sealed.as_mut().ok_or_else(|| EngineError::internal("the result is not protected"))?;
-        sealed.bulk_taken(&mut current.document, index, length)
+        match self.current.as_mut().map(|current| &mut current.body) {
+            Some(Body::Pdf { document, sealed: Some(sealed), .. }) => sealed.bulk_taken(document, index, length),
+            Some(_) => Err(EngineError::internal("the result is not protected")),
+            None => Err(EngineError::internal("no result is being written")),
+        }
     }
 
     /// Hand the current result to its receiver.
     pub fn write(&mut self, sink: &mut dyn Sink) -> Outcome<()> {
-        let mut current = self.current.take().ok_or_else(|| EngineError::internal("no result is ready to be written"))?;
-        let size = match &current.sealed {
-            Some(sealed) => sealed.write(&mut current.document, sink)?,
-            None => save_pdf(&mut current.document, sink)?,
+        let Current { name, extra, body } = self.current.take().ok_or_else(|| EngineError::internal("no result is ready to be written"))?;
+        // (size, kind of file, pages + 1 - or 0 for a file that has no pages)
+        let (size, mime, pages) = match body {
+            Body::Pdf { mut document, pages, sealed } => {
+                let size = match &sealed {
+                    Some(sealed) => sealed.write(&mut document, sink)?,
+                    None => save_pdf(&mut document, sink)?,
+                };
+                (size, PDF_MIME, pages as u64 + 1)
+            }
+            Body::File { mime, bytes } => {
+                for piece in bytes.chunks(FILE_PIECE) {
+                    sink.write(piece)?;
+                }
+                (bytes.len(), mime, 0)
+            }
         };
         // What is known about the result goes into the list that has room for it. Nothing new
         // is made here that would stay behind when the file is gone.
-        let Current { name, document, pages, extra, sealed } = current;
-        drop(document);
-        drop(sealed);
         self.cx.kept.put(Kind::Output, |record| {
             kept::put_text(record, &name);
             kept::put_number(record, size as u64);
-            kept::put_number(record, pages as u64);
+            kept::put_text(record, mime);
+            kept::put_number(record, pages);
             kept::put_entries(record, &extra);
         });
         drop(name);
@@ -312,7 +384,7 @@ impl Session {
         if !self.cx.complete || self.current.is_some() {
             return Err(EngineError::internal("the job is not complete"));
         }
-        if self.tool.next(&mut self.cx)?.is_some() {
+        if self.tool.next(&mut self.cx)?.is_some() || self.tool.next_file(&mut self.cx)?.is_some() {
             return Err(EngineError::internal("a result has not been written"));
         }
         let stats = self.tool.end(&mut self.cx)?;
@@ -326,9 +398,14 @@ impl Session {
             .map(|mut record| {
                 let name = kept::take_text(&mut record).to_string();
                 let size = kept::take_number(&mut record) as usize;
-                let mut extra = vec![("pages".to_string(), Value::from(kept::take_number(&mut record) as usize))];
+                let mime = kept::take_text(&mut record).to_string();
+                let mut extra = Vec::new();
+                match kept::take_number(&mut record) {
+                    0 => {}
+                    pages => extra.push(("pages".to_string(), Value::from(pages as usize - 1))),
+                }
                 extra.extend(kept::take_entries(&mut record));
-                OutputInfo { name, mime: PDF_MIME, size, extra }
+                OutputInfo { name, mime, size, extra }
             })
             .collect();
         self.cx.env.report(1.0, "Done");

@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 paperloom-core = { path = "../core" }
+paperloom-render = { path = "../render" }
 paperloom-images = { path = "../images" }
 paperloom-fonts = { path = "../fonts" }
 paperloom-brotli = { path = "../brotli" }

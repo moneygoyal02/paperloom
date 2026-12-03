@@ -1,0 +1,548 @@
+{
+  "note": "Size of the results: today's server engine (Python) and the native build of the local engine (Rust), same input files.",
+  "rows": [
+    {
+      "tool": "merge-pdf",
+      "files": [
+        "report.pdf",
+        "appendix.pdf"
+      ],
+      "options": {},
+      "inputBytes": 5690,
+      "serverEngineBytes": 3482,
+      "localEngineBytes": 3115
+    },
+    {
+      "tool": "merge-pdf",
+      "files": [
+        "large-600-pages.pdf",
+        "mixed-sizes.pdf"
+      ],
+      "options": {},
+      "inputBytes": 508458,
+      "serverEngineBytes": 362773,
+      "localEngineBytes": 184691
+    },
+    {
+      "tool": "merge-pdf",
+      "files": [
+        "large-600-pages.pdf",
+        "large-600-pages.pdf",
+        "large-600-pages.pdf",
+        "large-600-pages.pdf"
+      ],
+      "options": {},
+      "inputBytes": 1995732,
+      "serverEngineBytes": 1427129,
+      "localEngineBytes": 436039
+    },
+    {
+      "tool": "merge-pdf",
+      "files": [
+        "photos.pdf",
+        "scanned.pdf"
+      ],
+      "options": {},
+      "inputBytes": 19656389,
+      "serverEngineBytes": 8116244,
+      "localEngineBytes": 8114627
+    },
+    {
+      "tool": "split-pdf",
+      "files": [
+        "large-600-pages.pdf"
+      ],
+      "options": {
+        "mode": "fixed",
+        "every": 50
+      },
+      "inputBytes": 498933,
+      "serverEngineBytes": 361401,
+      "localEngineBytes": 192614
+    },
+    {
+      "tool": "split-pdf",
+      "files": [
+        "photos.pdf"
+      ],
+      "options": {
+        "mode": "each"
+      },
+      "inputBytes": 8045671,
+      "serverEngineBytes": 8054039,
+      "localEngineBytes": 8053914
+    },
+    {
+      "tool": "remove-pages",
+      "files": [
+        "large-600-pages.pdf"
+      ],
+      "options": {
+        "pages": "1-300"
+      },
+      "inputBytes": 498933,
+      "serverEngineBytes": 178136,
+      "localEngineBytes": 92980
+    },
+    {
+      "tool": "extract-pages",
+      "files": [
+        "large-600-pages.pdf"
+      ],
+      "options": {
+        "pages": "even"
+      },
+      "inputBytes": 498933,
+      "serverEngineBytes": 178010,
+      "localEngineBytes": 90690
+    },
+    {
+      "tool": "organize-pdf",
+      "files": [
+        "report.pdf"
+      ],
+      "options": {
+        "pages": [
+          {
+            "source": 0,
+            "page": 3
+          },
+          {
+            "source": 0,
+            "page": 1
+          },
+          {
+            "source": 0,
+            "page": 2
+          }
+        ]
+      },
+      "inputBytes": 3450,
+      "serverEngineBytes": 2521,
+      "localEngineBytes": 2313
+    },
+    {
+      "tool": "rotate-pdf",
+      "files": [
+        "large-600-pages.pdf"
+      ],
+      "options": {
+        "angle": 90
+      },
+      "inputBytes": 498933,
+      "serverEngineBytes": 356324,
+      "localEngineBytes": 178598
+    },
+    {
+      "tool": "rotate-pdf",
+      "files": [
+        "photos.pdf"
+      ],
+      "options": {
+        "angle": 90
+      },
+      "inputBytes": 8045671,
+      "serverEngineBytes": 8044762,
+      "localEngineBytes": 8044774
+    },
+    {
+      "tool": "add-page-numbers",
+      "files": [
+        "large-600-pages.pdf"
+      ],
+      "options": {},
+      "inputBytes": 498933,
+      "serverEngineBytes": 484754,
+      "localEngineBytes": 266933
+    },
+    {
+      "tool": "add-page-numbers",
+      "files": [
+        "photos.pdf"
+      ],
+      "options": {},
+      "inputBytes": 8045671,
+      "serverEngineBytes": 8076309,
+      "localEngineBytes": 8045479
+    },
+    {
+      "tool": "add-watermark",
+      "files": [
+        "large-600-pages.pdf"
+      ],
+      "options": {
+        "type": "text",
+        "text": "DRAFT"
+      },
+      "inputBytes": 498933,
+      "serverEngineBytes": 498462,
+      "localEngineBytes": 194667
+    },
+    {
+      "tool": "add-watermark",
+      "files": [
+        "mixed-sizes.pdf"
+      ],
+      "options": {
+        "type": "image",
+        "scale": 25
+      },
+      "inputBytes": 9525,
+      "serverEngineBytes": 16240,
+      "localEngineBytes": 11825
+    },
+    {
+      "tool": "crop-pdf",
+      "files": [
+        "large-600-pages.pdf"
+      ],
+      "options": {
+        "mode": "margins",
+        "left": 10,
+        "right": 10
+      },
+      "inputBytes": 498933,
+      "serverEngineBytes": 356443,
+      "localEngineBytes": 201552
+    },
+    {
+      "tool": "repair-pdf",
+      "files": [
+        "large-600-pages.pdf"
+      ],
+      "options": {},
+      "inputBytes": 498933,
+      "serverEngineBytes": 361242,
+      "localEngineBytes": 179762
+    },
+    {
+      "tool": "repair-pdf",
+      "files": [
+        "truncated.pdf"
+      ],
+      "options": {},
+      "inputBytes": 7810,
+      "serverEngineBytes": 6536,
+      "localEngineBytes": 5009
+    },
+    {
+      "tool": "remove-metadata",
+      "files": [
+        "scanned.pdf"
+      ],
+      "options": {},
+      "inputBytes": 11610718,
+      "serverEngineBytes": 71813,
+      "localEngineBytes": 70268
+    },
+    {
+      "tool": "protect-pdf",
+      "files": [
+        "report.pdf"
+      ],
+      "options": {
+        "password": "x"
+      },
+      "inputBytes": 3450,
+      "serverEngineBytes": 4990,
+      "localEngineBytes": 3443
+    },
+    {
+      "tool": "protect-pdf",
+      "files": [
+        "mixed-sizes.pdf"
+      ],
+      "options": {
+        "password": "x"
+      },
+      "inputBytes": 9525,
+      "serverEngineBytes": 11580,
+      "localEngineBytes": 6750
+    },
+    {
+      "tool": "protect-pdf",
+      "files": [
+        "large-600-pages.pdf"
+      ],
+      "options": {
+        "password": "x"
+      },
+      "inputBytes": 498933,
+      "serverEngineBytes": 544701,
+      "localEngineBytes": 210352
+    },
+    {
+      "tool": "protect-pdf",
+      "files": [
+        "photos.pdf"
+      ],
+      "options": {
+        "password": "x"
+      },
+      "inputBytes": 8045671,
+      "serverEngineBytes": 8046858,
+      "localEngineBytes": 8045908
+    },
+    {
+      "tool": "protect-pdf",
+      "files": [
+        "scanned.pdf"
+      ],
+      "options": {
+        "password": "x"
+      },
+      "inputBytes": 11610718,
+      "serverEngineBytes": 73777,
+      "localEngineBytes": 71371
+    },
+    {
+      "tool": "unlock-pdf",
+      "files": [
+        "restricted.pdf"
+      ],
+      "options": {},
+      "inputBytes": 4993,
+      "serverEngineBytes": 3726,
+      "localEngineBytes": 2542
+    },
+    {
+      "tool": "change-permissions",
+      "files": [
+        "large-600-pages.pdf"
+      ],
+      "options": {
+        "ownerPassword": "x",
+        "allowCopying": false
+      },
+      "inputBytes": 498933,
+      "serverEngineBytes": 544704,
+      "localEngineBytes": 210355
+    },
+    {
+      "tool": "jpg-to-pdf",
+      "files": [
+        "landscape.jpg",
+        "phone-photo.jpg"
+      ],
+      "options": {},
+      "inputBytes": 29342,
+      "serverEngineBytes": 32975,
+      "localEngineBytes": 30478
+    },
+    {
+      "tool": "png-to-pdf",
+      "files": [
+        "logo.png",
+        "picture.webp",
+        "banner.gif",
+        "fax.tiff"
+      ],
+      "options": {},
+      "inputBytes": 1444795,
+      "serverEngineBytes": 12822,
+      "localEngineBytes": 13682
+    },
+    {
+      "tool": "pdf-to-jpg",
+      "files": [
+        "report.pdf"
+      ],
+      "options": {
+        "quality": "normal"
+      },
+      "inputBytes": 3450,
+      "serverEngineBytes": 169226,
+      "localEngineBytes": 184168
+    },
+    {
+      "tool": "pdf-to-jpg",
+      "files": [
+        "report.pdf"
+      ],
+      "options": {
+        "quality": "high"
+      },
+      "inputBytes": 3450,
+      "serverEngineBytes": 528519,
+      "localEngineBytes": 569221
+    },
+    {
+      "tool": "pdf-to-jpg",
+      "files": [
+        "photos.pdf"
+      ],
+      "options": {
+        "quality": "normal"
+      },
+      "inputBytes": 8045671,
+      "serverEngineBytes": 650827,
+      "localEngineBytes": 676849
+    },
+    {
+      "tool": "pdf-to-jpg",
+      "files": [
+        "scanned.pdf"
+      ],
+      "options": {
+        "quality": "normal"
+      },
+      "inputBytes": 11610718,
+      "serverEngineBytes": 161630,
+      "localEngineBytes": 178313
+    },
+    {
+      "tool": "pdf-to-jpg",
+      "files": [
+        "large-600-pages.pdf"
+      ],
+      "options": {
+        "quality": "screen"
+      },
+      "inputBytes": 498933,
+      "serverEngineBytes": 30342854,
+      "localEngineBytes": 33788146
+    },
+    {
+      "tool": "pdf-to-jpg",
+      "files": [
+        "mixed-sizes.pdf"
+      ],
+      "options": {
+        "quality": "normal",
+        "grayscale": true
+      },
+      "inputBytes": 9525,
+      "serverEngineBytes": 455362,
+      "localEngineBytes": 515408
+    },
+    {
+      "tool": "pdf-to-png",
+      "files": [
+        "report.pdf"
+      ],
+      "options": {
+        "quality": "normal"
+      },
+      "inputBytes": 3450,
+      "serverEngineBytes": 112112,
+      "localEngineBytes": 117185
+    },
+    {
+      "tool": "pdf-to-png",
+      "files": [
+        "photos.pdf"
+      ],
+      "options": {
+        "quality": "normal"
+      },
+      "inputBytes": 8045671,
+      "serverEngineBytes": 3458053,
+      "localEngineBytes": 3500662
+    },
+    {
+      "tool": "pdf-to-png",
+      "files": [
+        "scripts.pdf"
+      ],
+      "options": {
+        "quality": "normal"
+      },
+      "inputBytes": 189332,
+      "serverEngineBytes": 105710,
+      "localEngineBytes": 115424
+    },
+    {
+      "tool": "pdf-to-png",
+      "files": [
+        "mixed-sizes.pdf"
+      ],
+      "options": {
+        "quality": "screen",
+        "transparent": true
+      },
+      "inputBytes": 9525,
+      "serverEngineBytes": 211634,
+      "localEngineBytes": 183489
+    },
+    {
+      "tool": "pdf-to-jpg",
+      "files": [
+        "photos.pdf"
+      ],
+      "options": {
+        "mode": "extract"
+      },
+      "inputBytes": 8045671,
+      "serverEngineBytes": 3888718,
+      "localEngineBytes": 4262512
+    },
+    {
+      "tool": "pdf-to-png",
+      "files": [
+        "pictures.pdf"
+      ],
+      "options": {
+        "mode": "extract"
+      },
+      "inputBytes": 514443,
+      "serverEngineBytes": 2044612,
+      "localEngineBytes": 2063817
+    },
+    {
+      "tool": "pdf-to-txt",
+      "files": [
+        "report.pdf"
+      ],
+      "options": {},
+      "inputBytes": 3450,
+      "serverEngineBytes": 736,
+      "localEngineBytes": 713
+    },
+    {
+      "tool": "pdf-to-txt",
+      "files": [
+        "large-600-pages.pdf"
+      ],
+      "options": {},
+      "inputBytes": 498933,
+      "serverEngineBytes": 399382,
+      "localEngineBytes": 392183
+    },
+    {
+      "tool": "pdf-to-txt",
+      "files": [
+        "columns.pdf"
+      ],
+      "options": {
+        "order": "raw"
+      },
+      "inputBytes": 5853,
+      "serverEngineBytes": 1890,
+      "localEngineBytes": 1838
+    },
+    {
+      "tool": "crop-pdf",
+      "files": [
+        "report.pdf"
+      ],
+      "options": {
+        "mode": "auto"
+      },
+      "inputBytes": 3450,
+      "serverEngineBytes": 2590,
+      "localEngineBytes": 2460
+    },
+    {
+      "tool": "crop-pdf",
+      "files": [
+        "photos.pdf"
+      ],
+      "options": {
+        "mode": "auto"
+      },
+      "inputBytes": 8045671,
+      "serverEngineBytes": 8044796,
+      "localEngineBytes": 8044959
+    }
+  ]
+}

@@ -1,0 +1,2281 @@
+{
+ "summary": {
+  "dpi": 96,
+  "thresholds": {
+   "mean": 4.0,
+   "coarse": 0.5
+  },
+  "files": 53,
+  "pagesCompared": 125,
+  "pagesBeyond": 5,
+  "filesWithoutPictures": 0
+ },
+ "files": [
+  {
+   "file": "chrome-article-aes128.pdf",
+   "bytes": 112872,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.169,
+     "coarse": 0.032,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.156,
+     "coarse": 0.0,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.412,
+     "coarse": 0.0,
+     "page": 3
+    }
+   ],
+   "seconds": 0.057,
+   "peakMemory": 6974603,
+   "worst": {
+    "mean": 1.169,
+    "coarse": 0.032
+   }
+  },
+  {
+   "file": "chrome-article-aes256.pdf",
+   "bytes": 113172,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.169,
+     "coarse": 0.032,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.156,
+     "coarse": 0.0,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.412,
+     "coarse": 0.0,
+     "page": 3
+    }
+   ],
+   "seconds": 0.073,
+   "peakMemory": 6974326,
+   "worst": {
+    "mean": 1.169,
+    "coarse": 0.032
+   }
+  },
+  {
+   "file": "chrome-article-linearized.pdf",
+   "bytes": 110201,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.169,
+     "coarse": 0.032,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.156,
+     "coarse": 0.0,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.412,
+     "coarse": 0.0,
+     "page": 3
+    }
+   ],
+   "seconds": 0.058,
+   "peakMemory": 6953518,
+   "worst": {
+    "mean": 1.169,
+    "coarse": 0.032
+   }
+  },
+  {
+   "file": "chrome-article-plain-objects.pdf",
+   "bytes": 109539,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.169,
+     "coarse": 0.032,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.156,
+     "coarse": 0.0,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.412,
+     "coarse": 0.0,
+     "page": 3
+    }
+   ],
+   "seconds": 0.056,
+   "peakMemory": 6952862,
+   "worst": {
+    "mean": 1.169,
+    "coarse": 0.032
+   }
+  },
+  {
+   "file": "chrome-article-rc4.pdf",
+   "bytes": 110351,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.169,
+     "coarse": 0.032,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.156,
+     "coarse": 0.0,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.412,
+     "coarse": 0.0,
+     "page": 3
+    }
+   ],
+   "seconds": 0.068,
+   "peakMemory": 6974597,
+   "worst": {
+    "mean": 1.169,
+    "coarse": 0.032
+   }
+  },
+  {
+   "file": "chrome-article-restricted.pdf",
+   "bytes": 113172,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.169,
+     "coarse": 0.032,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.156,
+     "coarse": 0.0,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.412,
+     "coarse": 0.0,
+     "page": 3
+    }
+   ],
+   "seconds": 0.07,
+   "peakMemory": 6974313,
+   "worst": {
+    "mean": 1.169,
+    "coarse": 0.032
+   }
+  },
+  {
+   "file": "chrome-article.pdf",
+   "bytes": 108855,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.169,
+     "coarse": 0.032,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.156,
+     "coarse": 0.0,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.412,
+     "coarse": 0.0,
+     "page": 3
+    }
+   ],
+   "seconds": 0.068,
+   "peakMemory": 6952150,
+   "worst": {
+    "mean": 1.169,
+    "coarse": 0.032
+   }
+  },
+  {
+   "file": "chrome-graphics.pdf",
+   "bytes": 603640,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.628,
+     "coarse": 0.223,
+     "page": 1
+    }
+   ],
+   "seconds": 0.096,
+   "peakMemory": 12442053,
+   "worst": {
+    "mean": 0.628,
+    "coarse": 0.223
+   }
+  },
+  {
+   "file": "chrome-scripts.pdf",
+   "bytes": 189332,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.871,
+     "coarse": 0.061,
+     "page": 1
+    }
+   ],
+   "seconds": 0.055,
+   "peakMemory": 7254708,
+   "worst": {
+    "mean": 0.871,
+    "coarse": 0.061
+   }
+  },
+  {
+   "file": "gs-alphabet.pdf",
+   "bytes": 14812,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 2.675,
+     "coarse": 0.26,
+     "page": 1
+    }
+   ],
+   "seconds": 0.052,
+   "peakMemory": 7234110,
+   "worst": {
+    "mean": 2.675,
+    "coarse": 0.26
+   }
+  },
+  {
+   "file": "gs-colorcir.pdf",
+   "bytes": 44450,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.234,
+     "coarse": 0.0,
+     "page": 1
+    }
+   ],
+   "seconds": 0.047,
+   "peakMemory": 5759172,
+   "worst": {
+    "mean": 0.234,
+    "coarse": 0.0
+   }
+  },
+  {
+   "file": "gs-doretree.pdf",
+   "bytes": 40280,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.623,
+     "coarse": 0.0,
+     "page": 1
+    }
+   ],
+   "seconds": 0.039,
+   "peakMemory": 6797881,
+   "worst": {
+    "mean": 0.623,
+    "coarse": 0.0
+   }
+  },
+  {
+   "file": "gs-escher.pdf",
+   "bytes": 96364,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 6.447,
+     "coarse": 6.087,
+     "page": 1,
+     "beyond": true
+    }
+   ],
+   "seconds": 0.074,
+   "peakMemory": 7382412,
+   "worst": {
+    "mean": 6.447,
+    "coarse": 6.087
+   }
+  },
+  {
+   "file": "gs-example-annots.pdf",
+   "bytes": 393314,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 2.139,
+     "coarse": 0.024,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.654,
+     "coarse": 0.176,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.551,
+     "coarse": 0.013,
+     "page": 3
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.56,
+     "coarse": 0.011,
+     "page": 4
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.963,
+     "coarse": 0.091,
+     "page": 5
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.243,
+     "coarse": 0.006,
+     "page": 6
+    }
+   ],
+   "seconds": 0.186,
+   "peakMemory": 8514923,
+   "worst": {
+    "mean": 2.139,
+    "coarse": 0.176
+   }
+  },
+  {
+   "file": "gs-example-spots2.pdf",
+   "bytes": 3040,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.093,
+     "coarse": 0.0,
+     "page": 1
+    }
+   ],
+   "seconds": 0.051,
+   "peakMemory": 5875639,
+   "worst": {
+    "mean": 0.093,
+    "coarse": 0.0
+   }
+  },
+  {
+   "file": "gs-example-text_graph_image_cmyk_rgb.pdf",
+   "bytes": 350140,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.049,
+     "coarse": 0.022,
+     "page": 1
+    }
+   ],
+   "seconds": 0.098,
+   "peakMemory": 6553903,
+   "worst": {
+    "mean": 1.049,
+    "coarse": 0.022
+   }
+  },
+  {
+   "file": "gs-example-text_graphic_image.pdf",
+   "bytes": 133847,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.251,
+     "coarse": 0.058,
+     "page": 1
+    }
+   ],
+   "seconds": 0.086,
+   "peakMemory": 6766886,
+   "worst": {
+    "mean": 1.251,
+    "coarse": 0.058
+   }
+  },
+  {
+   "file": "gs-golfer.pdf",
+   "bytes": 11801,
+   "pages": [
+    {
+     "size": [
+      760,
+      927
+     ],
+     "theirSize": [
+      760,
+      927
+     ],
+     "mean": 2.601,
+     "coarse": 3.01,
+     "page": 1,
+     "beyond": true
+    }
+   ],
+   "seconds": 0.046,
+   "peakMemory": 4491632,
+   "worst": {
+    "mean": 2.601,
+    "coarse": 3.01
+   }
+  },
+  {
+   "file": "gs-grayalph.pdf",
+   "bytes": 3304,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.068,
+     "coarse": 0.0,
+     "page": 1
+    }
+   ],
+   "seconds": 0.026,
+   "peakMemory": 4148533,
+   "worst": {
+    "mean": 0.068,
+    "coarse": 0.0
+   }
+  },
+  {
+   "file": "gs-ridt91.pdf",
+   "bytes": 6071,
+   "pages": [
+    {
+     "size": [
+      507,
+      267
+     ],
+     "theirSize": [
+      507,
+      267
+     ],
+     "mean": 0.91,
+     "coarse": 0.0,
+     "page": 1
+    }
+   ],
+   "seconds": 0.025,
+   "peakMemory": 1363736,
+   "worst": {
+    "mean": 0.91,
+    "coarse": 0.0
+   }
+  },
+  {
+   "file": "gs-snowflak.pdf",
+   "bytes": 24657,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.492,
+     "coarse": 0.0,
+     "page": 1
+    }
+   ],
+   "seconds": 0.098,
+   "peakMemory": 7105467,
+   "worst": {
+    "mean": 1.492,
+    "coarse": 0.0
+   }
+  },
+  {
+   "file": "gs-spots.pdf",
+   "bytes": 3294,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.091,
+     "coarse": 0.0,
+     "page": 1
+    }
+   ],
+   "seconds": 0.046,
+   "peakMemory": 5877360,
+   "worst": {
+    "mean": 0.091,
+    "coarse": 0.0
+   }
+  },
+  {
+   "file": "gs-tiger.pdf",
+   "bytes": 34680,
+   "pages": [
+    {
+     "size": [
+      734,
+      758
+     ],
+     "theirSize": [
+      734,
+      758
+     ],
+     "mean": 3.642,
+     "coarse": 3.947,
+     "page": 1,
+     "beyond": true
+    }
+   ],
+   "seconds": 0.045,
+   "peakMemory": 4582251,
+   "worst": {
+    "mean": 3.642,
+    "coarse": 3.947
+   }
+  },
+  {
+   "file": "gs-transparency_example.pdf",
+   "bytes": 2577,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.819,
+     "coarse": 0.0,
+     "page": 1
+    }
+   ],
+   "seconds": 0.021,
+   "peakMemory": 4204522,
+   "worst": {
+    "mean": 0.819,
+    "coarse": 0.0
+   }
+  },
+  {
+   "file": "gs-vasarely.pdf",
+   "bytes": 53654,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.016,
+     "coarse": 0.0,
+     "page": 1
+    }
+   ],
+   "seconds": 0.057,
+   "peakMemory": 5949853,
+   "worst": {
+    "mean": 1.016,
+    "coarse": 0.0
+   }
+  },
+  {
+   "file": "gs-waterfal.pdf",
+   "bytes": 4290,
+   "pages": [
+    {
+     "size": [
+      1056,
+      816
+     ],
+     "theirSize": [
+      1056,
+      816
+     ],
+     "mean": 2.649,
+     "coarse": 0.247,
+     "page": 1
+    }
+   ],
+   "seconds": 0.049,
+   "peakMemory": 7627539,
+   "worst": {
+    "mean": 2.649,
+    "coarse": 0.247
+   }
+  },
+  {
+   "file": "handmade-picture-encodings.pdf",
+   "bytes": 113138,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 3.007,
+     "coarse": 0.216,
+     "page": 1
+    }
+   ],
+   "seconds": 0.068,
+   "peakMemory": 7438348,
+   "worst": {
+    "mean": 3.007,
+    "coarse": 0.216
+   }
+  },
+  {
+   "file": "mupdf-annotations.pdf",
+   "bytes": 13123,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 0.898,
+     "coarse": 0.052,
+     "page": 1
+    }
+   ],
+   "seconds": 0.036,
+   "peakMemory": 5133509,
+   "worst": {
+    "mean": 0.898,
+    "coarse": 0.052
+   }
+  },
+  {
+   "file": "mupdf-boxes-rotation.pdf",
+   "bytes": 8764,
+   "pages": [
+    {
+     "size": [
+      1123,
+      1588
+     ],
+     "theirSize": [
+      1123,
+      1588
+     ],
+     "mean": 0.14,
+     "coarse": 0.0,
+     "page": 1
+    },
+    {
+     "size": [
+      560,
+      794
+     ],
+     "theirSize": [
+      560,
+      794
+     ],
+     "mean": 0.445,
+     "coarse": 0.0,
+     "page": 2
+    },
+    {
+     "size": [
+      1056,
+      816
+     ],
+     "theirSize": [
+      1056,
+      816
+     ],
+     "mean": 0.252,
+     "coarse": 0.002,
+     "page": 3
+    },
+    {
+     "size": [
+      614,
+      854
+     ],
+     "theirSize": [
+      614,
+      854
+     ],
+     "mean": 0.281,
+     "coarse": 0.003,
+     "page": 4
+    },
+    {
+     "size": [
+      854,
+      614
+     ],
+     "theirSize": [
+      854,
+      614
+     ],
+     "mean": 1.378,
+     "coarse": 0.083,
+     "page": 5
+    },
+    {
+     "size": [
+      400,
+      534
+     ],
+     "theirSize": [
+      400,
+      534
+     ],
+     "mean": 0.395,
+     "coarse": 0.0,
+     "page": 6
+    },
+    {
+     "size": [
+      790,
+      816
+     ],
+     "theirSize": [
+      790,
+      816
+     ],
+     "mean": 0.051,
+     "coarse": 0.0,
+     "page": 7
+    },
+    {
+     "size": [
+      267,
+      267
+     ],
+     "theirSize": [
+      267,
+      267
+     ],
+     "mean": 0.757,
+     "coarse": 0.0,
+     "page": 8
+    }
+   ],
+   "seconds": 0.094,
+   "peakMemory": 9590324,
+   "worst": {
+    "mean": 1.378,
+    "coarse": 0.083
+   }
+  },
+  {
+   "file": "mupdf-cjk-builtin.pdf",
+   "bytes": 3643,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.678,
+     "coarse": 1.555,
+     "page": 1,
+     "beyond": true
+    }
+   ],
+   "seconds": 0.023,
+   "peakMemory": 4359772,
+   "worst": {
+    "mean": 1.678,
+    "coarse": 1.555
+   }
+  },
+  {
+   "file": "mupdf-columns-table.pdf",
+   "bytes": 5853,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.24,
+     "coarse": 0.359,
+     "page": 1
+    }
+   ],
+   "seconds": 0.036,
+   "peakMemory": 6119530,
+   "worst": {
+    "mean": 1.24,
+    "coarse": 0.359
+   }
+  },
+  {
+   "file": "mupdf-embedded-fonts.pdf",
+   "bytes": 96425,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.227,
+     "coarse": 0.0,
+     "page": 1
+    }
+   ],
+   "seconds": 0.07,
+   "peakMemory": 8260992,
+   "worst": {
+    "mean": 1.227,
+    "coarse": 0.0
+   }
+  },
+  {
+   "file": "mupdf-images.pdf",
+   "bytes": 514443,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.497,
+     "coarse": 0.133,
+     "page": 1
+    }
+   ],
+   "seconds": 0.126,
+   "peakMemory": 11903272,
+   "worst": {
+    "mean": 1.497,
+    "coarse": 0.133
+   }
+  },
+  {
+   "file": "mupdf-layers.pdf",
+   "bytes": 2017,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 0.097,
+     "coarse": 0.0,
+     "page": 1
+    }
+   ],
+   "seconds": 0.024,
+   "peakMemory": 4396918,
+   "worst": {
+    "mean": 0.097,
+    "coarse": 0.0
+   }
+  },
+  {
+   "file": "mupdf-long.pdf",
+   "bytes": 51973,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.671,
+     "coarse": 0.045,
+     "page": 1
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.685,
+     "coarse": 0.058,
+     "page": 5
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.686,
+     "coarse": 0.049,
+     "page": 8
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.678,
+     "coarse": 0.047,
+     "page": 12
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.688,
+     "coarse": 0.054,
+     "page": 15
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.686,
+     "coarse": 0.047,
+     "page": 19
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.681,
+     "coarse": 0.049,
+     "page": 22
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.696,
+     "coarse": 0.047,
+     "page": 26
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.69,
+     "coarse": 0.049,
+     "page": 29
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.699,
+     "coarse": 0.054,
+     "page": 33
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.706,
+     "coarse": 0.052,
+     "page": 36
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.7,
+     "coarse": 0.054,
+     "page": 40
+    }
+   ],
+   "seconds": 0.814,
+   "peakMemory": 14322577,
+   "worst": {
+    "mean": 1.706,
+    "coarse": 0.058
+   }
+  },
+  {
+   "file": "mupdf-rotated-text.pdf",
+   "bytes": 5282,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 0.642,
+     "coarse": 0.022,
+     "page": 1
+    },
+    {
+     "size": [
+      1123,
+      794
+     ],
+     "theirSize": [
+      1123,
+      794
+     ],
+     "mean": 0.928,
+     "coarse": 0.058,
+     "page": 2
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 0.438,
+     "coarse": 0.014,
+     "page": 3
+    },
+    {
+     "size": [
+      1123,
+      794
+     ],
+     "theirSize": [
+      1123,
+      794
+     ],
+     "mean": 1.127,
+     "coarse": 0.081,
+     "page": 4
+    }
+   ],
+   "seconds": 0.069,
+   "peakMemory": 5542874,
+   "worst": {
+    "mean": 1.127,
+    "coarse": 0.081
+   }
+  },
+  {
+   "file": "mupdf-shapes.pdf",
+   "bytes": 1195,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.038,
+     "coarse": 1.003,
+     "page": 1,
+     "beyond": true
+    }
+   ],
+   "seconds": 0.028,
+   "peakMemory": 4543606,
+   "worst": {
+    "mean": 1.038,
+    "coarse": 1.003
+   }
+  },
+  {
+   "file": "mupdf-text-fonts-aes128.pdf",
+   "bytes": 10272,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 2.346,
+     "coarse": 0.328,
+     "page": 1
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.752,
+     "coarse": 0.022,
+     "page": 2
+    }
+   ],
+   "seconds": 0.068,
+   "peakMemory": 7747749,
+   "worst": {
+    "mean": 2.346,
+    "coarse": 0.328
+   }
+  },
+  {
+   "file": "mupdf-text-fonts-aes256.pdf",
+   "bytes": 10572,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 2.346,
+     "coarse": 0.328,
+     "page": 1
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.752,
+     "coarse": 0.022,
+     "page": 2
+    }
+   ],
+   "seconds": 0.086,
+   "peakMemory": 7747531,
+   "worst": {
+    "mean": 2.346,
+    "coarse": 0.328
+   }
+  },
+  {
+   "file": "mupdf-text-fonts-linearized.pdf",
+   "bytes": 9824,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 2.346,
+     "coarse": 0.328,
+     "page": 1
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.752,
+     "coarse": 0.022,
+     "page": 2
+    }
+   ],
+   "seconds": 0.067,
+   "peakMemory": 7746061,
+   "worst": {
+    "mean": 2.346,
+    "coarse": 0.328
+   }
+  },
+  {
+   "file": "mupdf-text-fonts-plain-objects.pdf",
+   "bytes": 9259,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 2.346,
+     "coarse": 0.328,
+     "page": 1
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.752,
+     "coarse": 0.022,
+     "page": 2
+    }
+   ],
+   "seconds": 0.064,
+   "peakMemory": 7745502,
+   "worst": {
+    "mean": 2.346,
+    "coarse": 0.328
+   }
+  },
+  {
+   "file": "mupdf-text-fonts-rc4.pdf",
+   "bytes": 9518,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 2.346,
+     "coarse": 0.328,
+     "page": 1
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.752,
+     "coarse": 0.022,
+     "page": 2
+    }
+   ],
+   "seconds": 0.052,
+   "peakMemory": 7747743,
+   "worst": {
+    "mean": 2.346,
+    "coarse": 0.328
+   }
+  },
+  {
+   "file": "mupdf-text-fonts-restricted.pdf",
+   "bytes": 10572,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 2.346,
+     "coarse": 0.328,
+     "page": 1
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.752,
+     "coarse": 0.022,
+     "page": 2
+    }
+   ],
+   "seconds": 0.1,
+   "peakMemory": 7747518,
+   "worst": {
+    "mean": 2.346,
+    "coarse": 0.328
+   }
+  },
+  {
+   "file": "mupdf-text-fonts.pdf",
+   "bytes": 9030,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 2.346,
+     "coarse": 0.328,
+     "page": 1
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 1.752,
+     "coarse": 0.022,
+     "page": 2
+    }
+   ],
+   "seconds": 0.062,
+   "peakMemory": 7745245,
+   "worst": {
+    "mean": 2.346,
+    "coarse": 0.328
+   }
+  },
+  {
+   "file": "office-sheet.pdf",
+   "bytes": 75711,
+   "pages": [
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 0.205,
+     "coarse": 0.0,
+     "page": 1
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 0.023,
+     "coarse": 0.007,
+     "page": 2
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 0.075,
+     "coarse": 0.0,
+     "page": 3
+    },
+    {
+     "size": [
+      794,
+      1123
+     ],
+     "theirSize": [
+      794,
+      1123
+     ],
+     "mean": 0.006,
+     "coarse": 0.0,
+     "page": 4
+    }
+   ],
+   "seconds": 0.055,
+   "peakMemory": 5416506,
+   "worst": {
+    "mean": 0.205,
+    "coarse": 0.007
+   }
+  },
+  {
+   "file": "office-slides.pdf",
+   "bytes": 205804,
+   "pages": [
+    {
+     "size": [
+      960,
+      720
+     ],
+     "theirSize": [
+      960,
+      720
+     ],
+     "mean": 0.342,
+     "coarse": 0.194,
+     "page": 1
+    },
+    {
+     "size": [
+      960,
+      720
+     ],
+     "theirSize": [
+      960,
+      720
+     ],
+     "mean": 0.626,
+     "coarse": 0.019,
+     "page": 2
+    }
+   ],
+   "seconds": 0.069,
+   "peakMemory": 5715405,
+   "worst": {
+    "mean": 0.626,
+    "coarse": 0.194
+   }
+  },
+  {
+   "file": "office-text-aes128.pdf",
+   "bytes": 126478,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.647,
+     "coarse": 0.0,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.243,
+     "coarse": 0.035,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 2.833,
+     "coarse": 0.0,
+     "page": 3
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.438,
+     "coarse": 0.0,
+     "page": 4
+    }
+   ],
+   "seconds": 0.099,
+   "peakMemory": 8753466,
+   "worst": {
+    "mean": 2.833,
+    "coarse": 0.035
+   }
+  },
+  {
+   "file": "office-text-aes256.pdf",
+   "bytes": 126778,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.647,
+     "coarse": 0.0,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.243,
+     "coarse": 0.035,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 2.833,
+     "coarse": 0.0,
+     "page": 3
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.438,
+     "coarse": 0.0,
+     "page": 4
+    }
+   ],
+   "seconds": 0.108,
+   "peakMemory": 8753188,
+   "worst": {
+    "mean": 2.833,
+    "coarse": 0.035
+   }
+  },
+  {
+   "file": "office-text-linearized.pdf",
+   "bytes": 126577,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.647,
+     "coarse": 0.0,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.243,
+     "coarse": 0.035,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 2.833,
+     "coarse": 0.0,
+     "page": 3
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.438,
+     "coarse": 0.0,
+     "page": 4
+    }
+   ],
+   "seconds": 0.103,
+   "peakMemory": 8669148,
+   "worst": {
+    "mean": 2.833,
+    "coarse": 0.035
+   }
+  },
+  {
+   "file": "office-text-plain-objects.pdf",
+   "bytes": 125811,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.647,
+     "coarse": 0.0,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.243,
+     "coarse": 0.035,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 2.833,
+     "coarse": 0.0,
+     "page": 3
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.438,
+     "coarse": 0.0,
+     "page": 4
+    }
+   ],
+   "seconds": 0.104,
+   "peakMemory": 8668388,
+   "worst": {
+    "mean": 2.833,
+    "coarse": 0.035
+   }
+  },
+  {
+   "file": "office-text-rc4.pdf",
+   "bytes": 125504,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.647,
+     "coarse": 0.0,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.243,
+     "coarse": 0.035,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 2.833,
+     "coarse": 0.0,
+     "page": 3
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.438,
+     "coarse": 0.0,
+     "page": 4
+    }
+   ],
+   "seconds": 0.108,
+   "peakMemory": 8753460,
+   "worst": {
+    "mean": 2.833,
+    "coarse": 0.035
+   }
+  },
+  {
+   "file": "office-text-restricted.pdf",
+   "bytes": 126778,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.647,
+     "coarse": 0.0,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.243,
+     "coarse": 0.035,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 2.833,
+     "coarse": 0.0,
+     "page": 3
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.438,
+     "coarse": 0.0,
+     "page": 4
+    }
+   ],
+   "seconds": 0.095,
+   "peakMemory": 8753175,
+   "worst": {
+    "mean": 2.833,
+    "coarse": 0.035
+   }
+  },
+  {
+   "file": "office-text.pdf",
+   "bytes": 129729,
+   "pages": [
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.647,
+     "coarse": 0.0,
+     "page": 1
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 0.243,
+     "coarse": 0.035,
+     "page": 2
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 2.833,
+     "coarse": 0.0,
+     "page": 3
+    },
+    {
+     "size": [
+      816,
+      1056
+     ],
+     "theirSize": [
+      816,
+      1056
+     ],
+     "mean": 1.438,
+     "coarse": 0.0,
+     "page": 4
+    }
+   ],
+   "seconds": 0.091,
+   "peakMemory": 8672022,
+   "worst": {
+    "mean": 2.833,
+    "coarse": 0.035
+   }
+  }
+ ]
+}

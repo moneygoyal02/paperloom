@@ -8,8 +8,8 @@
  *
  * THE PHONE VALUES ARE PROVISIONAL. They are not derived from measurements; the test on real
  * phones is deferred (docs/09-phase-2-plan.md, sections 6 and 13). The computer values were checked
- * against the desktop verifications of steps 2a and 2b (docs/10-phase-2-verification.md,
- * docs/11-phase-2b-verification.md).
+ * against the desktop verifications of steps 2a, 2b and 3a (docs/10-phase-2-verification.md,
+ * docs/11-phase-2b-verification.md, docs/13-phase-3a-verification.md).
  */
 import type { EngineTool } from "./protocol";
 
@@ -148,6 +148,30 @@ const ONE_FILE_AT_A_TIME: MemoryModel = { perTotal: 0, perLargest: 2.25, fixedBy
 /** A tool that makes one result out of all its files. */
 const ALL_FILES_TOGETHER: MemoryModel = { perTotal: 1.1, perLargest: 1.15, fixedBytes: 16 * MB };
 
+/**
+ * A photograph of 12 megapixels with four bytes a pixel: what a page may show, unpacked. A
+ * picture is unpacked whole to be drawn, however small it is shown, and its size on the page says
+ * nothing about it.
+ */
+const PICTURE_BYTES = 48 * MB;
+
+/**
+ * The tools that look at the pages of one file at a time (docs/12-phase-3-plan.md; measured in
+ * step 3a: docs/13-phase-3a-verification.md, "Memory"). While a file is opened it is held twice -
+ * by the core, which knows passwords and repairs, and by the renderer - and once from then on:
+ * 64 MB of photographs or of scans took 2.0 to 2.1 times their size until the first page was
+ * looked at, like the tools of phase 2.
+ *
+ * - Reading text: nothing comes on top. The pictures of a page are not unpacked for it.
+ * - Drawing pages: what the pictures of the pages need comes on top (`pageBytes`). It depends on
+ *   how large the pages are drawn and on the photographs they show, not on the size of the file.
+ * - Trimming white margins: the document stays open as the core has it, to be changed (64 MB of
+ *   photographs took 2.7 times their size), and the pages are looked at small; but a photograph
+ *   on a page is unpacked whole to be drawn.
+ */
+const ONE_FILE_LOOKED_AT: MemoryModel = { perTotal: 0, perLargest: 2.25, fixedBytes: 16 * MB };
+const ONE_FILE_LOOKED_AT_AND_CHANGED: MemoryModel = { perTotal: 0, perLargest: 2.9, fixedBytes: 16 * MB + PICTURE_BYTES };
+
 export const MEMORY_MODELS: Record<EngineTool, MemoryModel> = {
   "merge-pdf": ALL_FILES_TOGETHER,
   "organize-pdf": ALL_FILES_TOGETHER,
@@ -166,19 +190,71 @@ export const MEMORY_MODELS: Record<EngineTool, MemoryModel> = {
   // A JPEG goes into the result as it is, without a second copy: 24 photos of 8 MB took 205 MB.
   "jpg-to-pdf": { perTotal: 1.15, perLargest: 0, fixedBytes: 8 * MB },
   "png-to-pdf": { perTotal: 12, perLargest: 0, fixedBytes: 16 * MB },
+  "pdf-to-jpg": ONE_FILE_LOOKED_AT,
+  "pdf-to-png": ONE_FILE_LOOKED_AT,
+  "pdf-to-txt": ONE_FILE_LOOKED_AT,
   "describe-pdf": { perTotal: 0, perLargest: 2.5, fixedBytes: 4 * MB },
   "document-info": { perTotal: 0, perLargest: 2.5, fixedBytes: 4 * MB },
 };
 
+/** The model of a job. One tool has two: cropping looks at the pages only when asked to find the margins itself. */
+export function memoryModel(tool: EngineTool, options: Record<string, unknown> = {}): MemoryModel {
+  return tool === "crop-pdf" && options.mode === "auto" ? ONE_FILE_LOOKED_AT_AND_CHANGED : MEMORY_MODELS[tool];
+}
+
+/** Dots per inch of the three resolutions a page can be drawn at, as the engine reads them. */
+const RESOLUTIONS: Record<string, number> = { screen: 96, normal: 150, high: 300 };
+
+/** The engine draws no page with more pixels than this (local-engine/crates/render/src/draw.rs). */
+const MOST_PIXELS = 40_000_000;
+
+/**
+ * The page the estimate assumes, in points: as wide as a sheet of Letter and as high as one of
+ * A4, the two sizes nearly every PDF has.
+ */
+const COMMON_PAGE = { width: 612, height: 842 };
+
+/**
+ * What a page costs while it is drawn and written, as a multiple of its picture of four bytes a
+ * pixel. A JPEG file is written from the pixels as they are and is small. A PNG file of a page
+ * that is a photograph is half the size of its pixels, and it is held next to them until the
+ * worker has taken it.
+ */
+const PAGE_FACTOR: Record<string, number> = { "pdf-to-jpg": 1.15, "pdf-to-png": 1.75 };
+
+/**
+ * What the pictures of a job need on top of the file, in bytes.
+ *
+ * The size of a page is not known before the file is opened, so the common one is assumed, and
+ * a photograph of 12 megapixels on it. A larger sheet - a poster, a plan - or a larger photograph
+ * is not covered. For those the second guard applies, the engine's own limit; and the engine
+ * looks at the size of every page before it draws it, and answers instead of trying when the
+ * page cannot fit.
+ */
+export function pageBytes(tool: EngineTool, options: Record<string, unknown> = {}): number {
+  if (tool !== "pdf-to-jpg" && tool !== "pdf-to-png") {
+    return 0;
+  }
+  if (options.mode === "extract") {
+    // One picture of the file at a time, unpacked, and its file next to it: a photograph of 24
+    // megapixels (72 MB) as a PNG file of half that size, and what waits to be taken.
+    return 128 * MB;
+  }
+  const asked = Number(options.dpi);
+  const dpi = Number.isFinite(asked) && asked > 0 ? Math.min(600, Math.max(36, asked)) : (RESOLUTIONS[String(options.quality ?? "normal")] ?? RESOLUTIONS.normal);
+  const pixels = Math.min(Math.ceil((COMMON_PAGE.width * dpi) / 72) * Math.ceil((COMMON_PAGE.height * dpi) / 72), MOST_PIXELS);
+  return Math.ceil(pixels * 4 * PAGE_FACTOR[tool]) + PICTURE_BYTES;
+}
+
 /** Whether a tool is judged by all its files together ("sum") or by its largest file. */
 export type LimitBasis = "sum" | "largest";
 
-/** The estimated memory of a job, from the sizes of its files. */
-export function estimatePeakBytes(tool: EngineTool, fileSizes: number[]): number {
-  const { perTotal, perLargest, fixedBytes } = MEMORY_MODELS[tool];
+/** The estimated memory of a job, from the sizes of its files and from what it is asked to do with them. */
+export function estimatePeakBytes(tool: EngineTool, fileSizes: number[], options: Record<string, unknown> = {}): number {
+  const { perTotal, perLargest, fixedBytes } = memoryModel(tool, options);
   const total = fileSizes.reduce((sum, size) => sum + size, 0);
   const largest = Math.max(0, ...fileSizes);
-  return Math.ceil(total * perTotal + largest * perLargest) + fixedBytes;
+  return Math.ceil(total * perTotal + largest * perLargest) + fixedBytes + pageBytes(tool, options);
 }
 
 export type Verdict = "run" | "warn" | "refuse";
@@ -199,12 +275,13 @@ export function assess(estimateBytes: number, budgetBytes: number): Verdict {
  * the files together: whatever stays below is taken. Several smaller files may come to more -
  * the second copy is only of the largest one - and the estimate, not this number, decides.
  */
-export function inputLimits(tool: EngineTool, budgetBytes: number): { comfortableBytes: number; largestBytes: number; basis: LimitBasis } {
-  const { perTotal, perLargest, fixedBytes } = MEMORY_MODELS[tool];
+export function inputLimits(tool: EngineTool, budgetBytes: number, options: Record<string, unknown> = {}): { comfortableBytes: number; largestBytes: number; basis: LimitBasis } {
+  const { perTotal, perLargest, fixedBytes } = memoryModel(tool, options);
   const perByte = perTotal + perLargest;
+  const taken = fixedBytes + pageBytes(tool, options);
   return {
-    comfortableBytes: Math.max(0, Math.floor((budgetBytes / 2 - fixedBytes) / perByte)),
-    largestBytes: Math.max(0, Math.floor((budgetBytes - fixedBytes) / perByte)),
+    comfortableBytes: Math.max(0, Math.floor((budgetBytes / 2 - taken) / perByte)),
+    largestBytes: Math.max(0, Math.floor((budgetBytes - taken) / perByte)),
     basis: perTotal > 0 ? "sum" : "largest",
   };
 }

@@ -149,7 +149,7 @@ export function useJob() {
 
       // Does the task fit this device? Up to half of what the device may give it runs; up to the
       // whole the visitor decides; above that it is refused before anything is read.
-      const admission = client.admit(tool.slug, jobFiles);
+      const admission = client.admit(tool.slug, jobFiles, request.options);
       if (admission.verdict === "refuse") {
         setState(
           failed(

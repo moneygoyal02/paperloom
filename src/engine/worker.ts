@@ -2,7 +2,8 @@
  * The engine worker: fetches the engine when a job needs it, runs the job, answers the pool.
  *
  * - The lock-down runs first (first import).
- * - No engine module is fetched until a job needs it: the core with the first job, the picture
+ * - No engine module is fetched until a job needs it: the core with the first job of a tool of
+ *   the core, the module that draws pages with the first job that has to see a page, the picture
  *   decoders with the first picture that is not a JPEG, a font with the first text outside the
  *   Latin alphabet, the Brotli decoder and the password preparation with the first file or
  *   password that needs them.
@@ -30,7 +31,7 @@ import {
   type Saslprep,
   type SaslprepMemory,
 } from "./jobs";
-import { EngineError, LOCAL_CODES, type DiagnosticCommand, type EngineModule, type WorkerAnswer, type WorkerRequest } from "./protocol";
+import { EngineError, LOCAL_CODES, type DiagnosticCommand, type EngineKind, type EngineModule, type WorkerAnswer, type WorkerRequest } from "./protocol";
 import { buildZip } from "./zip";
 
 interface WorkerScope {
@@ -55,7 +56,7 @@ interface Held<Bindings> {
 }
 
 /** What this worker holds. Nothing is here until a job needs it. */
-const held: { core?: Held<Core>; images?: Held<Images>; fonts?: Held<Fonts>; brotli?: Held<Brotli>; saslprep?: Held<Saslprep> } = {};
+const held: { core?: Held<Core>; render?: Held<Core>; images?: Held<Images>; fonts?: Held<Fonts>; brotli?: Held<Brotli>; saslprep?: Held<Saslprep> } = {};
 const fontFiles = new Map<string, Uint8Array>();
 let loadLog = { milliseconds: 0, loaded: [] as string[], transferBytes: [] as Array<number | null> };
 /** True once the engine stopped unexpectedly: its memory may be in any state. */
@@ -80,6 +81,20 @@ async function needCore(): Promise<{ bindings: Core; memory: CoreMemory }> {
   return held.core as { bindings: Core; memory: CoreMemory };
 }
 
+/**
+ * The module that draws pages. It is called exactly like the core (the same bindings), so the
+ * rest of the worker does not have to know which of the two it holds.
+ */
+async function needRender(): Promise<{ bindings: Core; memory: CoreMemory }> {
+  held.render ??= await load("render", () => import("./generated/render") as unknown as Promise<Core>);
+  return held.render as { bindings: Core; memory: CoreMemory };
+}
+
+/** The module for a job: the one its tool needs. */
+function needEngine(kind: EngineKind): Promise<{ bindings: Core; memory: CoreMemory }> {
+  return kind === "render" ? needRender() : needCore();
+}
+
 async function needImages(): Promise<{ bindings: Images; memory: ImagesMemory }> {
   held.images ??= await load("images", () => import("./generated/images"));
   return held.images as { bindings: Images; memory: ImagesMemory };
@@ -100,7 +115,7 @@ async function needSaslprep(): Promise<{ bindings: Saslprep; memory: SaslprepMem
   return held.saslprep as { bindings: Saslprep; memory: SaslprepMemory };
 }
 
-const LOADERS: Record<EngineModule, () => Promise<unknown>> = { core: needCore, images: needImages, fonts: needFonts, brotli: needBrotli, saslprep: needSaslprep };
+const LOADERS: Record<EngineModule, () => Promise<unknown>> = { core: needCore, render: needRender, images: needImages, fonts: needFonts, brotli: needBrotli, saslprep: needSaslprep };
 
 /** A font file for text outside the Latin alphabet. Kept for the next job of this worker. */
 async function fontFile(name: string): Promise<Uint8Array> {
@@ -134,7 +149,7 @@ function hostFor(id: number): JobHost {
   let lastProgress = 0;
   let lastSign = 0;
   return {
-    core: needCore,
+    engine: needEngine,
     images: needImages,
     fonts: needFonts,
     brotli: needBrotli,
@@ -171,6 +186,7 @@ async function diagnose(diagnostic: DiagnosticCommand): Promise<unknown> {
         modules: heldModules(),
         memoryBytes: memoryBytes(),
         engineVersion: held.core ? held.core.bindings.engineVersion() : null,
+        renderVersion: held.render ? held.render.bindings.engineVersion() : null,
         imagesVersion: held.images ? held.images.bindings.imagesVersion() : null,
         fontsVersion: held.fonts ? held.fonts.bindings.fontsVersion() : null,
         brotliVersion: held.brotli ? held.brotli.bindings.brotliVersion() : null,

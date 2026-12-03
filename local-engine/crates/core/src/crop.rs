@@ -1,9 +1,12 @@
 //! Crop PDF: the visible part of pages made smaller - to a box drawn on the page, or by margins.
 //!
 //! Nothing is removed from the page; a reader shows less of it. Trimming white margins
-//! automatically needs to see what a page draws, which this engine cannot do yet.
+//! automatically needs to see what a page draws: that is a tool of the module that draws pages,
+//! which uses what is here (`targets`, `keep_part`).
 
 use std::collections::BTreeSet;
+
+use lopdf::{Document, ObjectId};
 
 use crate::error::{EngineError, Outcome};
 use crate::options::{entries, find, opt_float, opt_int, opt_str, Options};
@@ -32,28 +35,51 @@ enum Mode {
     Margins { left: f64, top: f64, right: f64, bottom: f64 },
 }
 
-#[derive(Clone, PartialEq)]
-enum Scope {
-    All,
-    Current,
-    Pages,
-}
-
 pub struct Crop {
     mode: Mode,
-    scope: Scope,
     options: Vec<(String, Value)>,
     stats: Vec<(String, Value)>,
+}
+
+/// The pages a crop is for, counted from 0: all, the one that is shown, or those that are listed.
+pub fn targets(options: &Options, page_count: usize) -> Outcome<Vec<usize>> {
+    Ok(match opt_str(options, "scope", "all", Some(&["all", "current", "pages"]), 20)?.as_str() {
+        "current" => vec![opt_int(options, "currentPage", 1, 1, page_count as i64)? as usize - 1],
+        "pages" => parse_pages(find(options, "pages"), page_count, "pages")?.into_iter().collect::<BTreeSet<_>>().into_iter().collect(),
+        _ => (0..page_count).collect(),
+    })
+}
+
+/// Show only a part of a page from now on. The part is given as the page is shown: x to the
+/// right and y down from the top left corner, in points. The answer is false when the part is
+/// the whole page, so that nothing had to be done. `number` is the page as the visitor counts it.
+pub fn keep_part(document: &mut Document, page: ObjectId, number: usize, (x0, y0, x1, y1): (f64, f64, f64, f64)) -> Outcome<bool> {
+    let (shown_width, shown_height) = visible_size(document, page);
+    let (keep_width, keep_height) = (x1 - x0, y1 - y0);
+    if !(keep_width >= 8.0 && keep_height >= 8.0) {
+        return Err(EngineError::invalid(format!("The crop area on page {number} is too small. Leave at least a few millimetres of page.")));
+    }
+    if (keep_width - shown_width).abs() < 0.5 && (keep_height - shown_height).abs() < 0.5 {
+        return Ok(false);
+    }
+    let visible = crop_box(document, page);
+    let turned = rotation(document, page);
+    let (ax, ay) = shown_to_own(&visible, turned, x0, y0);
+    let (bx, by) = shown_to_own(&visible, turned, x1, y1);
+    let kept = Rect::new(ax, ay, bx, by).intersect(&media_box(document, page));
+    document.get_dictionary_mut(page).map_err(EngineError::internal)?.set("CropBox", kept.to_object());
+    Ok(true)
+}
+
+/// The answer when no page had anything to take off.
+pub fn nothing_to_crop() -> EngineError {
+    EngineError::new("NOTHING_TO_DO", "The crop area covers the whole page, so there is nothing to crop.")
 }
 
 impl Crop {
     pub fn new(options: &Options) -> Outcome<Self> {
         let mode = opt_str(options, "mode", "box", Some(&["box", "margins", "auto"]), 20)?;
-        let scope = match opt_str(options, "scope", "all", Some(&["all", "current", "pages"]), 20)?.as_str() {
-            "current" => Scope::Current,
-            "pages" => Scope::Pages,
-            _ => Scope::All,
-        };
+        opt_str(options, "scope", "all", Some(&["all", "current", "pages"]), 20)?;
         let unit = opt_str(options, "unit", "mm", Some(&["mm", "pt", "in", "cm"]), 20)?;
         opt_float(options, "padding", 3.0, Some(0.0), Some(500.0))?;
         let mode = match mode.as_str() {
@@ -67,13 +93,14 @@ impl Crop {
                 Mode::Margins { left: side("left")?, top: side("top")?, right: side("right")?, bottom: side("bottom")? }
             }
             _ => {
+                // Asked of the core alone: the tool that looks at the pages is not part of it.
                 return Err(EngineError::new(
                     "UNSUPPORTED_ON_DEVICE",
                     "Trimming white margins automatically is not available on this device yet. Draw the crop area or set margins instead.",
                 ))
             }
         };
-        Ok(Self { mode, scope, options: options.to_vec(), stats: Vec::new() })
+        Ok(Self { mode, options: options.to_vec(), stats: Vec::new() })
     }
 }
 
@@ -84,11 +111,7 @@ impl Each for Crop {
 
     fn change(&mut self, cx: &mut Context, file: &mut File) -> Outcome<Option<Vec<(String, Value)>>> {
         let page_count = file.page_count();
-        let targets: Vec<usize> = match self.scope {
-            Scope::Current => vec![opt_int(&self.options, "currentPage", 1, 1, page_count as i64)? as usize - 1],
-            Scope::Pages => parse_pages(find(&self.options, "pages"), page_count, "pages")?.into_iter().collect::<BTreeSet<_>>().into_iter().collect(),
-            Scope::All => (0..page_count).collect(),
-        };
+        let targets = targets(&self.options, page_count)?;
 
         let pages = file.opened.pages.clone();
         let mut cropped = 0usize;
@@ -97,31 +120,20 @@ impl Each for Crop {
             let document = file.document();
             let (shown_width, shown_height) = visible_size(document, page);
             // The part to keep, as the page is shown: x to the right, y down from the top left corner.
-            let (x0, y0, x1, y1) = match self.mode {
+            let part = match self.mode {
                 Mode::Box { x, y, width, height } => (shown_width * x, shown_height * y, shown_width * (x + width).min(1.0), shown_height * (y + height).min(1.0)),
                 Mode::Margins { left, top, right, bottom } => (left, top, shown_width - right, shown_height - bottom),
             };
-            let (keep_width, keep_height) = (x1 - x0, y1 - y0);
-            if !(keep_width >= 8.0 && keep_height >= 8.0) {
-                return Err(EngineError::invalid(format!("The crop area on page {} is too small. Leave at least a few millimetres of page.", position + 1)));
+            if keep_part(document, page, position + 1, part)? {
+                cropped += 1;
             }
-            if (keep_width - shown_width).abs() < 0.5 && (keep_height - shown_height).abs() < 0.5 {
-                continue;
-            }
-            let visible = crop_box(document, page);
-            let turned = rotation(document, page);
-            let (ax, ay) = shown_to_own(&visible, turned, x0, y0);
-            let (bx, by) = shown_to_own(&visible, turned, x1, y1);
-            let kept = Rect::new(ax, ay, bx, by).intersect(&media_box(document, page));
-            document.get_dictionary_mut(page).map_err(EngineError::internal)?.set("CropBox", kept.to_object());
-            cropped += 1;
             if sequence % 20 == 0 {
                 cx.progress(0.85 * (sequence + 1) as f64 / targets.len() as f64, &format!("Cropping page {} of {}", sequence + 1, targets.len()));
             }
         }
 
         if cropped == 0 {
-            return Err(EngineError::new("NOTHING_TO_DO", "The crop area covers the whole page, so there is nothing to crop."));
+            return Err(nothing_to_crop());
         }
         self.stats = vec![("pages".to_string(), Value::from(page_count)), ("cropped".to_string(), Value::from(cropped))];
         Ok(Some(Vec::new()))

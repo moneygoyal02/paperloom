@@ -8,16 +8,19 @@ The plan was reviewed on 2 December 2026. The seven clarifications of that revie
 section 10 and worked out for phase 2 in `docs/09-phase-2-plan.md`. Step 2a of phase 2 - the
 foundation and its verification - was approved the same day with the decisions at the end of
 section 10, is built, and has passed its desktop gate: `docs/10-phase-2-verification.md`. Step 2b
-is built as well: **16 of the 46 tools process files in the browser**, and the acceptance criteria
-of phase 2 are met on desktop browsers (`docs/11-phase-2b-verification.md`). Phones, Safari and the
-real host are deferred by decision and still open. The other 30 tools use the server until
-phases 3 to 5.
+is built as well, and the acceptance criteria of phase 2 are met on desktop browsers
+(`docs/11-phase-2b-verification.md`). Phase 3 is under way in three steps (`docs/12-phase-3-plan.md`).
+Its first step, 3a - pages as pictures and as text - was built and verified on desktop browsers on
+3 December 2026 (`docs/13-phase-3a-verification.md`): **19 of the 46 tools process files in the
+browser**. Phones, Safari and the real host are deferred by decision and still open. The other 27
+tools use the server until the rest of phase 3 and phases 4 and 5.
 
 How to read the figures: everything in section 4 was measured with a throw-away **prototype**, in
 headless Chrome 139 on one Windows computer and in Node. None of it is a result of the production
-engine. The results of the **production** engine - the 16 tools of phase 2, in five browsers on
-one computer - are in `docs/10-phase-2-verification.md` and `docs/11-phase-2b-verification.md`;
-where they correct a figure of this page (memory above all), those pages say so. What is still
+engine. The results of the **production** engine - the 16 tools of phase 2 and the three of step
+3a, in five browsers on one computer - are in `docs/10-phase-2-verification.md`,
+`docs/11-phase-2b-verification.md` and `docs/13-phase-3a-verification.md`; where they correct a
+figure of this page (memory above all), those pages say so. What is still
 only **planned** is listed at the end of section 4.3 and in `docs/09-phase-2-plan.md`, section 2.
 
 ## 1. What was asked
@@ -479,7 +482,7 @@ keep using the server path in development builds, so nothing is ever half-broken
 | --- | --- | --- | --- |
 | 1 - Accounts out | Remove login, registration, password reset, account, pricing and API pages, their routes and tables, plans, quotas, billing, teams, API keys and history. Today's version is tagged in git first | No sign-in anywhere; every tool open to everyone; tests green | Done |
 | 2 - Foundation and 16 structural tools | Step 2a: Rust workspace, build script, adaptive worker pool, local engine client behind the four seams, loading rules, network restrictions, three operations, and their verification in Chrome, Firefox and Safari on a computer and on real phones. Step 2b: the 16 tools, the phone safeguards with measured thresholds, tests that inspect every request. Detailed in `docs/09-phase-2-plan.md` | The acceptance criteria of that page. Among them: these tools transmit nothing; results match today's engine on the sample set; the core download stays at about 0.3 MB; the checks are recorded for every browser and device | **Done on desktop browsers on 2 December 2026.** Step 2a: built, and verified in Chrome, Edge, Brave and Firefox on the development computer (`docs/10-phase-2-verification.md`). Step 2b: the 16 tools run locally, the static build holds exactly these, and the acceptance criteria are met in the same browsers (`docs/11-phase-2b-verification.md`). **Open by decision**: every check on a phone, in Safari and on the real host; the memory limits for phones stay provisional until then |
-| 3 - 19 rendering and text tools | Render module, text extraction with reading order, OCR through Tesseract, image pipeline, overlay writer, form appearances, redaction with proof | Same checks, plus redaction and extraction tests | |
+| 3 - 19 rendering and text tools | Render module, text extraction with reading order, OCR through Tesseract, image pipeline, overlay writer, form appearances, redaction with proof. In three steps, detailed in `docs/12-phase-3-plan.md` | Same checks, plus redaction and extraction tests, and what the renderer draws and reads compared with a second renderer | **Step 3a done on desktop browsers on 3 December 2026**: PDF to JPG, PDF to PNG, PDF to TXT and the automatic margins of Crop PDF run locally; the static build holds 19 tools; the renderer was compared with MuPDF page by page (`docs/13-phase-3a-verification.md`). Planned: step 3b, the ten tools that write onto pages, and step 3c, six tools and the recognition of scanned text. **Open by decision**, as for phase 2: phones, Safari, the real host |
 | 4 - 8 conversion and signing tools | Office module and fonts, HTML through the print dialog, PDF to PowerPoint as pictures, signing, Linearize through qpdf; the tools of section 6 that are not in version 1 leave the interface | Same checks, plus the visual regression set for the Office conversions; a conversion that does not pass is held back | |
 | 5 - Server removal | Delete the server, database, internal upload and task routes and the Python engine; static export; Content-Security-Policy; rewritten privacy, security and help texts; new deployment guide; optional offline mode | The site runs from static files only; the tests that inspect every request pass for all 43 tools on the chosen host | |
 

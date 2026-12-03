@@ -15,16 +15,36 @@ export const workspace = join(projectRoot, "local-engine");
 const cargo = process.env.CARGO || "cargo";
 
 /** The modules a browser fetches, and the package each one is built from. */
-export const MODULES = { core: "paperloom-wasm", images: "paperloom-images", fonts: "paperloom-fonts", brotli: "paperloom-brotli", saslprep: "paperloom-saslprep" };
+export const MODULES = {
+  core: "paperloom-wasm",
+  images: "paperloom-images",
+  fonts: "paperloom-fonts",
+  brotli: "paperloom-brotli",
+  saslprep: "paperloom-saslprep",
+  render: "paperloom-wasm-render",
+};
 
 export const BROWSER = "wasm32-unknown-unknown";
 export const NATIVE = process.platform === "win32" ? "x86_64-pc-windows-gnu" : process.platform === "darwin" ? "aarch64-apple-darwin" : "x86_64-unknown-linux-gnu";
 
 /**
- * Packages of this workspace that hold code written elsewhere. Their own code is the project's;
- * the copy keeps the licence it came with, and the texts of that licence lie next to it.
+ * Packages of this workspace that hold code written elsewhere, or code that follows the code of
+ * others closely enough to come under their conditions. The rest of such a package is the
+ * project's; that part keeps the licence it came with, and the text of that licence lies next
+ * to it.
  */
 export const COPIES = [
+  {
+    package: "paperloom-render",
+    folder: "local-engine/crates/render/src/jpeg.rs",
+    holds:
+      "the writer of JPEG files. Its transform has the arithmetic of jfdctint.c, and its code tables are made the way jchuff.c makes them - both files of the Independent JPEG Group's software. This software is based in part on the work of the Independent JPEG Group",
+    from: "https://www.ijg.org/",
+    licence: "IJG",
+    texts: ["local-engine/crates/render/LICENSE-IJG"],
+    // Compiled where the renderer is.
+    compiledWith: "hayro",
+  },
   {
     package: "stringprep",
     folder: "local-engine/crates/stringprep-shim",

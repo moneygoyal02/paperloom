@@ -3,7 +3,8 @@
 // with it, and so is code from elsewhere that the project keeps a copy of.
 //
 //   npm run check:licences            (needs cargo; reads local-engine/Cargo.lock, changes nothing)
-//   node scripts/check-engine-licences.mjs --write docs/verification/phase-2b/rust-dependencies.json
+//   node scripts/check-engine-licences.mjs --write docs/verification/phase-3a/rust-dependencies.json
+//                                     (the folder of the step that is being verified)
 //
 // Three sets are told apart (scripts/engine-packages.mjs):
 //
@@ -19,7 +20,24 @@ import { join } from "node:path";
 import { COPIES, enginePackages, projectRoot } from "./engine-packages.mjs";
 
 /** Licences that allow the engine to be shipped inside an AGPL-licensed application, with what they ask for. */
-const ACCEPTED = new Set(["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0", "Unicode-DFS-2016", "Unlicense", "0BSD", "CC0-1.0", "BSL-1.0"]);
+const ACCEPTED = new Set([
+  "MIT",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "Unlicense",
+  "0BSD",
+  "CC0-1.0",
+  "BSL-1.0",
+  // The conditions of the Independent JPEG Group's software: use for any purpose, with their
+  // notice kept and the acknowledgement that the notices file carries.
+  "IJG",
+]);
 
 /** The font files in public/engine: unchanged copies, fetched when text outside the Latin alphabet is put on a page. */
 const FONT_LICENCES = [
@@ -104,7 +122,7 @@ const copies = COPIES.map(({ compiledWith, ...copy }) => {
     .map(([module]) => module);
   return { ...copy, compiledInto };
 });
-console.log(`[check:licences] ${copies.length} copy of code from elsewhere: ${copies.map((copy) => `${copy.package} (${copy.licence}; compiled into: ${copy.compiledInto.join(", ") || "no browser module"})`).join(", ")}`);
+console.log(`[check:licences] ${copies.length} parts with code from elsewhere: ${copies.map((copy) => `${copy.package} (${copy.licence}; compiled into: ${copy.compiledInto.join(", ") || "no browser module"})`).join(", ")}`);
 
 // The texts that travel with the modules name every package that is compiled into them.
 const packageTexts = existsSync(join(projectRoot, PACKAGE_TEXTS)) ? readFileSync(join(projectRoot, PACKAGE_TEXTS), "utf8") : null;

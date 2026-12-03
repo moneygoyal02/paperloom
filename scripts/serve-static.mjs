@@ -157,7 +157,9 @@ const server = createServer((request, response) => {
   }
   const size = statSync(file).size;
   const acceptsBrotli = /\bbr\b/.test(String(request.headers["accept-encoding"] ?? ""));
-  if (acceptsBrotli && COMPRESSIBLE.has(extension) && size < 4_000_000) {
+  // An engine module is compressed whatever its size, as a host does: the module that draws
+  // pages is 5 MB as a file and 1.5 MB on the wire. (Each file is compressed once.)
+  if (acceptsBrotli && COMPRESSIBLE.has(extension) && (extension === ".wasm" || size < 4_000_000)) {
     let body = compressed.get(file);
     if (!body) {
       body = brotliCompressSync(readFileSync(file), { params: { [zlib.BROTLI_PARAM_QUALITY]: extension === ".wasm" ? 9 : 5 } });

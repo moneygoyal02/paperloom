@@ -274,6 +274,9 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   // How much memory the task would take on this device, against what the device may give it:
   // up to half runs, up to the whole asks first, more is refused before anything is read.
   const totalBytes = items.reduce((sum, item) => sum + item.size, 0);
+  // What a task is asked to do counts as well: pages drawn at 300 dots per inch need more than
+  // at 96, and cropping looks at the pages only when it is asked to find the margins itself.
+  const { mode: chosenMode, quality: chosenQuality, dpi: chosenDpi } = values as Record<string, unknown>;
   const meter = useMemo(() => {
     if (!local || goesToServer || !device || totalBytes === 0 || !isLocalTool(tool.slug)) {
       return null;
@@ -281,10 +284,11 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
     const estimateBytes = estimatePeakBytes(
       tool.slug,
       items.map((item) => item.size),
+      { mode: chosenMode, quality: chosenQuality, dpi: chosenDpi },
     );
     return { estimateBytes, budgetBytes: device.budgetBytes, verdict: assess(estimateBytes, device.budgetBytes) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the sizes of the files are what counts, not the list itself
-  }, [local, goesToServer, device, totalBytes, items.length, tool.slug]);
+  }, [local, goesToServer, device, totalBytes, items.length, tool.slug, chosenMode, chosenQuality, chosenDpi]);
   const sizeProblem = meter?.verdict === "refuse" ? "These files are too large for this device." : null;
   const problem = fileProblem ?? sizeProblem ?? optionProblem ?? payloadProblem;
 

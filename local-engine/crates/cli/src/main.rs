@@ -165,7 +165,21 @@ fn run(request: &Request) -> Outcome<(JobResult, Vec<Vec<u8>>)> {
         return Ok((JobResult { outputs: Vec::new(), stats: facts, notes: Vec::new() }, Vec::new()));
     }
 
-    let mut session = Session::new(&request.tool, &request.options, request.inputs.len(), env)?;
+    // For looking at what the engine reads from a page: its lines with their places.
+    if request.tool == "page-text" {
+        let source = request.inputs.first().ok_or_else(|| EngineError::invalid("No file was given."))?;
+        let mut input = load(source)?;
+        input.prepare();
+        let mut session = Session::new("merge-pdf", &[], 1, Env::new(None, Box::new(|_, _| {})))?;
+        let seen = paperloom_render::doc::open(session.context(), input, 0)?;
+        let wanted = paperloom_core::options::opt_int(&request.options, "page", 1, 1, 1_000_000)? as usize;
+        let cache = paperloom_render::hayro::hayro_interpret::InterpreterCache::new();
+        let text = paperloom_render::text::read(seen.page(wanted - 1)?, &cache, &paperloom_render::doc::Watch::new().settings);
+        return Ok((JobResult { outputs: Vec::new(), stats: vec![("page".to_string(), paperloom_render::text::describe(&text))], notes: Vec::new() }, Vec::new()));
+    }
+
+    // Every tool there is: those that draw pages, and through them those of the core.
+    let mut session = Session::with_tools(&request.tool, &request.options, request.inputs.len(), env, paperloom_render::create)?;
     session.set_bulk_threshold(request.bulk_threshold);
     let pictures = matches!(request.tool.as_str(), "jpg-to-pdf" | "png-to-pdf");
     let mut files = Vec::new();
@@ -213,8 +227,9 @@ fn error_line(error: &EngineError) -> String {
 fn main() {
     if std::env::args().any(|argument| argument == "--version") {
         println!(
-            "{}; {}; {}; {}; {}",
+            "{}; {}; {}; {}; {}; {}",
             paperloom_core::ENGINE_VERSION,
+            paperloom_render::RENDER_VERSION,
             paperloom_images::IMAGES_VERSION,
             paperloom_fonts::FONTS_VERSION,
             paperloom_brotli::BROTLI_VERSION,
@@ -244,7 +259,7 @@ fn main() {
                 ("file".to_string(), Value::from(output.name.as_str())),
                 ("name".to_string(), Value::from(output.name.as_str())),
                 ("size".to_string(), Value::from(output.size)),
-                ("mime".to_string(), Value::from(output.mime)),
+                ("mime".to_string(), Value::from(output.mime.as_str())),
             ];
             entry.extend(output.extra.iter().cloned());
             outputs.push(Value::Map(entry));

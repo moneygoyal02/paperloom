@@ -35,8 +35,11 @@ pub mod value;
 
 pub use error::{EngineError, Outcome};
 pub use host::Env;
-pub use session::{JobResult, OutputInfo, Picture, Session};
+pub use session::{Factory, JobResult, Made, OutputInfo, Picture, Session};
 pub use value::Value;
+
+/// The PDF library, for the crates that build more tools on this one.
+pub use lopdf;
 
 /// The version reported to the page, so that a report can say which engine produced it.
 pub const ENGINE_VERSION: &str = concat!("paperloom-core ", env!("CARGO_PKG_VERSION"));

@@ -8,12 +8,15 @@ members = [
     "crates/brotli-shim",
     "crates/saslprep",
     "crates/stringprep-shim",
+    "crates/render",
     "crates/wasm",
+    "crates/wasm-render",
     "crates/cli",
 ]
 # The browser bindings only make sense for the WebAssembly target; they are built by name.
 default-members = [
     "crates/core",
+    "crates/render",
     "crates/images",
     "crates/fonts",
     "crates/brotli",
@@ -38,7 +41,12 @@ md-5 = "0.11"
 sha2 = "0.11"
 stringprep = "0.1.5"
 getrandom = "0.4"
-flate2 = "1.1"
+# One compressor in every build. The renderer of the module that draws pages asks for the
+# "zlib-rs" implementation, and a program that holds the renderer then compresses everything
+# with it - the PDFs it writes included. The core asks for the same one, so that a PDF comes
+# out the same, byte for byte, from the core, from the module that draws pages and from the
+# native program the tests compare them with.
+flate2 = { version = "1.1", features = ["zlib-rs"] }
 wasm-bindgen = "=0.2.130"
 js-sys = "0.3"
 
@@ -62,6 +70,16 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# For working on the engine: optimised like a release, but not across crates, so that a change
+# in one crate is built in seconds instead of minutes. Tests may be run with it
+# (PAPERLOOM_ENGINE_BIN=local-engine/target/quick/paperloom-engine); nothing that ships is.
+[profile.quick]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
+strip = false
 
 # The browser build of the core. It is fetched by every visitor before the first file is processed,
 # so it is built for size - except the code where the time of a job goes: encryption, hashing and
@@ -93,6 +111,9 @@ opt-level = 3
 [profile.wasm.package.miniz_oxide]
 opt-level = 3
 
+[profile.wasm.package.zlib-rs]
+opt-level = 3
+
 [profile.wasm.package.crc32fast]
 opt-level = 3
 
@@ -100,6 +121,106 @@ opt-level = 3
 opt-level = 3
 
 [profile.wasm.package.adler2]
+opt-level = 3
+
+# The browser build of the module that draws pages. Drawing is where the time of its jobs goes,
+# so the crates that draw - the renderer, its rasteriser, the picture codecs - keep full
+# optimisation; everything else is built for size like the core. (Measured in step 3a:
+# docs/12-phase-3-plan.md.)
+[profile.wasm-render]
+inherits = "wasm"
+
+[profile.wasm-render.package.aes]
+opt-level = 3
+
+[profile.wasm-render.package.cbc]
+opt-level = 3
+
+[profile.wasm-render.package.ecb]
+opt-level = 3
+
+[profile.wasm-render.package.cipher]
+opt-level = 3
+
+[profile.wasm-render.package.sha2]
+opt-level = 3
+
+[profile.wasm-render.package.md-5]
+opt-level = 3
+
+[profile.wasm-render.package.miniz_oxide]
+opt-level = 3
+
+[profile.wasm-render.package.zlib-rs]
+opt-level = 3
+
+[profile.wasm-render.package.crc32fast]
+opt-level = 3
+
+[profile.wasm-render.package.simd-adler32]
+opt-level = 3
+
+[profile.wasm-render.package.adler2]
+opt-level = 3
+
+[profile.wasm-render.package.vello_cpu]
+opt-level = 3
+
+[profile.wasm-render.package.vello_common]
+opt-level = 3
+
+[profile.wasm-render.package.hayro]
+opt-level = 3
+
+[profile.wasm-render.package.hayro-interpret]
+opt-level = 3
+
+[profile.wasm-render.package.hayro-syntax]
+opt-level = 3
+
+[profile.wasm-render.package.hayro-font]
+opt-level = 3
+
+[profile.wasm-render.package.kurbo]
+opt-level = 3
+
+[profile.wasm-render.package.zune-jpeg]
+opt-level = 3
+
+[profile.wasm-render.package.png]
+opt-level = 3
+
+[profile.wasm-render.package.fdeflate]
+opt-level = 3
+
+[profile.wasm-render.package.image]
+opt-level = 3
+
+[profile.wasm-render.package.pic-scale]
+opt-level = 3
+
+[profile.wasm-render.package.fearless_simd]
+opt-level = 3
+
+[profile.wasm-render.package.moxcms]
+opt-level = 3
+
+[profile.wasm-render.package.hayro-jpeg2000]
+opt-level = 3
+
+[profile.wasm-render.package.hayro-jbig2]
+opt-level = 3
+
+[profile.wasm-render.package.hayro-ccitt]
+opt-level = 3
+
+[profile.wasm-render.package.ab_glyph_rasterizer]
+opt-level = 3
+
+[profile.wasm-render.package.skrifa]
+opt-level = 3
+
+[profile.wasm-render.package.paperloom-render]
 opt-level = 3
 
 # The browser build of the picture decoders. It is fetched only when a picture needs decoding, and

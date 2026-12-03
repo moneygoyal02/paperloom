@@ -7,12 +7,13 @@ The input is the sample files of the engine check, tests/engine/reference/files:
     .venv/Scripts/python.exe ../scripts/experiments/result-sizes.py      (Windows)
     .venv/bin/python ../scripts/experiments/result-sizes.py              (elsewhere)
 
-Prints a table and writes docs/verification/phase-2b/result-sizes.json (another file can be named
+Prints a table and writes docs/verification/phase-3a/result-sizes.json (another file can be named
 as the first argument). The same pages and the same text do not mean the same size: in step 2a
 this comparison found that the local engine wrote pictures that are stored without compression as
 they were, and that a merge of text files came out a third larger than the server engine's
-(docs/10-phase-2-verification.md, section 5.8). Both were closed; the numbers of step 2a are kept
-in docs/verification/phase-2a/result-sizes.json.
+(docs/10-phase-2-verification.md, section 5.8). Both were closed; the numbers of steps 2a and 2b
+are kept in docs/verification/phase-2a/ and phase-2b/result-sizes.json. Since step 3a the table
+also holds pages as pictures, pictures taken out of a file, and text.
 """
 
 import json
@@ -80,6 +81,24 @@ JOBS = [
     ("change-permissions", ["large-600-pages.pdf"], {"ownerPassword": "x", "allowCopying": False}, None),
     ("jpg-to-pdf", ["landscape.jpg", "phone-photo.jpg"], {}, None),
     ("png-to-pdf", ["logo.png", "picture.webp", "banner.gif", "fax.tiff"], {}, None),
+    # Step 3a: pages as pictures (the server engine writes them with MuPDF), pictures out of a file, text.
+    ("pdf-to-jpg", ["report.pdf"], {"quality": "normal"}, None),
+    ("pdf-to-jpg", ["report.pdf"], {"quality": "high"}, None),
+    ("pdf-to-jpg", ["photos.pdf"], {"quality": "normal"}, None),
+    ("pdf-to-jpg", ["scanned.pdf"], {"quality": "normal"}, None),
+    ("pdf-to-jpg", ["large-600-pages.pdf"], {"quality": "screen"}, None),
+    ("pdf-to-jpg", ["mixed-sizes.pdf"], {"quality": "normal", "grayscale": True}, None),
+    ("pdf-to-png", ["report.pdf"], {"quality": "normal"}, None),
+    ("pdf-to-png", ["photos.pdf"], {"quality": "normal"}, None),
+    ("pdf-to-png", ["scripts.pdf"], {"quality": "normal"}, None),
+    ("pdf-to-png", ["mixed-sizes.pdf"], {"quality": "screen", "transparent": True}, None),
+    ("pdf-to-jpg", ["photos.pdf"], {"mode": "extract"}, None),
+    ("pdf-to-png", ["pictures.pdf"], {"mode": "extract"}, None),
+    ("pdf-to-txt", ["report.pdf"], {}, None),
+    ("pdf-to-txt", ["large-600-pages.pdf"], {}, None),
+    ("pdf-to-txt", ["columns.pdf"], {"order": "raw"}, None),
+    ("crop-pdf", ["report.pdf"], {"mode": "auto"}, None),
+    ("crop-pdf", ["photos.pdf"], {"mode": "auto"}, None),
 ]
 
 rows = []
@@ -94,6 +113,6 @@ for tool, names, options, assets in JOBS:
         label = tool + " " + (" + ".join(names) if len(set(names)) > 1 or len(names) == 1 else f"{len(names)} x {names[0]}")
         print(f"{label:<74} {before:>10,} {first:>10,} {second:>10,}  {second / first:6.2f}")
 
-target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "verification" / "phase-2b" / "result-sizes.json"
+target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "verification" / "phase-3a" / "result-sizes.json"
 target.parent.mkdir(parents=True, exist_ok=True)
 target.write_text(json.dumps({"note": "Size of the results: today's server engine (Python) and the native build of the local engine (Rust), same input files.", "rows": rows}, indent=2) + "\n", encoding="utf-8", newline="\n")

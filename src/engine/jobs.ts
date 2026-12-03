@@ -10,8 +10,13 @@
  * business of worker.ts. The same code therefore runs in a browser worker and in the test process
  * (tests/engine/conformance.test.ts), against the same modules.
  */
-import { EngineError, LOCAL_CODES, isEngineQuestion, type EngineModule, type JobAsset, type JobFile, type JobMetrics, type JobOutput, type JobRequest, type JobResult } from "./protocol";
+import { EngineError, LOCAL_CODES, engineKindOf, isEngineQuestion, type EngineKind, type EngineModule, type JobAsset, type JobFile, type JobMetrics, type JobOutput, type JobRequest, type JobResult } from "./protocol";
 
+/**
+ * What a worker calls of the engine. The module that draws pages is called exactly like the
+ * core - both are built from the same bindings (local-engine/crates/wasm/src/bindings.rs) - so
+ * the core's declarations stand for both.
+ */
 export type Core = typeof import("./generated/core");
 export type CoreMemory = import("./generated/core").InitOutput;
 export type Images = typeof import("./generated/images");
@@ -25,8 +30,8 @@ export type SaslprepMemory = import("./generated/saslprep").InitOutput;
 
 /** What a job needs from its surroundings. Every module is fetched on first use, and only then. */
 export interface JobHost {
-  /** The core: needed by every job. */
-  core(): Promise<{ bindings: Core; memory: CoreMemory }>;
+  /** The module that runs the job: the core, or the module that draws pages (which holds the core). */
+  engine(kind: EngineKind): Promise<{ bindings: Core; memory: CoreMemory }>;
   /** The picture decoders: for a picture that is not a JPEG. */
   images(): Promise<{ bindings: Images; memory: ImagesMemory }>;
   /** Cuts a font file down to the characters a job uses: for text outside the Latin alphabet. */
@@ -388,7 +393,7 @@ async function giveWanted(engine: Core, wanted: EngineModule[], host: JobHost): 
 
 export async function runJob(job: JobRequest, host: JobHost): Promise<JobResult> {
   const started = performance.now();
-  const { bindings: engine, memory } = await host.core();
+  const { bindings: engine, memory } = await host.engine(engineKindOf(job.tool, job.options));
   engine.setMemoryLimit(job.memoryLimit > 0 ? job.memoryLimit : 0);
   engine.resetMemoryPeak();
   const inputBytes = job.files.reduce((sum, file) => sum + file.blob.size, 0);

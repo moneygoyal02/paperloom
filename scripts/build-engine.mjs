@@ -47,6 +47,11 @@ const MODULES = [
   { name: "brotli", crate: "paperloom-brotli", artifact: "paperloom_brotli.wasm", profile: "wasm", target: 90_000, limit: 110_000 },
   // Fetched only for a password that has characters beyond plain ASCII.
   { name: "saslprep", crate: "paperloom-saslprep", artifact: "paperloom_saslprep.wasm", profile: "wasm", target: 90_000, limit: 110_000 },
+  // The tools that draw pages and read their text (docs/12-phase-3-plan.md). The module holds
+  // the core as well, so a job of these tools fetches it instead of the core, never both. It is
+  // fetched by the first such job and by nothing else: the build of the pages checks that
+  // (scripts/harden-static.ts), and the plan gives it 1.6 MB.
+  { name: "render", crate: "paperloom-wasm-render", artifact: "paperloom_wasm_render.wasm", profile: "wasm-render", target: 1_600_000, limit: 1_760_000 },
 ];
 
 /**

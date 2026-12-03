@@ -1,0 +1,27 @@
+[package]
+name = "paperloom-render"
+description = "The Paperloom tools that have to see what a page shows: drawing pages, reading their text"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+paperloom-core = { path = "../core" }
+# Draws pages and reads their text. The library is young, so its version is fixed: what it draws
+# is compared with a second renderer for exactly this version (docs/12-phase-3-plan.md). Its
+# stand-ins for the 14 fonts every PDF reader has to bring are built in; the character maps for
+# Chinese, Japanese and Korean text that a PDF does not carry itself are not.
+hayro = { version = "=0.9.0", default-features = false, features = ["embed-fonts"] }
+# Writes PNG files, with the resolution they were drawn at. (JPEG files are written by this
+# crate itself: src/jpeg.rs.)
+png = "0.18"
+# The compression every PDF reader knows, for streams that came compressed another way.
+flate2.workspace = true
+
+[dev-dependencies]
+# For the tests of the JPEG writer only: a second encoder to compare with, and two decoders
+# to read back what was written - the one the renderer itself uses, and one that shares no code
+# with it.
+jpeg-encoder = { version = "0.7.1", default-features = false, features = ["std"] }
+zune-jpeg = "0.5"
+jpeg-decoder = { version = "0.3", default-features = false }

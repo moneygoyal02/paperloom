@@ -404,7 +404,30 @@ const loading: SectionRun = async (context, record) => {
   });
   const otherPasswordAgain = await fetchedBy("unlock-unicode-password");
   record.expect("The next such password fetches nothing", otherPasswordAgain.metrics.modulesLoaded.length === 0, JSON.stringify(otherPasswordAgain.metrics.modulesLoaded));
-  record.expect("The worker ends with all five modules, each fetched once", JSON.stringify(otherPasswordAgain.metrics.modules.slice().sort()) === JSON.stringify(MODULE_NAMES.map(moduleFile).sort()), JSON.stringify(otherPasswordAgain.metrics.modules));
+  const coreAndHelpers = MODULE_NAMES.filter((name) => name !== "render");
+  record.expect(
+    "The worker now holds the core and its four helpers, each fetched once, and not the module that draws pages",
+    JSON.stringify(otherPasswordAgain.metrics.modules.slice().sort()) === JSON.stringify(coreAndHelpers.map(moduleFile).sort()),
+    JSON.stringify(otherPasswordAgain.metrics.modules),
+  );
+
+  // The module that draws pages and reads their text is five times the size of the core, and
+  // holds the core: only a task that has to see the pages fetches it.
+  const drawn = await fetchedBy("jpg-every-page");
+  record.expect("The first task that has to see the pages fetches the module that draws them, and only that", JSON.stringify(drawn.metrics.modulesLoaded) === JSON.stringify([moduleFile("render")]), JSON.stringify(drawn.metrics.modulesLoaded), {
+    ...what(drawn),
+    bytesOfTheModule: ENGINE_MANIFEST.modules.render.bytes,
+    bytesAtTheHighestCompression: ENGINE_MANIFEST.modules.render.brotliBytes,
+  });
+  const read = await fetchedBy("txt-as-it-stands-on-the-page");
+  const trimmed = await fetchedBy("crop-white-margins");
+  const fixed = await fetchedBy("crop-margins-stays-with-the-core");
+  record.expect(
+    "Reading text, finding white margins and cropping by fixed margins fetch nothing after that",
+    read.metrics.modulesLoaded.length + trimmed.metrics.modulesLoaded.length + fixed.metrics.modulesLoaded.length === 0,
+    JSON.stringify([read.metrics.modulesLoaded, trimmed.metrics.modulesLoaded, fixed.metrics.modulesLoaded]),
+  );
+  record.expect("The worker ends with all six modules, each fetched once", JSON.stringify(fixed.metrics.modules.slice().sort()) === JSON.stringify(MODULE_NAMES.map(moduleFile).sort()), JSON.stringify(fixed.metrics.modules));
 
   const snapshot = context.client.snapshot();
   record.expect(`All ${tasks} tasks ran in one worker`, snapshot.created === 1 && snapshot.alive <= 1, JSON.stringify(snapshot));
@@ -413,7 +436,31 @@ const loading: SectionRun = async (context, record) => {
     .map((entry) => entry.name)
     .filter(engineFile);
   record.expect("The page itself never fetches an engine module; its worker does", later.length === 0, later.join(", "));
+
+  // In a worker of its own, as on the page of PDF to JPG: the module that draws pages comes without the core.
+  const alone = new EngineClient({ profile: context.profile });
+  try {
+    const firstPages = await runCase(context, alone, context.samples.find("png-annotations-and-a-form"));
+    record.expect("A worker whose first task draws pages fetches that module and not the core", JSON.stringify(firstPages.metrics.modules) === JSON.stringify([moduleFile("render")]), JSON.stringify(firstPages.metrics.modules), {
+      totalMilliseconds: Math.round(firstPages.metrics.milliseconds),
+      fetchAndCompileMilliseconds: Math.round(firstPages.metrics.loadMilliseconds),
+      bytesOverTheNetwork: firstPages.metrics.modulesLoadedBytes[0] ?? "not reported by this browser",
+      bytesOfTheFile: ENGINE_MANIFEST.modules.render.bytes,
+      bytesAtTheHighestCompression: ENGINE_MANIFEST.modules.render.brotliBytes,
+    });
+    const packedPage = await runCase(context, alone, context.samples.find("png-brotli-content"));
+    record.expect(
+      "There, a page compressed with Brotli fetches the Brotli decoder, and still not the core",
+      JSON.stringify(packedPage.metrics.modulesLoaded) === JSON.stringify([moduleFile("brotli")]) && !packedPage.metrics.modules.includes(moduleFile("core")),
+      JSON.stringify(packedPage.metrics.modules),
+    );
+  } finally {
+    alone.dispose();
+  }
 };
+
+/** What a case that gives files has to give. */
+const promise = (entry: CheckCase): string => (entry.pictures ? "the pictures of the reference" : "identical to the native engine");
 
 const results: SectionRun = async (context, record) => {
   const cases = context.samples.manifest.cases;
@@ -434,16 +481,32 @@ const results: SectionRun = async (context, record) => {
       if (result.metrics.cipher !== "none") {
         context.protectedCases.add(entry.id);
       }
-      record.expect(`${entry.id}: identical to the native engine`, problems.length === 0, problems.join("; "), {
+      record.expect(`${entry.id}: ${promise(entry)}`, problems.length === 0, problems.join("; "), {
         milliseconds: Math.round(result.metrics.milliseconds),
         inputMegabytes: megabytes(result.metrics.inputBytes),
       });
       agreed += problems.length === 0 ? 1 : 0;
     } catch (error) {
-      record.expect(`${entry.id}: ${entry.fails ? `refused with ${entry.fails}` : "identical to the native engine"}`, false, describe(error));
+      record.expect(`${entry.id}: ${entry.fails ? `refused with ${entry.fails}` : promise(entry)}`, false, describe(error));
     }
   }
-  record.note("Cases that agree with the native engine", `${agreed} of ${cases.length}`, `${Math.round(performance.now() - started)} ms for all of them`);
+  record.note("Cases that agree with the reference", `${agreed} of ${cases.length}`, `${Math.round(performance.now() - started)} ms for all of them`);
+  // Pictures are the one kind of result the native engine does not give byte for byte: it rounds
+  // some pixels differently. Their reference is this engine as it was built, and how far the
+  // native pictures are from it is part of the reference.
+  const pictures = cases.filter((entry) => entry.pictures);
+  const native = pictures.flatMap((entry) => entry.expected.native ?? []);
+  record.note(
+    "Cases whose files are pictures",
+    {
+      cases: pictures.length,
+      pictures: native.length,
+      sameAsTheNativeEngineByteForByte: native.filter((file) => file.largestDifference === 0).length,
+      largestDifferenceOfAPixelOf255: Math.max(0, ...native.map((file) => file.largestDifference)),
+      largestMeanDifferenceOf255: Math.max(0, ...native.map((file) => file.meanDifference)),
+    },
+    "Compared with the pictures this engine gave when the reference was made; the native engine's are compared with those pixel by pixel.",
+  );
 
   // Times: five runs of five jobs, in a worker that already holds the engine.
   const timings: Record<string, { bestMilliseconds: number; medianMilliseconds: number; inputMegabytes: number; outputMegabytes: number }> = {};
@@ -462,6 +525,13 @@ const results: SectionRun = async (context, record) => {
     "metadata-several-files",
     "protect-600-pages",
     "describe-plain",
+    // The tools that draw pages and read their text.
+    "jpg-every-page",
+    "jpg-photographs",
+    "png-pictures-of-every-kind",
+    "png-scripts",
+    "txt-600-pages",
+    "crop-white-margins",
   ];
   for (const id of timed) {
     const entry = context.samples.find(id);
@@ -657,7 +727,7 @@ const memory: SectionRun = async (context, record) => {
   const measure = async (job: string, tool: EngineTool, files: JobFile[], options: Record<string, unknown>, covered: boolean): Promise<Measurement | null> => {
     try {
       const sizes = files.map((file) => file.blob.size);
-      const estimate = estimatePeakBytes(tool, sizes);
+      const estimate = estimatePeakBytes(tool, sizes, options);
       if (assess(estimate, context.profile.budgetBytes) === "refuse") {
         record.skip(job, `Estimated at ${megabytes(estimate)} MB, which is more than this device class is given (${megabytes(context.profile.budgetBytes)} MB).`);
         return null;
@@ -729,6 +799,19 @@ const memory: SectionRun = async (context, record) => {
   await measure("400 JPEG pictures into one PDF (7.4 MB)", "jpg-to-pdf", await samples.repeated("landscape.jpg", 400), {}, true);
   await measure("a fax TIFF of 3 pages into a PDF (1.4 MB)", "png-to-pdf", await samples.repeated("fax.tiff", 1), {}, true);
   await measure("8 fax TIFF files into one PDF (11.5 MB)", "png-to-pdf", await samples.repeated("fax.tiff", 8), {}, true);
+
+  // The tools that draw pages: what a page costs comes on top of the file.
+  const report = await samples.repeated("report.pdf", 1);
+  const photos = await samples.repeated("photos.pdf", 1);
+  await measure("three pages of text as JPEG pictures at 150 dots per inch", "pdf-to-jpg", report, { quality: "normal" }, true);
+  await measure("three pages of text as PNG pictures at 300 dots per inch", "pdf-to-png", report, { quality: "high" }, true);
+  await measure("a picture file (8 MB) as JPEG pictures at 300 dots per inch", "pdf-to-jpg", photos, { quality: "high" }, true);
+  await measure("a picture file (8 MB) as PNG pictures at 300 dots per inch", "pdf-to-png", photos, { quality: "high" }, true);
+  await measure("a scan (12 MB) as JPEG pictures at 300 dots per inch", "pdf-to-jpg", await samples.repeated("scanned.pdf", 1), { quality: "high" }, true);
+  await measure("the photographs out of a picture file (8 MB)", "pdf-to-jpg", photos, { mode: "extract" }, true);
+  await measure("600 pages of text as JPEG pictures at 96 dots per inch (0.5 MB)", "pdf-to-jpg", await samples.repeated("large-600-pages.pdf", 1), { quality: "screen" }, true);
+  await measure("the text of 600 pages (0.5 MB)", "pdf-to-txt", await samples.repeated("large-600-pages.pdf", 1), {}, true);
+  await measure("the white margins of a picture file (8 MB)", "crop-pdf", photos, { mode: "auto" }, true);
 
   if (context.settings.heavy) {
     oneLarge.push(await measure("protect one file of 128 MB", "protect-pdf", large(128), password, true));

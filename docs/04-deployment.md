@@ -233,7 +233,7 @@ One machine with `QUEUE_MODE=external` and several workers handles a substantial
 
 ## 8. The static build
 
-`npm run build:static` writes a site of plain files to `out/`. It needs no server, no database and no Python: any static host can serve it. It contains only the tools that process files in the browser - 16 of the 46 since phase 2, step 2b (`docs/06-features-and-limitations.md`) - in 24 page files: the homepage, the list of tools, the 16 tool pages, privacy, security, terms, the engine check (`/engine-check`), and the not-found page in two files. No page of this build offers a tool that needs a server or speaks of one.
+`npm run build:static` writes a site of plain files to `out/`. It needs no server, no database and no Python: any static host can serve it. It contains only the tools that process files in the browser - 19 of the 46 since phase 3, step 3a (`docs/06-features-and-limitations.md`) - in 27 page files: the homepage, the list of tools, the 19 tool pages, privacy, security, terms, the engine check (`/engine-check`), and the not-found page in two files. No page of this build offers a tool that needs a server or speaks of one; the one choice of a local tool that still needs a server - recognising the text of scanned pages in PDF to TXT - is not offered.
 
 `APP_URL` is not needed for this build. Set it to the address the site will have - `APP_URL=https://pdf.example.org npm run build:static` - if the pages are to name their canonical address; without it they name none. An address of the build computer is refused.
 
@@ -253,8 +253,9 @@ What `out/engine/` holds, and when a browser fetches it:
 
 | File | Size, compressed at the highest Brotli setting | Fetched |
 | --- | ---: | --- |
-| `core-<checksum>.wasm` | 0.278 MB | by the first task of a visit |
-| `images-<checksum>.wasm` | 0.235 MB | by the first picture that is not a JPEG |
+| `core-<checksum>.wasm` | 0.297 MB | by the first task of a tool that does not have to see the pages: the 16 tools of phase 2, and Crop PDF by frame or fixed margins |
+| `render-<checksum>.wasm` | 1.42 MB (5.1 MB as it is) | instead of the core, by the first task of a tool that has to see the pages: PDF to JPG, PDF to PNG, PDF to TXT, Crop PDF with automatic margins. It holds the core |
+| `images-<checksum>.wasm` | 0.250 MB | by the first picture that is not a JPEG |
 | `fonts-<checksum>.wasm` | 0.060 MB | by the first text outside the Latin alphabet, with one of the font files |
 | `brotli-<checksum>.wasm` | 0.059 MB | by the first file whose streams are compressed with Brotli |
 | `saslprep-<checksum>.wasm` | 0.064 MB | by the first password beyond plain letters, digits and signs |
@@ -262,12 +263,12 @@ What `out/engine/` holds, and when a browser fetches it:
 | `DroidSansFallback-<checksum>.ttf` | 1.32 MB | by text in Chinese, Japanese or Korean |
 | `manifest.json`, `FONT-LICENSES.txt`, `THIRD-PARTY-LICENSES.txt` | | never by a page; the terms page links to the two licence files |
 
-Things a host has to do right, none of which has been checked on a real host yet (`docs/11-phase-2b-verification.md`, section 10):
+Things a host has to do right, none of which has been checked on a real host yet (`docs/11-phase-2b-verification.md`, section 10; `docs/13-phase-3a-verification.md`, section 11):
 
 - Send the headers. On a host that cannot (plain file storage), pages still carry their own policy, but the engine's worker is then protected by the lock-down alone.
 - Label `.wasm` files as `application/wasm`. Without it the engine still loads, more slowly.
 - Serve `.ttf` files. Their label does not matter: the worker reads them as bytes and compares them with their checksum.
-- Compress, `.wasm` and `.ttf` included. The core module is 0.278 MB at the highest Brotli setting; the test server, which compresses while it serves as hosts do (Brotli setting 9), sent 0.310 MB. The font files are 0.46 MB each and 3.56 MB as they are; a host that compresses them sends 0.19 MB and 1.32 MB.
+- Compress, `.wasm` and `.ttf` included. The core module is 0.297 MB at the highest Brotli setting; the test server, which compresses while it serves as hosts do (Brotli setting 9), sent 0.332 MB. For the module that draws pages the two figures are 1.42 and 1.61 MB - and 5.1 MB from a host that does not compress `.wasm` files, or leaves large files as they are. The font files are 0.46 MB each and 3.56 MB as they are; a host that compresses them sends 0.19 MB and 1.32 MB.
 - Serve `/tools` for `tools.html`. Cloudflare Pages and Netlify do; `vercel.json` asks Vercel to.
 - `Connection-Allowlist: (response-origin)` makes Chromium 152 and later refuse every connection to another origin, links included. The site has no such link. If one is ever added, it has to be allowed in that header (`scripts/harden-static.ts`).
 
@@ -278,4 +279,4 @@ Two things to know when building:
 
 To look at the build locally with the same headers: `npm run serve:static`, then http://localhost:4173.
 
-The sample files of the engine check (22 MB) are part of a build only while `public/check-samples/` exists. `npm run check:prepare` creates that folder from `tests/engine/reference/`; it is needed for a build that is to be verified, as in steps 2a and 2b. A build for visitors does not need the samples: delete `public/check-samples/` before making one.
+The sample files of the engine check (23 MB) are part of a build only while `public/check-samples/` exists. `npm run check:prepare` creates that folder from `tests/engine/reference/`; it is needed for a build that is to be verified, as in steps 2a, 2b and 3a. A build for visitors does not need the samples: delete `public/check-samples/` before making one.

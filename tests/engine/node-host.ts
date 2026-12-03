@@ -90,6 +90,7 @@ function fontFromDisk(name: string): Uint8Array {
 export function nodeEngine(): NodeEngine {
   const reports = installHostReports();
   let core: { bindings: Core; memory: CoreMemory } | null = null;
+  let render: { bindings: Core; memory: CoreMemory } | null = null;
   let images: { bindings: Images; memory: ImagesMemory } | null = null;
   let fonts: { bindings: Fonts; memory: FontsMemory } | null = null;
   let brotli: { bindings: Brotli; memory: BrotliMemory } | null = null;
@@ -98,7 +99,16 @@ export function nodeEngine(): NodeEngine {
   const loaded: string[] = [];
   const progress: Array<{ fraction: number; message: string }> = [];
   const host: JobHost = {
-    async core() {
+    async engine(kind) {
+      if (kind === "render") {
+        // The module that draws pages is called exactly like the core.
+        if (!render) {
+          const bindings = (await import("../../src/engine/generated/render.js")) as unknown as Core;
+          render = { bindings, memory: bindings.initSync({ module: moduleFromDisk("render") }) };
+          loaded.push("render");
+        }
+        return render;
+      }
       if (!core) {
         const bindings = (await import("../../src/engine/generated/core.js")) as unknown as Core;
         core = { bindings, memory: bindings.initSync({ module: moduleFromDisk("core") }) };
@@ -151,7 +161,7 @@ export function nodeEngine(): NodeEngine {
       progress.push({ fraction, message });
     },
     alive() {},
-    memoryBytes: () => [core, images, fonts, brotli, saslprep].reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0),
+    memoryBytes: () => [core, render, images, fonts, brotli, saslprep].reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0),
     modules: () => [...loaded],
     loadLog: () => ({ milliseconds: 0, loaded: [...loaded], transferBytes: loaded.map(() => null) }),
   };

@@ -9,8 +9,11 @@
  * copy different from the others (src/components/engine-check/big-file.ts). `picture:8` stands for
  * a JPEG file of 8 MB: the beginning of a real one, up to where its picture data starts, and then
  * bytes that do not compress. The engine reads the beginning and stores the rest as it is, so for
- * its memory this is a photo of that size. `path:<file>` stands for any file on this computer.
+ * its memory this is a photo of that size. `large:<name>` stands for a large file with real
+ * pictures (scripts/make-large-render-samples.py, written to tests/.tmp/large-render), and
+ * `path:<file>` for any file on this computer.
  */
+import { knownFailure } from "../../src/engine/failures";
 import { runJob } from "../../src/engine/jobs";
 import { estimatePeakBytes } from "../../src/engine/limits";
 import type { EngineTool } from "../../src/engine/protocol";
@@ -54,6 +57,8 @@ interface Spec {
   files: Array<[string, number]>;
   options: Record<string, unknown>;
   cipher?: "platform" | "engine";
+  /** The most the engine may hold, in bytes; without it there is no limit. */
+  memoryLimit?: number;
 }
 
 async function main(): Promise<void> {
@@ -75,8 +80,8 @@ async function main(): Promise<void> {
         return { blob: syntheticPicture(megabytes, made), name: `picture-${megabytes}-${made}.jpg` };
       });
     }
-    if (name.startsWith("path:")) {
-      const location = name.slice("path:".length);
+    if (name.startsWith("path:") || name.startsWith("large:")) {
+      const location = name.startsWith("path:") ? name.slice("path:".length) : join(CHECK_FOLDER, "..", "..", ".tmp", "large-render", name.slice("large:".length));
       const file = { blob: new Blob([readFileSync(location)]), name: basename(location) };
       return Array.from({ length: count }, () => file);
     }
@@ -84,23 +89,49 @@ async function main(): Promise<void> {
     return Array.from({ length: count }, () => file);
   });
   const started = performance.now();
-  const result = await runJob({ tool: spec.tool, files, options: spec.options, memoryLimit: 0, seed: "measure", cipher: spec.cipher, bulkThreshold: 65536 }, engine.host);
-  console.log(
-    JSON.stringify({
-      inputBytes: result.metrics.inputBytes,
-      outputBytes: result.metrics.outputBytes,
-      enginePeakBytes: result.metrics.enginePeakBytes,
-      memoryBytes: result.metrics.memoryBytes,
-      // What the page would assume for this job before it starts.
-      estimateBytes: estimatePeakBytes(
-        spec.tool,
-        files.map((file) => file.blob.size),
-      ),
-      milliseconds: performance.now() - started,
-      cipher: result.metrics.cipher,
-      modules: engine.loaded,
-    }),
+  // What the page would assume for this job before it starts.
+  const estimateBytes = estimatePeakBytes(
+    spec.tool,
+    files.map((file) => file.blob.size),
+    spec.options,
   );
+  try {
+    const result = await runJob({ tool: spec.tool, files, options: spec.options, memoryLimit: spec.memoryLimit ?? 0, seed: "measure", cipher: spec.cipher, bulkThreshold: 65536 }, engine.host);
+    console.log(
+      JSON.stringify({
+        inputBytes: result.metrics.inputBytes,
+        outputBytes: result.metrics.outputBytes,
+        outputs: result.outputs.length,
+        enginePeakBytes: result.metrics.enginePeakBytes,
+        memoryBytes: result.metrics.memoryBytes,
+        estimateBytes,
+        milliseconds: performance.now() - started,
+        cipher: result.metrics.cipher,
+        modules: engine.loaded,
+        notes: result.notes,
+      }),
+    );
+  } catch (thrown) {
+    // An answer of the engine instead of a result ("there is nothing to crop") has cost what it
+    // cost all the same; anything else is a failure of the measurement.
+    const failure = engine.reports.outOfMemory || engine.reports.panic ? null : knownFailure(thrown);
+    if (!failure) {
+      throw thrown;
+    }
+    console.log(
+      JSON.stringify({
+        inputBytes: files.reduce((sum, file) => sum + file.blob.size, 0),
+        outputBytes: 0,
+        outputs: 0,
+        enginePeakBytes: 0,
+        memoryBytes: engine.host.memoryBytes(),
+        estimateBytes,
+        milliseconds: performance.now() - started,
+        modules: engine.loaded,
+        answer: failure.code,
+      }),
+    );
+  }
 }
 
 void main();

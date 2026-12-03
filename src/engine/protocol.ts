@@ -5,7 +5,10 @@
  * itself and answers with `Blob`s. No file content ever passes through the page's own memory.
  */
 
-/** The tools that run on the visitor's device (docs/09-phase-2-plan.md, section 3.1). */
+/**
+ * The tools that run on the visitor's device: the 16 of phase 2 (docs/09-phase-2-plan.md,
+ * section 3.1) and, of phase 3, those the engine has so far (docs/12-phase-3-plan.md).
+ */
 export const LOCAL_TOOLS = [
   "merge-pdf",
   "split-pdf",
@@ -23,9 +26,28 @@ export const LOCAL_TOOLS = [
   "protect-pdf",
   "unlock-pdf",
   "change-permissions",
+  "pdf-to-jpg",
+  "pdf-to-png",
+  "pdf-to-txt",
 ] as const;
 
 export type LocalTool = (typeof LOCAL_TOOLS)[number];
+
+/**
+ * The module that runs a job. Every tool that only rearranges, marks or protects a PDF runs in
+ * the core. A tool that has to see what a page shows - to draw it, or to read its text - runs in
+ * the module that can draw pages. That module is several times the size of the core and holds
+ * the core as well, so a job fetches one of the two, never both; and a tool of the core never
+ * fetches the larger one.
+ */
+export type EngineKind = "core" | "render";
+
+const RENDER_TOOLS: ReadonlySet<string> = new Set(["pdf-to-jpg", "pdf-to-png", "pdf-to-txt"]);
+
+export function engineKindOf(tool: string, options: Record<string, unknown>): EngineKind {
+  // Trimming white margins automatically is the one way of cropping that has to look at the pages.
+  return RENDER_TOOLS.has(tool) || (tool === "crop-pdf" && options.mode === "auto") ? "render" : "core";
+}
 
 /** What the interface asks about a file before a task: can it be opened, and what does it say about itself. */
 export const ENGINE_QUESTIONS = ["describe-pdf", "document-info"] as const;
@@ -45,8 +67,11 @@ export function isEngineQuestion(tool: string): tool is EngineQuestion {
   return (ENGINE_QUESTIONS as readonly string[]).includes(tool);
 }
 
-/** The modules of the engine. Only `core` is needed by every job; the others are fetched by the job that needs them. */
-export type EngineModule = "core" | "images" | "fonts" | "brotli" | "saslprep";
+/**
+ * The modules of the engine. A job needs `core` or `render` (see `engineKindOf`); the others are
+ * fetched by the job that needs them.
+ */
+export type EngineModule = "core" | "render" | "images" | "fonts" | "brotli" | "saslprep";
 
 export interface JobFile {
   blob: Blob;

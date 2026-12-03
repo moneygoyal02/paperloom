@@ -257,7 +257,7 @@ if (strangers.length > 0) {
 for (const page of pages) {
   const text = readFileSync(page, "utf8");
   for (const [phrase, why] of [
-    ["Auto-trim", "the automatic mode of Crop PDF still needs the server"],
+    ["Recognise text in scanned pages", "recognising the text of scans (OCR) in PDF to TXT still needs the server"],
     ["still sends your files to the server", "the note of a tool that uses the server"],
     ["This choice still uses the server", "the note of a choice that uses the server"],
   ] as const) {

@@ -43,6 +43,15 @@ export function checkPdf(file, password = "") {
   return JSON.parse(python([path.join(HERE, "check_pdf.py"), file, password]));
 }
 
+/**
+ * A picture as Pillow reads it. With `against` - a PDF, a page number, a resolution - MuPDF draws
+ * that page as well and the two pictures are compared (tests/ui/check_picture.py).
+ */
+export function checkPicture(file, against = null) {
+  const parameters = against ? [against.pdf, String(against.page), String(against.dpi), ...(against.password ? [against.password] : [])] : [];
+  return JSON.parse(python([path.join(HERE, "check_picture.py"), file, ...parameters]));
+}
+
 /** The files of a ZIP archive as Python's zipfile reads them. */
 export function archiveMembers(file) {
   const script = [
@@ -331,6 +340,28 @@ function soundArchive(result) {
   return archive.members.length;
 }
 
+/**
+ * A picture of a page that shows what a second renderer shows. The two renderers do not draw the
+ * edge of a letter alike, so pixels differ a little everywhere there is text; nothing may be
+ * missing or out of place (docs/13-phase-3a-verification.md, "Drawing").
+ */
+function showsThePage(file, against, expected) {
+  const facts = checkPicture(file.path, against);
+  assert.ok(facts.ok, `${file.name}: ${facts.error}`);
+  assert.equal(facts.format, expected.format, file.name);
+  assert.equal(facts.mode, expected.mode, file.name);
+  assert.deepEqual([facts.width, facts.height], [facts.against.width, facts.against.height], `${file.name} has the size MuPDF gives the page`);
+  if (expected.dpi) {
+    assert.deepEqual(facts.dpi, [expected.dpi, expected.dpi], `${file.name} says at which resolution it was drawn`);
+  }
+  assert.ok(facts.against.meanDifference <= (expected.format === "JPEG" ? 5 : 4), `${file.name} differs from MuPDF's picture of the page by ${facts.against.meanDifference} of 255 on average`);
+  assert.ok(facts.against.coarseShare <= 0.005, `${file.name}: ${(facts.against.coarseShare * 100).toFixed(2)} % of the page looks different from MuPDF's picture`);
+  return facts;
+}
+
+/** The words of a text, in their order. */
+const wordsOf = (text) => text.split(/\s+/).filter(Boolean);
+
 const told = (result, facts, extra = {}) => ({
   outputs: result.files.map((file, index) => ({ name: file.name, bytes: file.bytes, ...(facts[index] ? { pages: facts[index].pages } : {}) })),
   ...(result.archive ? { archive: result.archive.name } : {}),
@@ -340,8 +371,10 @@ const told = (result, facts, extra = {}) => ({
 // --------------------------------------------------------------------------- the scenarios
 
 /**
- * `tool` is the tool a scenario uses; every one of the 16 local tools has at least one scenario
+ * `tool` is the tool a scenario uses; every one of the local tools has at least one scenario
  * that runs it from adding files to reading the result. `covers` names what else it shows.
+ * `draws` marks a scenario whose task has to see the pages: it runs in the module that draws
+ * them, and must not fetch the core as well; every other task must not fetch that module.
  */
 export const SCENARIOS = [
   {
@@ -564,6 +597,30 @@ export const SCENARIOS = [
     },
   },
   {
+    id: "crop-white-margins",
+    tool: "crop-pdf",
+    title: "Crop PDF: the white margins are found by looking at the pages",
+    covers: ["pages are drawn on the device"],
+    draws: true,
+    async run(ui, kit) {
+      await ui.openTool("crop-pdf");
+      await ui.upload([kit.files.report]);
+      await ui.wait(() => Boolean(document.querySelector('[data-testid="crop-frame"]')));
+      await ui.choose("Auto-trim");
+      await ui.run();
+      const result = await ui.results(kit.folder("crop-white-margins"));
+      const facts = sound(result.files[0]);
+      assert.equal(facts.pages, 3);
+      const before = checkPdf(kit.files.report);
+      for (const [index, [width, height]] of facts.sizes.entries()) {
+        assert.ok(width < before.sizes[index][0] - 30 && height < before.sizes[index][1] - 200, `page ${index + 1} is ${width} x ${height} points: its margins are gone`);
+      }
+      // Nothing of the pages is lost: a reader finds the same words.
+      assert.deepEqual(facts.texts.map(wordsOf), before.texts.map(wordsOf));
+      return told(result, [facts], { pageSize: facts.sizes[0] });
+    },
+  },
+  {
     id: "repair",
     tool: "repair-pdf",
     title: "Repair PDF: a file whose table of contents is destroyed",
@@ -629,6 +686,137 @@ export const SCENARIOS = [
       const facts = sound(result.files[0]);
       assert.equal(facts.pages, 4, "one page for the PNG and three for the TIFF");
       return told(result, [facts]);
+    },
+  },
+  {
+    id: "pdf-to-jpg",
+    tool: "pdf-to-jpg",
+    title: "PDF to JPG: three pages become three pictures, in one ZIP archive",
+    covers: ["pages are drawn on the device", "ZIP download"],
+    draws: true,
+    async run(ui, kit) {
+      await ui.openTool("pdf-to-jpg");
+      await ui.addFiles([kit.files.report]);
+      await ui.run();
+      const result = await ui.results(kit.folder("pdf-to-jpg"));
+      assert.equal(result.files.length, 3);
+      assert.deepEqual(
+        result.files.map((file) => file.name.replace(/^.*-page-/, "page-")),
+        ["page-01.jpg", "page-02.jpg", "page-03.jpg"],
+      );
+      const facts = result.files.map((file, index) => showsThePage(file, { pdf: kit.files.report, page: index + 1, dpi: 150 }, { format: "JPEG", mode: "RGB", dpi: 150 }));
+      assert.deepEqual([facts[0].width, facts[0].height], [1241, 1754], "a sheet of A4 at 150 dots per inch");
+      const members = soundArchive(result);
+      return told(result, [], { pictures: facts.map((entry) => `${entry.width} x ${entry.height}, ${entry.against.meanDifference} from MuPDF's`), archiveMembers: members });
+    },
+  },
+  {
+    id: "pdf-to-png",
+    tool: "pdf-to-png",
+    title: "PDF to PNG: one page of a protected file, for the screen, on a transparent ground",
+    covers: ["pages are drawn on the device", "password prompt"],
+    draws: true,
+    async run(ui, kit) {
+      await ui.openTool("pdf-to-png");
+      await ui.upload([kit.files.locked]);
+      await ui.type("#pdf-password", kit.secrets.samplePassword);
+      await ui.page.keyboard.press("Enter");
+      await ui.wait(() => !document.querySelector("#pdf-password") && Boolean(document.querySelector('[data-testid="file-card"] canvas')));
+      await ui.choose("Screen");
+      await ui.fill(await ui.field("Pages"), "2");
+      await ui.toggle("Transparent background", true);
+      await ui.run();
+      const result = await ui.results(kit.folder("pdf-to-png"));
+      assert.equal(result.files.length, 1);
+      assert.match(result.files[0].name, /-page-02\.png$/);
+      const facts = showsThePage(result.files[0], { pdf: kit.files.locked, page: 2, dpi: 96, password: kit.secrets.samplePassword }, { format: "PNG", mode: "RGBA", dpi: 96 });
+      assert.deepEqual([facts.width, facts.height], [794, 1123], "a sheet of A4 at 96 dots per inch");
+      // A page of text: most of the paper shows through, and the ink of the letters does not.
+      assert.ok(facts.clearShare > 0.5 && facts.clearShare < 0.999, `where the page shows nothing the picture is clear (${facts.clearShare} of it)`);
+      assert.ok(facts.opaqueShare > 0.0005, `where the page shows something the picture is not (${facts.opaqueShare} of it)`);
+      return told(result, [], { picture: `${facts.width} x ${facts.height}, ${facts.clearShare} of it clear` });
+    },
+  },
+  {
+    id: "pictures-out-of-a-pdf",
+    tool: "pdf-to-jpg",
+    title: "PDF to JPG: the four photographs of a file are taken out of it",
+    covers: ["pictures inside a file are unpacked on the device", "ZIP download"],
+    draws: true,
+    async run(ui, kit) {
+      await ui.openTool("pdf-to-jpg");
+      await ui.addFiles([kit.files.photos]);
+      await ui.choose("Embedded images");
+      await ui.run();
+      const result = await ui.results(kit.folder("pictures-out-of-a-pdf"));
+      assert.equal(result.files.length, 4);
+      const facts = result.files.map((file) => checkPicture(file.path));
+      for (const [index, entry] of facts.entries()) {
+        assert.ok(entry.ok && entry.format === "JPEG", `${result.files[index].name}: ${entry.error ?? entry.format}`);
+        assert.deepEqual([entry.width, entry.height, entry.mode], [2400, 1800, "RGB"], `${result.files[index].name} has the size it has inside the file`);
+      }
+      soundArchive(result);
+      return told(result, [], { pictures: facts.map((entry) => `${entry.width} x ${entry.height}`) });
+    },
+  },
+  {
+    id: "pdf-to-txt",
+    tool: "pdf-to-txt",
+    title: "PDF to TXT: the text of two files, one text file each",
+    covers: ["text is read on the device", "several files, one result each"],
+    draws: true,
+    async run(ui, kit) {
+      await ui.openTool("pdf-to-txt");
+      await ui.addFiles([kit.files.report, kit.files.appendix]);
+      await ui.run();
+      const result = await ui.results(kit.folder("pdf-to-txt"));
+      assert.equal(result.files.length, 2);
+      const words = [];
+      for (const [index, source] of [kit.files.report, kit.files.appendix].entries()) {
+        assert.match(result.files[index].name, /\.txt$/);
+        const text = readFileSync(result.files[index].path, "utf8");
+        const pages = checkPdf(source).texts;
+        assert.deepEqual(text.match(/^--- Page \d+ ---$/gm), pages.map((_, page) => `--- Page ${page + 1} ---`), `${result.files[index].name} names every page`);
+        // A second reader of the PDF finds the same words on every page. (It gives them in the
+        // order of the file, this tool as they stand on the page: the words are compared, not their order.)
+        const ours = text.split(/^--- Page \d+ ---$/m).slice(1).map(wordsOf);
+        assert.deepEqual(
+          ours.map((page) => [...page].sort()),
+          pages.map((page) => wordsOf(page).sort()),
+          `${result.files[index].name} holds the words MuPDF reads`,
+        );
+        words.push(ours.flat().length);
+      }
+      assert.match(readFileSync(result.files[0].path, "utf8"), /Alpha page 1/);
+      assert.match(readFileSync(result.files[1].path, "utf8"), /Beta page 1/);
+      soundArchive(result);
+      return told(result, [], { words });
+    },
+  },
+  {
+    id: "pdf-to-txt-of-a-scan",
+    tool: "pdf-to-txt",
+    title: "PDF to TXT: a scan has no text of its own, and the answer says so",
+    covers: ["an answer of the engine instead of a result"],
+    draws: true,
+    async run(ui, kit) {
+      // What a second reader finds in the scan. The file of the network test carries one line of
+      // text on its first page (its marker); the file of the browser test carries none.
+      const pages = checkPdf(kit.files.scanned).texts;
+      await ui.openTool("pdf-to-txt");
+      await ui.addFiles([kit.files.scanned]);
+      await ui.start();
+      const outcome = await ui.outcome();
+      if (pages.every((page) => page.trim() === "")) {
+        assert.equal(outcome.state, "error", `a scan gives no text file: ${outcome.text}`);
+        assert.match(outcome.text, /has no selectable text - it looks like a scanned document/);
+        return { outputs: [], refused: true };
+      }
+      assert.equal(outcome.state, "result", `the one line of text in the file is read: ${outcome.text}`);
+      const result = await ui.results(kit.folder("pdf-to-txt-of-a-scan"));
+      const text = readFileSync(result.files[0].path, "utf8");
+      assert.deepEqual(text.split(/^--- Page \d+ ---$/m).slice(1).map(wordsOf), pages.map(wordsOf), "the text file holds that line and nothing else: the pictures of the pages are not read");
+      return told(result, [], { words: wordsOf(pages.join(" ")).length });
     },
   },
   {
@@ -857,6 +1045,9 @@ export const LOCAL_TOOL_SLUGS = [
   "protect-pdf",
   "unlock-pdf",
   "change-permissions",
+  "pdf-to-jpg",
+  "pdf-to-png",
+  "pdf-to-txt",
 ];
 
 /** A folder for the results of each scenario, below `root`. */

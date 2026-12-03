@@ -94,17 +94,18 @@ export class EngineClient {
   }
 
   /** Whether a task fits this device: run it, warn first, or refuse. */
-  admit(tool: EngineTool, files: Array<{ blob: Blob }>): Admission {
+  admit(tool: EngineTool, files: Array<{ blob: Blob }>, options: Record<string, unknown> = {}): Admission {
     const estimateBytes = estimatePeakBytes(
       tool,
       files.map((file) => file.blob.size),
+      options,
     );
     return { verdict: assess(estimateBytes, this.profile.budgetBytes), estimateBytes, budgetBytes: this.profile.budgetBytes };
   }
 
   /** Run a tool. The result holds `Blob`s that exist in this tab only. */
   run(tool: EngineTool, files: JobFile[], options: Record<string, unknown>, settings: RunSettings = {}): Running<JobResult> {
-    const admission = this.admit(tool, files);
+    const admission = this.admit(tool, files, options);
     if (admission.verdict === "refuse" || (admission.verdict === "warn" && !settings.accepted)) {
       const refused = admission.verdict === "refuse";
       return {

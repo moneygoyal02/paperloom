@@ -1100,31 +1100,36 @@ async function localTools() {
       [],
       "tools without a run",
     );
-    for (const wanted of ["password prompt", "damaged file", "batch", "ZIP download", "cancel", "memory estimate, warning and refusal"]) {
+    for (const wanted of ["password prompt", "damaged file", "batch", "ZIP download", "cancel", "memory estimate, warning and refusal", "pages are drawn on the device", "text is read on the device"]) {
       assert.ok(SCENARIOS.some((scenario) => scenario.covers.includes(wanted)), `no run covers: ${wanted}`);
     }
   });
 
   // The files of these runs are made only if one of the runs is wanted (ONLY=... leaves most out).
-  const smallScreens = (viewport) => `on this device, ${viewport} size: merge, split, rotate, page numbers, protect, unlock`;
+  const smallScreens = (viewport) => `on this device, ${viewport} size: merge, split, rotate, page numbers, protect, unlock, pages as pictures`;
   const names = [...SCENARIOS.map((scenario) => `on this device: ${scenario.title}`), smallScreens("tablet"), smallScreens("mobile")];
   const wanted = names.some((name) => !process.env.ONLY || name.toLowerCase().includes(process.env.ONLY.toLowerCase()));
   const prepared = wanted ? prepareLocalFiles() : null;
   const folders = resultFolders(path.join(ROOT, "tests", ".tmp", "local-results"));
   const kit = prepared ? { files: prepared.files, secrets: prepared.secrets, folder: folders } : null;
 
+  // The runs whose result is shown in docs/screenshots, with the name of the picture.
+  const pictured = { "pdf-to-jpg": "desktop-pages-as-pictures", "crop-white-margins": "desktop-crop-white-margins" };
   for (const scenario of SCENARIOS) {
     await step(`on this device: ${scenario.title}`, async () => {
       const page = await newPage("desktop");
       const ui = new Ui(page, { kind: "puppeteer", base: server.url });
       await scenario.run(ui, kit);
       assertNothingSent(page, scenario.id);
+      if (pictured[scenario.id]) {
+        await shot(page, pictured[scenario.id]);
+      }
       await page.close();
     });
   }
 
   // The same workflows where the options are below the files and the action button is pinned to the screen.
-  const onSmallScreens = ["merge", "split-zip", "rotate-batch", "page-numbers", "protect", "unlock-password-prompt"];
+  const onSmallScreens = ["merge", "split-zip", "rotate-batch", "page-numbers", "protect", "unlock-password-prompt", "pdf-to-jpg"];
   for (const viewport of ["tablet", "mobile"]) {
     await step(smallScreens(viewport), async () => {
       const page = await newPage(viewport);
@@ -1140,7 +1145,7 @@ async function localTools() {
     });
   }
 
-  await step("all 46 tool pages say where they work: 16 on this device, 30 on the server of this build", async () => {
+  await step("all 46 tool pages say where they work: 19 on this device, 27 on the server of this build", async () => {
     const page = await newPage("desktop");
     await open(page, "/tools");
     const tools = await page.evaluate(
@@ -1174,24 +1179,38 @@ async function localTools() {
     await page.close();
   });
 
-  await step("crop, automatic trimming: the one task of a local tool that still uses the server says so, and uploads only when it starts", async () => {
+  await step("PDF to TXT, recognising the text of a scan: the one task of a local tool that still uses the server says so, and uploads only when it starts", async () => {
     const page = await newPage("desktop");
-    await open(page, "/crop-pdf");
-    await upload(page, ["report.pdf"]);
-    await page.waitForSelector('[data-testid="crop-frame"]');
+    await open(page, "/pdf-to-txt");
+    await upload(page, ["scanned.pdf"]);
+    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]')?.textContent.trim() === "Ready", { timeout: 60_000 });
     assert.equal(await page.$eval('aside [data-testid="place-note"]', (note) => note.getAttribute("data-place")), "device");
-    await clickText(page, "aside label", "Auto-trim");
+    const switched = await page.evaluate(() => {
+      const row = [...document.querySelectorAll("aside label")].find((element) => element.querySelector('input[role="switch"]') && element.textContent.trim().startsWith("Recognise text in scanned pages"));
+      row?.querySelector("input").click();
+      return Boolean(row);
+    });
+    assert.ok(switched, "the build with a server offers to recognise the text of scans");
     await page.waitForFunction(() => document.querySelector('aside [data-testid="place-note"]')?.getAttribute("data-place") === "server");
-    assertNothingSent(page, "choosing the automatic mode");
-    await shot(page, "desktop-crop-automatic");
-    await runTool(page);
+    assertNothingSent(page, "choosing to have the text recognised");
+    await shot(page, "desktop-text-recognition");
+    await runTool(page, 300_000);
     const uploads = page.sent.filter((request) => request.method === "POST" && /\/api\/uploads/.test(request.url));
     assert.equal(uploads.length, 1, "the file was uploaded once, when the task started");
     assert.match(await page.$eval('[data-testid="result-place"]', (element) => element.textContent), /Available for/, "the result is on the server and says so");
-    const checked = await inspectResult(page, "info");
-    assert.equal(checked.local, false);
-    const [width, height] = checked.inspect.pageSizes[0];
-    assert.ok(width < 560 && height < 400, `the white margins were trimmed (the page is ${width} x ${height})`);
+    const text = await page.evaluate(async () => (await fetch(document.querySelector('[data-testid="output-link"]').getAttribute("href"))).text());
+    assert.match(text, /Alpha page 1/, "the text of the scan was recognised");
+    assert.match(text, /Quarterly revenue/);
+    await page.close();
+  });
+
+  await step("PDF to TXT of the same scan without that choice stays on the device, and says that a scan has no text", async () => {
+    const page = await newPage("desktop");
+    await open(page, "/pdf-to-txt");
+    await upload(page, ["scanned.pdf"]);
+    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]')?.textContent.trim() === "Ready", { timeout: 60_000 });
+    await assert.rejects(runTool(page), /has no selectable text - it looks like a scanned document/);
+    assertNothingSent(page, "a scan without text recognition");
     await page.close();
   });
 

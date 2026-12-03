@@ -2,7 +2,8 @@
 // of the engine, in the exact version of local-engine/Cargo.lock, has a known vulnerability.
 //
 //   npm run check:advisories
-//   node scripts/check-engine-advisories.mjs --write docs/verification/phase-2b/rust-advisories.json
+//   node scripts/check-engine-advisories.mjs --write docs/verification/phase-3a/rust-advisories.json
+//                                     (the folder of the step that is being verified)
 //
 // A development-time check: it sends the names and versions of open-source packages to
 // api.osv.dev and nothing else. It needs no Rust toolchain. (`cargo audit` does the same from a

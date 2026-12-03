@@ -6,8 +6,8 @@ The workspace was empty (no existing repository or framework), so the recommende
 > `docs/08-local-processing-plan.md`: accounts, plans, billing, API keys and history are gone,
 > and every visitor is anonymous. The server is transitional - phases 2 to 5 of that plan move
 > the processing into the browser and remove it. Since phase 2, sixteen tools run in the browser
-> and no longer use the server; that path is described in section 9. The other thirty tools use
-> the design of sections 1 to 8 unchanged.
+> and no longer use the server, and since the first step of phase 3 nineteen; that path is
+> described in section 9. The other 27 tools use the design of sections 1 to 8 unchanged.
 
 ## 1. Overview
 
@@ -161,12 +161,14 @@ The tests behind each item are listed in `docs/05-testing.md`.
 | Development from another device | Next.js gives its hot-reload connection only to pages on localhost, so a page opened from a phone through the computer's network address loaded but never became interactive | `next.config.ts` allows the computer's own addresses and name in development, plus the hosts in `DEV_ALLOWED_ORIGINS` |
 | Dropping files | The upload box and the page-wide handler both added dropped files | Only the page-wide handler in `src/components/tool/tool-workspace.tsx` takes drops; the box shows that it is a target |
 
-## 9. The local engine (phase 2 of the local-processing plan)
+## 9. The local engine (phases 2 and 3 of the local-processing plan)
 
-Sixteen of the 46 tools no longer use anything of sections 1 to 7: they run in the visitor's
-browser. This section describes that path as it is built. The plan behind it is
-`docs/09-phase-2-plan.md`; what was measured is in `docs/10-phase-2-verification.md` (the
-foundation, step 2a) and `docs/11-phase-2b-verification.md` (the 16 tools, step 2b).
+Nineteen of the 46 tools no longer use anything of sections 1 to 7: they run in the visitor's
+browser. This section describes that path as it is built. The plans behind it are
+`docs/09-phase-2-plan.md` and `docs/12-phase-3-plan.md`; what was measured is in
+`docs/10-phase-2-verification.md` (the foundation, step 2a), `docs/11-phase-2b-verification.md`
+(the 16 tools of phase 2, step 2b) and `docs/13-phase-3a-verification.md` (pages as pictures and
+as text, step 3a).
 
 ### 9.1 Overview
 
@@ -187,7 +189,9 @@ Tool page (React)                                  src/components/tool/*
         |  collects each result as a Blob while it is written
         v
    WebAssembly modules, built from Rust            local-engine/  ->  public/engine/<module>-<checksum>.wasm
-        core      every one of the 16 tools        fetched with the first task
+        core      the 16 tools of phase 2          fetched with the first task that does not have to see a page
+        render    the core, and a renderer:        fetched INSTEAD of the core by a task that has to see pages
+                  pages as pictures, their text    (PDF to JPG, PDF to PNG, PDF to TXT, automatic cropping)
         images    PNG, WebP, GIF, BMP, TIFF        fetched with the first picture that is not a JPEG
         fonts     cuts a font down to used glyphs  fetched with the first text outside the Latin alphabet,
                                                    together with the font file that has the characters
@@ -206,6 +210,8 @@ with, byte for byte (`tests/engine/reference/`).
 local-engine/crates/
   core             the engine: no browser, file-system or network code
   wasm             the browser interface of the core (wasm-bindgen)
+  render           the tools that have to see a page: drawing, reading text (section 9.6)
+  wasm-render      the browser interface of core and render together - the same interface as `wasm`
   images           picture decoders, a module of its own
   fonts            font reader and subsetter, a module of its own
   brotli           the Brotli decoder, a module of its own
@@ -265,16 +271,20 @@ next to them (`public/engine/FONT-LICENSES.txt`).
 
 ### 9.4 The page side
 
-- `src/lib/tools/registry.ts` gives every tool the field `execution`. Sixteen tools are `local`;
-  one of them, Crop PDF, has a mode that still needs the server (`needsServer`: trimming white
-  margins automatically needs to see what a page draws, which comes with phase 3).
+- `src/lib/tools/registry.ts` gives every tool the field `execution`. Nineteen tools are
+  `local`; one of them, PDF to TXT, has a choice that still needs the server (`needsServer`:
+  recognising the text of scanned pages, which comes later in phase 3).
+- `src/engine/protocol.ts` says which module runs a job (`engineKindOf`): the one that draws
+  pages for the three tools of step 3a and for Crop PDF when it has to find the margins itself,
+  the core for everything else.
 - `src/components/tool/use-uploads.ts`, `use-job.ts`, `result-panel.tsx` and
   `tool-workspace.tsx` choose between the engine client and the server path by that field. For a
   local tool a chosen file is checked by content in the page (`src/lib/sniff-content.ts`, the
   rules of the server) and is ready at once; the task runs in the worker; the result is an
   address of this tab (`blob:`) and several results become a ZIP archive in the worker.
-- `src/engine/limits.ts` estimates the memory a task will take from the tool and the sizes of
-  its files, and puts the device into a class with a budget. Up to half of the budget the task
+- `src/engine/limits.ts` estimates the memory a task will take from the tool, the sizes of its
+  files and, for a task that draws pages, the resolution asked for, and puts the device into a
+  class with a budget. Up to half of the budget the task
   runs, up to the whole budget the visitor is asked first, above it the task is refused before it
   starts; the limit of the device is shown next to the file list. The engine's own limit is the
   second guard.
@@ -286,11 +296,49 @@ next to them (`public/engine/FONT-LICENSES.txt`).
 
 | Build | Command | Contains |
 | --- | --- | --- |
-| Development and server | `npm run dev`, `npm run build` | All 46 tools: 16 through the local engine, 30 through the server, each marked on its page |
-| Static | `npm run build:static` | The 16 local tools only, as files for any static host. `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a server tool, a server text, an address of another origin or an engine file outside the manifest is in it |
+| Development and server | `npm run dev`, `npm run build` | All 46 tools: 19 through the local engine, 27 through the server, each marked on its page |
+| Static | `npm run build:static` | The 19 local tools only, as files for any static host. `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a server tool, a server text, an address of another origin or an engine file outside the manifest is in it |
 
 The engine modules are committed under names that carry their checksums, with a manifest
 (`public/engine/manifest.json`), so installing and building need no Rust toolchain.
 `npm run build:engine` builds them again, checks their size budgets and writes
 `public/engine/THIRD-PARTY-LICENSES.txt`, the licences of the packages that are compiled into
 them.
+
+### 9.6 Seeing pages (phase 3, step 3a)
+
+```
+local-engine/crates/render/src
+  doc.rs        a file opened twice: by the core, which knows passwords and repairs and gives the
+                answers a visitor gets, and by the renderer, which reads the same bytes - or, for a
+                file that was protected or repaired, the document as the core has it
+  draw.rs       a page as pixels; one canvas for all pages of a job
+  encode.rs     pixels as a PNG file; jpeg.rs: as a JPEG file
+  to_images.rs  PDF to JPG, PDF to PNG: pages as pictures, or the pictures a file holds
+  text.rs       the text of a page: glyphs to lines to blocks, in two orders; forms.rs: Arabic letters
+                from the shapes a PDF stores them as
+  to_text.rs    PDF to TXT
+  crop_auto.rs  Crop PDF, margins found by looking at the pages
+```
+
+- **The renderer is the crate `hayro`**, in one fixed version, used as it is. What it draws and
+  the text it reports were compared with MuPDF on a set of files from five other programs before
+  anything was built on it, and at the end of the step on one more page, put together by hand,
+  with pictures in the encodings of scanners; `docs/12-phase-3-plan.md`, section 3.2, has the
+  thresholds, and `docs/13-phase-3a-verification.md` the results. MuPDF is a development tool
+  here, run from outside; nothing of it ships.
+- **The module holds the core.** A tool that reads a page with the renderer and writes a PDF with
+  the core needs both in one memory, so `wasm-render` is built from both crates and offers the
+  interface of `wasm`. A job fetches one of the two modules.
+- **What cannot be drawn is said.** The renderer leaves out what it cannot read - a font, a
+  picture - and goes on. `doc.rs` listens to what it leaves out; the result of the job carries a
+  note that names the file and what is missing, and automatic cropping refuses a file it could
+  not see completely.
+- **Pictures are the one result that the native build does not give byte for byte**, because it
+  draws with other instructions of the processor. `docs/12-phase-3-plan.md`, section 3.6, says
+  how the reference handles that.
+- **Memory** is what this module is built around: one canvas, results that leave as they are
+  made, a renderer that is made to forget, a limit of 40 million pixels for a picture, and a
+  look at the size of a page before it is drawn (`docs/12-phase-3-plan.md`, section 3.5).
+- **JPEG files are written by the engine itself** (`jpeg.rs`), because the encoders at hand keep
+  a picture two more times while they write it.

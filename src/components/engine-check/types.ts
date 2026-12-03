@@ -19,6 +19,11 @@ export interface CheckCase {
   bulk?: boolean;
   /** The engine modules the case needs: it ends with all of them fetched, and fetches no other. */
   modules?: string[];
+  /**
+   * The files are pictures (PDF to JPG, PDF to PNG): the expected ones are those of the
+   * WebAssembly engine, and `expected.native` says how far the native ones are from them.
+   */
+  pictures?: boolean;
   inputBytes: number;
   expected: {
     error?: string;
@@ -26,6 +31,8 @@ export interface CheckCase {
     stats?: Record<string, unknown>;
     notes?: string[];
     nativePeakBytes?: number;
+    /** For a case with `pictures`: the files of the native engine, and the difference to the expected ones in levels of 255. */
+    native?: Array<{ size: number; sha256: string; largestDifference: number; meanDifference: number }>;
   };
 }
 

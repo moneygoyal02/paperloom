@@ -2,6 +2,14 @@
 // every case (scripts/engine-check-cases.mjs). The WebAssembly build has to produce the same
 // files, byte for byte - in the test process and in every browser.
 //
+// One kind of case is the exception: those whose files are pictures (`pictures: true`: PDF to
+// JPG, PDF to PNG). The native engine draws, decodes and scales with the widest instructions of
+// its processor and rounds some pixels differently: a handful of edge pixels by one level of 255
+// on a page of text, more on photographs and gradients. For these cases the expected files are
+// those of the WebAssembly build as it ships (public/engine), which every browser has to
+// reproduce byte for byte; that they show what the native files show is checked here, picture by
+// picture, and recorded with the case.
+//
 //   npm run check:reference
 //
 // Only needed after a change to the engine or to the cases, together with `npm run build:engine`.
@@ -24,7 +32,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { BULK_THRESHOLD, CASES, OTHER_WRITERS, SAMPLES } from "./engine-check-cases.mjs";
+import { BULK_THRESHOLD, CASES, OTHER_WRITERS, RENDER_SAMPLES, SAMPLES } from "./engine-check-cases.mjs";
 import { BROTLI_SAMPLES, writeBrotliSamples } from "./make-brotli-samples.mjs";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -47,7 +55,7 @@ if (!binary) {
 mkdirSync(referenceFiles, { recursive: true });
 const python = join(projectRoot, "engine", ".venv", windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
 const UNICODE_SAMPLE = "locked-unicode.pdf";
-const ownScripts = new Set([...Object.keys(BROTLI_SAMPLES), UNICODE_SAMPLE, ...OTHER_WRITERS]);
+const ownScripts = new Set([...Object.keys(BROTLI_SAMPLES), UNICODE_SAMPLE, ...OTHER_WRITERS, ...Object.keys(RENDER_SAMPLES)]);
 const missing = SAMPLES.filter((name) => !existsSync(join(referenceFiles, name)));
 if (missing.length > 0) {
   const fromSuite = missing.filter((name) => !ownScripts.has(name));
@@ -86,6 +94,18 @@ if (missing.length > 0) {
       { stdio: "inherit" },
     );
   }
+  // For the tools that draw pages: written with PyMuPDF and Chromium, together with the larger
+  // set the renderer is compared with MuPDF on.
+  const forDrawing = missing.filter((name) => name in RENDER_SAMPLES);
+  if (forDrawing.length > 0) {
+    const written = join(projectRoot, "tests", ".tmp", "render-samples");
+    if (forDrawing.some((name) => !existsSync(join(written, RENDER_SAMPLES[name])))) {
+      execFileSync(python, ["-W", "ignore", join(projectRoot, "scripts", "make-render-samples.py"), written], { stdio: "inherit" });
+    }
+    for (const name of forDrawing) {
+      copyFileSync(join(written, RENDER_SAMPLES[name]), join(referenceFiles, name));
+    }
+  }
   console.log(`[check:reference] new sample files: ${missing.join(", ")}`);
 }
 for (const name of readdirSync(referenceFiles)) {
@@ -101,6 +121,9 @@ const samples = SAMPLES.map((name) => {
   const file = join(referenceFiles, name);
   return { name, bytes: statSync(file).size, sha256: sha256(readFileSync(file)) };
 });
+
+/** The files of the native engine for the cases whose expected files are those of the WebAssembly engine. */
+const nativePictures = mkdtempSync(join(tmpdir(), "paperloom-native-"));
 
 const cases = CASES.map((entry) => {
   const outputDir = mkdtempSync(join(tmpdir(), "paperloom-check-"));
@@ -132,6 +155,10 @@ const cases = CASES.map((entry) => {
     if (written !== answer.outputs.length) {
       throw new Error(`${entry.id}: ${written} files were written for ${answer.outputs.length} results.`);
     }
+    if (entry.pictures) {
+      // Kept until they have been compared with the files of the WebAssembly engine.
+      answer.outputs.forEach(({ file }, index) => copyFileSync(join(outputDir, file), join(nativePictures, `${entry.id}-${index}`)));
+    }
   }
   rmSync(outputDir, { recursive: true, force: true });
 
@@ -143,6 +170,65 @@ const cases = CASES.map((entry) => {
   const inputBytes = entry.files.reduce((sum, input) => sum + statSync(join(referenceFiles, input.name)).size, 0);
   return { ...entry, seed, inputBytes, expected };
 });
+
+// The cases whose expected files are those of the WebAssembly engine: run with the modules that
+// ship, compared with the native files picture by picture.
+/** The largest difference of a colour of a pixel, of 255, between the two engines: PNG files hold the pixels themselves. */
+const LARGEST_DIFFERENCE = 3;
+/** JPEG files are compared by their mean: the format spreads a difference of one level over its neighbours. */
+const MEAN_DIFFERENCE = 0.5;
+const pictureCases = cases.filter((entry) => entry.pictures);
+if (pictureCases.length > 0) {
+  const fromModule = mkdtempSync(join(tmpdir(), "paperloom-module-"));
+  const wanted = join(fromModule, "cases.json");
+  writeFileSync(wanted, JSON.stringify(pictureCases.map(({ id, tool, files, options, seed }) => ({ id, tool, files, options, seed }))));
+  const ran = spawnSync(process.execPath, ["--import", "tsx", join(projectRoot, "tests", "engine", "browser-module-job.ts"), wanted, fromModule], { cwd: projectRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const line = ran.stdout.trim().split("\n").pop() ?? "";
+  if (!line.startsWith("[")) {
+    throw new Error(`The WebAssembly engine did not run the picture cases (was it built? npm run build:engine): ${(ran.stderr || ran.stdout).trim().split("\n").slice(-3).join(" ")}`);
+  }
+  const answers = JSON.parse(line);
+  const pairs = [];
+  for (const [position, entry] of pictureCases.entries()) {
+    const answer = answers[position];
+    const native = entry.expected.outputs;
+    if (answer.error || answer.outputs.length !== native.length) {
+      throw new Error(`${entry.id}: the WebAssembly engine gave ${answer.error ?? `${answer.outputs.length} files`}, the native engine ${native.length} files.`);
+    }
+    for (const [index, output] of answer.outputs.entries()) {
+      if (output.name !== native[index].name || output.mime !== native[index].mime || JSON.stringify(output.facts) !== JSON.stringify(native[index].facts)) {
+        throw new Error(`${entry.id}: file ${index + 1} of the WebAssembly engine is not the file of the native engine (${output.name}, ${JSON.stringify(output.facts)}).`);
+      }
+      pairs.push([join(nativePictures, `${entry.id}-${index}`), join(fromModule, output.stored)]);
+    }
+    if (JSON.stringify(answer.stats) !== JSON.stringify(entry.expected.stats) || JSON.stringify(answer.notes) !== JSON.stringify(entry.expected.notes)) {
+      throw new Error(`${entry.id}: the WebAssembly engine reports other statistics or notes than the native engine.`);
+    }
+  }
+  const listed = join(fromModule, "pairs.json");
+  writeFileSync(listed, JSON.stringify(pairs));
+  const compared = JSON.parse(execFileSync(python, [join(projectRoot, "scripts", "compare-pictures.py"), listed], { encoding: "utf8" }).trim().split("\n").pop());
+  let pair = 0;
+  for (const [position, entry] of pictureCases.entries()) {
+    const native = entry.expected.outputs;
+    entry.expected.native = native.map((output) => ({ size: output.size, sha256: output.sha256 }));
+    entry.expected.outputs = answers[position].outputs.map((output, index) => {
+      const difference = compared[pair];
+      pair += 1;
+      const within = difference.same && (output.mime === "image/png" ? difference.largest <= LARGEST_DIFFERENCE : difference.mean <= MEAN_DIFFERENCE);
+      if (!within) {
+        throw new Error(`${entry.id}: file ${index + 1} of the WebAssembly engine does not show what the file of the native engine shows (${JSON.stringify(difference)}).`);
+      }
+      entry.expected.native[index].largestDifference = difference.largest;
+      entry.expected.native[index].meanDifference = difference.mean;
+      return { name: output.name, size: output.size, mime: output.mime, facts: output.facts, sha256: output.sha256 };
+    });
+  }
+  rmSync(fromModule, { recursive: true, force: true });
+  const same = pictureCases.flatMap((entry) => entry.expected.native.map((file, index) => file.sha256 === entry.expected.outputs[index].sha256)).filter(Boolean).length;
+  console.log(`[check:reference] ${pictureCases.length} cases with ${pairs.length} pictures take their files from the WebAssembly engine; ${same} of the pictures are the native ones byte for byte, the others differ from them by at most ${Math.max(...pictureCases.flatMap((entry) => entry.expected.native.map((file) => file.largestDifference)))} of 255 in a pixel`);
+}
+rmSync(nativePictures, { recursive: true, force: true });
 
 const manifest = {
   generated: new Date().toISOString(),

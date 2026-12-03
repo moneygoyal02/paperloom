@@ -26,8 +26,16 @@ async function main(): Promise<void> {
     job = runJob(merge(16 * MB), engine.host);
   } else if (name === "limit-large-enough") {
     job = runJob(merge(64 * MB), engine.host);
+  } else if (name === "page-too-large") {
+    // Three pages of A4 at 300 dots per inch: 35 MB of pixels each. The engine sees that before it draws.
+    job = runJob({ tool: "pdf-to-png", files: [sampleFile("report.pdf")], options: { quality: "high" }, memoryLimit: 24 * MB, seed: "failure" }, engine.host);
+  } else if (name === "page-fits") {
+    job = runJob({ tool: "pdf-to-png", files: [sampleFile("report.pdf")], options: { quality: "high" }, memoryLimit: 64 * MB, seed: "failure" }, engine.host);
+  } else if (name === "limit-while-drawing") {
+    // 8 MB of photographs need more than 12 MB to be opened at all: no page is reached.
+    job = runJob({ tool: "pdf-to-jpg", files: [sampleFile("photos.pdf")], options: { quality: "screen" }, memoryLimit: 12 * MB, seed: "failure" }, engine.host);
   } else if (name === "panic") {
-    job = engine.host.core().then(({ bindings }) => bindings.diagnosticFail());
+    job = engine.host.engine("core").then(({ bindings }) => bindings.diagnosticFail());
   } else if (name === "unreadable") {
     // What a browser does when a chosen file was deleted before it is read.
     const gone = { size: 100, stream: undefined, arrayBuffer: () => Promise.reject(Object.assign(new Error("The file could not be read"), { name: "NotReadableError" })) } as unknown as Blob;

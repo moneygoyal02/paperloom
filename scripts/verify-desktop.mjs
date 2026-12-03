@@ -23,7 +23,9 @@
 // on a tool that still uses the server (`npm run build` has to be the last server build for that;
 // --no-control leaves it out and says so in the report).
 //
-// The report of each browser is written to docs/verification/phase-2b/ (--out for another folder).
+// The report of each browser is written to the folder of the step that is being verified,
+// docs/verification/phase-3a/ (--out for another folder). The folders of earlier steps are
+// their records and are not written to again.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -48,7 +50,7 @@ function option(name, fallback) {
 const flag = (name) => process.argv.includes(`--${name}`);
 
 const wanted = option("browsers", "chrome,edge,brave").split(",").filter(Boolean);
-const target = option("out", join(projectRoot, "docs", "verification", "phase-2b"));
+const target = option("out", join(projectRoot, "docs", "verification", "phase-3a"));
 const port = Number(option("port", "4173"));
 const sinkPort = Number(option("sink-port", "4174"));
 const heavy = !flag("light");
@@ -622,7 +624,7 @@ async function walkTheTools(driver, id) {
   const outcomes = [];
   for (const scenario of SCENARIOS) {
     const record = newRecord();
-    const outcome = { id: scenario.id, tool: scenario.tool, title: scenario.title, covers: scenario.covers, status: "pass" };
+    const outcome = { id: scenario.id, tool: scenario.tool, title: scenario.title, covers: scenario.covers, draws: scenario.draws === true, status: "pass" };
     const logStart = readServerLog().length;
     const sinkStart = sinkHits.length;
     let chosenAt = null;
@@ -661,6 +663,8 @@ async function walkTheTools(driver, id) {
             ...log.filter((entry) => Date.parse(entry.time) >= chosenAt).map((entry) => `${entry.path}${entry.query}`),
           ];
     outcome.fetchedAfterTheFilesWereChosen = [...new Set(later)].sort();
+    // The modules of the engine the page asked for, by either record, during the whole scenario.
+    outcome.engineModules = [...new Set([...record.requests.map((request) => new URL(request.url).pathname), ...log.map((entry) => entry.path)].map((address) => /^\/engine\/([a-z]+)-[0-9a-f]{16}\.wasm$/.exec(address)?.[1]).filter(Boolean))].sort();
     outcome.notAllowedAfterTheFilesWereChosen = outcome.fetchedAfterTheFilesWereChosen.filter((address) => !AFTER_THE_FILES.some((kind) => kind.test.test(address)));
     outcome.markers = findMarkers([...record.requests.map(sentByBrowser), ...log.map(sentToServer)]);
     outcome.otherOrigin = sinkHits.slice(sinkStart).map((hit) => `${hit.method} ${hit.url}`);
@@ -723,9 +727,14 @@ async function verify(id) {
     const missingTools = LOCAL_TOOL_SLUGS.filter((slug) => !builtFiles.has(`/${slug}.html`) || !linkedTools.includes(slug));
     const serverTools = ["compress-pdf", "pdf-to-word", "pdf-to-excel", "pdf-to-pdfa", "word-to-pdf", "edit-pdf", "sign-pdf", "html-to-pdf"].filter((slug) => builtFiles.has(`/${slug}.html`));
     step(`The build holds the ${LOCAL_TOOL_SLUGS.length} local tools and no other tool`, foreignTools.length === 0 && missingTools.length === 0 && serverTools.length === 0, `not local: ${[...foreignTools, ...serverTools].join(", ")}; missing: ${missingTools.join(", ")}`, { tools: LOCAL_TOOL_SLUGS });
-    await visitor.goto(`${site}/crop-pdf`, { waitUntil: driver.kind === "playwright" ? "networkidle" : "networkidle0", timeout: 60_000 });
+    // PDF to TXT is the tool with a choice that still needs a server (recognising the text of scans): this build must not offer it.
+    await visitor.goto(`${site}/pdf-to-txt`, { waitUntil: driver.kind === "playwright" ? "networkidle" : "networkidle0", timeout: 60_000 });
     const toolPage = await visitor.evaluate(() => ({ text: document.body.textContent, placeNotes: document.querySelectorAll('[data-testid="place-note"]').length, privacy: document.querySelector('[data-testid="privacy-line"]')?.textContent.trim() ?? "" }));
-    step("A tool page says that files stay on the device, and offers nothing that would need a server", /stay on this device/.test(toolPage.privacy) && toolPage.placeNotes === 0 && !/Auto-trim|development build|uploaded to the server/i.test(toolPage.text), toolPage.privacy);
+    step(
+      "A tool page says that files stay on the device, and offers nothing that would need a server",
+      /stay on this device/.test(toolPage.privacy) && toolPage.placeNotes === 0 && !/Recognise text in scanned pages|development build|uploaded to the server|uses the server/i.test(toolPage.text),
+      toolPage.privacy,
+    );
     // Moving between pages inside the application (its router fetches the next page's data).
     await visitor.goto(`${site}/`, { waitUntil: driver.kind === "playwright" ? "networkidle" : "networkidle0", timeout: 60_000 });
     await visitor.evaluate(() => document.querySelector('main a[href="/split-pdf"]')?.click());
@@ -863,6 +872,17 @@ async function verify(id) {
       const late = outcomes.flatMap((outcome) => outcome.notAllowedAfterTheFilesWereChosen.map((address) => `${outcome.id}: ${address}`));
       const kinds = Object.fromEntries(AFTER_THE_FILES.map((kind) => [kind.what, [...new Set(outcomes.flatMap((outcome) => outcome.fetchedAfterTheFilesWereChosen.filter((address) => kind.test.test(address))))].sort()]));
       step("After the files are chosen, a page fetches only engine modules and fonts, scripts of the build, and data of the site's own pages", late.length === 0, late.slice(0, 6).join(" | "), kinds);
+      // The module that draws pages is five times the size of the core and holds it: a task fetches one of the two.
+      const wrongModule = outcomes
+        .filter((outcome) => outcome.engineModules.includes(outcome.draws ? "core" : "render"))
+        .map((outcome) => `${outcome.id} (${outcome.draws ? "draws pages" : "does not draw pages"}): ${outcome.engineModules.join(", ")}`);
+      const drawing = outcomes.filter((outcome) => outcome.draws);
+      step(
+        "A task that does not have to see the pages never fetches the module that draws them, and a task that has to fetches that module instead of the core",
+        wrongModule.length === 0 && drawing.some((outcome) => outcome.engineModules.includes("render")),
+        wrongModule.join(" | ") || "no scenario fetched the module that draws pages",
+        { modulesByScenario: Object.fromEntries(outcomes.map((outcome) => [outcome.id, outcome.engineModules])) },
+      );
       const found = outcomes.flatMap((outcome) => outcome.markers.map((marker) => `${outcome.id}: ${marker}`));
       step(`None of the ${marked.markers.length} markers - names, text, details and passwords of the files, and what was typed - occurs in any address, header or body`, found.length === 0, found.slice(0, 6).join(" | "), {
         markers: marked.markers.length,

@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-02T15:53:30.865Z",
-  "nativeEngine": "paperloom-core 0.1.0; paperloom-images 0.1.0; paperloom-fonts 0.1.0; paperloom-brotli 0.1.0; paperloom-saslprep 0.1.0",
+  "generated": "2026-12-03T01:22:57.681Z",
+  "nativeEngine": "paperloom-core 0.1.0; paperloom-render 0.1.0 (hayro 0.9.0); paperloom-images 0.1.0; paperloom-fonts 0.1.0; paperloom-brotli 0.1.0; paperloom-saslprep 0.1.0",
   "bulkThreshold": 65536,
   "samples": [
     {
@@ -157,6 +157,46 @@
       "name": "locked-by-libreoffice.pdf",
       "bytes": 34690,
       "sha256": "b7e2a5378bad206956ebafb2033dbc43afe72d5e4d211e1be46647f4fd65f0db"
+    },
+    {
+      "name": "shapes.pdf",
+      "bytes": 1195,
+      "sha256": "ac8dbb5d3846b3e2ce00f087ceccf0fa7a284d3806b859dc1e485e9108797ba2"
+    },
+    {
+      "name": "pictures.pdf",
+      "bytes": 514443,
+      "sha256": "c163e1026de32a85f25caed0a8a0ed70d442c71716930125210a5440ee1c604c"
+    },
+    {
+      "name": "scripts.pdf",
+      "bytes": 189332,
+      "sha256": "d3481fb82ea46492691cdba9db57b730bb75eb58f91a76e4e29a65825be4c9de"
+    },
+    {
+      "name": "columns.pdf",
+      "bytes": 5853,
+      "sha256": "8cc72feb824e9592eb28d8a4c8583d57d5dcdd035820e88752c1a7369cb0aa62"
+    },
+    {
+      "name": "turned-text.pdf",
+      "bytes": 5282,
+      "sha256": "453268a85e6eadefcfec65e0dbac57ab0f5adbf2109a346856f991d10c88ec8d"
+    },
+    {
+      "name": "page-boxes.pdf",
+      "bytes": 8764,
+      "sha256": "befe3bc53e9d8adefc2f569c534565932e76550876b90c93c4a6a02adbb3e891"
+    },
+    {
+      "name": "east-asian.pdf",
+      "bytes": 3643,
+      "sha256": "10c90ed6688ac9c584fabf926b500752a4fe898e259c794a10a1e402da4de7fe"
+    },
+    {
+      "name": "picture-encodings.pdf",
+      "bytes": 113138,
+      "sha256": "e4c4da3750ae736fa9fdd293963f7c61cddd4af1edb6218c180a6d83d47c7ccd"
     }
   ],
   "cases": [
@@ -367,12 +407,12 @@
         "outputs": [
           {
             "name": "merged.pdf",
-            "size": 8116502,
+            "size": 8114627,
             "mime": "application/pdf",
             "facts": {
               "pages": 7
             },
-            "sha256": "c39efca82667119a0534506a48b4b641cff64950e88dee1c2a86ba19ac84e026"
+            "sha256": "7d9d4a3ed5d559b1e235552a846fed24b7e9d2ba60ce72550b9ecf19283c187c"
           }
         ],
         "stats": {
@@ -380,7 +420,7 @@
           "files": 2
         },
         "notes": [],
-        "nativePeakBytes": 31352640
+        "nativePeakBytes": 31352639
       }
     },
     {
@@ -782,12 +822,12 @@
         "outputs": [
           {
             "name": "photos-protected.pdf",
-            "size": 8045925,
+            "size": 8045909,
             "mime": "application/pdf",
             "facts": {
               "pages": 4
             },
-            "sha256": "3e82925ff46da810c6f1c2d8ae6fcb6f26c274fc107f8e62b9876231b6ceffc7"
+            "sha256": "dba3b00a17bf1a16b2f2aab883c5a010c5ae4ae666ca9c3bd559af1ed56c9b62"
           }
         ],
         "stats": {
@@ -826,12 +866,12 @@
         "outputs": [
           {
             "name": "photos-protected.pdf",
-            "size": 8045626,
+            "size": 8045610,
             "mime": "application/pdf",
             "facts": {
               "pages": 4
             },
-            "sha256": "ea336345b675146f4384cef52a47a9e5520a53a4203144d9427002b056ca166a"
+            "sha256": "c4294be9ce83240bc188137baf8daf82f757f7f7444ff7a6acec3ab68c20debf"
           }
         ],
         "stats": {
@@ -868,12 +908,12 @@
         "outputs": [
           {
             "name": "scanned-protected.pdf",
-            "size": 73230,
+            "size": 71374,
             "mime": "application/pdf",
             "facts": {
               "pages": 3
             },
-            "sha256": "35abe58fdc11c8e54c1b61fe6ef02d51b40f148627a1252917fa4a07a2652564"
+            "sha256": "7aec5f61d81cdae4c12283846d403accb9eecc81551548690d18be8d9a7fd0c6"
           }
         ],
         "stats": {
@@ -1262,12 +1302,12 @@
         "outputs": [
           {
             "name": "images.pdf",
-            "size": 12151,
+            "size": 16396,
             "mime": "application/pdf",
             "facts": {
               "pages": 7
             },
-            "sha256": "a6da642fda82cbc2b0a0ac7259da1e1c4e5747035bc23f5795b0b2870e075b52"
+            "sha256": "2c559c65de46794552625b57b5c427a1f2081c0eb12aec7e9e31e67f95cc2810"
           }
         ],
         "stats": {
@@ -1275,7 +1315,7 @@
           "images": 5
         },
         "notes": [],
-        "nativePeakBytes": 3633808
+        "nativePeakBytes": 3694514
       }
     },
     {
@@ -1319,23 +1359,23 @@
             "facts": {
               "pages": 3
             },
-            "sha256": "dcaebb00656e5fdf3f3c3f70043cbba4b69aff9a3cbd6db93d87da3be936eece"
+            "sha256": "6eb1aa7b8ea2af99f030a31624025cb42acc023f16a5e4743995d36252e7ea63"
           },
           {
             "name": "logo.pdf",
-            "size": 5179,
+            "size": 6186,
             "mime": "application/pdf",
             "facts": {
               "pages": 1
             },
-            "sha256": "59bb6cf7bcfd39871eae2a10d0db8341418def6f734670727520c535764d9384"
+            "sha256": "979f6768bc2068cde8e3a90092f348886e017a9960d64605c8a68118ce38102b"
           }
         ],
         "stats": {
           "images": 3
         },
         "notes": [],
-        "nativePeakBytes": 3670115
+        "nativePeakBytes": 3730821
       }
     },
     {
@@ -1798,21 +1838,21 @@
         "outputs": [
           {
             "name": "photos-pages-1-2.pdf",
-            "size": 4028093,
+            "size": 4028092,
             "mime": "application/pdf",
             "facts": {
               "pages": 2
             },
-            "sha256": "3650658f720e822eacec689c843419e32b5b9e9b2accc90cc92a78c0bfa36811"
+            "sha256": "145299d71abf199e0ce0cb1c40d94612baba3a031ab6f001dd7d9cf9e20cda67"
           },
           {
             "name": "photos-pages-3-4.pdf",
-            "size": 4019707,
+            "size": 4019706,
             "mime": "application/pdf",
             "facts": {
               "pages": 2
             },
-            "sha256": "017d249ca9bc02b0bdc6d342652ed79bd775dad47a33630110e621275ea91a71"
+            "sha256": "0dd2f78b0d08ec9c9abcd8e42c157f6b0c25bea57f6d167a23f9782ae1d04241"
           }
         ],
         "stats": {
@@ -1820,7 +1860,7 @@
           "files": 2
         },
         "notes": [],
-        "nativePeakBytes": 24297549
+        "nativePeakBytes": 24297545
       }
     },
     {
@@ -1916,7 +1956,7 @@
         "notes": [
           "The result is protected with the same password as the original file."
         ],
-        "nativePeakBytes": 149093
+        "nativePeakBytes": 153381
       }
     },
     {
@@ -2839,13 +2879,13 @@
         "outputs": [
           {
             "name": "report-numbered.pdf",
-            "size": 9562,
+            "size": 9646,
             "mime": "application/pdf",
             "facts": {
               "pages": 3,
               "numbered": 3
             },
-            "sha256": "8e7fb2b2b21fe9ad71647fee545bcbd7df3da78dfc7261437a4e333fd765bf65"
+            "sha256": "5fb1c802a91394600cbd5566d470ea1c28d81b93b90f01a4311006722a67cfe2"
           }
         ],
         "stats": {
@@ -3074,13 +3114,13 @@
         "outputs": [
           {
             "name": "report-watermarked.pdf",
-            "size": 9603,
+            "size": 9676,
             "mime": "application/pdf",
             "facts": {
               "pages": 3,
               "stamped": 3
             },
-            "sha256": "2cf0f86b72949e29c6bfd2e8c67498c9de97fa4b72e1867d3598653b1a37c14e"
+            "sha256": "facb1e0cf9b810db5d86e203c6030000f9db2195d29a3d75dcdddba108c2e660"
           }
         ],
         "stats": {
@@ -3120,20 +3160,20 @@
         "outputs": [
           {
             "name": "mixed-sizes-watermarked.pdf",
-            "size": 10796,
+            "size": 11803,
             "mime": "application/pdf",
             "facts": {
               "pages": 12,
               "stamped": 12
             },
-            "sha256": "6911777810e7ed55fb4b130b7eb4fcc7a5ade2021c9e66ad06e6b4094dd4e2ed"
+            "sha256": "2aa54503127e9af37a7ec9941a6e8df00c0f4375144b06e4d63a79a68aef63de"
           }
         ],
         "stats": {
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 3629090
+        "nativePeakBytes": 3689796
       }
     },
     {
@@ -3320,7 +3360,7 @@
           "cropped": 4
         },
         "notes": [],
-        "nativePeakBytes": 171068
+        "nativePeakBytes": 171060
       }
     },
     {
@@ -3360,7 +3400,7 @@
           "cropped": 1
         },
         "notes": [],
-        "nativePeakBytes": 149639
+        "nativePeakBytes": 149631
       }
     },
     {
@@ -3398,7 +3438,7 @@
           "cropped": 3
         },
         "notes": [],
-        "nativePeakBytes": 186000
+        "nativePeakBytes": 185992
       }
     },
     {
@@ -3449,25 +3489,6 @@
       "expected": {
         "error": "INVALID_OPTIONS",
         "message": "The crop area on page 1 is too small. Leave at least a few millimetres of page."
-      }
-    },
-    {
-      "id": "crop-automatic-is-not-local",
-      "tool": "crop-pdf",
-      "files": [
-        {
-          "name": "report.pdf"
-        }
-      ],
-      "options": {
-        "mode": "auto"
-      },
-      "fails": "UNSUPPORTED_ON_DEVICE",
-      "seed": "check:crop-automatic-is-not-local",
-      "inputBytes": 3450,
-      "expected": {
-        "error": "UNSUPPORTED_ON_DEVICE",
-        "message": "Trimming white margins automatically is not available on this device yet. Draw the crop area or set margins instead."
       }
     },
     {
@@ -3619,7 +3640,7 @@
           "No structural damage was detected. The file was rebuilt cleanly with 3 pages.",
           "The repaired file keeps the password protection of the original."
         ],
-        "nativePeakBytes": 135487
+        "nativePeakBytes": 139743
       }
     },
     {
@@ -3803,7 +3824,7 @@
           },
           {
             "name": "scanned-no-metadata.pdf",
-            "size": 72142,
+            "size": 70268,
             "mime": "application/pdf",
             "facts": {
               "pages": 3,
@@ -3811,7 +3832,7 @@
               "xmpRemoved": false,
               "attachmentsRemoved": 0
             },
-            "sha256": "89c64a71ff2aa01a26b51829e1dc20c4c625058f201a9bc99bcc0500b0802f63"
+            "sha256": "5f1bf0007842b2232ebc041f52b2648308956efade85229d7b827012093e71bc"
           }
         ],
         "stats": {
@@ -4418,7 +4439,7 @@
         "notes": [
           "The result is protected with the same password as the original file."
         ],
-        "nativePeakBytes": 414222
+        "nativePeakBytes": 474938
       }
     },
     {
@@ -4558,7 +4579,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 156287
+        "nativePeakBytes": 160543
       }
     },
     {
@@ -4640,7 +4661,7 @@
         "notes": [
           "At least one input was protected. The merged file is not password protected - use Protect PDF to lock it."
         ],
-        "nativePeakBytes": 568068
+        "nativePeakBytes": 628784
       }
     },
     {
@@ -4757,6 +4778,2171 @@
         },
         "notes": [],
         "nativePeakBytes": 103637
+      }
+    },
+    {
+      "id": "jpg-every-page",
+      "tool": "pdf-to-jpg",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "quality": "normal"
+      },
+      "modules": [
+        "render"
+      ],
+      "pictures": true,
+      "seed": "check:jpg-every-page",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-page-01.jpg",
+            "size": 61249,
+            "mime": "image/jpeg",
+            "facts": {
+              "width": 1241,
+              "height": 1754,
+              "page": 1
+            },
+            "sha256": "f262b10a43f4bb6571db5949762d371cdc4820b5671f34da6e675045a6825f50"
+          },
+          {
+            "name": "report-page-02.jpg",
+            "size": 61473,
+            "mime": "image/jpeg",
+            "facts": {
+              "width": 1241,
+              "height": 1754,
+              "page": 2
+            },
+            "sha256": "5d55865077fe44015661e9c2c3ad03a5eed7314d2209086edee5f862f54b2d2b"
+          },
+          {
+            "name": "report-page-03.jpg",
+            "size": 61446,
+            "mime": "image/jpeg",
+            "facts": {
+              "width": 1241,
+              "height": 1754,
+              "page": 3
+            },
+            "sha256": "92f9194751a411cca97a1d42300849b5953fb690a97341adfbfd845726ef48e0"
+          }
+        ],
+        "stats": {
+          "images": 3,
+          "mode": "pages",
+          "dpi": 150
+        },
+        "notes": [],
+        "nativePeakBytes": 9955187,
+        "native": [
+          {
+            "size": 61249,
+            "sha256": "f262b10a43f4bb6571db5949762d371cdc4820b5671f34da6e675045a6825f50",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 61473,
+            "sha256": "5d55865077fe44015661e9c2c3ad03a5eed7314d2209086edee5f862f54b2d2b",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 61446,
+            "sha256": "92f9194751a411cca97a1d42300849b5953fb690a97341adfbfd845726ef48e0",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "jpg-photographs",
+      "tool": "pdf-to-jpg",
+      "files": [
+        {
+          "name": "photos.pdf"
+        }
+      ],
+      "options": {
+        "quality": "screen"
+      },
+      "pictures": true,
+      "seed": "check:jpg-photographs",
+      "inputBytes": 8045671,
+      "expected": {
+        "outputs": [
+          {
+            "name": "photos-page-01.jpg",
+            "size": 85913,
+            "mime": "image/jpeg",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 1
+            },
+            "sha256": "1d8e2feca40476fd7f5811cadcdd85de7aa406d026390b053447b8d613c745d1"
+          },
+          {
+            "name": "photos-page-02.jpg",
+            "size": 86514,
+            "mime": "image/jpeg",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 2
+            },
+            "sha256": "25592c220e261557574d9aa70b4b17293556624f3b1d5260e3fd9ac1fcff0dc5"
+          },
+          {
+            "name": "photos-page-03.jpg",
+            "size": 86309,
+            "mime": "image/jpeg",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 3
+            },
+            "sha256": "f624df4bf877f32f0ed66b536aed9788188653be190e6c2aa46475a68151d1ae"
+          },
+          {
+            "name": "photos-page-04.jpg",
+            "size": 84104,
+            "mime": "image/jpeg",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 4
+            },
+            "sha256": "d3e0f77f509fc1a8dd994f74fa8792ce3f6c1373462291427db9f5826e2ef546"
+          }
+        ],
+        "stats": {
+          "images": 4,
+          "mode": "pages",
+          "dpi": 96
+        },
+        "notes": [],
+        "nativePeakBytes": 26055609,
+        "native": [
+          {
+            "size": 85902,
+            "sha256": "428a5285991eede0970c5420d35a1daef3c4de6894e89a549f73a81f62c768e2",
+            "largestDifference": 12,
+            "meanDifference": 0.00128
+          },
+          {
+            "size": 86514,
+            "sha256": "25592c220e261557574d9aa70b4b17293556624f3b1d5260e3fd9ac1fcff0dc5",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 86309,
+            "sha256": "f624df4bf877f32f0ed66b536aed9788188653be190e6c2aa46475a68151d1ae",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 84139,
+            "sha256": "dd9520c653e2afde6a53dcb0c60b570fc0001eed8768f53f3c85cfb623798589",
+            "largestDifference": 8,
+            "meanDifference": 0.00022
+          }
+        ]
+      }
+    },
+    {
+      "id": "jpg-grey-pages-of-a-range",
+      "tool": "pdf-to-jpg",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "options": {
+        "quality": "high",
+        "pages": "2-3",
+        "grayscale": true
+      },
+      "pictures": true,
+      "seed": "check:jpg-grey-pages-of-a-range",
+      "inputBytes": 9525,
+      "expected": {
+        "outputs": [
+          {
+            "name": "mixed-sizes-page-02.jpg",
+            "size": 121441,
+            "mime": "image/jpeg",
+            "facts": {
+              "width": 2550,
+              "height": 3300,
+              "page": 2
+            },
+            "sha256": "6e733515e28df83e005c331df03b240726b25ee8ba39113f675c8b85a9c08d66"
+          },
+          {
+            "name": "mixed-sizes-page-03.jpg",
+            "size": 122257,
+            "mime": "image/jpeg",
+            "facts": {
+              "width": 3508,
+              "height": 2481,
+              "page": 3
+            },
+            "sha256": "d3c752ec04741529eab3695b4ad6e8d61b62d5e5ea84ec6034d6e9ee73cd3a5e"
+          }
+        ],
+        "stats": {
+          "images": 2,
+          "mode": "pages",
+          "dpi": 300
+        },
+        "notes": [],
+        "nativePeakBytes": 36636922,
+        "native": [
+          {
+            "size": 121441,
+            "sha256": "6e733515e28df83e005c331df03b240726b25ee8ba39113f675c8b85a9c08d66",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 122257,
+            "sha256": "d3c752ec04741529eab3695b4ad6e8d61b62d5e5ea84ec6034d6e9ee73cd3a5e",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-see-through-paper",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "options": {
+        "quality": "screen",
+        "pages": "1",
+        "transparent": true
+      },
+      "pictures": true,
+      "seed": "check:png-see-through-paper",
+      "inputBytes": 9525,
+      "expected": {
+        "outputs": [
+          {
+            "name": "mixed-sizes-page-01.png",
+            "size": 15690,
+            "mime": "image/png",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 1
+            },
+            "sha256": "ca5d6d75f591ea985809e40f6fbcca09b5454dae1d4efd64c3a2275ced952f2e"
+          }
+        ],
+        "stats": {
+          "images": 1,
+          "mode": "pages",
+          "dpi": 96
+        },
+        "notes": [],
+        "nativePeakBytes": 4656526,
+        "native": [
+          {
+            "size": 15690,
+            "sha256": "ca5d6d75f591ea985809e40f6fbcca09b5454dae1d4efd64c3a2275ced952f2e",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-shapes",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "shapes.pdf"
+        }
+      ],
+      "options": {
+        "quality": "normal"
+      },
+      "pictures": true,
+      "seed": "check:png-shapes",
+      "inputBytes": 1195,
+      "expected": {
+        "outputs": [
+          {
+            "name": "shapes-page-01.png",
+            "size": 69451,
+            "mime": "image/png",
+            "facts": {
+              "width": 1240,
+              "height": 1755,
+              "page": 1
+            },
+            "sha256": "15dfdcbe15a5f47ee139a902e20a98e1606b8596b7a97cb5c7f15289ac990c99"
+          }
+        ],
+        "stats": {
+          "images": 1,
+          "mode": "pages",
+          "dpi": 150
+        },
+        "notes": [],
+        "nativePeakBytes": 10215609,
+        "native": [
+          {
+            "size": 69451,
+            "sha256": "99c8273366d3f97235b1cbabc3360498c03f96f7221b41f3df96cfe320474154",
+            "largestDifference": 1,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-pictures-of-every-kind",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "pictures.pdf"
+        }
+      ],
+      "options": {},
+      "pictures": true,
+      "seed": "check:png-pictures-of-every-kind",
+      "inputBytes": 514443,
+      "expected": {
+        "outputs": [
+          {
+            "name": "pictures-page-01.png",
+            "size": 1101493,
+            "mime": "image/png",
+            "facts": {
+              "width": 1240,
+              "height": 1755,
+              "page": 1
+            },
+            "sha256": "f7ae3bd515dbed346da61b9ad976c4c899a671ec23c25fdc48cbdd58dab6adca"
+          }
+        ],
+        "stats": {
+          "images": 1,
+          "mode": "pages",
+          "dpi": 150
+        },
+        "notes": [],
+        "nativePeakBytes": 18572961,
+        "native": [
+          {
+            "size": 1104916,
+            "sha256": "d8bc7f794de2414eeeab02fe093c0ed2e96236302ba5299756fd430e2fbd75c4",
+            "largestDifference": 2,
+            "meanDifference": 0.01252
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-annotations-and-a-form",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "annotated.pdf"
+        },
+        {
+          "name": "form.pdf"
+        }
+      ],
+      "options": {
+        "quality": "screen"
+      },
+      "pictures": true,
+      "seed": "check:png-annotations-and-a-form",
+      "inputBytes": 9908,
+      "expected": {
+        "outputs": [
+          {
+            "name": "annotated-page-01.png",
+            "size": 26640,
+            "mime": "image/png",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 1
+            },
+            "sha256": "974023794632ade976e18a7d202ea400cc94ed59030de58a85321f1de5d31224"
+          },
+          {
+            "name": "form-page-01.png",
+            "size": 18089,
+            "mime": "image/png",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 1
+            },
+            "sha256": "f27b56b8149ee1d234540dd07da67345f5786d90b24e855d32ecba3020964490"
+          }
+        ],
+        "stats": {
+          "images": 2,
+          "mode": "pages",
+          "dpi": 96
+        },
+        "notes": [],
+        "nativePeakBytes": 4649795,
+        "native": [
+          {
+            "size": 26640,
+            "sha256": "974023794632ade976e18a7d202ea400cc94ed59030de58a85321f1de5d31224",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 18089,
+            "sha256": "f27b56b8149ee1d234540dd07da67345f5786d90b24e855d32ecba3020964490",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-pages-cut-and-turned",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "page-boxes.pdf"
+        }
+      ],
+      "options": {
+        "quality": "screen"
+      },
+      "pictures": true,
+      "seed": "check:png-pages-cut-and-turned",
+      "inputBytes": 8764,
+      "expected": {
+        "outputs": [
+          {
+            "name": "page-boxes-page-01.png",
+            "size": 61439,
+            "mime": "image/png",
+            "facts": {
+              "width": 1123,
+              "height": 1588,
+              "page": 1
+            },
+            "sha256": "c6005a96a71631b4f690005635ace32c37dd1eb2691d15abe38332d0b9f63500"
+          },
+          {
+            "name": "page-boxes-page-02.png",
+            "size": 33117,
+            "mime": "image/png",
+            "facts": {
+              "width": 560,
+              "height": 794,
+              "page": 2
+            },
+            "sha256": "cf3e55fe405325d89aee11912027a6e5fe7db46c2e56ba78f0a14616da32224e"
+          },
+          {
+            "name": "page-boxes-page-03.png",
+            "size": 48140,
+            "mime": "image/png",
+            "facts": {
+              "width": 1056,
+              "height": 816,
+              "page": 3
+            },
+            "sha256": "ba662a85eb4d6deba15b7a48f4b04490513e94839f11a342d66134aeb7076f1b"
+          },
+          {
+            "name": "page-boxes-page-04.png",
+            "size": 41150,
+            "mime": "image/png",
+            "facts": {
+              "width": 614,
+              "height": 854,
+              "page": 4
+            },
+            "sha256": "0e89b4909b16b1ed2f813787e6b4ba4d4995c2fb11fac8e9bd5166f9f0971376"
+          },
+          {
+            "name": "page-boxes-page-05.png",
+            "size": 56852,
+            "mime": "image/png",
+            "facts": {
+              "width": 854,
+              "height": 614,
+              "page": 5
+            },
+            "sha256": "ea5512800793c6b2db5685e0206d45e9e8d41c0212317851766533fd0d69b259"
+          },
+          {
+            "name": "page-boxes-page-06.png",
+            "size": 21394,
+            "mime": "image/png",
+            "facts": {
+              "width": 400,
+              "height": 534,
+              "page": 6
+            },
+            "sha256": "1e4839c43b8bcf38d555998bf7a7ecf4638663266d6fd0a64fce73ea2a4f1880"
+          },
+          {
+            "name": "page-boxes-page-07.png",
+            "size": 14381,
+            "mime": "image/png",
+            "facts": {
+              "width": 790,
+              "height": 816,
+              "page": 7
+            },
+            "sha256": "3ede6a0e56fae6943b35bf9fa33e3b04cd7eb27d01cff859717587711a84337b"
+          },
+          {
+            "name": "page-boxes-page-08.png",
+            "size": 4683,
+            "mime": "image/png",
+            "facts": {
+              "width": 267,
+              "height": 267,
+              "page": 8
+            },
+            "sha256": "c43eb31086e88e42b39ece1647f3f2bd6ec3a068e643294a92fa86a74f514b5d"
+          }
+        ],
+        "stats": {
+          "images": 8,
+          "mode": "pages",
+          "dpi": 96
+        },
+        "notes": [],
+        "nativePeakBytes": 9590794,
+        "native": [
+          {
+            "size": 61441,
+            "sha256": "2a98dc89b1d321740f2a2075c66ebf74a6c3fb12e6937e9e2e4cfe2ae04af62f",
+            "largestDifference": 1,
+            "meanDifference": 0
+          },
+          {
+            "size": 33117,
+            "sha256": "cf3e55fe405325d89aee11912027a6e5fe7db46c2e56ba78f0a14616da32224e",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 48139,
+            "sha256": "f391da0fc49906e1ac43855f00e572345d3658730399c3a625d1dc05e16e4e6c",
+            "largestDifference": 1,
+            "meanDifference": 0.00001
+          },
+          {
+            "size": 41150,
+            "sha256": "48333b6adf8224dd176d9fdeee2014e04109d53aefa30e8ee9d6e286c3103c12",
+            "largestDifference": 1,
+            "meanDifference": 0.00001
+          },
+          {
+            "size": 56852,
+            "sha256": "0f75fbd348e0c2657b88c2ee08c0e7c41eeb21f814ed23f4773858e2cf2a846a",
+            "largestDifference": 1,
+            "meanDifference": 0
+          },
+          {
+            "size": 21393,
+            "sha256": "e098c12bb76811b378472e4594850a2a4cd83ec14141c810d30a0561700f1972",
+            "largestDifference": 1,
+            "meanDifference": 0.00001
+          },
+          {
+            "size": 14381,
+            "sha256": "3ede6a0e56fae6943b35bf9fa33e3b04cd7eb27d01cff859717587711a84337b",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 4683,
+            "sha256": "c43eb31086e88e42b39ece1647f3f2bd6ec3a068e643294a92fa86a74f514b5d",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-scripts",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "scripts.pdf"
+        }
+      ],
+      "options": {
+        "quality": "screen"
+      },
+      "pictures": true,
+      "seed": "check:png-scripts",
+      "inputBytes": 189332,
+      "expected": {
+        "outputs": [
+          {
+            "name": "scripts-page-01.png",
+            "size": 69364,
+            "mime": "image/png",
+            "facts": {
+              "width": 816,
+              "height": 1056,
+              "page": 1
+            },
+            "sha256": "53703b56c133a6bf1b9f8b0721a151fe722f3744335d1c9bcdb2722eb0eb4528"
+          }
+        ],
+        "stats": {
+          "images": 1,
+          "mode": "pages",
+          "dpi": 96
+        },
+        "notes": [],
+        "nativePeakBytes": 7254997,
+        "native": [
+          {
+            "size": 69364,
+            "sha256": "53703b56c133a6bf1b9f8b0721a151fe722f3744335d1c9bcdb2722eb0eb4528",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-of-a-protected-file",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {
+        "quality": "screen",
+        "pages": "1"
+      },
+      "pictures": true,
+      "seed": "check:png-of-a-protected-file",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-page-01.png",
+            "size": 23023,
+            "mime": "image/png",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 1
+            },
+            "sha256": "44361faa844d6903ae713b3f0a4887e0ce4ca7f945d7395dbfef0a0aaa4375c5"
+          }
+        ],
+        "stats": {
+          "images": 1,
+          "mode": "pages",
+          "dpi": 96
+        },
+        "notes": [],
+        "nativePeakBytes": 4583668,
+        "native": [
+          {
+            "size": 23023,
+            "sha256": "44361faa844d6903ae713b3f0a4887e0ce4ca7f945d7395dbfef0a0aaa4375c5",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-of-a-file-protected-by-mupdf",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "locked-by-mupdf-streams.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {
+        "quality": "screen",
+        "pages": "2"
+      },
+      "pictures": true,
+      "seed": "check:png-of-a-file-protected-by-mupdf",
+      "inputBytes": 4181,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-by-mupdf-streams-page-02.png",
+            "size": 23154,
+            "mime": "image/png",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 2
+            },
+            "sha256": "596dd59855dfd027784a3f22f15e1a1824a3c1b546984c81cf74b6216da4dde9"
+          }
+        ],
+        "stats": {
+          "images": 1,
+          "mode": "pages",
+          "dpi": 96
+        },
+        "notes": [],
+        "nativePeakBytes": 4584774,
+        "native": [
+          {
+            "size": 23154,
+            "sha256": "596dd59855dfd027784a3f22f15e1a1824a3c1b546984c81cf74b6216da4dde9",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-of-a-damaged-file",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "truncated.pdf"
+        }
+      ],
+      "options": {
+        "quality": "screen",
+        "pages": "1-2"
+      },
+      "pictures": true,
+      "seed": "check:png-of-a-damaged-file",
+      "inputBytes": 7810,
+      "expected": {
+        "outputs": [
+          {
+            "name": "truncated-page-01.png",
+            "size": 22892,
+            "mime": "image/png",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 1
+            },
+            "sha256": "d6292e910c2b9260d18cae434c15c55075091b4a45285f78488ceb7a45e92b63"
+          },
+          {
+            "name": "truncated-page-02.png",
+            "size": 22649,
+            "mime": "image/png",
+            "facts": {
+              "width": 816,
+              "height": 1056,
+              "page": 2
+            },
+            "sha256": "aa42a48c56dcf6d2e245735475a1c9ee3262c0301f1d85a0bb50e216f81e3809"
+          }
+        ],
+        "stats": {
+          "images": 2,
+          "mode": "pages",
+          "dpi": 96
+        },
+        "notes": [
+          "“truncated.pdf” had a damaged structure and was repaired automatically while being read. Check that the result is complete."
+        ],
+        "nativePeakBytes": 4645826,
+        "native": [
+          {
+            "size": 22892,
+            "sha256": "d6292e910c2b9260d18cae434c15c55075091b4a45285f78488ceb7a45e92b63",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 22649,
+            "sha256": "aa42a48c56dcf6d2e245735475a1c9ee3262c0301f1d85a0bb50e216f81e3809",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-brotli-content",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "brotli-content.pdf"
+        }
+      ],
+      "options": {
+        "quality": "screen"
+      },
+      "modules": [
+        "render",
+        "brotli"
+      ],
+      "pictures": true,
+      "seed": "check:png-brotli-content",
+      "inputBytes": 723,
+      "expected": {
+        "outputs": [
+          {
+            "name": "brotli-content-page-01.png",
+            "size": 57317,
+            "mime": "image/png",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 1
+            },
+            "sha256": "3a570f228bce5df797346a266a3c6e86e038d78b462724e9a4337ebf3c3ae005"
+          }
+        ],
+        "stats": {
+          "images": 1,
+          "mode": "pages",
+          "dpi": 96
+        },
+        "notes": [],
+        "nativePeakBytes": 5007419,
+        "native": [
+          {
+            "size": 57317,
+            "sha256": "3a570f228bce5df797346a266a3c6e86e038d78b462724e9a4337ebf3c3ae005",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-east-asian-text-is-reported",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "east-asian.pdf"
+        }
+      ],
+      "options": {
+        "quality": "screen"
+      },
+      "pictures": true,
+      "seed": "check:png-east-asian-text-is-reported",
+      "inputBytes": 3643,
+      "expected": {
+        "outputs": [
+          {
+            "name": "east-asian-page-01.png",
+            "size": 9418,
+            "mime": "image/png",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 1
+            },
+            "sha256": "adba9c40e58452e2332fcabf7786e93f41ace95e9b8e60ecc8355ad746144eff"
+          }
+        ],
+        "stats": {
+          "images": 1,
+          "mode": "pages",
+          "dpi": 96
+        },
+        "notes": [
+          "“east-asian.pdf” has Chinese, Japanese or Korean text in a font that is not part of the file. This application cannot read such text yet: it is missing from the pictures."
+        ],
+        "nativePeakBytes": 4360118,
+        "native": [
+          {
+            "size": 9418,
+            "sha256": "adba9c40e58452e2332fcabf7786e93f41ace95e9b8e60ecc8355ad746144eff",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "jpg-pictures-out-of-a-file",
+      "tool": "pdf-to-jpg",
+      "files": [
+        {
+          "name": "photos.pdf"
+        }
+      ],
+      "options": {
+        "mode": "extract",
+        "jpegQuality": 70
+      },
+      "pictures": true,
+      "seed": "check:jpg-pictures-out-of-a-file",
+      "inputBytes": 8045671,
+      "expected": {
+        "outputs": [
+          {
+            "name": "photos-image-001.jpg",
+            "size": 466919,
+            "mime": "image/jpeg",
+            "facts": {
+              "width": 2400,
+              "height": 1800,
+              "page": 1
+            },
+            "sha256": "9d4f317b57df5149de116d35162089a086c44e0b2ffbf23f68d17c8529baa555"
+          },
+          {
+            "name": "photos-image-002.jpg",
+            "size": 471460,
+            "mime": "image/jpeg",
+            "facts": {
+              "width": 2400,
+              "height": 1800,
+              "page": 2
+            },
+            "sha256": "8378f2665c14060044e2d3825e38cc995abe1491b4e9fc3e94547c616da3b77a"
+          },
+          {
+            "name": "photos-image-003.jpg",
+            "size": 471070,
+            "mime": "image/jpeg",
+            "facts": {
+              "width": 2400,
+              "height": 1800,
+              "page": 3
+            },
+            "sha256": "a22530f2a8dc590c908899a9792229ee11da3fbc5985050ec2cb22c49f556f26"
+          },
+          {
+            "name": "photos-image-004.jpg",
+            "size": 463655,
+            "mime": "image/jpeg",
+            "facts": {
+              "width": 2400,
+              "height": 1800,
+              "page": 4
+            },
+            "sha256": "639fb955fc079b7006b95c8f2a6ae2020de90068800cbeafbb2e572ce054cce4"
+          }
+        ],
+        "stats": {
+          "images": 4,
+          "mode": "extract",
+          "dpi": null
+        },
+        "notes": [],
+        "nativePeakBytes": 24854259,
+        "native": [
+          {
+            "size": 466918,
+            "sha256": "b2f37748db5e26ee68e12c32cde6e0f7890d8a3d70701bf0b9a515cd6166f9d5",
+            "largestDifference": 9,
+            "meanDifference": 0.00231
+          },
+          {
+            "size": 471460,
+            "sha256": "8378f2665c14060044e2d3825e38cc995abe1491b4e9fc3e94547c616da3b77a",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 471070,
+            "sha256": "07925bf70f080d7d8b8f075a8696cc5f79cd7e3e075b0bb2050b8e48b22956d6",
+            "largestDifference": 4,
+            "meanDifference": 0.00001
+          },
+          {
+            "size": 463652,
+            "sha256": "40036aa4519c9f4335006e84b4d3495c877cf328dfc207d7355d4cbfdf37dedb",
+            "largestDifference": 5,
+            "meanDifference": 0.00016
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-pictures-out-of-a-file",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "pictures.pdf"
+        }
+      ],
+      "options": {
+        "mode": "extract"
+      },
+      "pictures": true,
+      "seed": "check:png-pictures-out-of-a-file",
+      "inputBytes": 514443,
+      "expected": {
+        "outputs": [
+          {
+            "name": "pictures-image-001.png",
+            "size": 265674,
+            "mime": "image/png",
+            "facts": {
+              "width": 640,
+              "height": 480,
+              "page": 1
+            },
+            "sha256": "bc6d360918501aee95779e8e5a85b39fefe794a86bb944eb3aa606e0a0e6199c"
+          },
+          {
+            "name": "pictures-image-002.png",
+            "size": 51436,
+            "mime": "image/png",
+            "facts": {
+              "width": 640,
+              "height": 480,
+              "page": 1
+            },
+            "sha256": "3582064ce78d5a537c4a084dc6c3039f45e613e8e389c3d7184be35e048d8278"
+          },
+          {
+            "name": "pictures-image-003.png",
+            "size": 8221,
+            "mime": "image/png",
+            "facts": {
+              "width": 320,
+              "height": 240,
+              "page": 1
+            },
+            "sha256": "a9da7a5b85ba8f40caabce0677b71dfd573bb2df1299334691b27650fcc61a32"
+          },
+          {
+            "name": "pictures-image-004.png",
+            "size": 19365,
+            "mime": "image/png",
+            "facts": {
+              "width": 640,
+              "height": 480,
+              "page": 1
+            },
+            "sha256": "96810ab4be2bf02823ef1bb1651a566dca09b704efeee341b8c8719eab5f3141"
+          },
+          {
+            "name": "pictures-image-005.png",
+            "size": 813,
+            "mime": "image/png",
+            "facts": {
+              "width": 200,
+              "height": 120,
+              "page": 1
+            },
+            "sha256": "fecfbc9e455b0fda80d4a2404ea0ba9bd334ac7da009d1ea58248e475793f850"
+          },
+          {
+            "name": "pictures-image-006.png",
+            "size": 1505393,
+            "mime": "image/png",
+            "facts": {
+              "width": 1600,
+              "height": 1200,
+              "page": 1
+            },
+            "sha256": "81e2bb8795f9bf77933bd2ff9b5eb18b6d6e8e5f0dd654d32bc9c807ddde937f"
+          },
+          {
+            "name": "pictures-image-007.png",
+            "size": 175815,
+            "mime": "image/png",
+            "facts": {
+              "width": 640,
+              "height": 480,
+              "page": 1
+            },
+            "sha256": "7d511829b5aceea6356b48b269e08bdab2b9c901e066444e6a5c28dc80e90edd"
+          },
+          {
+            "name": "pictures-image-008.png",
+            "size": 1209,
+            "mime": "image/png",
+            "facts": {
+              "width": 64,
+              "height": 32,
+              "page": 1
+            },
+            "sha256": "142f8f254b62e30935a72efeff02658e5f989122b27c85cfea5affead6c4e2f6"
+          }
+        ],
+        "stats": {
+          "images": 8,
+          "mode": "extract",
+          "dpi": null
+        },
+        "notes": [],
+        "nativePeakBytes": 12596332,
+        "native": [
+          {
+            "size": 264357,
+            "sha256": "fd58bab63ba9ce898d3871bb24ad73c96be746188be686454ac222b189296893",
+            "largestDifference": 1,
+            "meanDifference": 0.01254
+          },
+          {
+            "size": 51436,
+            "sha256": "3582064ce78d5a537c4a084dc6c3039f45e613e8e389c3d7184be35e048d8278",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 8005,
+            "sha256": "3d121365c5804083cf5dcbaa51af3c70d9092aa17ed791365c97edac6a9b16e7",
+            "largestDifference": 1,
+            "meanDifference": 0.00629
+          },
+          {
+            "size": 19353,
+            "sha256": "603886c761b27337565110dc6edec2b32de479358fa50f90604fadd51f2b0847",
+            "largestDifference": 1,
+            "meanDifference": 0.02612
+          },
+          {
+            "size": 813,
+            "sha256": "fecfbc9e455b0fda80d4a2404ea0ba9bd334ac7da009d1ea58248e475793f850",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 1496597,
+            "sha256": "5a02e095bc860d5dceecda0fefedaab2b94acff13ffdb00ff4b38bef56031ac1",
+            "largestDifference": 1,
+            "meanDifference": 0.01055
+          },
+          {
+            "size": 222047,
+            "sha256": "3df4a4c0c1d861859273b3a6c4ddd1afda23ea1ce54614e0d4cb99e20e37993c",
+            "largestDifference": 3,
+            "meanDifference": 0.26078
+          },
+          {
+            "size": 1209,
+            "sha256": "142f8f254b62e30935a72efeff02658e5f989122b27c85cfea5affead6c4e2f6",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-pictures-in-the-encodings-of-scanners",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "picture-encodings.pdf"
+        }
+      ],
+      "options": {
+        "quality": "screen"
+      },
+      "pictures": true,
+      "seed": "check:png-pictures-in-the-encodings-of-scanners",
+      "inputBytes": 113138,
+      "expected": {
+        "outputs": [
+          {
+            "name": "picture-encodings-page-01.png",
+            "size": 209080,
+            "mime": "image/png",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 1
+            },
+            "sha256": "e8c0f13bd3c565b9815f0bea52bd2e58da0549dcaecb9c37c71d30dcb474eda1"
+          }
+        ],
+        "stats": {
+          "images": 1,
+          "mode": "pages",
+          "dpi": 96
+        },
+        "notes": [],
+        "nativePeakBytes": 7438747,
+        "native": [
+          {
+            "size": 209080,
+            "sha256": "e8c0f13bd3c565b9815f0bea52bd2e58da0549dcaecb9c37c71d30dcb474eda1",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-pictures-out-of-a-scanner-file",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "picture-encodings.pdf"
+        }
+      ],
+      "options": {
+        "mode": "extract"
+      },
+      "pictures": true,
+      "seed": "check:png-pictures-out-of-a-scanner-file",
+      "inputBytes": 113138,
+      "expected": {
+        "outputs": [
+          {
+            "name": "picture-encodings-image-001.png",
+            "size": 1538,
+            "mime": "image/png",
+            "facts": {
+              "width": 400,
+              "height": 260,
+              "page": 1
+            },
+            "sha256": "feba838b08cbacd2b4d125be96780a945352e6a801b5b5941eafae1ff7439898"
+          },
+          {
+            "name": "picture-encodings-image-002.png",
+            "size": 1533,
+            "mime": "image/png",
+            "facts": {
+              "width": 400,
+              "height": 260,
+              "page": 1
+            },
+            "sha256": "94605e871dbf48bb148491e31943e757bece154154ff9f064273cea66927072a"
+          },
+          {
+            "name": "picture-encodings-image-003.png",
+            "size": 1544,
+            "mime": "image/png",
+            "facts": {
+              "width": 400,
+              "height": 260,
+              "page": 1
+            },
+            "sha256": "f24b90c9a0470c15c2d5a9a466fb74343cf3bd78166fe32cfe3d8a34c1ec11b7"
+          },
+          {
+            "name": "picture-encodings-image-004.png",
+            "size": 1591,
+            "mime": "image/png",
+            "facts": {
+              "width": 400,
+              "height": 260,
+              "page": 1
+            },
+            "sha256": "7839f66d2b3c324f3bc08956ac236420fdf1891a3102761c21c3eb147d8c4332"
+          },
+          {
+            "name": "picture-encodings-image-005.png",
+            "size": 1587,
+            "mime": "image/png",
+            "facts": {
+              "width": 400,
+              "height": 260,
+              "page": 1
+            },
+            "sha256": "c8bb185950c29956252295a5409b0d5e54e634190d88f16b02c39d1be1bf6cfe"
+          },
+          {
+            "name": "picture-encodings-image-006.png",
+            "size": 8197,
+            "mime": "image/png",
+            "facts": {
+              "width": 400,
+              "height": 260,
+              "page": 1
+            },
+            "sha256": "9e2603bb2d6512c66fb4ac501b4f02e28f8323b138506d75bfaa91684a2aa904"
+          },
+          {
+            "name": "picture-encodings-image-007.png",
+            "size": 24567,
+            "mime": "image/png",
+            "facts": {
+              "width": 400,
+              "height": 260,
+              "page": 1
+            },
+            "sha256": "11be64622fdde281b43baca9488f6a86995dfc29a453dbf5b6b4a437d83e40e9"
+          },
+          {
+            "name": "picture-encodings-image-008.png",
+            "size": 3635,
+            "mime": "image/png",
+            "facts": {
+              "width": 200,
+              "height": 130,
+              "page": 1
+            },
+            "sha256": "244356c7a7284f4a65e66c41c4b3782d9c254f1c2369ed94ae93dd0b561237fa"
+          },
+          {
+            "name": "picture-encodings-image-009.png",
+            "size": 1534,
+            "mime": "image/png",
+            "facts": {
+              "width": 400,
+              "height": 260,
+              "page": 1
+            },
+            "sha256": "50be61d43df2e083108bf8ea3f4fdb01b717ee17403825aa1dd58757aa0a6f1b"
+          }
+        ],
+        "stats": {
+          "images": 9,
+          "mode": "extract",
+          "dpi": null
+        },
+        "notes": [],
+        "nativePeakBytes": 3270626,
+        "native": [
+          {
+            "size": 1538,
+            "sha256": "feba838b08cbacd2b4d125be96780a945352e6a801b5b5941eafae1ff7439898",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 1533,
+            "sha256": "94605e871dbf48bb148491e31943e757bece154154ff9f064273cea66927072a",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 1544,
+            "sha256": "f24b90c9a0470c15c2d5a9a466fb74343cf3bd78166fe32cfe3d8a34c1ec11b7",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 1591,
+            "sha256": "7839f66d2b3c324f3bc08956ac236420fdf1891a3102761c21c3eb147d8c4332",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 1587,
+            "sha256": "c8bb185950c29956252295a5409b0d5e54e634190d88f16b02c39d1be1bf6cfe",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 8197,
+            "sha256": "9e2603bb2d6512c66fb4ac501b4f02e28f8323b138506d75bfaa91684a2aa904",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 24566,
+            "sha256": "df28c06809f9f0a6ddb32ffda650d3234f2cba3cf7e4bfdff798328b979fe9ab",
+            "largestDifference": 1,
+            "meanDifference": 0.00003
+          },
+          {
+            "size": 3635,
+            "sha256": "244356c7a7284f4a65e66c41c4b3782d9c254f1c2369ed94ae93dd0b561237fa",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 1534,
+            "sha256": "50be61d43df2e083108bf8ea3f4fdb01b717ee17403825aa1dd58757aa0a6f1b",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "jpg-no-pictures-in-the-file",
+      "tool": "pdf-to-jpg",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "mode": "extract"
+      },
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:jpg-no-pictures-in-the-file",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "No embedded images were found in this PDF. Use “Page to image” to render whole pages instead."
+      }
+    },
+    {
+      "id": "jpg-page-that-is-not-there",
+      "tool": "pdf-to-jpg",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "pages": "9"
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:jpg-page-that-is-not-there",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Page 9 does not exist. This document has 3 pages."
+      }
+    },
+    {
+      "id": "png-needs-password",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "locked.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "PASSWORD_REQUIRED",
+      "modules": [
+        "render"
+      ],
+      "seed": "check:png-needs-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "PASSWORD_REQUIRED",
+        "message": "“locked.pdf” is password protected. Enter its password to continue."
+      }
+    },
+    {
+      "id": "png-not-a-pdf",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "not-really.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "seed": "check:png-not-a-pdf",
+      "inputBytes": 4105,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“not-really.pdf” could not be opened. The file is damaged or is not a real PDF. Try the Repair PDF tool."
+      }
+    },
+    {
+      "id": "txt-as-it-stands-on-the-page",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "modules": [
+        "render"
+      ],
+      "seed": "check:txt-as-it-stands-on-the-page",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report.txt",
+            "size": 713,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 3,
+              "characters": 663,
+              "ocrPages": 0
+            },
+            "sha256": "383d69222e645cb7bcdd8cfaacc3151b5f7c5ad37fdb86fc834c787f7f0692ec"
+          }
+        ],
+        "stats": {
+          "characters": 663,
+          "ocrPages": 0,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 134515
+      }
+    },
+    {
+      "id": "txt-as-the-file-has-it",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "order": "raw",
+        "pageBreaks": "formfeed",
+        "pages": "2-3"
+      },
+      "seed": "check:txt-as-the-file-has-it",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report.txt",
+            "size": 442,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 2,
+              "characters": 438,
+              "ocrPages": 0
+            },
+            "sha256": "d64b9eb504955d22d737e5f21f7b0f30e695d5c3f2d569c5901b262425c75d2b"
+          }
+        ],
+        "stats": {
+          "characters": 438,
+          "ocrPages": 0,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 133682
+      }
+    },
+    {
+      "id": "txt-two-columns-and-a-table",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "columns.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:txt-two-columns-and-a-table",
+      "inputBytes": 5853,
+      "expected": {
+        "outputs": [
+          {
+            "name": "columns.txt",
+            "size": 2402,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 1,
+              "characters": 2386,
+              "ocrPages": 0
+            },
+            "sha256": "d30d2ca310cb8e5c0e4fbcf6e4d400ebdb486a0724c3e35dc6f8ccb032fb64c5"
+          }
+        ],
+        "stats": {
+          "characters": 2386,
+          "ocrPages": 0,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 229935
+      }
+    },
+    {
+      "id": "txt-scripts",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "scripts.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:txt-scripts",
+      "inputBytes": 189332,
+      "expected": {
+        "outputs": [
+          {
+            "name": "scripts.txt",
+            "size": 1010,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 1,
+              "characters": 555,
+              "ocrPages": 0
+            },
+            "sha256": "58abea34f83d8b66b4089f05693e123d712996416981bf8062e5dad97abf89dd"
+          }
+        ],
+        "stats": {
+          "characters": 555,
+          "ocrPages": 0,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 1927110
+      }
+    },
+    {
+      "id": "txt-scripts-as-the-file-has-them",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "scripts.pdf"
+        }
+      ],
+      "options": {
+        "order": "raw"
+      },
+      "seed": "check:txt-scripts-as-the-file-has-them",
+      "inputBytes": 189332,
+      "expected": {
+        "outputs": [
+          {
+            "name": "scripts.txt",
+            "size": 996,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 1,
+              "characters": 541,
+              "ocrPages": 0
+            },
+            "sha256": "34730aecc90e4c4055ff482c63f3342b9fe51e6d42699bf1488b5f8a31a3f249"
+          }
+        ],
+        "stats": {
+          "characters": 541,
+          "ocrPages": 0,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 1928024
+      }
+    },
+    {
+      "id": "txt-turned-lines-and-pages",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "turned-text.pdf"
+        }
+      ],
+      "options": {
+        "pageBreaks": "none"
+      },
+      "seed": "check:txt-turned-lines-and-pages",
+      "inputBytes": 5282,
+      "expected": {
+        "outputs": [
+          {
+            "name": "turned-text.txt",
+            "size": 2159,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 4,
+              "characters": 2152,
+              "ocrPages": 0
+            },
+            "sha256": "edf77d1fc8d7323b1fe4d3212f89cafd02ce506f30d83207bf74a392f3b3f3f1"
+          }
+        ],
+        "stats": {
+          "characters": 2152,
+          "ocrPages": 0,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 154276
+      }
+    },
+    {
+      "id": "txt-600-pages",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "large-600-pages.pdf"
+        }
+      ],
+      "options": {
+        "pageBreaks": "none"
+      },
+      "seed": "check:txt-600-pages",
+      "inputBytes": 498933,
+      "expected": {
+        "outputs": [
+          {
+            "name": "large-600-pages.txt",
+            "size": 382091,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 600,
+              "characters": 380892,
+              "ocrPages": 0
+            },
+            "sha256": "81f279e9b007a49904e258e9d4a4ca1610c423e75c507b8f4ec54aa420d604bc"
+          }
+        ],
+        "stats": {
+          "characters": 380892,
+          "ocrPages": 0,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 5347030
+      }
+    },
+    {
+      "id": "txt-two-files-one-protected",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "appendix.pdf"
+        },
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {},
+      "seed": "check:txt-two-files-one-protected",
+      "inputBytes": 7233,
+      "expected": {
+        "outputs": [
+          {
+            "name": "appendix.txt",
+            "size": 473,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 2,
+              "characters": 440,
+              "ocrPages": 0
+            },
+            "sha256": "80dc4d0c47c5cef2bf525ef2e2c5b74f15ebce938150996101e0a8aedeade4b4"
+          },
+          {
+            "name": "locked.txt",
+            "size": 713,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 3,
+              "characters": 663,
+              "ocrPages": 0
+            },
+            "sha256": "383d69222e645cb7bcdd8cfaacc3151b5f7c5ad37fdb86fc834c787f7f0692ec"
+          }
+        ],
+        "stats": {
+          "characters": 663,
+          "ocrPages": 0,
+          "files": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 159624
+      }
+    },
+    {
+      "id": "txt-of-a-form-and-its-fields",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "form.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:txt-of-a-form-and-its-fields",
+      "inputBytes": 6830,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form.txt",
+            "size": 157,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 1,
+              "characters": 141,
+              "ocrPages": 0
+            },
+            "sha256": "7f38173cd0da34f2c8de10ae57958d0353a54fa0dc9e62b082ed7f0853b40486"
+          }
+        ],
+        "stats": {
+          "characters": 141,
+          "ocrPages": 0,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 136897
+      }
+    },
+    {
+      "id": "txt-brotli-content",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "brotli-content.pdf"
+        }
+      ],
+      "options": {},
+      "modules": [
+        "render",
+        "brotli"
+      ],
+      "seed": "check:txt-brotli-content",
+      "inputBytes": 723,
+      "expected": {
+        "outputs": [
+          {
+            "name": "brotli-content.txt",
+            "size": 670,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 1,
+              "characters": 654,
+              "ocrPages": 0
+            },
+            "sha256": "b049aaf5dcd81b57a858be314d5388113781bc15fc73b745a84a598293ac884c"
+          }
+        ],
+        "stats": {
+          "characters": 654,
+          "ocrPages": 0,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 442950
+      }
+    },
+    {
+      "id": "txt-east-asian-text-is-reported",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "east-asian.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:txt-east-asian-text-is-reported",
+      "inputBytes": 3643,
+      "expected": {
+        "outputs": [
+          {
+            "name": "east-asian.txt",
+            "size": 84,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 1,
+              "characters": 68,
+              "ocrPages": 0
+            },
+            "sha256": "572475f5a5243f1a3efed7914f7ab37f10ad2f77c9bfc652a84bcd88153dcea1"
+          }
+        ],
+        "stats": {
+          "characters": 68,
+          "ocrPages": 0,
+          "files": 1
+        },
+        "notes": [
+          "“east-asian.pdf” has Chinese, Japanese or Korean text in a font that is not part of the file. This application cannot read such text yet: it is missing from the text."
+        ],
+        "nativePeakBytes": 111938
+      }
+    },
+    {
+      "id": "txt-scan-has-no-text",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "scanned.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "NO_TEXT",
+      "seed": "check:txt-scan-has-no-text",
+      "inputBytes": 11610718,
+      "expected": {
+        "error": "NO_TEXT",
+        "message": "“scanned.pdf” has no selectable text - it looks like a scanned document."
+      }
+    },
+    {
+      "id": "txt-recognition-is-not-here",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "scanned.pdf"
+        }
+      ],
+      "options": {
+        "ocr": true
+      },
+      "fails": "TOOL_UNAVAILABLE",
+      "seed": "check:txt-recognition-is-not-here",
+      "inputBytes": 11610718,
+      "expected": {
+        "error": "TOOL_UNAVAILABLE",
+        "message": "Text recognition (OCR) is not available here. Turn off OCR to convert the selectable text only."
+      }
+    },
+    {
+      "id": "txt-wrong-password",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "nope"
+        }
+      ],
+      "options": {},
+      "fails": "WRONG_PASSWORD",
+      "seed": "check:txt-wrong-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "WRONG_PASSWORD",
+        "message": "The password for “locked.pdf” is not correct."
+      }
+    },
+    {
+      "id": "crop-white-margins",
+      "tool": "crop-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "mode": "auto",
+        "padding": 2,
+        "unit": "mm"
+      },
+      "modules": [
+        "render"
+      ],
+      "seed": "check:crop-white-margins",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-cropped.pdf",
+            "size": 2454,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "c5ae6950370a81b2c2a0a6e9804d21c0e6cbae624ffaa42a909b892fcdc73726"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "cropped": 3
+        },
+        "notes": [],
+        "nativePeakBytes": 2455909
+      }
+    },
+    {
+      "id": "crop-white-margins-of-turned-pages",
+      "tool": "crop-pdf",
+      "files": [
+        {
+          "name": "turned-text.pdf"
+        }
+      ],
+      "options": {
+        "mode": "auto"
+      },
+      "seed": "check:crop-white-margins-of-turned-pages",
+      "inputBytes": 5282,
+      "expected": {
+        "outputs": [
+          {
+            "name": "turned-text-cropped.pdf",
+            "size": 4259,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4
+            },
+            "sha256": "72508a09f86b87522a73e699aabf5cebe05c634e253d75f83fdecd1b00048acb"
+          }
+        ],
+        "stats": {
+          "pages": 4,
+          "cropped": 4
+        },
+        "notes": [],
+        "nativePeakBytes": 3007588
+      }
+    },
+    {
+      "id": "crop-white-margins-of-one-page",
+      "tool": "crop-pdf",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "options": {
+        "mode": "auto",
+        "scope": "current",
+        "currentPage": 3,
+        "padding": 0
+      },
+      "seed": "check:crop-white-margins-of-one-page",
+      "inputBytes": 9525,
+      "expected": {
+        "outputs": [
+          {
+            "name": "mixed-sizes-cropped.pdf",
+            "size": 5313,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 12
+            },
+            "sha256": "21d10b9a05594f813b11e96776a836c18a2a04bf74cf4eed121b7f8948ea372e"
+          }
+        ],
+        "stats": {
+          "pages": 12,
+          "cropped": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 2450083
+      }
+    },
+    {
+      "id": "crop-white-margins-keeps-protection",
+      "tool": "crop-pdf",
+      "files": [
+        {
+          "name": "restricted.pdf"
+        }
+      ],
+      "options": {
+        "mode": "auto"
+      },
+      "seed": "check:crop-white-margins-keeps-protection",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "restricted-cropped.pdf",
+            "size": 3993,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "5f0ce96c4d4feb34d90495deee3f610d092ae316805fe68d26a698f827d53663"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "cropped": 3
+        },
+        "notes": [
+          "The result keeps the restrictions (permissions) of the original file."
+        ],
+        "nativePeakBytes": 2460888
+      }
+    },
+    {
+      "id": "crop-white-margins-of-pictures",
+      "tool": "crop-pdf",
+      "files": [
+        {
+          "name": "pictures.pdf"
+        }
+      ],
+      "options": {
+        "mode": "auto",
+        "padding": 5
+      },
+      "seed": "check:crop-white-margins-of-pictures",
+      "inputBytes": 514443,
+      "expected": {
+        "outputs": [
+          {
+            "name": "pictures-cropped.pdf",
+            "size": 514128,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "e101145717c3fe93c1b142b72aa9ef81bd5d3fb433862aaee75019cd9f478f06"
+          }
+        ],
+        "stats": {
+          "pages": 1,
+          "cropped": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 10271913
+      }
+    },
+    {
+      "id": "crop-white-margins-refused-for-text-that-cannot-be-drawn",
+      "tool": "crop-pdf",
+      "files": [
+        {
+          "name": "east-asian.pdf"
+        }
+      ],
+      "options": {
+        "mode": "auto"
+      },
+      "fails": "CONVERSION_FAILED",
+      "seed": "check:crop-white-margins-refused-for-text-that-cannot-be-drawn",
+      "inputBytes": 3643,
+      "expected": {
+        "error": "CONVERSION_FAILED",
+        "message": "“east-asian.pdf” has text or pictures that this application cannot draw, so its margins cannot be found reliably. Draw the crop area or set margins instead."
+      }
+    },
+    {
+      "id": "crop-margins-stays-with-the-core",
+      "tool": "crop-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "mode": "margins",
+        "top": 20,
+        "bottom": 20,
+        "left": 15,
+        "right": 15
+      },
+      "modules": [
+        "core"
+      ],
+      "seed": "check:crop-margins-stays-with-the-core",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-cropped.pdf",
+            "size": 2460,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "36f3c00827f82ebbd2d6869c01d7f9fac3a5283524f0986caec0342b4cbd0dbc"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "cropped": 3
+        },
+        "notes": [],
+        "nativePeakBytes": 151446
       }
     },
     {

@@ -458,7 +458,7 @@ const ENTRIES: ToolEntry[] = [
     category: "organize",
     icon: "Crop",
     tagline: "Trim margins or keep a selected area.",
-    description: STATIC_BUILD ? "Draw the area to keep, or trim fixed margins from every side." : "Draw the area to keep, trim fixed margins, or let the tool trim white margins automatically.",
+    description: "Draw the area to keep, trim fixed margins, or let the tool trim white margins automatically.",
     accepts: ["pdf"],
     minFiles: 1,
     maxFiles: 1,
@@ -473,8 +473,7 @@ const ENTRIES: ToolEntry[] = [
         choices: [
           { value: "box", label: "Draw area", hint: "Drag the frame on the page." },
           { value: "margins", label: "Trim margins", hint: "Cut a fixed amount from each side." },
-          // Not local yet (see `needsServer`): a build without a server does not offer it.
-          ...(STATIC_BUILD ? [] : [{ value: "auto", label: "Auto-trim", hint: "Remove white space around the content. This choice still uses the server." }]),
+          { value: "auto", label: "Auto-trim", hint: "Remove white space around the content." },
         ],
         default: "box",
       },
@@ -497,7 +496,7 @@ const ENTRIES: ToolEntry[] = [
     actionLabel: "Crop PDF",
     busyLabel: "Cropping pages",
     doneTitle: "Your PDF has been cropped",
-    steps: ["Select the PDF.", STATIC_BUILD ? "Drag the frame around the area to keep, or choose margins." : "Drag the frame around the area to keep, or choose margins or auto-trim.", "Press Crop PDF and download the result."],
+    steps: ["Select the PDF.", "Drag the frame around the area to keep, or choose margins or auto-trim.", "Press Crop PDF and download the result."],
     faq: [{ question: "Is the cropped-away content deleted?", answer: "Cropping hides everything outside the frame in every PDF reader, but the hidden content still exists in the file. Use Redact PDF to delete content permanently." }],
     next: ["compress-pdf", "organize-pdf"],
   },
@@ -949,7 +948,17 @@ const ENTRIES: ToolEntry[] = [
     busyLabel: "Converting PDF to JPG",
     doneTitle: "Your PDF has been converted to JPG",
     steps: ["Select the PDF.", "Choose whole pages or embedded images, and the resolution.", "Press Convert to JPG and download the images or a ZIP."],
-    faq: [{ question: "Which resolution should I choose?", answer: "Normal (150 dpi) suits screens and e-mail. Choose High (300 dpi) for printing." }],
+    faq: [
+      { question: "Which resolution should I choose?", answer: "Normal (150 dpi) suits screens and e-mail. Choose High (300 dpi) for printing." },
+      {
+        question: "What about very large pages?",
+        answer: "A picture gets at most 40 million pixels, which is a sheet of A2 at 300 dpi. A larger sheet - a poster, a building plan - is drawn at a lower resolution, and the result says at which.",
+      },
+      {
+        question: "Is anything left out of the pictures?",
+        answer: "If something on a page could not be drawn, the result says so. Known today: Chinese, Japanese or Korean text in a font that is not stored in the PDF itself is not drawn yet.",
+      },
+    ],
     popular: true,
     next: ["jpg-to-pdf"],
   },
@@ -971,7 +980,17 @@ const ENTRIES: ToolEntry[] = [
     busyLabel: "Converting PDF to PNG",
     doneTitle: "Your PDF has been converted to PNG",
     steps: ["Select the PDF.", "Choose the resolution and whether the background is transparent.", "Press Convert to PNG and download the images or a ZIP."],
-    faq: [{ question: "PNG or JPG?", answer: "PNG keeps text and line art perfectly sharp and supports transparency. JPG files are smaller for photos." }],
+    faq: [
+      { question: "PNG or JPG?", answer: "PNG keeps text and line art perfectly sharp and supports transparency. JPG files are smaller for photos." },
+      {
+        question: "What about very large pages?",
+        answer: "A picture gets at most 40 million pixels, which is a sheet of A2 at 300 dpi. A larger sheet - a poster, a building plan - is drawn at a lower resolution, and the result says at which.",
+      },
+      {
+        question: "Is anything left out of the pictures?",
+        answer: "If something on a page could not be drawn, the result says so. Known today: Chinese, Japanese or Korean text in a font that is not stored in the PDF itself is not drawn yet.",
+      },
+    ],
     next: ["png-to-pdf"],
   },
   {
@@ -1178,13 +1197,29 @@ const ENTRIES: ToolEntry[] = [
         default: "marker",
       },
       { key: "pages", type: "pages", label: "Pages", help: "Leave empty for all pages.", default: "", placeholder: "e.g. 1-3, 7" },
-      ocrField,
+      // Not local yet (see `needsServer`): a build without a server does not offer it.
+      ...(STATIC_BUILD ? [] : [{ ...ocrField, help: "Use for scans and photos. Slower, and accuracy depends on scan quality. This choice still uses the server." }]),
     ],
     actionLabel: "Convert to TXT",
     busyLabel: "Extracting text",
     doneTitle: "The text has been extracted",
     steps: ["Select the PDF.", "Choose the text order and page separators.", "Press Convert to TXT and download the text file."],
-    faq: [{ question: "The result is empty. Why?", answer: "The PDF is probably a scan, which holds pictures instead of text. Turn on OCR to recognise the text." }],
+    faq: [
+      {
+        question: "The result is empty. Why?",
+        answer: STATIC_BUILD
+          ? "The PDF is probably a scan, which holds pictures of text instead of text. Recognising such text (OCR) is not part of this version yet."
+          : "The PDF is probably a scan, which holds pictures instead of text. Turn on OCR to recognise the text.",
+      },
+      {
+        question: "What is the difference between the two text orders?",
+        answer: "Reading order lays the text out as it stands on the page: rows from top to bottom, columns side by side, gaps as spaces. “As stored” gives the lines in the order the file holds them, which for some documents is the better order to read a column at a time.",
+      },
+      {
+        question: "Is any text left out?",
+        answer: "If text could not be read, the result says so. Known today: Chinese, Japanese or Korean text in a font that is not stored in the PDF itself is not read yet.",
+      },
+    ],
     next: ["txt-to-pdf"],
   },
 
@@ -1586,8 +1621,9 @@ const ENTRIES: ToolEntry[] = [
  * Every other tool uses the server of a development build until its phase has moved it.
  *
  * These are the 16 tools of phase 2 of the local-processing plan (docs/09-phase-2-plan.md,
- * section 3.1): everything that rearranges, marks or protects a PDF without having to draw it.
- * One part of one of them is not local yet - see `needsServer` below.
+ * section 3.1) - everything that rearranges, marks or protects a PDF without having to draw it -
+ * and the tools of phase 3 that the engine has so far (docs/12-phase-3-plan.md): those that draw
+ * pages and read their text. One part of one of them is not local yet - see `needsServer` below.
  */
 export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([
   "merge-pdf",
@@ -1606,18 +1642,21 @@ export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([
   "protect-pdf",
   "unlock-pdf",
   "change-permissions",
+  "pdf-to-jpg",
+  "pdf-to-png",
+  "pdf-to-txt",
 ]);
 
 /**
  * True for a task of a local tool that the local engine cannot do yet and that therefore goes to
  * the server of a development build.
  *
- * There is one: trimming white margins automatically (Crop PDF, "Auto-trim") has to see what a
- * page draws, and drawing pages comes to the local engine in phase 3. A static build has no
- * server, so it does not offer that choice at all (see the entry of crop-pdf).
+ * There is one: recognising the text of scanned pages (PDF to TXT, "OCR") is done by a helper
+ * of its own, which comes to the local application later in phase 3. A static build has no
+ * server, so it does not offer that choice at all (see the entry of pdf-to-txt).
  */
 export function needsServer(slug: string, options: Record<string, unknown>): boolean {
-  return slug === "crop-pdf" && options.mode === "auto";
+  return slug === "pdf-to-txt" && options.ocr === true;
 }
 
 /**

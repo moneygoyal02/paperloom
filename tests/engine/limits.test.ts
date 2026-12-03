@@ -166,6 +166,93 @@ test("the measured jobs of step 2b stay within their estimates", () => {
   }
 });
 
+test("a job that draws pages is judged by what it is asked to draw as well", () => {
+  const file = [10 * MB];
+  const toJpg = (options: Record<string, unknown>): number => estimatePeakBytes("pdf-to-jpg", file, options);
+  const toPng = (options: Record<string, unknown>): number => estimatePeakBytes("pdf-to-png", file, options);
+  // The finer the pages are drawn, the more a job needs; without a choice it is 150 dots per inch.
+  assert.ok(toJpg({ quality: "screen" }) < toJpg({ quality: "normal" }) && toJpg({ quality: "normal" }) < toJpg({ quality: "high" }));
+  assert.equal(toJpg({}), toJpg({ quality: "normal" }));
+  // A resolution given as a number goes before the three that have names, as in the engine.
+  assert.equal(toJpg({ quality: "screen", dpi: 300 }), toJpg({ quality: "high" }));
+  assert.equal(toJpg({ dpi: 0, quality: "high" }), toJpg({ quality: "high" }));
+  assert.equal(toJpg({ dpi: 5000 }), toJpg({ dpi: 600 }));
+  // A page at 300 dots per inch has 35.8 MB of pixels: 2550 x 3509, four bytes each.
+  const page = 2550 * 3509 * 4;
+  assert.equal(toJpg({ quality: "high" }), Math.ceil(10 * MB * 2.25) + 16 * MB + Math.ceil(page * 1.15) + 48 * MB);
+  // The PNG file of a page waits next to its pixels and can be half their size.
+  assert.equal(toPng({ quality: "high" }), Math.ceil(10 * MB * 2.25) + 16 * MB + Math.ceil(page * 1.75) + 48 * MB);
+  // Taking the pictures out of a file does not depend on a resolution.
+  assert.equal(toJpg({ mode: "extract", quality: "high" }), toJpg({ mode: "extract", quality: "screen" }));
+  assert.equal(toJpg({ mode: "extract" }), Math.ceil(10 * MB * 2.25) + 16 * MB + 128 * MB);
+  // Reading text draws nothing.
+  assert.equal(estimatePeakBytes("pdf-to-txt", file, { quality: "high" }), Math.ceil(10 * MB * 2.25) + 16 * MB);
+  // Cropping looks at the pages only when it is asked to find the margins itself.
+  assert.equal(estimatePeakBytes("crop-pdf", file, { mode: "margins" }), estimatePeakBytes("rotate-pdf", file));
+  assert.equal(estimatePeakBytes("crop-pdf", file, {}), estimatePeakBytes("rotate-pdf", file));
+  assert.equal(estimatePeakBytes("crop-pdf", file, { mode: "auto" }), Math.ceil(10 * MB * 2.9) + 64 * MB);
+  // `mode` means something else to the other tools.
+  assert.equal(estimatePeakBytes("rotate-pdf", file, { mode: "auto" }), estimatePeakBytes("rotate-pdf", file));
+
+  // The sizes shown to a visitor follow: the finer the pages, the smaller the file that is taken.
+  const budget = 256 * MB;
+  const coarse = inputLimits("pdf-to-jpg", budget, { quality: "screen" });
+  const fine = inputLimits("pdf-to-jpg", budget, { quality: "high" });
+  assert.equal(coarse.basis, "largest");
+  assert.ok(fine.largestBytes < coarse.largestBytes && fine.comfortableBytes < coarse.comfortableBytes);
+  for (const options of [{ quality: "screen" }, { quality: "high" }, { mode: "extract" }]) {
+    const { comfortableBytes, largestBytes } = inputLimits("pdf-to-png", budget, options);
+    // Where the pictures alone take more than half of what the device is given, no file runs without a question.
+    assert.equal(assess(estimatePeakBytes("pdf-to-png", [comfortableBytes], options), budget), comfortableBytes > 0 ? "run" : "warn");
+    assert.ok(largestBytes > 0);
+    assert.notEqual(assess(estimatePeakBytes("pdf-to-png", [largestBytes], options), budget), "refuse");
+    assert.equal(assess(estimatePeakBytes("pdf-to-png", [largestBytes + 64 * 1024], options), budget), "refuse");
+  }
+  // On the smallest phone a page at 600 dots per inch as PNG is more than the device is given, whatever the file.
+  assert.equal(inputLimits("pdf-to-png", budget, { dpi: 600 }).largestBytes, 0);
+  assert.equal(assess(estimatePeakBytes("pdf-to-png", [1], { dpi: 600 }), budget), "refuse");
+});
+
+test("the measured jobs of step 3a stay within their estimates", () => {
+  // docs/13-phase-3a-verification.md, "Memory" (node scripts/measure-engine-memory.mjs): the size
+  // of the file and what the engine took, both in units of 1024 x 1024 bytes. The files: four
+  // photographs of 4.3 megapixels (7.7 MB), three sheets as raw pixels (11.1 MB), an album of
+  // photographs of 12 megapixels (16 and 61 MB), a scan of 38 sheets at 300 dots per inch (61 MB).
+  const measured: Array<[tool: "pdf-to-jpg" | "pdf-to-png" | "pdf-to-txt" | "crop-pdf", options: Record<string, unknown>, megabytes: number, took: number]> = [
+    ["pdf-to-jpg", { quality: "normal" }, 7.7, 39.1],
+    ["pdf-to-jpg", { quality: "high" }, 7.7, 71.7],
+    ["pdf-to-png", { quality: "high" }, 7.7, 84.1],
+    ["pdf-to-jpg", { quality: "high" }, 11.1, 73.4],
+    // One page of A4 at 600 dots per inch: 139 MB of pixels.
+    ["pdf-to-png", { dpi: 600 }, 0.1, 144.4],
+    ["pdf-to-jpg", { mode: "extract" }, 7.7, 30.8],
+    ["crop-pdf", { mode: "auto" }, 7.7, 32.8],
+    ["pdf-to-jpg", { quality: "normal" }, 16.4, 74.9],
+    ["pdf-to-jpg", { quality: "screen" }, 61.1, 160.2],
+    ["pdf-to-jpg", { quality: "normal" }, 61.1, 160.2],
+    ["pdf-to-jpg", { quality: "high" }, 61.1, 193.4],
+    ["pdf-to-png", { quality: "high" }, 61.1, 193.4],
+    ["pdf-to-jpg", { quality: "normal" }, 60.7, 123.9],
+    ["pdf-to-png", { quality: "high" }, 60.7, 190.2],
+    ["pdf-to-jpg", { mode: "extract" }, 61.1, 160.2],
+    ["pdf-to-png", { mode: "extract" }, 60.7, 123.9],
+    ["pdf-to-txt", {}, 61.1, 125.8],
+    ["crop-pdf", { mode: "auto" }, 61.1, 162.1],
+    ["crop-pdf", { mode: "auto" }, 60.7, 142.9],
+  ];
+  for (const [tool, options, megabytes, took] of measured) {
+    const estimate = estimatePeakBytes(tool, [megabytes * MB], options);
+    const what = `${tool} ${JSON.stringify(options)} of ${megabytes} MB`;
+    assert.ok(estimate >= took * MB, `${what} took ${took} MB, estimated ${(estimate / MB).toFixed(1)} MB`);
+    // Not far above for a large file. (A small one is judged by the room that is kept for a large
+    // photograph on a page, and a job that takes pictures out by the largest picture foreseen:
+    // those estimates are meant to be above what an ordinary file takes.)
+    if (megabytes > 50 && options.mode !== "extract") {
+      assert.ok(estimate <= took * MB * 1.8, `${what}: the estimate (${(estimate / MB).toFixed(1)} MB) is far above what it took (${took} MB)`);
+    }
+  }
+});
+
 test("a task that ends normally leaves nothing behind", () => {
   const session = new MemoryStorage();
   const local = new MemoryStorage();

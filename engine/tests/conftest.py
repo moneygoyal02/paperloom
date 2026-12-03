@@ -120,16 +120,24 @@ RUST_TOOLS = {
     "unlock-pdf",
     "change-permissions",
 }
+# The tools of phase 3 that the engine has so far (docs/12-phase-3-plan.md): those that draw
+# pages and read their text.
+RUST_TOOLS |= {
+    "pdf-to-jpg",
+    "pdf-to-png",
+    "pdf-to-txt",
+}
 if os.environ.get("PAPERLOOM_RUST_TOOLS"):
     RUST_TOOLS &= {name.strip() for name in os.environ["PAPERLOOM_RUST_TOOLS"].split(",")}
 
 
 def runs_in_rust(tool: str, options: dict | None) -> bool:
-    """Whether this job goes to the Rust engine. One part of one tool stays with the Python engine
-    until phase 3: the automatic mode of Crop PDF needs to see what a page draws."""
+    """Whether this job goes to the Rust engine. One part of one tool stays with the Python engine:
+    recognising the text of scanned pages (OCR) is done by a helper of the browser, which the
+    native program does not have."""
     if not RUST_ENGINE or tool not in RUST_TOOLS:
         return False
-    return not (tool == "crop-pdf" and (options or {}).get("mode") == "auto")
+    return not (options or {}).get("ocr")
 
 
 def run_rust_engine(tool: str, files: list[Any], options: dict | None, passwords: dict | None, output_dir: Path, assets: dict | None = None) -> SimpleNamespace:

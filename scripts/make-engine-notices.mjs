@@ -16,6 +16,9 @@ import { COPIES, enginePackages, packageFolders, projectRoot } from "./engine-pa
 
 const TARGET = join(projectRoot, "public", "engine", "THIRD-PARTY-LICENSES.txt");
 const LICENCE_FILE = /^(licen[cs]e|copying|unlicense|notice|copyright)/i;
+/** Below the top folder of a package a licence text can have any name that says so, such as CGATS_LICENSE.txt. */
+const LICENCE_FILE_BELOW = /(licen[cs]e|copying|notice|copyright)/i;
+const SOURCE_FILE = /\.(rs|toml|json|lock|ya?ml|sh|py|js|c|h)$/i;
 
 /**
  * Packages that ship no licence file of their own. Each one is looked at by a person and listed
@@ -24,6 +27,47 @@ const LICENCE_FILE = /^(licen[cs]e|copying|unlicense|notice|copyright)/i;
 const WITHOUT_A_FILE = {
   "alloc-stdlib": { textOf: "alloc-no-stdlib", why: "it comes from the same repository, by the same author and under the same licence" },
 };
+
+/**
+ * Licence texts that a package keeps below its top folder: for files it carries along that are
+ * not its own code - fonts, colour profiles, tables. Each one is looked at by a person and listed
+ * here: with what it covers if that is compiled into a module, or with the reason why it is not.
+ * Any other such file stops the script, so that a new one is looked at as well.
+ */
+const BELOW_THE_TOP = {
+  "hayro-font": {
+    "assets/LICENSE_FOXIT": { covers: "the 14 fonts that stand in for the fonts every PDF reader has to bring (from PDFium), which are part of the module" },
+  },
+  "hayro-interpret": {
+    "assets/CGATS_LICENSE.txt": { covers: "the colour profiles for CMYK and Lab colours (Compact ICC Profiles), which are part of the module" },
+  },
+  "hayro-jpeg2000": {
+    "assets/LICENSE.txt": { covers: "the colour profiles for the colours of JPEG 2000 pictures (Compact ICC Profiles), which are part of the module" },
+  },
+  "hayro-cmap": {
+    "assets/LICENSE.txt": { notShipped: "the character tables for Chinese, Japanese and Korean text it belongs to are only compiled with the feature embed-cmaps, which this project does not use" },
+  },
+  tiff: {
+    "tests/COPYRIGHT": { notShipped: "it names where the pictures for the package's own tests come from; tests are not compiled into a module" },
+  },
+};
+
+/** The licence-like files of a package that lie below its top folder, as paths with forward slashes. */
+function belowTheTop(folder, inside = "") {
+  const found = [];
+  for (const name of readdirSync(join(folder, inside)).sort()) {
+    const path = inside ? `${inside}/${name}` : name;
+    const stats = statSync(join(folder, path));
+    if (stats.isDirectory()) {
+      if (name !== "target" && !name.startsWith(".")) {
+        found.push(...belowTheTop(folder, path));
+      }
+    } else if (inside && LICENCE_FILE_BELOW.test(name) && !SOURCE_FILE.test(name)) {
+      found.push(path);
+    }
+  }
+  return found;
+}
 
 const tidy = (text) =>
   text
@@ -63,7 +107,17 @@ for (const entry of foreign) {
   if (!place || !existsSync(place.folder)) {
     throw new Error(`${entry.name} ${entry.version} is not in cargo's registry on this computer; build the engine first (npm run build:engine).`);
   }
-  sections.set(entry.name + "@" + entry.version, { entry, authors: place.authors, files: filesOf(place.folder, `${entry.name} ${entry.version}`) });
+  const section = { entry, authors: place.authors, files: filesOf(place.folder, `${entry.name} ${entry.version}`), carried: [] };
+  for (const path of belowTheTop(place.folder)) {
+    const known = BELOW_THE_TOP[entry.name]?.[path];
+    if (!known) {
+      throw new Error(`${entry.name} ${entry.version} has a licence text below its top folder: ${path}. Find out what it covers and whether that is compiled into a module, and list it in scripts/make-engine-notices.mjs.`);
+    }
+    if (known.covers) {
+      section.carried.push({ path, covers: known.covers, number: numbered(tidy(readFileSync(join(place.folder, path), "utf8")), `${entry.name} ${entry.version}, ${path}`) });
+    }
+  }
+  sections.set(entry.name + "@" + entry.version, section);
 }
 for (const section of sections.values()) {
   if (section.files.length > 0) {
@@ -100,7 +154,7 @@ lines.push(
   `Packages (${foreign.length})`,
   rule("-"),
 );
-for (const { entry, authors, files, borrowed } of sections.values()) {
+for (const { entry, authors, files, borrowed, carried } of sections.values()) {
   lines.push("", `${entry.name} ${entry.version}`, `    Licence:  ${entry.licence}`);
   if (entry.repository) {
     lines.push(`    Source:   ${entry.repository}`);
@@ -114,12 +168,15 @@ for (const { entry, authors, files, borrowed } of sections.values()) {
   } else {
     lines.push(`    Texts:    ${files.map((file) => `[${file.number}] ${file.name}`).join(", ")}`);
   }
+  for (const file of carried) {
+    lines.push(`    Carries:  ${file.covers}:`, `              [${file.number}] ${file.path}`);
+  }
 }
 
 // Code from elsewhere that lies in the project's own packages.
-lines.push("", "", `Copies kept inside Paperloom's own packages (${COPIES.length})`, rule("-"));
+lines.push("", "", `Code from elsewhere inside Paperloom's own packages (${COPIES.length})`, rule("-"));
 for (const copy of COPIES) {
-  const files = copy.texts.map((path) => ({ name: path.split("/").pop(), number: numbered(tidy(readFileSync(join(projectRoot, path), "utf8")), `the copy in ${copy.folder}, ${path.split("/").pop()}`) }));
+  const files = copy.texts.map((path) => ({ name: path.split("/").pop(), number: numbered(tidy(readFileSync(join(projectRoot, path), "utf8")), `${copy.folder} of Paperloom, ${path.split("/").pop()}`) }));
   const compiledInto = Object.entries(engine.modules)
     .filter(([, module]) => module.packages.some((listed) => listed.startsWith(`${copy.compiledWith} `)))
     .map(([name]) => name);
