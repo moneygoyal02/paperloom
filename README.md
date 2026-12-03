@@ -2,7 +2,7 @@
 
 An independent online PDF toolkit: 46 tools to organize, optimize, convert, edit and secure PDF files. It is free to use: there are no accounts, no plans and nothing to sign up for.
 
-> **Where the project stands.** Paperloom is being moved to processing in the browser (Rust compiled to WebAssembly, no uploads, a static site): `docs/08-local-processing-plan.md`. Phase 1 of that plan is done - accounts, plans, billing, teams, API keys, the REST API and history are removed. Phase 2 is done on desktop browsers (`docs/09-phase-2-plan.md`), and so is the first of the three steps of phase 3 (`docs/12-phase-3-plan.md`): **19 of the 46 tools process files in the browser** - the ten tools of Organize, Remove metadata, JPG to PDF, PNG to PDF, Protect, Unlock and Change permissions, and since step 3a PDF to JPG, PDF to PNG and PDF to TXT. Their files are not uploaded; `npm run build:static` makes a site of plain files that holds exactly these tools. This was verified in Chrome, Edge, Brave and Firefox on one computer, and in a WebKit build for Windows (`docs/11-phase-2b-verification.md`, `docs/13-phase-3a-verification.md`). **Not verified yet: phones, Safari and a real host**; the memory limits for phones are provisional. One choice of a local tool still uses the server and is absent from the static build: recognising the text of scanned pages in PDF to TXT. The other 27 tools still process files on the server as described below, until the rest of phase 3 and phases 4 and 5 move them. The version with accounts is the git tag `v1-server`.
+> **Where the project stands.** Paperloom is being moved to processing in the browser (Rust compiled to WebAssembly, no uploads, a static site): `docs/08-local-processing-plan.md`. Phase 1 of that plan is done - accounts, plans, billing, teams, API keys, the REST API and history are removed. Phase 2 is done on desktop browsers (`docs/09-phase-2-plan.md`), and so are the first two of the three steps of phase 3 (`docs/12-phase-3-plan.md`): **29 of the 46 tools process files in the browser** - the ten tools of Organize, Remove metadata, JPG to PDF, PNG to PDF, Protect, Unlock and Change permissions; since step 3a PDF to JPG, PDF to PNG and PDF to TXT; and since step 3b the nine tools of Edit and Flatten PDF. Their files are not uploaded; `npm run build:static` makes a site of plain files that holds exactly these tools. This was verified in Chrome, Edge, Brave and Firefox on one computer, and in a WebKit build for Windows (`docs/11-phase-2b-verification.md`, `docs/13-phase-3a-verification.md`, `docs/14-phase-3b-verification.md`). **Not verified yet: phones, Safari and a real host**; the memory limits for phones are provisional. Two choices of local tools still use the server and are absent from the static build: recognising the text of scanned pages in PDF to TXT, and the eraser of Edit PDF. The other 17 tools still process files on the server as described below, until the rest of phase 3 and phases 4 and 5 move them. The version with accounts is the git tag `v1-server`.
 
 Every tool processes real files. Nothing is simulated: when a tool cannot do its job (no smaller file possible, missing converter, wrong password) it says so instead of returning the input.
 
@@ -18,8 +18,8 @@ Every tool processes real files. Nothing is simulated: when a tool cannot do its
 ## How it is built
 
 - **Web**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. Previews are rendered in the browser with PDF.js.
-- **Local engine** (19 tools): Rust compiled to WebAssembly (`local-engine/`), run in a background worker of the page. Six modules, of which a visitor fetches only what a task needs: the core (0.30 MB compressed) for every tool that rearranges, marks or protects a PDF; a module that draws pages and reads their text (1.42 MB, and it holds the core, so a task fetches one of the two); picture decoders, a font subsetter with five font files, a Brotli decoder and the Unicode rules for passwords. The page estimates the memory a task needs, shows the limit of the device, and refuses what cannot fit. The built modules are committed; no Rust toolchain is needed to install, run or build the application.
-- **Server and queue** (27 tools): Next.js route handlers on Node.js 22, used only by the site's own pages (upload, start a task, download). Tasks wait in a database-backed queue, first come, first served, and run inline or in separate worker processes.
+- **Local engine** (29 tools): Rust compiled to WebAssembly (`local-engine/`), run in a background worker of the page. Seven modules, of which a visitor fetches only what a task needs. Three of them run tasks, and a task fetches exactly one: the core (0.30 MB compressed) for every tool that rearranges, marks or protects a PDF; a module for the tools that put something on pages - the editor, the form filler, Flatten (0.35 MB); and a module that draws pages and reads their text (1.48 MB). The two larger ones hold the core. The others are helpers: picture decoders, a font subsetter with five font files, a Brotli decoder and the Unicode rules for passwords. The page estimates the memory a task needs - from the files, from what is asked, and from the pictures and pages it knows of -, shows the limit of the device, and refuses what cannot fit. The built modules are committed; no Rust toolchain is needed to install, run or build the application.
+- **Server and queue** (17 tools): Next.js route handlers on Node.js 22, used only by the site's own pages (upload, start a task, download). Tasks wait in a database-backed queue, first come, first served, and run inline or in separate worker processes.
 - **Processing engine of the server**: a Python package (`engine/pdfengine`) started as an isolated, time-limited child process per task. It uses PyMuPDF and pikepdf (qpdf) for PDF work, pdf2docx, python-docx, python-pptx and openpyxl for Office formats, pyHanko for digital signatures, and, when installed, LibreOffice (Office to PDF), Ghostscript (PDF/A), Chromium (HTML to PDF) and Tesseract language data (OCR).
 - **Storage**: SQLite (the queue and short-lived task records, nothing that identifies a person) and a temporary file store that is emptied automatically.
 
@@ -95,7 +95,7 @@ APP_SECRET=<at least 32 random characters> APP_URL=https://pdf.example.com npm s
 | `npm run db:migrate` | apply and list database migrations (the server also applies them on start) |
 | `npm run typecheck`, `npm run lint` | TypeScript and ESLint |
 | `npm run test:engine` | engine tests (pytest) |
-| `npm run test:local` | tests of the local engine without a browser: the WebAssembly build of all 19 tools against the reference, the worker pool, limits, archive, registry |
+| `npm run test:local` | tests of the local engine without a browser: the WebAssembly build of all 29 tools against the reference, the worker pool, limits, archive, registry |
 | `npm run test:api` | builds, then runs the HTTP tests against real servers |
 | `npm run test:ui` | browser test in headless Chrome (needs a build) |
 | `npm test` | all four test suites |
@@ -104,10 +104,10 @@ The local engine (none of this is needed to run the application; the built engin
 
 | Command | What it does |
 | --- | --- |
-| `npm run build:static` | the static site in `out/`: no server, the 19 local tools only, with its policy, lock-down, header files and build checks (`docs/04-deployment.md`, section 8). It works in `.next` like `npm run build` does, so run `npm run build` again before `npm start` |
+| `npm run build:static` | the static site in `out/`: no server, the 29 local tools only, with its policy, lock-down, header files and build checks (`docs/04-deployment.md`, section 8). It works in `.next` like `npm run build` does, so run `npm run build` again before `npm start` |
 | `npm run serve:static` | serves `out/` on http://localhost:4173 with the headers a host would send |
 | `npm run check:prepare` | copies the reference files of the engine check (`tests/engine/reference/`) to `public/check-samples/`, where the check page fetches them. Needed before a static build that is to be verified; not needed for the tests |
-| `npm run verify:desktop` | drives browsers through the static build - its pages, the engine check, and every local tool used like a visitor does, with files that carry markers - and records every request (`docs/11-phase-2b-verification.md`, `docs/13-phase-3a-verification.md`). Needs `npm run check:prepare`, `npm run build:static` and then `npm run build` |
+| `npm run verify:desktop` | drives browsers through the static build - its pages, the engine check, and every local tool used like a visitor does, with files that carry markers - and records every request (`docs/11-phase-2b-verification.md`, `docs/13-phase-3a-verification.md`, `docs/14-phase-3b-verification.md`). Needs `npm run check:prepare`, `npm run build:static` and then `npm run build` |
 | `npm run build:engine` | rebuilds the WebAssembly modules from `local-engine/` (needs Rust with the `wasm32-unknown-unknown` target and wasm-bindgen 0.2.130), checks their size budgets, and writes the licences of the packages in them to `public/engine/THIRD-PARTY-LICENSES.txt`. The built modules are committed, so this is only needed after a change to the Rust code |
 | `npm run check:reference` | after a change to the Rust code or to the cases: builds the native engine and writes what it makes of every case to `tests/engine/reference/` (needs Rust, and for the cases that give pictures the built modules and the Python environment of the server engine). Says "unchanged" when the results are the committed ones |
 | `npm run check:engine` | checks the committed modules against their manifest and size limits |
@@ -124,9 +124,9 @@ src/server/              configuration, storage, queue, engine runner, visitor i
 src/engine/              the local engine's side in the browser: worker, jobs, pool, client, limits,
                          asset loader, lock-down
 local-engine/            the local engine itself: a Rust workspace (core with the 16 tools of phase 2,
-                         the tools that draw pages and read their text, picture decoders, font
-                         subsetter, Brotli decoder, password preparation, browser bindings, native
-                         runner for the tests)
+                         the tools that put something on pages, the tools that draw pages and read
+                         their text, picture decoders, font subsetter, Brotli decoder, password
+                         preparation, browser bindings, native runner for the tests)
 public/engine/           the built WebAssembly modules, the font files, their manifest and the licences
 engine/pdfengine/        the processing engine of the server (Python)
 engine/tests/            engine tests and the generated sample documents
@@ -153,8 +153,9 @@ docs/                    analysis, architecture, deployment, testing, features a
 - `docs/09-phase-2-plan.md` — phase 2 in detail: the 16 tools, the worker pool, memory safeguards, network restrictions, the verification step and the acceptance criteria, and what the two steps corrected in it
 - `docs/10-phase-2-verification.md` — step 2a, the foundation: what was built, and what five browsers on one computer showed; the reports are in `docs/verification/phase-2a/`
 - `docs/11-phase-2b-verification.md` — step 2b, the 16 tools: the acceptance criteria one by one, the measurements, the defects found on the way, and what is deferred; the reports are in `docs/verification/phase-2b/`
-- `docs/12-phase-3-plan.md` — phase 3: the 19 tools that have to see the pages, in three steps; the decisions of the first step and their measurements, the acceptance criteria, and what is open
+- `docs/12-phase-3-plan.md` — phase 3: the 19 tools that have to see the pages, in three steps; the decisions of the first two steps and their measurements, the acceptance criteria, and what is open
 - `docs/13-phase-3a-verification.md` — step 3a, pages as pictures and as text: what was built, how the renderer was compared with a second one, memory and speed, and what five browsers on one computer showed; the reports are in `docs/verification/phase-3a/`
+- `docs/14-phase-3b-verification.md` — step 3b, the editor, forms and Flatten: what was built, how its results were compared with those of the server engine, what a placed picture costs, and what five browsers on one computer showed; the reports are in `docs/verification/phase-3b/`
 
 Screenshots of the interface on desktop, tablet and phone are in `docs/screenshots` (taken by the browser test).
 

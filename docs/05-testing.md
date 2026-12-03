@@ -1,8 +1,8 @@
 # Testing
 
-Four automated suites test the product, plus the type checker and the linter. Since phase 2 of `docs/08-local-processing-plan.md` and the first step of its phase 3, 19 of the 46 tools process files in the browser. The suites test those 19 where they now run - the engine that does the work, and the pages in a browser - and they test the other 27 through the server as before.
+Four automated suites test the product, plus the type checker and the linter. Since phase 2 of `docs/08-local-processing-plan.md` and the first two steps of its phase 3, 29 of the 46 tools process files in the browser. The suites test those 29 where they now run - the engine that does the work, and the pages in a browser - and they test the other 17 through the server as before.
 
-Sections 3 to 11 were written on 1 and 2 December 2026 for the server-side application after phase 1 (accounts, plans and billing removed). What they say about the server and about the 27 tools that still use it stands; where a later step changed a suite, the section says so. The table below shows the runs of 3 December 2026 on the final code of step 3a of phase 3, and section 14 describes the tests of the local engine. The full records are `docs/11-phase-2b-verification.md` (step 2b, the 16 tools of phase 2) and `docs/13-phase-3a-verification.md` (step 3a, pages as pictures and as text). The results of the version with accounts are in this file at the git tag `v1-server`.
+Sections 3 to 11 were written on 1 and 2 December 2026 for the server-side application after phase 1 (accounts, plans and billing removed). What they say about the server and about the 17 tools that still use it stands; where a later step changed a suite, the section says so. The table below shows the runs of 3 December 2026 on the final code of step 3b of phase 3, and section 14 describes the tests of the local engine. The full records are `docs/11-phase-2b-verification.md` (step 2b, the 16 tools of phase 2), `docs/13-phase-3a-verification.md` (step 3a, pages as pictures and as text) and `docs/14-phase-3b-verification.md` (step 3b, the editor, forms and Flatten PDF). The results of the version with accounts are in this file at the git tag `v1-server`.
 
 ## 1. Results
 
@@ -10,16 +10,16 @@ Sections 3 to 11 were written on 1 and 2 December 2026 for the server-side appli
 | --- | --- | --- | --- |
 | Type check | `npm run typecheck` | no errors | |
 | Lint | `npm run lint` | no errors, no warnings | |
-| Engine tests (pytest) | `npm run test:engine` | 351 passed, 0 failed | 7 min 05 s |
-| The same tests with the Rust engine for the 19 local tools | `PAPERLOOM_ENGINE=rust npm run test:engine` | 351 passed, 0 failed; 247 jobs went through the Rust engine | 6 min 53 s |
-| Local engine tests (node:test) | `npm run test:local` | 237 passed, 0 failed | 26 s |
-| HTTP tests (node:test) | `npm run test:api` | 136 passed, 0 failed, in 32 groups | 7 min 26 s, with the build |
-| Browser test (headless Chrome) | `npm run test:ui` | 69 of 69 checks passed | 13 min 30 s with the computer in use for other work; 9 min 35 s in the round before |
-| Desktop verification of the local tools | `npm run verify:desktop` | Chrome 34 of 34; Edge 34 of 34; Brave 34 of 34; Firefox 34 of 34; WebKit (Windows) 33 of 34; 354 checks of the engine check page pass in each of the five | about 4 min per browser |
+| Engine tests (pytest) | `npm run test:engine` | 352 passed, 0 failed | 6 min 09 s |
+| The same tests with the Rust engine for the 29 local tools | `PAPERLOOM_ENGINE=rust npm run test:engine` | 352 passed, 0 failed; 322 jobs went through the Rust engine | 6 min 14 s |
+| Local engine tests (node:test) | `npm run test:local` | 322 passed, 0 failed | 25 s |
+| HTTP tests (node:test) | `npm run test:api` | 136 passed, 0 failed, in 32 groups | 6 min 50 s, with the build |
+| Browser test (headless Chrome) | `npm run test:ui` | 87 of 87 checks passed | 10 min 55 s |
+| Desktop verification of the local tools | `npm run verify:desktop` | Chrome 35 of 35; Edge 35 of 35; Brave 35 of 35; Firefox 35 of 35; WebKit (Windows) 34 of 35; 448 checks of the engine check page pass in each of the five | about 5 min per browser |
 
 Machine: Windows 11, Node.js 22.14, Python 3.13, Chrome 139, LibreOffice 26.8.3, Ghostscript 10.08.0, English OCR data. All four optional converters were present, so no test was skipped.
 
-After phase 1 the suites were also run on a fresh installation of the delivered source that has no LibreOffice, no Ghostscript and no OCR data (section 10), and the running development server was checked from outside (section 11). Section 14 says what of this was repeated for steps 2b and 3a.
+After phase 1 the suites were also run on a fresh installation of the delivered source that has no LibreOffice, no Ghostscript and no OCR data (section 10), and the running development server was checked from outside (section 11). Section 14 says what of this was repeated for steps 2b, 3a and 3b.
 
 ## 2. What "passed" means
 
@@ -34,7 +34,7 @@ A status code is never accepted as proof. Every result is opened again and looke
 
 ## 3. Engine tests
 
-`engine/tests`, 351 tests. They call the processing engine directly, so each option of each tool can be tried quickly. The sample documents are generated by the fixtures in `engine/tests/conftest.py`. The engine they call is the Python engine of the server; with `PAPERLOOM_ENGINE=rust` the 19 local tools are run by the native program of the local engine instead, and the tests assert the same (section 14).
+`engine/tests`, 352 tests. They call the processing engine directly, so each option of each tool can be tried quickly. The sample documents are generated by the fixtures in `engine/tests/conftest.py`. The engine they call is the Python engine of the server; with `PAPERLOOM_ENGINE=rust` the 29 local tools are run by the native program of the local engine instead, and the tests assert the same (section 14).
 
 | File | Tests | What it verifies |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ A status code is never accepted as proof. Every result is opened again and looke
 | `engine/tests/test_optimize.py` | 17 | Compression levels and real downsampling, "nothing to gain" handling, batches, kept passwords; each optimize action; flatten forms, annotations and whole pages; metadata physically gone; linearization |
 | `engine/tests/test_to_pdf.py` | 26 | Images (sizes, margins, camera orientation, six formats), Word, Excel and PowerPoint with LibreOffice and with the built-in converters, CSV, damaged Office files, HTML fallback renderer, TXT (wrapping, Unicode, legacy encodings), EPUB |
 | `engine/tests/test_from_pdf.py` | 25 | JPG and PNG rendering and image extraction, Word (layout and flow), Excel (cells as numbers), PowerPoint, PDF/A (conformance, fonts, output intent, refusal without Ghostscript), HTML, TXT, and OCR on scans |
-| `engine/tests/test_edit.py` | 13 | Every element type of the editor, positions on rotated pages, images, shapes, drawing, signatures, markup by area and by phrase, real annotations, form description and filling of every field type |
+| `engine/tests/test_edit.py` | 14 | Every element type of the editor - with the eraser, and since step 3b a second time without it, which is the job both engines run -, positions on rotated pages, images, shapes, drawing, signatures, markup by area and by phrase, real annotations, form description and filling of every field type |
 | `engine/tests/test_security.py` | 30 | AES-256 protection, owner password and restrictions, unlock, permissions, protection kept when a protected file is edited by any tool, visible and certificate signatures, redaction by area, phrase and pattern, comparison |
 | `engine/tests/test_ligatures.py` | 7 | Words set with ligature glyphs (fi, fl, ff, ffi, ffl) are found by search, removed by redaction (also when a match starts inside the glyph), highlighted, extracted as ordinary letters, and compared as equal |
 | `engine/tests/test_batches.py` | 24 | Several files in one task: every batch tool gives each file its own correct result, results keep the order of the files, files with equal names do not overwrite each other, one unusable file fails the task with its name |
@@ -66,7 +66,7 @@ A status code is never accepted as proof. Every result is opened again and looke
 
 `tests/ui/smoke.mjs` drives the built website in headless Chrome with a real server behind it, at 1440, 820 and 390 pixels width. Any console error, uncaught exception, 404 or 5xx during a check fails it.
 
-The result of a tool that uses the server is sent back to the server's inspector from inside the page. The result of a local tool exists only in the page: the test reads it out of the tab and inspects it in its own process, and it asserts that the page sent nothing while the tool was used. The runs through the 19 local tools are those of `tests/ui/local-tools.mjs`, which the desktop verification uses as well (section 14). A picture that a local tool makes of a page is compared there with the picture a second renderer makes of the same page.
+The result of a tool that uses the server is sent back to the server's inspector from inside the page. The result of a local tool exists only in the page: the test reads it out of the tab and inspects it in its own process, and it asserts that the page sent nothing while the tool was used. The runs through the 29 local tools are those of `tests/ui/local-tools.mjs`, which the desktop verification uses as well (section 14). A picture that a local tool makes of a page is compared there with the picture a second renderer makes of the same page, and a page that a tool has put something on with the page it was before: it has to differ where something was put, and nowhere else.
 
 1. Pages render without sideways scrolling (desktop)
 2. Pages render without sideways scrolling (tablet)
@@ -113,30 +113,48 @@ The result of a tool that uses the server is sent back to the server's inspector
 43. On this device: PDF to JPG: the four photographs of a file are taken out of it
 44. On this device: PDF to TXT: the text of two files, one text file each
 45. On this device: PDF to TXT: a scan has no text of its own, and the answer says so
-46. On this device: Protect PDF: a password, typed twice
-47. On this device: Unlock PDF: the file asks for its password; a wrong one is refused, the right one opens it
-48. On this device: Change permissions: printing and form filling allowed, copying not, behind a permissions password
-49. On this device: A file that is not a PDF is turned away with a readable message
-50. On this device: A text file is not accepted by a PDF tool
-51. On this device: A running task is cancelled; the next one runs in a new worker
-52. On this device: The limit of the device: shown, a file above it refused, a large task asked about first
-53. On this device: A task that ended with the page is said once, and the device gets a lower limit
-54. On this device, tablet size: merge, split, rotate, page numbers, protect, unlock, pages as pictures
-55. On this device, mobile size: merge, split, rotate, page numbers, protect, unlock, pages as pictures
-56. All 46 tool pages say where they work: 19 on this device, 27 on the server of this build
-57. PDF to TXT, recognising the text of a scan: the one task of a local tool that still uses the server says so, and uploads only when it starts
-58. PDF to TXT of the same scan without that choice stays on the device, and says that a scan has no text
-59. A result is passed on: between local tools without a request, to a server tool by uploading it, and back by downloading it
-60. Editor toolbar: every control is visible without scrolling, on desktop, tablet and phone
-61. Add text: place, type, restyle, drag, run
-62. Edit: shapes by dragging, undo and redo, delete with the keyboard
-63. Sign: draw a signature in the dialog, place it, run
-64. Redact: search finds the text, areas are marked, the text is gone afterwards
-65. Crop: resize the frame by its handle, run
-66. Fill a form: type, tick, choose, run, values are in the file
-67. HTML to PDF: paste code, run; private addresses are refused with a clear message
-68. Protect: the password must be typed twice before the action unlocks
-69. No accounts: no sign-in, pricing or history anywhere, and the old addresses are gone
+46. On this device: Add text: typed where the page was clicked, and today's date on another page
+47. On this device: Add text: Cyrillic and Greek letters bring a font with them
+48. On this device: Add images: a PNG on one page and a JPEG on another
+49. On this device: Add shapes: a rectangle, an ellipse, a line and an arrow, drawn by dragging
+50. On this device: Add signatures: drawn in the dialog, placed on the page, with the date beside it
+51. On this device: Highlight text: every occurrence of a phrase, and a line that was dragged over
+52. On this device: Draw on PDF: two strokes of the pen
+53. On this device: Add annotations: a sticky note, a typed comment, a rectangle and an arrow, as remarks a reader lists
+54. On this device: Edit PDF: text, a picture, a shape, a drawing, a highlight and a note in one task
+55. On this device: Fill PDF forms: the fields are read on the device, filled in, and stay fields
+56. On this device: Fill PDF forms: filled in and locked, the answers are part of the page
+57. On this device: Flatten PDF: the remarks of one file and the form of another become part of their pages
+58. On this device: Flatten PDF: every page becomes a picture of itself
+59. On this device: Protect PDF: a password, typed twice
+60. On this device: Unlock PDF: the file asks for its password; a wrong one is refused, the right one opens it
+61. On this device: Change permissions: printing and form filling allowed, copying not, behind a permissions password
+62. On this device: A file that is not a PDF is turned away with a readable message
+63. On this device: A text file is not accepted by a PDF tool
+64. On this device: A running task is cancelled; the next one runs in a new worker
+65. On this device: The limit of the device: shown, a file above it refused, a large task asked about first
+66. On this device: The limit of the device counts the pictures that are placed: a large one is refused, a small one in its place runs
+67. On this device: A picture that is large for the device, but possible: the visitor is asked first, and then the task runs
+68. On this device: Flatten PDF: turning 600 pages into pictures is judged by the pages, before anything is drawn
+69. On this device: A task that ended with the page is said once, and the device gets a lower limit
+70. On this device, tablet size: merge, split, rotate, page numbers, protect, unlock, pages as pictures, a form, flattening
+71. On this device, mobile size: merge, split, rotate, page numbers, protect, unlock, pages as pictures, a form, flattening
+72. All 46 tool pages say where they work: 29 on this device, 17 on the server of this build
+73. PDF to TXT, recognising the text of a scan: the one task of a local tool that still uses the server says so, and uploads only when it starts
+74. Edit PDF with the eraser: the one task of the editor that still uses the server says so, and uploads the file and its picture only when it starts
+75. Edit PDF without the eraser stays on the device: taking the eraser's mark away again brings the task back
+76. PDF to TXT of the same scan without that choice stays on the device, and says that a scan has no text
+77. A result is passed on: between local tools without a request, to a server tool by uploading it, and back by downloading it
+78. Editor toolbar: every control is visible without scrolling, on desktop, tablet and phone
+79. Add text: place, type, restyle, drag, run
+80. Edit: shapes by dragging, undo and redo, delete with the keyboard
+81. Sign: draw a signature in the dialog, place it, run
+82. Redact: search finds the text, areas are marked, the text is gone afterwards
+83. Crop: resize the frame by its handle, run
+84. Fill a form: type, tick, choose, run, values are in the file
+85. HTML to PDF: paste code, run; private addresses are refused with a clear message
+86. Protect: the password must be typed twice before the action unlocks
+87. No accounts: no sign-in, pricing or history anywhere, and the old addresses are gone
 
 It writes screenshots to `tests/ui/screenshots`; a selection is in `docs/screenshots`.
 
@@ -246,7 +264,7 @@ npm run setup:engine
 npm test                 # all four suites
 npm run test:engine      # pytest; with arguments: node scripts/run-engine-tests.mjs -k compress
 npm run test:local       # the local engine without a browser; its reference files are in tests/engine/reference
-PAPERLOOM_ENGINE=rust npm run test:engine   # the 19 local tools through the native program of the Rust engine
+PAPERLOOM_ENGINE=rust npm run test:engine   # the 29 local tools through the native program of the Rust engine
                          # (needs `cargo build --release` in local-engine/; in PowerShell: $env:PAPERLOOM_ENGINE = "rust")
 npm run test:api         # builds first
 npm run test:ui          # needs a build; ONLY=crop runs the checks whose name contains "crop"
@@ -259,43 +277,45 @@ The browser test needs Chrome, Chromium or Edge (`CHROME_PATH` to choose one). T
 ## 13. Not tested
 
 - Safari and real phones, for any part of the application. The phone checks of the browser test run in Chrome's device emulation with touch events.
-- The 27 tools that use the server, in any browser but Chrome. The 19 local tools were also run in Edge, Brave, Firefox and a WebKit build for Windows (section 14).
+- The 17 tools that use the server, in any browser but Chrome. The 29 local tools were also run in Edge, Brave, Firefox and a WebKit build for Windows (section 14).
+- Drawing, dragging and moving with a finger in the editor: every run that places something on a page uses the mouse.
 - A real host over HTTPS for the static build.
-- Through the server: files larger than about 12 MB, and many simultaneous users. For the local tools: files up to 128 MB and a merge of 386 MB, made of generated pictures, and for the tools that draw pages albums of photographs and a scan of 64 MB, a sheet of A0 and 5,000 pages of text, all generated; nothing larger, and no large document from real life.
+- Through the server: files larger than about 12 MB, and many simultaneous users. For the local tools: files up to 128 MB and a merge of 386 MB, made of generated pictures; for the tools that draw pages albums of photographs and a scan of 64 MB, a sheet of A0 and 5,000 pages of text; for the tools that put something on pages the same files and photographs, drawings and screenshots of 8 and 12 megapixels - all generated; nothing larger, and no large document from real life.
 - Linux and Docker: the same code paths, but not executed (no Docker daemon on the development machine).
 - Independent validation of PDF/A output (veraPDF) and a formal accessibility audit.
 
 ## 14. The local engine (phases 2 and 3)
 
-Nineteen tools run on it: the 16 of phase 2, and since step 3a of phase 3 PDF to JPG, PDF to PNG and PDF to TXT; Crop PDF finds white margins on it as well. It is tested at six levels; the full record, with every measurement, is `docs/13-phase-3a-verification.md` (step 3a), `docs/11-phase-2b-verification.md` (step 2b) and `docs/10-phase-2-verification.md` (step 2a, the foundation).
+Twenty-nine tools run on it: the 16 of phase 2; since step 3a of phase 3 PDF to JPG, PDF to PNG and PDF to TXT, and Crop PDF finds white margins on it; since step 3b the eight tools of the editor, Fill PDF forms and Flatten PDF. It is tested at seven levels; the full record, with every measurement, is `docs/14-phase-3b-verification.md` (step 3b), `docs/13-phase-3a-verification.md` (step 3a), `docs/11-phase-2b-verification.md` (step 2b) and `docs/10-phase-2-verification.md` (step 2a, the foundation).
 
 | Level | How | Result |
 | --- | --- | --- |
-| The engine, native | Rust unit tests (`cargo test --workspace` in `local-engine/`) | 91 passed: 48 in the core, 27 in the part that draws pages |
+| The engine, native | Rust unit tests (`cargo test --workspace` in `local-engine/`) | 136 passed: 48 in the core, 41 in the part that puts something on pages, 27 in the part that draws pages |
 | What the engine draws and reads, against a second renderer | `scripts/experiments/compare-rendering.py` and `compare-text.py`: the native build and MuPDF on the same pages of 53 files | 120 of 125 pages drawn within the thresholds; the same words in the same order on 775 of 789 pages as stored and on 768 in reading order; every other page explained by name (`docs/13-phase-3a-verification.md`, sections 5.2 and 5.3) |
-| The engine against the tests of the server engine | The engine suite with `PAPERLOOM_ENGINE=rust`: the 19 tools run through the native program of the Rust engine, everything else through the Python engine. No existing test and no assertion was changed | 351 passed; 247 jobs in 173 tests went through the Rust engine |
-| The WebAssembly build without a browser | `npm run test:local`: the job code of the browser worker, in Node, with the WebAssembly files that ship | 237 passed |
-| The WebAssembly build in browsers | The engine check page of the static build (`/engine-check`), driven in each browser by `npm run verify:desktop` | 354 checks pass in each of Chrome 139, Edge 159, Brave 158, Firefox 161 and a WebKit build for Windows |
-| The tools as a visitor uses them | 29 runs from choosing files to reading the result (`tests/ui/local-tools.mjs`): in the browser test, and in the verification with marked files and three records of every request | Pass in the browser test and in each of the five browsers |
+| What the engine puts on pages, against the server engine | `scripts/experiments/compare-edits.py` and `compare-form-fields.py`: the native build and the server engine on the same 39 jobs of the editor, forms and Flatten PDF, their results drawn and read by MuPDF | Of 710 pages, 667 without a pixel that differs clearly; every page above 0.05 % looked at, and each difference known by name; the same words on 705 pages; the fields of the form samples described alike in 360 of 363 values (`docs/14-phase-3b-verification.md`, section 5.2) |
+| The engine against the tests of the server engine | The engine suite with `PAPERLOOM_ENGINE=rust`: the 29 tools run through the native program of the Rust engine, everything else through the Python engine. Until step 3a no existing test and no assertion was changed; in step 3b one test of `test_edit.py` became two - with the eraser, which stays with the server engine, and without it - and one assertion about the name of a font was widened (`docs/14-phase-3b-verification.md`, section 5.10) | 352 passed; 322 jobs in 225 tests went through the Rust engine |
+| The WebAssembly build without a browser | `npm run test:local`: the job code of the browser worker, in Node, with the WebAssembly files that ship | 322 passed |
+| The WebAssembly build in browsers | The engine check page of the static build (`/engine-check`), driven in each browser by `npm run verify:desktop` | 448 checks pass in each of Chrome 139, Edge 159, Brave 158, Firefox 161 and a WebKit build for Windows |
+| The tools as a visitor uses them | 45 runs from choosing files to reading the result (`tests/ui/local-tools.mjs`), with clicking, typing and dragging on a page: in the browser test, and in the verification with marked files and three records of every request | Pass in the browser test and in each of the five browsers |
 
 What `npm run test:local` holds (`tests/engine/`):
 
-- **The same files as the reference** (`conformance.test.ts`, 189 tests): 179 cases - 127 that give a result, 52 that must be refused with a given code - each compared byte for byte (SHA-256) with the reference. Every tool has cases, with the options that change what it writes, with protected, damaged and fake files, and with the modules a case may fetch: a case fails if it fetches another module than it names. Protected results are made twice, with the platform's AES and with the engine's, and both must give that file. For PDF and text results the reference is what the native engine made; for the 18 cases that give pictures it is what this build made when the reference was written. Each of the 51 pictures was compared then with the native engine's picture of the same case, pixel by pixel, and a test holds what was recorded to its limits: at most 3 of 255 in any pixel of a PNG, at most 0.5 on average for a JPEG (`docs/13-phase-3a-verification.md`, section 5.1). Also: a job that has to see the pages is refused by the core and done by the module that draws; a sheet with more pixels than the engine draws comes out smaller, and the result says so; progress ends at 1; twenty refused jobs leave no memory behind; a result does not stay in the engine, in either module; pictures stored without compression come out compressed.
+- **The same files as the reference** (`conformance.test.ts`, 267 tests): 253 cases - 171 that give a result, 82 that must be refused with a given code - each compared byte for byte (SHA-256) with the reference. Every tool has cases, with the options that change what it writes, with protected, damaged and fake files, and with the modules a case may fetch: a case fails if it fetches another module than it names. Protected results are made twice, with the platform's AES and with the engine's, and both must give that file. For PDF and text results the reference is what the native engine made; for the 21 cases that give pictures - pages as pictures, and since step 3b pages that Flatten PDF turns into pictures - it is what this build made when the reference was written. Each of the 55 pictures was compared then with the native engine's picture of the same case, pixel by pixel, and a test holds what was recorded to its limits: at most 3 of 255 in any pixel of a PNG, at most 0.5 on average for a JPEG (`docs/13-phase-3a-verification.md`, section 5.1). Also: a job that has to see the pages is refused by the core and done by the module that draws; the tools that put something on pages are refused by the core, and their two kinds of job that have to see the pages by their own module, each with a sentence; a picture that travels inside a job - a signature that was drawn - is taken out of it and handed to the engine beside it; text in five fonts gets all five; a picture with more pixels than the device can unpack is refused before it is unpacked; a sheet with more pixels than the engine draws comes out smaller, and the result says so; progress ends at 1; twenty refused jobs leave no memory behind; a result does not stay in the engine, in any module; pictures stored without compression come out compressed.
 - **The worker pool** (`pool.test.ts`, 17 tests) with scripted workers and a scripted clock: no worker before the first task, the cap, one task at a time, questions first, memory before a further part starts, refusal of what can never fit, cancelling, replacing after a stopped engine and after a script error, the watchdog, idle and grown workers, progress, leaving the page.
-- **Limits** (`limits.test.ts`, 13 tests): the device classes of the plan, what a browser tells about a device, the three verdicts, the estimate of every tool against the memory that was measured for it - for a tool that draws pages with the resolution and the format it is asked for -, the largest file a device is promised, and the two notes the local path may keep in the browser - with the proof that one of them holds a size and a date and nothing else.
+- **Limits** (`limits.test.ts`, 17 tests): the device classes of the plan, what a browser tells about a device, the three verdicts, the estimate of every tool against the memory that was measured for it - for a tool that draws pages with the resolution and the format it is asked for, for a tool that places pictures with their kind and their pixels, for pages that are turned into pictures with their number -, the largest file a device is promised, and the two notes the local path may keep in the browser - with the proof that one of them holds a size and a date and nothing else.
 - **Failures** (`failure.test.ts`, 6 tests, each in a process of its own): a job above its memory limit ends as `OUT_OF_MEMORY` without ever holding more than the limit, in the core and in the module that draws; a page that cannot fit is an answer of the engine before it is drawn, after which the engine works on; a defect ends as `ENGINE_FAILURE` with its message; a file that can no longer be read is an answer after which the engine works on.
-- **Archive** (`zip.test.ts`, 4 tests) and **registry** (`registry.test.ts`, 8 tests): the ZIP of several results, read back with Node's CRC-32 as second opinion; where each of the 46 tools runs, which task of a local tool still needs the server, that only a job that has to see the pages fetches the module that draws them, and what a static build refuses.
+- **Archive** (`zip.test.ts`, 4 tests) and **registry** (`registry.test.ts`, 11 tests): the ZIP of several results, read back with Node's CRC-32 as second opinion; where each of the 46 tools runs, which tasks of a local tool still need the server - the recognition of scanned text, the eraser of Edit PDF -, which of the three modules a job fetches, and what a static build refuses.
 
-**The reference is committed.** `tests/engine/reference/` holds the 39 sample files (23 MB; none is a real document) and `manifest.json` with what the engine made of each of the 179 cases. So `npm run test:local` needs nothing but Node - no Rust toolchain and no Python - and compares the WebAssembly modules of the repository with results that were recorded when they were built. Every sample file is compared with its checksum in the manifest before it is used, and `.gitattributes` marks the files as binary, because one changed byte would change every result. After a change to the Rust code or to the cases, `npm run check:reference` builds the native engine and writes the reference again; when the results are the committed ones it says so and changes nothing, which makes it a check as well. The check page fetches the same files from `public/check-samples/`, a copy that `npm run check:prepare` makes.
+**The reference is committed.** `tests/engine/reference/` holds the 43 sample files (23 MB; none is a real document) and `manifest.json` with what the engine made of each of the 253 cases. So `npm run test:local` needs nothing but Node - no Rust toolchain and no Python - and compares the WebAssembly modules of the repository with results that were recorded when they were built. Every sample file is compared with its checksum in the manifest before it is used, and `.gitattributes` marks the files as binary, because one changed byte would change every result. After a change to the Rust code or to the cases, `npm run check:reference` builds the native engine and writes the reference again; when the results are the committed ones it says so and changes nothing, which makes it a check as well. The check page fetches the same files from `public/check-samples/`, a copy that `npm run check:prepare` makes.
 
-**The walk through the tools** (`tests/ui/local-tools.mjs`). Each of its 29 runs uses a tool page as a visitor does and then reads the result itself. Every PDF goes through qpdf's check and through MuPDF without repair (`tests/ui/check_pdf.py`), and what the tool was asked for is looked for in it. Every picture of a page is opened by Pillow and compared with the picture MuPDF draws of the same page at the same resolution (`tests/ui/check_picture.py`), and a text file with the words MuPDF reads from the same pages. The walk works with Puppeteer and with Playwright, so the same runs are made in Chrome by the browser test and in five browsers by the verification. For the verification the files carry markers - unique random strings in their names, text, details and passwords (`tests/ui/make_local_files.py --markers`) - and three records are kept of every request; no marker may occur in any of them. A step of the verification also reads from the records which engine module each run fetched: a run of a tool that does not have to see the pages must not fetch the module that draws them, and a run that has to must fetch it instead of the core.
+**The walk through the tools** (`tests/ui/local-tools.mjs`). Each of its 45 runs uses a tool page as a visitor does - in the editor by moving, pressing and dragging the mouse at points of the page and by typing - and then reads the result itself. Every PDF goes through qpdf's check and through MuPDF without repair (`tests/ui/check_pdf.py`), and what the tool was asked for is looked for in it: the words that were typed and where they stand, the annotations by kind and what they say, the fields of a form and what they hold. A PDF that a tool has put something on is drawn page by page and compared with the file it was made from; it has to have changed inside the regions where something was placed, and by at most 0.2 % of a page outside them. Every picture of a page is opened by Pillow and compared with the picture MuPDF draws of the same page at the same resolution (`tests/ui/check_picture.py`), and a text file with the words MuPDF reads from the same pages. The walk works with Puppeteer and with Playwright, so the same runs are made in Chrome by the browser test and in five browsers by the verification. For the verification the files carry markers - unique random strings in their names, text, details and passwords (`tests/ui/make_local_files.py --markers`) - and three records are kept of every request; no marker may occur in any of them. A step of the verification also reads from the records which engine module each run fetched: exactly one of the three that run tasks, and the right one - the module that draws pages only where pages have to be seen, the module of the tools that put something on pages only for those, the core for everything else. The window of the walk is 1280 by 720 pixels in every browser.
 
-**That the tests can fail.** The pool tests were tried with seven deliberate defects in step 2a; each made at least one test fail. The request records of the verification are shown a leak at the start of every run: four requests the script sends itself, and the same walk on a tool that uses the server, whose upload has to be reported and whose markers have to be found. The memory measurement ends with an error if a job takes more than an estimate that covers it. A test with an allocator that lists what it holds fails if a tool keeps anything between two files except in the one place meant for it (`local-engine/crates/core/tests/keeps_nothing.rs`). The comparison with a second renderer has thresholds that were fixed before the tools were built, and it found what it was there to find: text that the engine cannot draw yet.
+**That the tests can fail.** The pool tests were tried with seven deliberate defects in step 2a; each made at least one test fail. The request records of the verification are shown a leak at the start of every run: four requests the script sends itself, and the same walk on a tool that uses the server, whose upload has to be reported and whose markers have to be found. The memory measurement ends with an error if a job takes more than an estimate that covers it. A test with an allocator that lists what it holds fails if a tool keeps anything between two files except in the one place meant for it (`local-engine/crates/core/tests/keeps_nothing.rs`). The comparison with a second renderer has thresholds that were fixed before the tools were built, and it found what it was there to find: text that the engine cannot draw yet. The run of the walk that presses the action button in the very moment a picture appears on a page fails on a build without the correction it was written for, in Chrome and in the WebKit build (`docs/14-phase-3b-verification.md`, section 7), and the test with text in five fonts fails when the worker asks for fonts as few times as it used to.
 
-**Other programs' files.** The samples of the engine suite are protected by qpdf. Step 2b found, with files written by MuPDF, that this had hidden a defect (`docs/11-phase-2b-verification.md`, section 7). The reference and the engine suite now hold files protected by MuPDF, Ghostscript and LibreOffice as well. For drawing and reading, step 3a uses files written by PyMuPDF, LibreOffice, Chromium, Ghostscript and qpdf, and one page that was put together by hand because none of these writes the encodings of scanners - fax, JBIG2, JPEG 2000 (`scripts/make-render-samples.py`).
+**Other programs' files.** The samples of the engine suite are protected by qpdf. Step 2b found, with files written by MuPDF, that this had hidden a defect (`docs/11-phase-2b-verification.md`, section 7). The reference and the engine suite now hold files protected by MuPDF, Ghostscript and LibreOffice as well. For drawing and reading, step 3a uses files written by PyMuPDF, LibreOffice, Chromium, Ghostscript and qpdf, and one page that was put together by hand because none of these writes the encodings of scanners - fax, JBIG2, JPEG 2000 (`scripts/make-render-samples.py`). For forms and annotations, step 3b adds four files put together by hand to the two that MuPDF wrote, because MuPDF gives every field and every annotation a picture of itself and other programs do not: a form with every kind of field, a form that leaves drawing its fields to the reader, a form in the XFA language, and annotations without pictures (`scripts/make-edit-samples.py`).
 
-**The development server** (`npm run dev`) was checked again after step 3a with a one-off script: its routes answer, the pages say where a tool works, seven runs of the walk work on the device through the development bundler without sending anything to the server and fetch the engine module they are meant to fetch, the recognition of scanned text in PDF to TXT uploads its file once and only when the task starts, and a tool that uses the server uploads and gives its result (15 checks, all passed at the first start). The pages that reloaded without end after step 2b (section 11) were not seen this time.
+**The development server** (`npm run dev`) was checked again after step 3b with a one-off script: its routes answer, it serves the four engine modules that are new or changed as `application/wasm` with the bytes of their manifest, the pages say where a tool works, eight runs of the walk work on the device through the development bundler without sending anything to the server and fetch the engine module they are meant to fetch, Edit PDF with the eraser and the recognition of scanned text in PDF to TXT upload their file once and only when the task starts, Edit PDF without the eraser is back on the device, and a tool that uses the server uploads and gives its result (23 checks, all passed at the first start; the log of the server holds no warning and no error). The pages that reloaded without end after step 2b (section 11) were not seen this time either.
 
 **A fresh clone.** The commit of step 3a (`5fe1b0d`) was cloned into another folder and installed with `npm ci`, with no Rust toolchain on the path and no Python environment of the project: type check and lint clean, `npm run test:local` 237 of 237, the engine files as their manifest records them, and `npm run build:static` gave the build that went through the browsers - 299 of its 457 files byte for byte, 130 more once the name of the build is set aside, its 27 pages equal apart from that name and the checksums of the inline scripts that carry it, and the build report apart from its date. After `npm run build` the server of the clone started and answered: its health, the pages of three local tools and of a server tool with their notes, and the core and the module that draws pages as `application/wasm`. The suites that need the server's engine, and the browsers, were not repeated there. The same check was made for the commit of step 2b (`docs/11-phase-2b-verification.md`, section 6).
 
-Not tested for the local engine: phones, Safari, a real host over HTTPS, and anything larger than a file of 128 MB or a merge of 386 MB - for the tools that draw pages, than 64 MB of photographs or scans, a sheet of A0 and 5,000 pages of text.
+Not tested for the local engine: phones, Safari, a real host over HTTPS, and anything larger than a file of 128 MB or a merge of 386 MB - for the tools that draw pages, than 64 MB of photographs or scans, a sheet of A0 and 5,000 pages of text; for a picture that is placed on a page, than 12 megapixels, or 34 MB as JPEG. In the editor, drawing and dragging with a finger.

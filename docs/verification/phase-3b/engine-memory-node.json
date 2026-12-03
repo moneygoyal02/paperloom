@@ -1,0 +1,1528 @@
+{
+  "measured": "2026-12-03T08:54:29.432Z",
+  "node": "v22.14.0",
+  "rows": [
+    {
+      "label": "PNG, WebP, GIF to PDF",
+      "tool": "png-to-pdf",
+      "inputBytes": 4267,
+      "outputBytes": 11193,
+      "outputs": 1,
+      "enginePeakBytes": 105764,
+      "memoryBytes": 4194304,
+      "memoryByModule": {
+        "core": 1376256,
+        "images": 2818048
+      },
+      "estimateBytes": 16828420,
+      "milliseconds": 108.06450000000001,
+      "cipher": "none",
+      "modules": [
+        "core",
+        "images"
+      ],
+      "notes": [],
+      "factor": 982.9632059995313,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "TIFF (fax, 1.4 MB) to PDF",
+      "tool": "png-to-pdf",
+      "inputBytes": 1440528,
+      "outputBytes": 2819,
+      "outputs": 1,
+      "enginePeakBytes": 93121,
+      "memoryBytes": 4980736,
+      "memoryByModule": {
+        "core": 1376256,
+        "images": 3604480
+      },
+      "estimateBytes": 34063552,
+      "milliseconds": 71.49489999999997,
+      "cipher": "none",
+      "modules": [
+        "core",
+        "images"
+      ],
+      "notes": [],
+      "factor": 3.4575766663334555,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "TIFF (fax) x 8 to PDF",
+      "tool": "png-to-pdf",
+      "inputBytes": 11524224,
+      "outputBytes": 5677,
+      "outputs": 1,
+      "enginePeakBytes": 177738,
+      "memoryBytes": 5439488,
+      "memoryByModule": {
+        "core": 1441792,
+        "images": 3997696
+      },
+      "estimateBytes": 155067904,
+      "milliseconds": 115.88959999999997,
+      "cipher": "none",
+      "modules": [
+        "core",
+        "images"
+      ],
+      "notes": [],
+      "factor": 0.47200470938433686,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "PNG to PDF: 12 MP photo",
+      "tool": "png-to-pdf",
+      "inputBytes": 17558881,
+      "outputBytes": 33027263,
+      "outputs": 1,
+      "enginePeakBytes": 33108255,
+      "memoryBytes": 106561536,
+      "memoryByModule": {
+        "core": 34406400,
+        "images": 72155136
+      },
+      "estimateBytes": 227483788,
+      "milliseconds": 2072.1502,
+      "cipher": "none",
+      "modules": [
+        "core",
+        "images"
+      ],
+      "notes": [],
+      "factor": 6.068811332567264,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "PNG to PDF: 12 MP, see-through",
+      "tool": "png-to-pdf",
+      "inputBytes": 20349039,
+      "outputBytes": 33039579,
+      "outputs": 1,
+      "enginePeakBytes": 33121819,
+      "memoryBytes": 118816768,
+      "memoryByModule": {
+        "core": 34406400,
+        "images": 84410368
+      },
+      "estimateBytes": 260965684,
+      "milliseconds": 2270.9705,
+      "cipher": "none",
+      "modules": [
+        "core",
+        "images"
+      ],
+      "notes": [],
+      "factor": 5.838937553758681,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "edit: text, shapes, a drawing",
+      "tool": "edit-pdf",
+      "inputBytes": 3450,
+      "outputBytes": 4845,
+      "outputs": 1,
+      "enginePeakBytes": 474767,
+      "memoryBytes": 1703936,
+      "memoryByModule": {
+        "edit": 1703936
+      },
+      "estimateBytes": 16784979,
+      "milliseconds": 60.25739999999996,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 493.8944927536232,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "edit: a logo and a photo on photos",
+      "tool": "edit-pdf",
+      "inputBytes": 8045671,
+      "outputBytes": 8071602,
+      "outputs": 1,
+      "enginePeakBytes": 16162704,
+      "memoryBytes": 21430272,
+      "memoryByModule": {
+        "edit": 18612224,
+        "images": 2818048
+      },
+      "estimateBytes": 35953981,
+      "milliseconds": 129.59609999999998,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 2.6635779663374253,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "add text: on each of 600 pages",
+      "tool": "add-text",
+      "inputBytes": 498933,
+      "outputBytes": 279533,
+      "outputs": 1,
+      "enginePeakBytes": 3109024,
+      "memoryBytes": 4718592,
+      "memoryByModule": {
+        "edit": 4718592
+      },
+      "estimateBytes": 17899816,
+      "milliseconds": 119.41590000000002,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 9.457366019084727,
+      "aboveEstimate": false,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "add text: other alphabets",
+      "tool": "add-text",
+      "inputBytes": 8045671,
+      "outputBytes": 8053692,
+      "outputs": 1,
+      "enginePeakBytes": 16146255,
+      "memoryBytes": 23789568,
+      "memoryByModule": {
+        "edit": 18546688,
+        "fonts": 5242880
+      },
+      "estimateBytes": 34879976,
+      "milliseconds": 102.305,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "font:NotoSans-Regular",
+        "fonts",
+        "font:DroidSansFallback"
+      ],
+      "notes": [],
+      "factor": 2.9568159075855824,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "add images: logo on scans",
+      "tool": "add-images",
+      "inputBytes": 11610718,
+      "outputBytes": 76253,
+      "outputs": 1,
+      "enginePeakBytes": 23254766,
+      "memoryBytes": 28639232,
+      "memoryByModule": {
+        "edit": 25821184,
+        "images": 2818048
+      },
+      "estimateBytes": 43954148,
+      "milliseconds": 162.63670000000002,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 2.466620238300508,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "add images: 12 MP photo (JPEG)",
+      "tool": "add-images",
+      "inputBytes": 8045671,
+      "outputBytes": 10507977,
+      "outputs": 1,
+      "enginePeakBytes": 18590152,
+      "memoryBytes": 21037056,
+      "memoryByModule": {
+        "edit": 21037056
+      },
+      "estimateBytes": 37712171,
+      "milliseconds": 102.17340000000002,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 2.6147049761293992,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "add images: 12 MP photo (PNG)",
+      "tool": "add-images",
+      "inputBytes": 8045671,
+      "outputBytes": 41071698,
+      "outputs": 1,
+      "enginePeakBytes": 49151822,
+      "memoryBytes": 123731968,
+      "memoryByModule": {
+        "edit": 51576832,
+        "images": 72155136
+      },
+      "estimateBytes": 154879976,
+      "milliseconds": 2040.5039,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 15.37870091879223,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "add images: 12 MP PNG on 4 pages",
+      "tool": "add-images",
+      "inputBytes": 8045671,
+      "outputBytes": 41071806,
+      "outputs": 1,
+      "enginePeakBytes": 49152611,
+      "memoryBytes": 123731968,
+      "memoryByModule": {
+        "edit": 51576832,
+        "images": 72155136
+      },
+      "estimateBytes": 154879976,
+      "milliseconds": 2043.649,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 15.37870091879223,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "add images: JPEG of 8 MB",
+      "tool": "add-images",
+      "inputBytes": 8045671,
+      "outputBytes": 16434431,
+      "outputs": 1,
+      "enginePeakBytes": 24516607,
+      "memoryBytes": 27000832,
+      "memoryByModule": {
+        "edit": 27000832
+      },
+      "estimateBytes": 44527594,
+      "milliseconds": 118.1395,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 3.3559453276177957,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "picture: 12 MP photo, see-through",
+      "tool": "add-images",
+      "inputBytes": 3450,
+      "outputBytes": 33041625,
+      "outputs": 1,
+      "enginePeakBytes": 33156797,
+      "memoryBytes": 118816768,
+      "memoryByModule": {
+        "edit": 34406400,
+        "images": 84410368
+      },
+      "estimateBytes": 136784979,
+      "milliseconds": 2410.4517,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 34439.64289855072,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "picture: 12 MP photo, WebP",
+      "tool": "add-images",
+      "inputBytes": 3450,
+      "outputBytes": 30149676,
+      "outputs": 1,
+      "enginePeakBytes": 30263612,
+      "memoryBytes": 100466688,
+      "memoryByModule": {
+        "edit": 31457280,
+        "images": 69009408
+      },
+      "estimateBytes": 136784979,
+      "milliseconds": 2092.6985,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 29120.77913043478,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "picture: 12 MP drawing",
+      "tool": "add-images",
+      "inputBytes": 3450,
+      "outputBytes": 160242,
+      "outputs": 1,
+      "enginePeakBytes": 275418,
+      "memoryBytes": 52101120,
+      "memoryByModule": {
+        "edit": 1572864,
+        "images": 50528256
+      },
+      "estimateBytes": 65657219,
+      "milliseconds": 584.1493,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 15101.773913043478,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "picture: screenshot of 8 MP",
+      "tool": "add-images",
+      "inputBytes": 3450,
+      "outputBytes": 117256,
+      "outputs": 1,
+      "enginePeakBytes": 231196,
+      "memoryBytes": 28180480,
+      "memoryByModule": {
+        "edit": 1507328,
+        "images": 26673152
+      },
+      "estimateBytes": 50451315,
+      "milliseconds": 213.43930000000006,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 8168.255072463769,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "picture: 12 MP photo, pixels unknown",
+      "tool": "add-images",
+      "inputBytes": 3450,
+      "outputBytes": 33029307,
+      "outputs": 1,
+      "enginePeakBytes": 33143243,
+      "memoryBytes": 106561536,
+      "memoryByModule": {
+        "edit": 34406400,
+        "images": 72155136
+      },
+      "estimateBytes": 227491551,
+      "milliseconds": 2123.7127,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 30887.401739130433,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "picture: drawing, pixels unknown",
+      "tool": "add-images",
+      "inputBytes": 3450,
+      "outputBytes": 160242,
+      "outputs": 1,
+      "enginePeakBytes": 275418,
+      "memoryBytes": 52101120,
+      "memoryByModule": {
+        "edit": 1572864,
+        "images": 50528256
+      },
+      "estimateBytes": 17439159,
+      "milliseconds": 606.6512,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 15101.773913043478,
+      "aboveEstimate": true,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "watermark: 12 MP photo (PNG)",
+      "tool": "add-watermark",
+      "inputBytes": 8045671,
+      "outputBytes": 41071966,
+      "outputs": 1,
+      "enginePeakBytes": 74215587,
+      "memoryBytes": 156762112,
+      "memoryByModule": {
+        "core": 84606976,
+        "images": 72155136
+      },
+      "estimateBytes": 245586548,
+      "milliseconds": 1913.1195000000002,
+      "cipher": "none",
+      "modules": [
+        "core",
+        "images"
+      ],
+      "notes": [],
+      "factor": 19.48403209626643,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "add shapes: on each of 600 pages",
+      "tool": "add-shapes",
+      "inputBytes": 498933,
+      "outputBytes": 194581,
+      "outputs": 1,
+      "enginePeakBytes": 3145540,
+      "memoryBytes": 4784128,
+      "memoryByModule": {
+        "edit": 4784128
+      },
+      "estimateBytes": 17899816,
+      "milliseconds": 117.49020000000002,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 9.588718324905347,
+      "aboveEstimate": false,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "signatures: drawn, with a date",
+      "tool": "add-signatures",
+      "inputBytes": 3450,
+      "outputBytes": 3506,
+      "outputs": 1,
+      "enginePeakBytes": 119028,
+      "memoryBytes": 3080192,
+      "memoryByModule": {
+        "edit": 1376256,
+        "images": 1703936
+      },
+      "estimateBytes": 16784979,
+      "milliseconds": 103.87940000000003,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 892.8092753623189,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "signatures: a photo of one (PNG)",
+      "tool": "add-signatures",
+      "inputBytes": 8045671,
+      "outputBytes": 41071693,
+      "outputs": 1,
+      "enginePeakBytes": 49151819,
+      "memoryBytes": 123731968,
+      "memoryByModule": {
+        "edit": 51576832,
+        "images": 72155136
+      },
+      "estimateBytes": 154879976,
+      "milliseconds": 2234.4161999999997,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 15.37870091879223,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "highlight: a phrase in the report",
+      "tool": "highlight-text",
+      "inputBytes": 3450,
+      "outputBytes": 3388,
+      "outputs": 1,
+      "enginePeakBytes": 137042,
+      "memoryBytes": 2162688,
+      "memoryByModule": {
+        "render": 2162688
+      },
+      "estimateBytes": 16784979,
+      "milliseconds": 119.4964,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 626.8660869565217,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "highlight: a phrase in 600 pages",
+      "tool": "highlight-text",
+      "inputBytes": 498933,
+      "outputBytes": 427664,
+      "outputs": 1,
+      "enginePeakBytes": 9223730,
+      "memoryBytes": 11599872,
+      "memoryByModule": {
+        "render": 11599872
+      },
+      "estimateBytes": 17899816,
+      "milliseconds": 683.4242,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 23.249358130249952,
+      "aboveEstimate": false,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "highlight: drawn marks, 600 pages",
+      "tool": "highlight-text",
+      "inputBytes": 498933,
+      "outputBytes": 312285,
+      "outputs": 1,
+      "enginePeakBytes": 8390913,
+      "memoryBytes": 10813440,
+      "memoryByModule": {
+        "render": 10813440
+      },
+      "estimateBytes": 17899816,
+      "milliseconds": 729.1759000000002,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 21.6731304604025,
+      "aboveEstimate": false,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "draw: on scans",
+      "tool": "draw-on-pdf",
+      "inputBytes": 11610718,
+      "outputBytes": 72391,
+      "outputs": 1,
+      "enginePeakBytes": 23277162,
+      "memoryBytes": 25886720,
+      "memoryByModule": {
+        "edit": 25886720
+      },
+      "estimateBytes": 42901332,
+      "milliseconds": 166.28439999999995,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 2.2295537623082398,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "remarks: notes, comments, shapes",
+      "tool": "add-annotations",
+      "inputBytes": 3450,
+      "outputBytes": 10577,
+      "outputs": 1,
+      "enginePeakBytes": 510704,
+      "memoryBytes": 1703936,
+      "memoryByModule": {
+        "edit": 1703936
+      },
+      "estimateBytes": 16784979,
+      "milliseconds": 66.40429999999998,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 493.8944927536232,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "remarks: with marks on the text",
+      "tool": "add-annotations",
+      "inputBytes": 3450,
+      "outputBytes": 10919,
+      "outputs": 1,
+      "enginePeakBytes": 528942,
+      "memoryBytes": 2555904,
+      "memoryByModule": {
+        "render": 2555904
+      },
+      "estimateBytes": 16784979,
+      "milliseconds": 105.2482,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 740.8417391304348,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "fill: the sample form",
+      "tool": "fill-pdf-forms",
+      "inputBytes": 6830,
+      "outputBytes": 5583,
+      "outputs": 1,
+      "enginePeakBytes": 163589,
+      "memoryBytes": 1441792,
+      "memoryByModule": {
+        "edit": 1441792
+      },
+      "estimateBytes": 16792584,
+      "milliseconds": 55.50459999999998,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 211.09692532942898,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "fill: every kind of field",
+      "tool": "fill-pdf-forms",
+      "inputBytes": 8564,
+      "outputBytes": 4155,
+      "outputs": 1,
+      "enginePeakBytes": 121268,
+      "memoryBytes": 1376256,
+      "memoryByModule": {
+        "edit": 1376256
+      },
+      "estimateBytes": 16796485,
+      "milliseconds": 60.29320000000001,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [
+        "The form was flattened: the values are now part of the page and can no longer be edited."
+      ],
+      "factor": 160.70247547874826,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "fields of a form",
+      "tool": "form-fields",
+      "inputBytes": 8564,
+      "outputBytes": 0,
+      "outputs": 0,
+      "enginePeakBytes": 110519,
+      "memoryBytes": 1310720,
+      "memoryByModule": {
+        "edit": 1310720
+      },
+      "estimateBytes": 4215714,
+      "milliseconds": 41.058899999999994,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 153.0499766464269,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "flatten: remarks",
+      "tool": "flatten-pdf",
+      "inputBytes": 3078,
+      "outputBytes": 2481,
+      "outputs": 1,
+      "enginePeakBytes": 97777,
+      "memoryBytes": 1376256,
+      "memoryByModule": {
+        "edit": 1376256
+      },
+      "estimateBytes": 16784142,
+      "milliseconds": 47.45619999999997,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 447.1267056530214,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "flatten: a form",
+      "tool": "flatten-pdf",
+      "inputBytes": 8564,
+      "outputBytes": 2999,
+      "outputs": 1,
+      "enginePeakBytes": 108113,
+      "memoryBytes": 1441792,
+      "memoryByModule": {
+        "edit": 1441792
+      },
+      "estimateBytes": 16796485,
+      "milliseconds": 53.772500000000036,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 168.35497431106958,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "flatten to pictures: report",
+      "tool": "flatten-pdf",
+      "inputBytes": 3450,
+      "outputBytes": 289846,
+      "outputs": 1,
+      "enginePeakBytes": 16861415,
+      "memoryBytes": 19070976,
+      "memoryByModule": {
+        "render": 19070976
+      },
+      "estimateBytes": 88389832,
+      "milliseconds": 283.40049999999997,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Pages were converted to images, so their text can no longer be selected or searched."
+      ],
+      "factor": 5527.819130434783,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "flatten to pictures: photos, 200",
+      "tool": "flatten-pdf",
+      "inputBytes": 8045671,
+      "outputBytes": 1098567,
+      "outputs": 1,
+      "enginePeakBytes": 41390976,
+      "memoryBytes": 47841280,
+      "memoryByModule": {
+        "render": 47841280
+      },
+      "estimateBytes": 107478904,
+      "milliseconds": 1466.6844,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Pages were converted to images, so their text can no longer be selected or searched."
+      ],
+      "factor": 5.946213808643182,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "flatten to pictures: scans, 300",
+      "tool": "flatten-pdf",
+      "inputBytes": 11610718,
+      "outputBytes": 584560,
+      "outputs": 1,
+      "enginePeakBytes": 66891342,
+      "memoryBytes": 77004800,
+      "memoryByModule": {
+        "render": 77004800
+      },
+      "estimateBytes": 141104513,
+      "milliseconds": 868.2412999999999,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Pages were converted to images, so their text can no longer be selected or searched."
+      ],
+      "factor": 6.632216887878941,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "flatten to pictures: 600 pages, 96",
+      "tool": "flatten-pdf",
+      "inputBytes": 498933,
+      "outputBytes": 33975788,
+      "outputs": 1,
+      "enginePeakBytes": 43302952,
+      "memoryBytes": 46006272,
+      "memoryByModule": {
+        "render": 46006272
+      },
+      "estimateBytes": 209901957,
+      "milliseconds": 9091.939,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Pages were converted to images, so their text can no longer be selected or searched."
+      ],
+      "factor": 92.20931868607609,
+      "aboveEstimate": false,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "large: edit 64 MB, no pictures",
+      "tool": "edit-pdf",
+      "inputBytes": 67127775,
+      "outputBytes": 67127285,
+      "outputs": 1,
+      "enginePeakBytes": 134411901,
+      "memoryBytes": 136577024,
+      "memoryByModule": {
+        "edit": 136577024
+      },
+      "estimateBytes": 167814710,
+      "milliseconds": 243.94849999999997,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 2.0345829129596504,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: edit 64 MB, 12 MP PNG",
+      "tool": "edit-pdf",
+      "inputBytes": 67127775,
+      "outputBytes": 100154101,
+      "outputs": 1,
+      "enginePeakBytes": 167439746,
+      "memoryBytes": 241762304,
+      "memoryByModule": {
+        "edit": 169607168,
+        "images": 72155136
+      },
+      "estimateBytes": 287814710,
+      "milliseconds": 2141.1704,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 3.6015241679021837,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: add text to 64 MB",
+      "tool": "add-text",
+      "inputBytes": 67127775,
+      "outputBytes": 67130790,
+      "outputs": 1,
+      "enginePeakBytes": 134407262,
+      "memoryBytes": 136577024,
+      "memoryByModule": {
+        "edit": 136577024
+      },
+      "estimateBytes": 167814710,
+      "milliseconds": 229.04789999999997,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 2.0345829129596504,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: add text to 128 MB",
+      "tool": "add-text",
+      "inputBytes": 134255520,
+      "outputBytes": 134250335,
+      "outputs": 1,
+      "enginePeakBytes": 268791966,
+      "memoryBytes": 270729216,
+      "memoryByModule": {
+        "edit": 270729216
+      },
+      "estimateBytes": 318852136,
+      "milliseconds": 426.7551,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 2.016522046914719,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: 12 MP JPEG on 64 MB",
+      "tool": "add-images",
+      "inputBytes": 67127775,
+      "outputBytes": 69588233,
+      "outputs": 1,
+      "enginePeakBytes": 136866662,
+      "memoryBytes": 139067392,
+      "memoryByModule": {
+        "edit": 139067392
+      },
+      "estimateBytes": 170646905,
+      "milliseconds": 235.39070000000004,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 2.0716818336374176,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: 12 MP PNG on 64 MB",
+      "tool": "add-images",
+      "inputBytes": 67127775,
+      "outputBytes": 100151955,
+      "outputs": 1,
+      "enginePeakBytes": 167428332,
+      "memoryBytes": 241762304,
+      "memoryByModule": {
+        "edit": 169607168,
+        "images": 72155136
+      },
+      "estimateBytes": 287814710,
+      "milliseconds": 2000.2024,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 3.6015241679021837,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: JPEG of 32 MB on 64 MB",
+      "tool": "add-images",
+      "inputBytes": 67127775,
+      "outputBytes": 100680513,
+      "outputs": 1,
+      "enginePeakBytes": 167958941,
+      "memoryBytes": 170196992,
+      "memoryByModule": {
+        "edit": 170196992
+      },
+      "estimateBytes": 206403026,
+      "milliseconds": 357.2941,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 2.535418342109507,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: shapes on 64 MB",
+      "tool": "add-shapes",
+      "inputBytes": 67127775,
+      "outputBytes": 67126192,
+      "outputs": 1,
+      "enginePeakBytes": 134407623,
+      "memoryBytes": 136577024,
+      "memoryByModule": {
+        "edit": 136577024
+      },
+      "estimateBytes": 167814710,
+      "milliseconds": 208.38449999999995,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 2.0345829129596504,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: signature on 64 MB",
+      "tool": "add-signatures",
+      "inputBytes": 67127775,
+      "outputBytes": 67126066,
+      "outputs": 1,
+      "enginePeakBytes": 134402288,
+      "memoryBytes": 138280960,
+      "memoryByModule": {
+        "edit": 136577024,
+        "images": 1703936
+      },
+      "estimateBytes": 167814710,
+      "milliseconds": 252.90869999999995,
+      "cipher": "none",
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "notes": [],
+      "factor": 2.0599663850023333,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: drawing on 64 MB",
+      "tool": "draw-on-pdf",
+      "inputBytes": 67127775,
+      "outputBytes": 67127563,
+      "outputs": 1,
+      "enginePeakBytes": 134712231,
+      "memoryBytes": 137494528,
+      "memoryByModule": {
+        "edit": 137494528
+      },
+      "estimateBytes": 167814710,
+      "milliseconds": 243.9912,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 2.048250936367249,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: remarks on 64 MB",
+      "tool": "add-annotations",
+      "inputBytes": 67127775,
+      "outputBytes": 67138099,
+      "outputs": 1,
+      "enginePeakBytes": 134415806,
+      "memoryBytes": 136577024,
+      "memoryByModule": {
+        "edit": 136577024
+      },
+      "estimateBytes": 167814710,
+      "milliseconds": 255.8087,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 2.0345829129596504,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: drawn marks, album 64 MB",
+      "tool": "highlight-text",
+      "inputBytes": 64025352,
+      "outputBytes": 64025817,
+      "outputs": 1,
+      "enginePeakBytes": 128475459,
+      "memoryBytes": 131923968,
+      "memoryByModule": {
+        "render": 131923968
+      },
+      "estimateBytes": 160834258,
+      "milliseconds": 285.61789999999996,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 2.0604957861067286,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: a phrase in album 64 MB",
+      "tool": "highlight-text",
+      "inputBytes": 64025352,
+      "outputBytes": 64025422,
+      "outputs": 1,
+      "enginePeakBytes": 128468228,
+      "memoryBytes": 131923968,
+      "memoryByModule": {
+        "render": 131923968
+      },
+      "estimateBytes": 160834258,
+      "milliseconds": 278.2799,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 2.0604957861067286,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: a phrase in scan 64 MB",
+      "tool": "highlight-text",
+      "inputBytes": 63690992,
+      "outputBytes": 0,
+      "outputs": 0,
+      "enginePeakBytes": 0,
+      "memoryBytes": 129892352,
+      "memoryByModule": {
+        "render": 129892352
+      },
+      "estimateBytes": 160081948,
+      "milliseconds": 269.44969999999995,
+      "modules": [
+        "render"
+      ],
+      "answer": "NOTHING_TO_DO",
+      "factor": 2.039414804529972,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: a phrase in 5000 pages",
+      "tool": "highlight-text",
+      "inputBytes": 3236836,
+      "outputBytes": 3847982,
+      "outputs": 1,
+      "enginePeakBytes": 64172732,
+      "memoryBytes": 69337088,
+      "memoryByModule": {
+        "render": 69337088
+      },
+      "estimateBytes": 24060097,
+      "milliseconds": 12713.6965,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 21.421254583179376,
+      "aboveEstimate": true,
+      "coveredByEstimate": false
+    },
+    {
+      "label": "large: marks as remarks, album",
+      "tool": "add-annotations",
+      "inputBytes": 64025352,
+      "outputBytes": 64025589,
+      "outputs": 1,
+      "enginePeakBytes": 128458709,
+      "memoryBytes": 131923968,
+      "memoryByModule": {
+        "render": 131923968
+      },
+      "estimateBytes": 160834258,
+      "milliseconds": 277.81270000000006,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [],
+      "factor": 2.0604957861067286,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: fill the form of 64 MB",
+      "tool": "fill-pdf-forms",
+      "inputBytes": 64123941,
+      "outputBytes": 64071740,
+      "outputs": 1,
+      "enginePeakBytes": 129451566,
+      "memoryBytes": 131268608,
+      "memoryByModule": {
+        "edit": 131268608
+      },
+      "estimateBytes": 161056084,
+      "milliseconds": 235.11179999999996,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 2.0471076161710022,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: fill and lock 64 MB",
+      "tool": "fill-pdf-forms",
+      "inputBytes": 64123941,
+      "outputBytes": 64052857,
+      "outputs": 1,
+      "enginePeakBytes": 129449125,
+      "memoryBytes": 131268608,
+      "memoryByModule": {
+        "edit": 131268608
+      },
+      "estimateBytes": 161056084,
+      "milliseconds": 196.96069999999997,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [
+        "The form was flattened: the values are now part of the page and can no longer be edited."
+      ],
+      "factor": 2.0471076161710022,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: fields of 64 MB",
+      "tool": "form-fields",
+      "inputBytes": 64123941,
+      "outputBytes": 0,
+      "outputs": 0,
+      "enginePeakBytes": 129442875,
+      "memoryBytes": 131203072,
+      "memoryByModule": {
+        "edit": 131203072
+      },
+      "estimateBytes": 164504157,
+      "milliseconds": 139.5682,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 2.046085595394082,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: flatten 64 MB",
+      "tool": "flatten-pdf",
+      "inputBytes": 64123941,
+      "outputBytes": 64024989,
+      "outputs": 1,
+      "enginePeakBytes": 129448863,
+      "memoryBytes": 131268608,
+      "memoryByModule": {
+        "edit": 131268608
+      },
+      "estimateBytes": 161056084,
+      "milliseconds": 214.46069999999997,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 2.0471076161710022,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: flatten 3 x 64 MB",
+      "tool": "flatten-pdf",
+      "inputBytes": 192371823,
+      "outputBytes": 192074967,
+      "outputs": 3,
+      "enginePeakBytes": 129449247,
+      "memoryBytes": 131268608,
+      "memoryByModule": {
+        "edit": 131268608
+      },
+      "estimateBytes": 161056084,
+      "milliseconds": 439.1985,
+      "cipher": "none",
+      "modules": [
+        "edit"
+      ],
+      "notes": [],
+      "factor": 0.6823692053903341,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: album to pictures, 200",
+      "tool": "flatten-pdf",
+      "inputBytes": 64123941,
+      "outputBytes": 20145098,
+      "outputs": 1,
+      "enginePeakBytes": 144159316,
+      "memoryBytes": 176226304,
+      "memoryByModule": {
+        "render": 176226304
+      },
+      "estimateBytes": 255524662,
+      "milliseconds": 20270.9517,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Pages were converted to images, so their text can no longer be selected or searched."
+      ],
+      "factor": 2.748213869138205,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: album to pictures, 300",
+      "tool": "flatten-pdf",
+      "inputBytes": 64025352,
+      "outputBytes": 38180461,
+      "outputs": 1,
+      "enginePeakBytes": 191208658,
+      "memoryBytes": 202833920,
+      "memoryByModule": {
+        "render": 202833920
+      },
+      "estimateBytes": 310488151,
+      "milliseconds": 29655.9884,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Pages were converted to images, so their text can no longer be selected or searched."
+      ],
+      "factor": 3.1680250660707028,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: scan to pictures, 200",
+      "tool": "flatten-pdf",
+      "inputBytes": 63690992,
+      "outputBytes": 24561980,
+      "outputs": 1,
+      "enginePeakBytes": 127609319,
+      "memoryBytes": 145358848,
+      "memoryByModule": {
+        "render": 145358848
+      },
+      "estimateBytes": 266479426,
+      "milliseconds": 10679.7703,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Pages were converted to images, so their text can no longer be selected or searched."
+      ],
+      "factor": 2.2822512797414114,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: scan to pictures, 600",
+      "tool": "flatten-pdf",
+      "inputBytes": 63690992,
+      "outputBytes": 234371846,
+      "outputs": 1,
+      "enginePeakBytes": 478912111,
+      "memoryBytes": 512688128,
+      "memoryByModule": {
+        "render": 512688128
+      },
+      "estimateBytes": 715006066,
+      "milliseconds": 55138.397699999994,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Pages were converted to images, so their text can no longer be selected or searched."
+      ],
+      "factor": 8.049617566013103,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "large: 5000 pages to pictures, 72",
+      "tool": "flatten-pdf",
+      "inputBytes": 3236836,
+      "outputBytes": 609783676,
+      "outputs": 1,
+      "enginePeakBytes": 656585060,
+      "memoryBytes": 664862720,
+      "memoryByModule": {
+        "render": 664862720
+      },
+      "estimateBytes": 720892144,
+      "milliseconds": 122457.9504,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Pages were converted to images, so their text can no longer be selected or searched."
+      ],
+      "factor": 205.40513019504232,
+      "aboveEstimate": false,
+      "coveredByEstimate": true
+    },
+    {
+      "label": "sheet of A0 to pictures, 200",
+      "tool": "flatten-pdf",
+      "inputBytes": 5617,
+      "outputBytes": 2337930,
+      "outputs": 1,
+      "enginePeakBytes": 203047229,
+      "memoryBytes": 206176256,
+      "memoryByModule": {
+        "render": 206176256
+      },
+      "estimateBytes": 86406558,
+      "milliseconds": 1276.67,
+      "cipher": "none",
+      "modules": [
+        "render"
+      ],
+      "notes": [
+        "Page 1 of “plan-a0.pdf” is very large and was drawn at 161 dpi instead of 200.",
+        "Pages were converted to images, so their text can no longer be selected or searched."
+      ],
+      "factor": 36705.76037030443,
+      "aboveEstimate": true,
+      "coveredByEstimate": false
+    }
+  ]
+}

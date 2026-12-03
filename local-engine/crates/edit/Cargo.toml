@@ -1,0 +1,12 @@
+[package]
+name = "paperloom-edit"
+description = "The Paperloom tools that put something on the pages of a PDF: text, pictures, shapes, marks, notes and the values of a form"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+paperloom-core = { path = "../core" }
+# The compression every PDF reader knows, for what these tools write into a file. The core
+# uses it already; nothing is added to a module.
+flate2.workspace = true

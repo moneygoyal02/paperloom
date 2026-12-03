@@ -10,8 +10,10 @@ pub mod crop_auto;
 pub mod doc;
 pub mod draw;
 pub mod encode;
+pub mod flatten_images;
 pub mod forms;
 pub mod jpeg;
+pub mod marks;
 pub mod text;
 pub mod to_images;
 pub mod to_text;
@@ -25,7 +27,8 @@ use paperloom_core::Outcome;
 /// The version reported to the page, so that a report can say which engine produced it.
 pub const RENDER_VERSION: &str = concat!("paperloom-render ", env!("CARGO_PKG_VERSION"), " (hayro 0.9.0)");
 
-/// The tool with this name: one of this crate, or one of the core.
+/// The tool with this name: one of this crate, one of the tools that put something on pages, or
+/// one of the core.
 pub fn create(tool: &str, options: &Options, cx: &mut Context) -> Outcome<Box<dyn Tool>> {
     Ok(match tool {
         "pdf-to-jpg" => Box::new(to_images::ToImages::new(options, to_images::Format::Jpeg)?),
@@ -33,7 +36,11 @@ pub fn create(tool: &str, options: &Options, cx: &mut Context) -> Outcome<Box<dy
         "pdf-to-txt" => Box::new(to_text::ToText::new(options)?),
         // The other ways to crop do not have to look at the pages: they are tools of the core.
         "crop-pdf" if crops_by_looking(options) => Box::new(crop_auto::CropAuto::new(options)?),
-        other => return paperloom_core::tools::create(other, options, cx),
+        // Pages that become pictures have to be drawn, and a mark that follows the text has to
+        // read it. Every other job of these tools does not look at the pages.
+        "flatten-pdf" if paperloom_edit::needs_pages(tool, options) => Box::new(flatten_images::FlattenToImages::new(options)?),
+        editor if paperloom_edit::needs_pages(editor, options) => Box::new(marks::EditSeen::new(editor, options)?),
+        other => return paperloom_edit::create(other, options, cx),
     })
 }
 
@@ -58,5 +65,5 @@ fn crops_by_looking(options: &Options) -> bool {
 
 /// Whether a job needs this crate. Everything else is done by the core alone.
 pub fn is_render_job(tool: &str, options: &Options) -> bool {
-    matches!(tool, "pdf-to-jpg" | "pdf-to-png" | "pdf-to-txt") || (tool == "crop-pdf" && crops_by_looking(options))
+    matches!(tool, "pdf-to-jpg" | "pdf-to-png" | "pdf-to-txt") || (tool == "crop-pdf" && crops_by_looking(options)) || paperloom_edit::needs_pages(tool, options)
 }

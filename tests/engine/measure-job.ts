@@ -12,10 +12,15 @@
  * its memory this is a photo of that size. `large:<name>` stands for a large file with real
  * pictures (scripts/make-large-render-samples.py, written to tests/.tmp/large-render), and
  * `path:<file>` for any file on this computer.
+ *
+ * `assets` are the pictures a job places, each with the name its elements know it by; they are
+ * named the same way: `"assets":[["logo","logo.png"],["photo","picture:8"]]`. A third entry is
+ * the number of pixels of the picture, and `pages` the number of pages of the longest file:
+ * what the page knows about a task besides the sizes of its files, and counts in its estimate.
  */
 import { knownFailure } from "../../src/engine/failures";
 import { runJob } from "../../src/engine/jobs";
-import { estimatePeakBytes } from "../../src/engine/limits";
+import { estimatePeakBytes, pictureKind } from "../../src/engine/limits";
 import type { EngineTool } from "../../src/engine/protocol";
 import { syntheticPdf } from "../../src/components/engine-check/big-file";
 import { readFileSync } from "node:fs";
@@ -55,6 +60,10 @@ interface Spec {
   tool: EngineTool;
   /** File names with how often each is used. */
   files: Array<[string, number]>;
+  /** The pictures the job places: the name elements know one by, its file and, where the page would know them, its pixels. */
+  assets?: Array<[string, string, number?]>;
+  /** The pages of the longest file, where the page would know them. */
+  pages?: number;
   options: Record<string, unknown>;
   cipher?: "platform" | "engine";
   /** The most the engine may hold, in bytes; without it there is no limit. */
@@ -62,10 +71,11 @@ interface Spec {
 }
 
 async function main(): Promise<void> {
-  const spec = JSON.parse(process.argv[2]) as Spec;
+  // A job with an element on each of hundreds of pages is longer than a command line may be: `-` reads it from standard input.
+  const spec = JSON.parse(process.argv[2] === "-" ? readFileSync(0, "utf8") : process.argv[2]) as Spec;
   const engine = nodeEngine();
   let made = 0;
-  const files = spec.files.flatMap(([name, count]) => {
+  const named = (name: string, count: number): Array<{ blob: Blob; name: string }> => {
     if (name.startsWith("synthetic:")) {
       const megabytes = Number(name.slice("synthetic:".length));
       return Array.from({ length: count }, () => {
@@ -87,16 +97,19 @@ async function main(): Promise<void> {
     }
     const file = sampleFile(name);
     return Array.from({ length: count }, () => file);
-  });
+  };
+  const files = spec.files.flatMap(([name, count]) => named(name, count));
+  const assets = (spec.assets ?? []).map(([key, name]) => ({ key, ...named(name, 1)[0] }));
   const started = performance.now();
   // What the page would assume for this job before it starts.
   const estimateBytes = estimatePeakBytes(
     spec.tool,
     files.map((file) => file.blob.size),
     spec.options,
+    { pages: spec.pages, pictures: assets.map((asset, index) => ({ bytes: asset.blob.size, kind: pictureKind(asset), pixels: spec.assets?.[index][2] })) },
   );
   try {
-    const result = await runJob({ tool: spec.tool, files, options: spec.options, memoryLimit: spec.memoryLimit ?? 0, seed: "measure", cipher: spec.cipher, bulkThreshold: 65536 }, engine.host);
+    const result = await runJob({ tool: spec.tool, files, assets, options: spec.options, memoryLimit: spec.memoryLimit ?? 0, seed: "measure", cipher: spec.cipher, bulkThreshold: 65536 }, engine.host);
     console.log(
       JSON.stringify({
         inputBytes: result.metrics.inputBytes,
@@ -104,6 +117,7 @@ async function main(): Promise<void> {
         outputs: result.outputs.length,
         enginePeakBytes: result.metrics.enginePeakBytes,
         memoryBytes: result.metrics.memoryBytes,
+        memoryByModule: engine.memoryByModule(),
         estimateBytes,
         milliseconds: performance.now() - started,
         cipher: result.metrics.cipher,
@@ -120,11 +134,12 @@ async function main(): Promise<void> {
     }
     console.log(
       JSON.stringify({
-        inputBytes: files.reduce((sum, file) => sum + file.blob.size, 0),
+        inputBytes: [...files, ...assets].reduce((sum, file) => sum + file.blob.size, 0),
         outputBytes: 0,
         outputs: 0,
         enginePeakBytes: 0,
         memoryBytes: engine.host.memoryBytes(),
+        memoryByModule: engine.memoryByModule(),
         estimateBytes,
         milliseconds: performance.now() - started,
         modules: engine.loaded,

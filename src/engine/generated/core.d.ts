@@ -42,12 +42,12 @@ export class Session {
     addFrames(name: string): void;
     add(name: string, data: InputBuffer, password?: string | null): void;
     /**
-     * The same for a picture whose frames were pushed.
+     * The same for a picture whose frames were pushed; one that could not be decoded has none, and the tool refuses it.
      */
     assetFrames(key: string, name: string): void;
     /**
-     * A JPEG file that is used, not worked on - the picture of a watermark. Check it with
-     * `InputBuffer.inspectJpeg` first.
+     * A JPEG file that is used, not worked on: the picture of a watermark, or one that is
+     * placed on a page. The tool it is given to refuses a file it cannot use.
      */
     assetJpeg(key: string, name: string, data: InputBuffer): void;
     /**

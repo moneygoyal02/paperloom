@@ -3,7 +3,7 @@
 // files, byte for byte - in the test process and in every browser.
 //
 // One kind of case is the exception: those whose files are pictures (`pictures: true`: PDF to
-// JPG, PDF to PNG). The native engine draws, decodes and scales with the widest instructions of
+// JPG, PDF to PNG, and PDFs whose pages were flattened to pictures). The native engine draws, decodes and scales with the widest instructions of
 // its processor and rounds some pixels differently: a handful of edge pixels by one level of 255
 // on a page of text, more on photographs and gradients. For these cases the expected files are
 // those of the WebAssembly build as it ships (public/engine), which every browser has to
@@ -19,7 +19,7 @@
 //
 // A sample file the reference already holds is kept, so that results stay comparable from one
 // commit to the next. A new one is taken from the sample files of the server engine's test suite
-// (which needs that engine's Python environment); three are not from that suite and are written
+// (which needs that engine's Python environment); some are not from that suite and are written
 // by scripts of their own (see below). To replace a sample, delete it from
 // tests/engine/reference/files first.
 //
@@ -32,7 +32,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { BULK_THRESHOLD, CASES, OTHER_WRITERS, RENDER_SAMPLES, SAMPLES } from "./engine-check-cases.mjs";
+import { BULK_THRESHOLD, CASES, EDIT_SAMPLES, OTHER_WRITERS, RENDER_SAMPLES, SAMPLES } from "./engine-check-cases.mjs";
 import { BROTLI_SAMPLES, writeBrotliSamples } from "./make-brotli-samples.mjs";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -55,7 +55,7 @@ if (!binary) {
 mkdirSync(referenceFiles, { recursive: true });
 const python = join(projectRoot, "engine", ".venv", windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
 const UNICODE_SAMPLE = "locked-unicode.pdf";
-const ownScripts = new Set([...Object.keys(BROTLI_SAMPLES), UNICODE_SAMPLE, ...OTHER_WRITERS, ...Object.keys(RENDER_SAMPLES)]);
+const ownScripts = new Set([...Object.keys(BROTLI_SAMPLES), UNICODE_SAMPLE, ...OTHER_WRITERS, ...Object.keys(RENDER_SAMPLES), ...EDIT_SAMPLES]);
 const missing = SAMPLES.filter((name) => !existsSync(join(referenceFiles, name)));
 if (missing.length > 0) {
   const fromSuite = missing.filter((name) => !ownScripts.has(name));
@@ -105,6 +105,12 @@ if (missing.length > 0) {
     for (const name of forDrawing) {
       copyFileSync(join(written, RENDER_SAMPLES[name]), join(referenceFiles, name));
     }
+  }
+  // For the tools that put something on pages: forms and annotations as other programs write
+  // them, put together object by object.
+  const forEditing = missing.filter((name) => EDIT_SAMPLES.includes(name));
+  if (forEditing.length > 0) {
+    execFileSync(python, [join(projectRoot, "scripts", "make-edit-samples.py"), referenceFiles, "--only", ...forEditing], { stdio: "inherit" });
   }
   console.log(`[check:reference] new sample files: ${missing.join(", ")}`);
 }
@@ -175,13 +181,19 @@ const cases = CASES.map((entry) => {
 // ship, compared with the native files picture by picture.
 /** The largest difference of a colour of a pixel, of 255, between the two engines: PNG files hold the pixels themselves. */
 const LARGEST_DIFFERENCE = 3;
-/** JPEG files are compared by their mean: the format spreads a difference of one level over its neighbours. */
+/**
+ * JPEG files are compared by their mean: the format spreads a difference of one level over its
+ * neighbours. So are PDFs whose pages are pictures - they hold one JPEG for every page.
+ */
 const MEAN_DIFFERENCE = 0.5;
 const pictureCases = cases.filter((entry) => entry.pictures);
 if (pictureCases.length > 0) {
   const fromModule = mkdtempSync(join(tmpdir(), "paperloom-module-"));
   const wanted = join(fromModule, "cases.json");
   writeFileSync(wanted, JSON.stringify(pictureCases.map(({ id, tool, files, options, seed }) => ({ id, tool, files, options, seed }))));
+  if (pictureCases.some((entry) => entry.assets?.length)) {
+    throw new Error("A case whose files are pictures has files that are used, not worked on: tests/engine/browser-module-job.ts does not hand those in.");
+  }
   const ran = spawnSync(process.execPath, ["--import", "tsx", join(projectRoot, "tests", "engine", "browser-module-job.ts"), wanted, fromModule], { cwd: projectRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   const line = ran.stdout.trim().split("\n").pop() ?? "";
   if (!line.startsWith("[")) {

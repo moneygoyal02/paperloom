@@ -1,6 +1,6 @@
 # Phase 3 plan - the tools that have to see the pages
 
-Status: written on 3 December 2026, together with the first of its three steps. Phase 3 of the local-processing plan (`docs/08-local-processing-plan.md`, sections 6 and 9) moves 19 tools and one part of a twentieth into the browser. This page says how: the scope, the three steps, the decisions that step 3a made and the measurements behind them, the acceptance criteria, and what is open. **Step 3a is built and verified on desktop browsers** (`docs/13-phase-3a-verification.md`); steps 3b and 3c are planned work. Section 4 keeps the three kinds of statement apart: what the shipped code was measured to do, what only a trial outside the application showed, and what is intended.
+Status: written on 3 December 2026, together with the first of its three steps, and brought up to date the same day when the second was done. Phase 3 of the local-processing plan (`docs/08-local-processing-plan.md`, sections 6 and 9) moves 19 tools and one part of a twentieth into the browser. This page says how: the scope, the three steps, the decisions that steps 3a and 3b made and the measurements behind them, the acceptance criteria, and what is open. **Steps 3a and 3b are built and verified on desktop browsers** (`docs/13-phase-3a-verification.md`, `docs/14-phase-3b-verification.md`); step 3c is planned work. Section 4 keeps the three kinds of statement apart: what the shipped code was measured to do, what only a trial outside the application showed, and what is intended.
 
 Phones, Safari and a real host stay deferred, as decided for phase 2 (`docs/09-phase-2-plan.md`, section 15.1). The limits for phones stay provisional.
 
@@ -11,12 +11,17 @@ The 19 tools of phase 3, from the table of `docs/08-local-processing-plan.md`, s
 | Step | Tools | What they need that phase 2 did not have |
 | --- | --- | --- |
 | **3a - done** | PDF to JPG, PDF to PNG, PDF to TXT (the text a PDF holds), Crop PDF: white margins found automatically | A renderer: pages as pixels, the pictures inside a file, the text of a page with its place on the page |
-| 3b | Edit PDF, Add text, Add images, Add shapes, Add signatures, Highlight text, Draw on PDF, Add annotations (the eight tools of the editor), Fill PDF forms, Flatten PDF | A writer for what the editor puts on a page (text in any script, pictures, shapes, ink, annotations with their appearance), the appearance of form fields, finding text on a page |
+| **3b - done** | Edit PDF, Add text, Add images, Add shapes, Add signatures, Highlight text, Draw on PDF, Add annotations (the eight tools of the editor), Fill PDF forms, Flatten PDF | A writer for what the editor puts on a page (text in any script, pictures, shapes, ink, annotations with their appearance), the appearance of form fields, finding text on a page |
 | 3c | Redact PDF, Compare PDF, PDF to HTML, TXT to PDF, Compress PDF, Optimize PDF, and in PDF to TXT the recognition of scanned text | Removing what lies under a mark and proving it is gone; text differences and page overlays; a text layout of its own; scaling and re-encoding the pictures of a file; two borrowed engines (Tesseract for text recognition, qpdf for "fast web view") |
 
-That is 3 + 10 + 6 = 19 tools. After step 3a, 19 of the 46 tools of the development build work on the device (the 16 of phase 2 and three of phase 3), and the static build holds exactly those 19. PDF to Word, PDF to Excel and PDF to PDF/A stay on the server path of development builds until phase 4 and never become local.
+That is 3 + 10 + 6 = 19 tools. After step 3b, 29 of the 46 tools of the development build work on the device (the 16 of phase 2 and 13 of phase 3), and the static build holds exactly those 29. PDF to Word, PDF to Excel and PDF to PDF/A stay on the server path of development builds until phase 4 and never become local.
 
-One part of one tool of step 3a is not local yet: **recognising the text of scanned pages** in PDF to TXT. A development build offers the choice and says that it uses the server; a static build does not offer it, and says in the help text of the tool that it is not part of this version yet. It comes with step 3c.
+Two parts of two local tools are not local yet, and both come with step 3c:
+
+- **Recognising the text of scanned pages** in PDF to TXT (step 3a). It needs a borrowed engine.
+- **The eraser of Edit PDF** (step 3b). Everything else in the editor puts something on a page; the eraser takes content out of it for good - the text, the pictures and the drawing under the mark - which is the work of Redact PDF and needs its proof (criterion 9). It is built once, with that tool.
+
+A development build offers both and says, as soon as one is chosen, that this task uses the server; the file is uploaded when the task starts and not before. A static build offers neither, and says so in the help text of the tool.
 
 ## 2. The order of the steps, and why
 
@@ -100,6 +105,10 @@ The renderer needs the `zlib-rs` implementation of the common compression. All b
 | Drawing compared with MuPDF: 120 of 125 pages within the thresholds, the other 5 explained | **Result of the shipped code** (native build) | the same, section 5.2 |
 | Text compared with MuPDF: the same words in the same order on 775 of 789 pages as stored, 768 in reading order, every difference explained | **Result of the shipped code** (native build) | the same, section 5.3 |
 | Memory and time of the jobs of step 3a | **Result of the shipped code**, in Node and in the browsers of the verification | the same, sections 5.5 and 5.6 |
+| The ten tools of step 3b run in the browser; 29 tools are local; the static build holds exactly those; the eraser of Edit PDF is the named exception | **Result of the shipped code**, five desktop browsers | `docs/14-phase-3b-verification.md` |
+| What the ten tools write, page by page, against what the server engine writes for the same jobs; the fields of a form as both engines describe them | **Result of the shipped code** (native build) | the same, section 5.2 |
+| Sizes of the seven modules; that the core is the file of step 3a, byte for byte; what each task fetches | **Result of the shipped code** | the same, section 5.4 |
+| Memory and time of the jobs of step 3b; what a placed picture costs, before and after the decoders were changed | **Result of the shipped code**, in Node and in the browsers of the verification | the same, sections 5.5 and 5.6 |
 | Phones, Safari, a real host | **Not tested** | section 8 |
 | Tesseract compiled to WebAssembly recognises the text of the scanned sample: three pages read correctly, about 1.3 s for a page of A4 at 300 dots per inch; 1.84 MB for the program and 4.1 MB for the English language data | **Trial only**: the package `tesseract-wasm` 0.11.0 (BSD-2-Clause) run in Node, outside the application | section 7 |
 | qpdf compiled to WebAssembly writes files for fast web view: five samples in 10 to 420 ms, accepted by qpdf's own check, text unchanged; 1.33 MB | **Trial only**: the package `@neslinesli93/qpdf-wasm` 0.3.1 run in Node, outside the application | section 7 |
@@ -111,14 +120,14 @@ The fourteen criteria of phase 2 (`docs/09-phase-2-plan.md`, section 10) hold fo
 
 | | Criterion | For step 3a | For the later steps |
 | --- | --- | --- | --- |
-| 1 | **Scope.** The tools of the step run in the browser, the static build holds exactly the local tools, and a part of a tool that is not local is neither offered in a static build nor run locally in a development build | The four tasks of section 1; recognition of scanned text is the named exception | 3b: ten tools. 3c: six tools and the recognition |
+| 1 | **Scope.** The tools of the step run in the browser, the static build holds exactly the local tools, and a part of a tool that is not local is neither offered in a static build nor run locally in a development build | The four tasks of section 1; recognition of scanned text is the named exception | 3b: ten tools; the eraser of Edit PDF is the named exception. 3c: six tools, the recognition and the eraser |
 | 2 | **Function.** The existing engine tests pass against the Rust engine without a changed assertion; the WebAssembly build gives the reference in Node and in every browser | With pictures compared as in section 3.6 | The same |
 | 3 | **Drawing.** Compared with MuPDF on the set of section 3.2: every page within the thresholds, or explained by name | Section 3.2 | Whenever the renderer or its version changes |
 | 4 | **Text.** Compared with MuPDF: the same words in the same order, or explained by name | Section 3.3 | 3c: text that was recognised is compared with the text the scanned pages were made from |
 | 5 | **Workflows.** Every tool is used in a browser from choosing files to reading the result, and the result is looked at with programs that had no part in making it | Pictures are compared with MuPDF's picture of the same page; text with the words MuPDF reads; a cropped PDF is parsed by qpdf and MuPDF | The same, per tool |
 | 6 | **No transmission, and the policy.** As in phase 2: three records of every request while every tool is used, markers in the files, nothing to another origin, nothing kept in the browser | For the 19 tools | For all local tools of the step |
-| 7 | **Loading.** Every module within its target or limit; a task of the core never fetches the module that draws pages; a borrowed engine is fetched only by the task that needs it | Section 3.1 | 3c: Tesseract and qpdf, and the language data, only on first use |
-| 8 | **Memory.** The estimate covers the measured jobs; what it does not cover is guarded by the engine's limit and ends cleanly; the page survives | Section 3.5 | 3c: scaling pictures of a large file |
+| 7 | **Loading.** Every module within its target or limit; a task of the core never fetches the module that draws pages; a borrowed engine is fetched only by the task that needs it | Section 3.1 | 3b: the tools that put something on pages have a module of their own, and the core does not grow (section 6.1). 3c: Tesseract and qpdf, and the language data, only on first use |
+| 8 | **Memory.** The estimate covers the measured jobs; what it does not cover is guarded by the engine's limit and ends cleanly; the page survives | Section 3.5 | 3b: the pictures a task places and the pages it turns into pictures (section 6.4). 3c: scaling pictures of a large file |
 | 9 | **Redaction (3c).** What lies under a mark is gone from the file - text, pictures, and what other objects say about it - and the tool proves it by reading the result again; where it cannot prove it, the page is replaced by its picture, and the result says so | - | 3c |
 | 10 | **Devices.** Chrome, Edge, Brave and Firefox on the development computer, and the WebKit build for Windows as an early sign; phones, Safari and the real host deferred and named as open | | |
 | 11 | **Nothing else broke.** Type check, lint, the server's engine tests, the HTTP tests of all 46 tools on the server path, the browser test | | |
@@ -126,22 +135,52 @@ The fourteen criteria of phase 2 (`docs/09-phase-2-plan.md`, section 10) hold fo
 | 13 | **Texts and documentation.** Every tool page says where it works; what a tool cannot do yet is said in the tool, not only here | | |
 | 14 | **Untouched.** The tag `v1-server` and its archive | | |
 
-## 6. Step 3b - writing onto pages (planned)
+## 6. Step 3b - writing onto pages (done)
 
-The editor, the form filler and Flatten write through one new part of the core:
+Built and verified on desktop browsers on 3 December 2026; the record is `docs/14-phase-3b-verification.md`. The editor, the form filler and Flatten write through one new part of the engine, `local-engine/crates/edit`:
 
-- **What the editor places**: text (in the standard fonts, and in the fonts of step 2b for other scripts, cut down to the glyphs used), pictures (JPEG as it is, others through the pictures module), shapes, freehand ink, highlights, and the annotations of the eight tools - each with an appearance of its own, so that every reader shows it the same way.
+- **What the editor places**: text (in the standard fonts, and in the fonts of step 2b for other scripts, cut down to the glyphs used), pictures (JPEG as it is, others through the pictures module), shapes, freehand ink, marks that follow the lines of the text, and the annotations of the eight tools - each with an appearance of its own, so that every reader shows it the same way.
 - **Form fields**: reading the fields of a form, setting values, and writing the appearance of text, check, radio and choice fields; optional flattening.
 - **Flatten**: the appearances of form fields and annotations become part of the page. The mode that turns pages into pictures uses the renderer of step 3a.
-- **Finding text** for highlights: the text reader of step 3a, with the place of every word.
+- **Finding text** for highlights: the text reader of step 3a, with the place of every glyph.
 
-The measure is the same as for phase 2: the existing tests of these tools against the Rust engine, the results parsed strictly by qpdf and opened by MuPDF, and what MuPDF draws of an edited page compared with what the server engine's result looks like.
+The measure was the one of phase 2: the existing tests of these tools against the Rust engine, the results parsed strictly by qpdf and opened by MuPDF, and what MuPDF draws of an edited page compared with what the server engine's result looks like. The decisions of the step:
 
-Risks named now: the appearance of text in a form field follows rules that readers apply differently; fonts for scripts beyond those of step 2b; a signature that is drawn is a picture, not a digital signature (that is Sign PDF, phase 4).
+### 6.1 A module of their own for the tools that put something on pages
+
+The core was 2.7 kB below its target, and these tools are 52 kB of compressed code. They are a module of their own, `edit`, which - like the module that draws - **holds the core as well**. A job fetches exactly one of three modules (`engineKindOf` in `src/engine/protocol.ts`):
+
+| Module | Compressed (Brotli) | Target | Limit | Fetched by |
+| --- | --- | --- | --- | --- |
+| core | 297,323 bytes - the file of step 3a, byte for byte | 300,000 | 330,000 | the 16 tools of phase 2, Crop PDF by frame or margins |
+| edit | 349,425 bytes | 360,000 | 396,000 | the eight tools of the editor, Fill PDF forms, Flatten PDF, and the question about the fields of a form |
+| render | 1,476,919 bytes | 1,600,000 | 1,760,000 | PDF to JPG, PDF to PNG, PDF to TXT, Crop PDF with automatic margins - and the two jobs of the tools above that have to see the pages |
+| images, fonts, brotli, saslprep | 251,886 / 59,940 / 59,221 / 64,233 bytes | 255,000 / 60,000 / 90,000 / 90,000 | | the job that needs them, with any of the three |
+
+Two jobs of these tools have to see the pages, and nothing in the module `edit` can: **a mark that follows the lines of the text** (a highlight, an underline, a strike-out, a phrase that is looked for) has to read the text, and **Flatten PDF to images** has to draw the pages. Such a job runs in the module that draws, which holds these tools as well; every other job of theirs never fetches it. Typing text onto a page, filling a form or flattening it costs a visitor 0.35 MB, not 1.5 MB. The page and the engine decide the same way (`needsPages`, `needs_pages`), and a job that reaches the wrong module is refused there with a sentence, not run badly.
+
+The core module did not change at all: its file has the checksum of step 3a. A visitor who merges or rotates keeps fetching the same 0.30 MB.
+
+### 6.2 What a tool writes is judged against the server engine, not copied from it
+
+The two engines are not meant to give the same file. They put the same things in the same places; how a note, a highlight or the text of a field is drawn is each engine's own. The results of both engines were drawn by MuPDF and compared page by page, their words and remarks and fields listed and compared (`scripts/experiments/compare-edits.py`, `docs/14-phase-3b-verification.md`, section 5.2). Where the local engine does something else on purpose, the verification says so by name - for example: the outline of a rectangle lies inside the box that was dragged, as the editor shows it; a sticky note sits centred on the point that was clicked; a file that has nothing to flatten is left out of a batch and named, instead of being written out unchanged under a name that says it was flattened.
+
+**The appearance of a form field** follows rules that readers apply differently, which the plan named as a risk. The engine writes an appearance for every field it fills, so that a reader that does not fill forms shows the value; it sizes text the way Acrobat and PDF.js do; and where a form says that its reader draws the fields, it draws all of them and says so in the file. A form in the XFA language only is refused with a sentence; from a form that exists twice, the XFA copy is taken out when the other is filled, because it would show the old values.
+
+### 6.3 The eraser stays on the server until Redact PDF is local
+
+Named in section 1. The eraser removes content; a tool that removes content has to prove that it is gone (criterion 9), and that proof is the work of step 3c. Building a weaker eraser now and a stronger one then would have meant two ways of taking text out of a page, and one of them one that could leave it readable in the file.
+
+### 6.4 Memory: what a task holds besides its file is counted where the page knows it
+
+A tool of this step reads a file, changes it and writes it, and takes what the tools of phase 2 take: 2.03 to 2.07 times a file of 64 MB. Two things come on top, and the estimate of the page (`src/engine/limits.ts`) now counts both from what the page knows when a task starts, instead of assuming them for every job:
+
+- **The pictures a task places.** The editor knows the pixels of every picture it shows. A JPEG goes into the file as it is and costs its size; any other picture is unpacked - four bytes a pixel - and packed again. While this step was measured, the picture decoders of step 2b turned out to hold a picture up to five times; they were changed, and a photograph of 12 megapixels stored as PNG now takes 107 MB instead of 189, a drawing of as many pixels 52 MB instead of 160. A picture with more pixels than the device can unpack is refused before any of it is unpacked.
+- **Pages that are turned into pictures.** The result of Flatten PDF to images is held until its last page is drawn, and it grows with every page: 5,000 pages of text became 610 MB. The page has opened the file for its preview and knows the number of pages; the estimate counts a quarter of a byte for every pixel of every page, and a task that cannot fit is refused or asked about before anything is drawn. Writing such a result piece by piece, so that it never has to be held, is possible and was not built in this step (section 8).
 
 ## 7. Step 3c - the delicate and the borrowed (planned)
 
-- **Redact PDF**: remove the text, the pictures and the drawing under each mark from what the page draws; remove what else in the file repeats it (the text of annotations, form values, document details where asked for); read the result again and compare with the marks; replace the page by its picture where the proof fails. This is criterion 9.
+- **Redact PDF**: remove the text, the pictures and the drawing under each mark from what the page draws; remove what else in the file repeats it (the text of annotations, form values, document details where asked for); read the result again and compare with the marks; replace the page by its picture where the proof fails. This is criterion 9. **The eraser of Edit PDF** is the same work with a white ground instead of a black one, and becomes local with it (section 6.3).
 - **Compare PDF**: the text of both documents by the reader of step 3a, their differences, and the pages drawn over each other.
 - **PDF to HTML** and **TXT to PDF**: both judged against the quality bar of `docs/08-local-processing-plan.md`, section 6, when built; a tool that does not reach it is held back.
 - **Compress PDF** and **Optimize PDF**: scale and re-encode the pictures of a file (with the JPEG writer of step 3a, which was built with this use in mind), pack streams, drop what is not used. "Fast web view" through qpdf compiled to WebAssembly.
@@ -151,14 +190,21 @@ Risks named now: the appearance of text in a form field follows rules that reade
 
 ## 8. Open
 
-**Deferred by decision, unchanged**: every check on a phone, in Safari, and on the real host. The limits for phones are provisional; the tools of step 3a need more memory for the same file than those of phase 2, so these limits matter more here than there. `docs/13-phase-3a-verification.md`, section 8, lists what each device class takes.
+**Deferred by decision, unchanged**: every check on a phone, in Safari, and on the real host. The limits for phones are provisional; the tools of phase 3 need more memory for the same file than those of phase 2 where they draw pages or unpack pictures, so these limits matter more here than there. `docs/13-phase-3a-verification.md`, section 8, and `docs/14-phase-3b-verification.md`, section 8, list what each device class takes.
 
-**For a decision before step 3b or 3c:**
+**Decided on 3 December 2026**, before step 3b: the five questions of this section were answered as recommended.
 
-1. **East Asian text in fonts that are not part of the file.** Planned as in section 7: about 0.25 MB of character tables, fetched only by a file that needs them. The alternative of the original plan - PDF.js as a second renderer for such pages - would give pictures but no text, and two renderers to keep alike. Recommended: the tables.
-2. **The pictures module is 162 bytes above its target** (0.250162 MB against 0.25; limit 0.27) since section 3.7. Recommended: raise its target to 0.255 MB rather than spend work on 162 bytes; the build still fails above the limit.
-3. **Which languages text recognition ships with.** Each language is a file of about 4 MB that a visitor fetches on first use. Recommended: English at first, others as files of their own, chosen in the tool.
-4. **Faster drawing through SIMD instructions.** All current browsers have them (Safari since 16.4); an older browser would need a second build of the module or be turned away. Not measured yet. Recommended: measure in step 3c, decide then.
-5. **The limit of 40 million pixels for one picture** (section 3.5, rule 4) replaces what the server version did. It changes results only for sheets larger than A2 at 300 dots per inch, and the result says so.
+1. **East Asian text in fonts that are not part of the file**: the character tables as a file of their own, fetched only by a PDF that needs them. Step 3c.
+2. **The target of the pictures module** was raised from 250,000 to 255,000 bytes (limit 270,000, unchanged). The module is 251,886 bytes after step 3b.
+3. **Text recognition ships with English at first**; other languages as files of their own, chosen in the tool. Step 3c.
+4. **Faster drawing through SIMD instructions** is measured in step 3c and decided then.
+5. **The limit of 40 million pixels for one picture** stays.
+
+**New from step 3b:**
+
+1. **The eraser of Edit PDF** uses the server in a build that has one and is not offered in a static build, until Redact PDF is local (section 6.3). This is the one thing of step 3b that is not on the device.
+2. **Flatten PDF to images holds its result until the last page.** The estimate counts it and turns away a task that cannot fit (section 6.4); the tool itself does not get by with less. A result written piece by piece would: the pages of a PDF can be written one after the other. It needs a way for a tool to hand over parts of a result while it works, which the engine does not have. Recommended: build it in step 3c together with Compress PDF, which has the same shape - many large pictures, one result.
+3. **A watermark picture is held twice** while a task with several files runs: the tool keeps it for the next file, and the file it is working on holds a copy. The estimate counts it. It could be given away with the last file; that is a change to the core module, which this step did not touch.
+4. **Pictures that are not JPEG still cost up to 10 bytes a pixel** while they are placed: unpacked, and packed again. Unpacking and packing row by row would bring that down to what the packed picture needs; it is a larger change to the decoders and was not needed for the sizes people place on pages.
 
 Without an answer the recommendations are followed.

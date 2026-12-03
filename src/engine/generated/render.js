@@ -121,7 +121,7 @@ export class Session {
         }
     }
     /**
-     * The same for a picture whose frames were pushed.
+     * The same for a picture whose frames were pushed; one that could not be decoded has none, and the tool refuses it.
      * @param {string} key
      * @param {string} name
      */
@@ -143,8 +143,8 @@ export class Session {
         }
     }
     /**
-     * A JPEG file that is used, not worked on - the picture of a watermark. Check it with
-     * `InputBuffer.inspectJpeg` first.
+     * A JPEG file that is used, not worked on: the picture of a watermark, or one that is
+     * placed on a page. The tool it is given to refuses a file it cannot use.
      * @param {string} key
      * @param {string} name
      * @param {InputBuffer} data
@@ -534,6 +534,48 @@ export function engineVersion() {
         return getStringFromWasm0(ret[0], ret[1]);
     } finally {
         wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
+ * The fields of the form of a PDF, as JSON: `fields` - each with its name, kind, page, place
+ * and value -, `xfa` and `pages`. Asked of a module that has the tools for forms; the core
+ * alone does not know what a form is.
+ * @param {string} name
+ * @param {InputBuffer} data
+ * @param {string | null} [password]
+ * @returns {string}
+ */
+export function formFields(name, data, password) {
+    let deferred5_0;
+    let deferred5_1;
+    try {
+        let ptr0, len0, ptr1, ptr2, len2;
+        try {
+            ptr0 = passStringToWasm0(name, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len0 = WASM_VECTOR_LEN;
+            _assertClass(data, InputBuffer);
+            ptr1 = data.__destroy_into_raw();
+            ptr2 = isLikeNone(password) ? 0 : passStringToWasm0(password, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+            len2 = WASM_VECTOR_LEN;
+        } catch (e) {
+            if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 1, 1); }
+            if (ptr1) wasm.__wbg_inputbuffer_free(ptr1, 1);
+            if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 1, 1); }
+            throw e;
+        }
+        const ret = wasm.formFields(ptr0, len0, ptr1, ptr2, len2);
+        var ptr4 = ret[0];
+        var len4 = ret[1];
+        if (ret[3]) {
+            ptr4 = 0; len4 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred5_0 = ptr4;
+        deferred5_1 = len4;
+        return getStringFromWasm0(ptr4, len4);
+    } finally {
+        wasm.__wbindgen_free(deferred5_0, deferred5_1, 1);
     }
 }
 

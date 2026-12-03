@@ -13,12 +13,14 @@
 import { EngineError, LOCAL_CODES, engineKindOf, isEngineQuestion, type EngineKind, type EngineModule, type JobAsset, type JobFile, type JobMetrics, type JobOutput, type JobRequest, type JobResult } from "./protocol";
 
 /**
- * What a worker calls of the engine. The module that draws pages is called exactly like the
- * core - both are built from the same bindings (local-engine/crates/wasm/src/bindings.rs) - so
- * the core's declarations stand for both.
+ * What a worker calls of the engine. The two modules that hold more tools than the core are
+ * called exactly like the core - all three are built from the same bindings
+ * (local-engine/crates/wasm/src/bindings.rs) - so the core's declarations stand for all of them.
+ * What only those two can be asked is declared by `Edit`.
  */
 export type Core = typeof import("./generated/core");
 export type CoreMemory = import("./generated/core").InitOutput;
+export type Edit = typeof import("./generated/edit");
 export type Images = typeof import("./generated/images");
 export type ImagesMemory = import("./generated/images").InitOutput;
 export type Fonts = typeof import("./generated/fonts");
@@ -30,7 +32,7 @@ export type SaslprepMemory = import("./generated/saslprep").InitOutput;
 
 /** What a job needs from its surroundings. Every module is fetched on first use, and only then. */
 export interface JobHost {
-  /** The module that runs the job: the core, or the module that draws pages (which holds the core). */
+  /** The module that runs the job: the core, or one of the two that hold more tools besides it. */
   engine(kind: EngineKind): Promise<{ bindings: Core; memory: CoreMemory }>;
   /** The picture decoders: for a picture that is not a JPEG. */
   images(): Promise<{ bindings: Images; memory: ImagesMemory }>;
@@ -231,17 +233,36 @@ async function writeResult(session: Session, memory: CoreMemory, keys: KeyCache,
   return collector.finish("application/pdf");
 }
 
-/** Hand the frames of a picture that is not a JPEG to the session. `refuse` makes the error for a file that is no picture. */
-async function pushFrames(session: Session, file: { blob: Blob; name: string }, host: JobHost, refuse: (tooManyPixels: boolean) => unknown): Promise<void> {
+/**
+ * The most pixels one picture that is not a JPEG may have on this device. Unpacked, a pixel
+ * takes up to four bytes, and packed again for the PDF it can take nearly as much once more
+ * (measured: docs/14-phase-3b-verification.md, "Memory"). A picture that would need more than
+ * the device may give is refused before any of it is unpacked. Zero leaves the limit of the
+ * decoders alone, which is for a job without a memory limit.
+ */
+export function mostPixels(memoryLimit: number): number {
+  return memoryLimit > 0 ? Math.floor(memoryLimit / 8) : 0;
+}
+
+/**
+ * Hand the frames of a picture that is not a JPEG to the session. `refuse` makes the error for a
+ * file that cannot be used; where it makes none, such a file hands over no frames, and whoever
+ * takes the picture finds none.
+ */
+async function pushFrames(session: Session, file: { blob: Blob; name: string }, host: JobHost, most: number, refuse: (tooManyPixels: boolean) => unknown): Promise<void> {
   const decoder = (await host.images()).bindings;
   const bytes = await readWhole(file);
   let decoded: import("./generated/images").Decoded;
   try {
-    decoded = decoder.decodeImage(bytes);
+    decoded = decoder.decodeImage(bytes, most);
   } catch (reason) {
     // The decoders answer with one of two words; anything else is a failure of the module.
     if (reason === "unreadable" || reason === "too-many-pixels") {
-      throw refuse(reason === "too-many-pixels");
+      const refusal = refuse(reason === "too-many-pixels");
+      if (refusal === null || refusal === undefined) {
+        return;
+      }
+      throw refusal;
     }
     throw reason;
   }
@@ -257,7 +278,7 @@ async function pushFrames(session: Session, file: { blob: Blob; name: string }, 
 }
 
 /** A picture as one of the files of the job: a JPEG goes in exactly as it is, anything else as pixels. */
-async function addPicture(engine: Core, session: Session, file: JobFile, index: number, host: JobHost): Promise<void> {
+async function addPicture(engine: Core, session: Session, file: JobFile, index: number, host: JobHost, most: number): Promise<void> {
   if (await isJpeg(file)) {
     // No decoding, no loss, no second module.
     const buffer = await readInto(engine, file, host);
@@ -268,32 +289,164 @@ async function addPicture(engine: Core, session: Session, file: JobFile, index: 
     session.add(file.name, buffer, undefined);
     return;
   }
-  await pushFrames(session, file, host, (tooManyPixels) => engine.unreadableImage(file.name, index, tooManyPixels));
+  await pushFrames(session, file, host, most, (tooManyPixels) => engine.unreadableImage(file.name, index, tooManyPixels));
   session.addFrames(file.name);
 }
 
-/** A file that is used, not worked on: today the picture of a watermark. */
-async function giveAsset(engine: Core, session: Session, asset: JobAsset, host: JobHost): Promise<void> {
+/**
+ * A file that is used, not worked on: the picture of a watermark, a picture that is placed on a
+ * page. A file that is no picture is handed over all the same - a JPEG as it is, anything else
+ * without frames - and the tool it was given to refuses it in its own words. A picture with more
+ * pixels than this device can unpack is refused here, in the words of the engine.
+ */
+async function giveAsset(engine: Core, session: Session, asset: JobAsset, host: JobHost, most: number): Promise<void> {
   if (await isJpeg(asset)) {
-    const buffer = await readInto(engine, asset, host);
-    if (buffer.inspectJpeg() !== "ok") {
-      release(buffer);
-      throw engine.unusableAsset(asset.key, asset.name);
-    }
-    session.assetJpeg(asset.key, asset.name, buffer);
+    // `assetJpeg` takes the buffer over, also when it fails.
+    session.assetJpeg(asset.key, asset.name, await readInto(engine, asset, host));
     return;
   }
-  await pushFrames(session, asset, host, () => engine.unusableAsset(asset.key, asset.name));
+  await pushFrames(session, asset, host, most, (tooManyPixels) => (tooManyPixels ? engine.unreadableImage(asset.name, 0, true) : null));
   session.assetFrames(asset.key, asset.name);
+}
+
+/** A picture inside a job is at most this large; a larger one is to be handed in as a file. */
+const MAX_INLINE_BYTES = 8 * 1024 * 1024;
+/** The data URL of a picture: its file, written out as text. */
+const INLINE_PICTURE = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,(.+)$/s;
+/** The name such a picture has in answers: it has no file name. */
+const INLINE_NAME = "image";
+
+/** A picture that was taken out of the description of a job: its file, or why there is none. */
+interface InlinePicture {
+  key: string;
+  bytes: Uint8Array | null;
+  failure: EngineError | null;
+}
+
+/**
+ * Read a file written in base 64. Characters that are not part of the writing are passed over;
+ * a text that cannot be a whole file gives nothing. (The same rules as the native program:
+ * local-engine/crates/edit/src/inline.rs.)
+ */
+export function decodeBase64(text: string): Uint8Array | null {
+  const bytes = new Uint8Array(Math.floor(text.length / 4) * 3 + 3);
+  let length = 0;
+  let held = 0;
+  let count = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    let six: number;
+    if (code >= 65 && code <= 90) {
+      six = code - 65;
+    } else if (code >= 97 && code <= 122) {
+      six = code - 71;
+    } else if (code >= 48 && code <= 57) {
+      six = code + 4;
+    } else if (code === 43) {
+      six = 62;
+    } else if (code === 47) {
+      six = 63;
+    } else {
+      continue;
+    }
+    held = (held << 6) | six;
+    count += 1;
+    if (count === 4) {
+      bytes[length] = (held >> 16) & 0xff;
+      bytes[length + 1] = (held >> 8) & 0xff;
+      bytes[length + 2] = held & 0xff;
+      length += 3;
+      held = 0;
+      count = 0;
+    }
+  }
+  if (count === 1) {
+    // One character more than whole groups of four cannot be the end of a file.
+    return null;
+  }
+  if (count === 2) {
+    bytes[length] = (held >> 4) & 0xff;
+    length += 1;
+  } else if (count === 3) {
+    bytes[length] = (held >> 10) & 0xff;
+    bytes[length + 1] = (held >> 2) & 0xff;
+    length += 2;
+  }
+  return bytes.subarray(0, length);
+}
+
+/** What the engine takes for "given": nothing, an empty text, zero and "no" are not. */
+function isGiven(value: unknown): boolean {
+  if (value === null || value === undefined) {
+    return false;
+  }
+  if (typeof value === "boolean") {
+    return value;
+  }
+  if (typeof value === "number") {
+    return value !== 0;
+  }
+  if (typeof value === "string") {
+    return value !== "";
+  }
+  return Array.isArray(value) ? value.length > 0 : typeof value === "object" && Object.keys(value).length > 0;
+}
+
+/**
+ * Take the pictures out of the elements of a job. A signature that was drawn in the browser
+ * comes inside its element, as a data URL; the engine takes pictures one way only - as files
+ * handed in beside the job, by a name. So every such picture gets a name here, its element names
+ * it (`asset`), and the same picture carried by several elements is taken once.
+ */
+export function takeInlinePictures(options: Record<string, unknown>): { options: Record<string, unknown>; pictures: InlinePicture[] } {
+  const elements = options.elements;
+  if (!Array.isArray(elements)) {
+    return { options, pictures: [] };
+  }
+  const isElement = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+  const names = new Set<string>(elements.filter(isElement).map((element) => (isGiven(element.asset) ? String(element.asset) : "")));
+  const taken = new Map<string, InlinePicture>();
+  const changed = elements.map((element: unknown) => {
+    if (!isElement(element) || element.type !== "image" || isGiven(element.asset) || typeof element.dataUrl !== "string") {
+      return element;
+    }
+    const file = INLINE_PICTURE.exec(element.dataUrl)?.[1];
+    if (!file) {
+      // Not a picture: the tool finds the element without one, and says so.
+      return element;
+    }
+    let picture = taken.get(element.dataUrl);
+    if (!picture) {
+      let number = 1;
+      while (names.has(`inline-${number}`)) {
+        number += 1;
+      }
+      names.add(`inline-${number}`);
+      picture = { key: `inline-${number}`, bytes: null, failure: null };
+      if (file.length > Math.floor((MAX_INLINE_BYTES * 4) / 3) + 16) {
+        picture.failure = new EngineError({ code: "LIMIT_EXCEEDED", message: "An inline image is too large. Upload it as a file instead.", detail: {} });
+      } else {
+        picture.bytes = decodeBase64(file);
+        if (!picture.bytes) {
+          picture.failure = new EngineError({ code: "INVALID_OPTIONS", message: "An image element contains invalid image data.", detail: {} });
+        }
+      }
+      taken.set(element.dataUrl, picture);
+    }
+    const { dataUrl: _dataUrl, asset: _asset, ...rest } = element;
+    return { ...rest, asset: picture.key };
+  });
+  return taken.size > 0 ? { options: { ...options, elements: changed }, pictures: [...taken.values()] } : { options, pictures: [] };
 }
 
 /**
  * Text outside the Latin alphabet: the engine names a font file, and gets it cut down to the
  * characters it asked for - first a font for other alphabets, then one for Chinese, Japanese and
- * Korean, each only if characters are still missing.
+ * Korean, each only if characters are still missing. A job that writes in several faces asks
+ * for each of them: twelve faces, two files each, are the most there can be.
  */
 async function giveFonts(session: Session, host: JobHost): Promise<void> {
-  for (let round = 0; round < 4; round += 1) {
+  for (let round = 0; round < 32; round += 1) {
     const wanted = session.fontWanted();
     if (!wanted) {
       return;
@@ -322,15 +475,25 @@ async function runSession(engine: Core, memory: CoreMemory, job: JobRequest, hos
   const pictures = job.tool === "jpg-to-pdf" || job.tool === "png-to-pdf";
   const blobs: Blob[] = [];
   const keys: KeyCache = { label: "", key: null };
-  let session: Session | null = new engine.Session(job.tool, job.options, job.files.length, job.seed, host.progress);
+  // The engine checks the job before it sees any of its pictures; so the pictures that came
+  // inside the job are taken out of it first, and handed in when the engine has taken the job.
+  const { options, pictures: inline } = takeInlinePictures(job.options);
+  let session: Session | null = new engine.Session(job.tool, options, job.files.length, job.seed, host.progress);
   try {
     // Without the platform's AES, or when asked, the engine encrypts everything itself.
     const usePlatform = job.cipher !== "engine" && hasPlatformCipher();
     session.setBulkThreshold(usePlatform ? Math.max(0, job.bulkThreshold ?? 64 * 1024) : -1);
 
+    const most = mostPixels(job.memoryLimit);
     await giveFonts(session, host);
     for (const asset of job.assets ?? []) {
-      await giveAsset(engine, session, asset, host);
+      await giveAsset(engine, session, asset, host, most);
+    }
+    for (const picture of inline) {
+      if (!picture.bytes) {
+        throw picture.failure;
+      }
+      await giveAsset(engine, session, { key: picture.key, blob: new Blob([picture.bytes as BlobPart]), name: INLINE_NAME }, host, most);
     }
 
     const writeWhatIsDue = async (active: Session): Promise<void> => {
@@ -344,7 +507,7 @@ async function runSession(engine: Core, memory: CoreMemory, job: JobRequest, hos
     for (let index = 0; index < job.files.length; index += 1) {
       const file = job.files[index];
       if (pictures) {
-        await addPicture(engine, session, file, index, host);
+        await addPicture(engine, session, file, index, host, most);
       } else {
         // `add` takes the buffer over, also when it fails.
         session.add(file.name, await readInto(engine, file, host), file.password);
@@ -369,8 +532,14 @@ async function answerQuestion(engine: Core, job: JobRequest, host: JobHost): Pro
   }
   const file = job.files[0];
   const buffer = await readInto(engine, file, host);
-  // Both take the buffer over, also when they fail.
-  const answer = job.tool === "describe-pdf" ? engine.describePdf(file.name, buffer, file.password) : engine.documentInfo(file.name, buffer, file.password);
+  // Each of them takes the buffer over, also when it fails.
+  const answer =
+    job.tool === "describe-pdf"
+      ? engine.describePdf(file.name, buffer, file.password)
+      : job.tool === "document-info"
+        ? engine.documentInfo(file.name, buffer, file.password)
+        : // The question about a form goes to a module that knows forms (`engineKindOf`).
+          (engine as unknown as Edit).formFields(file.name, buffer, file.password);
   return JSON.parse(answer) as Record<string, unknown>;
 }
 

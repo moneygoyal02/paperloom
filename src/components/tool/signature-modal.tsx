@@ -1,6 +1,6 @@
 "use client";
 
-/** Create a signature by drawing, typing or uploading. The result is a transparent PNG kept in the browser. */
+/** Create a signature by drawing, typing or choosing a picture of it. The result is a picture kept in the browser. */
 import clsx from "clsx";
 import { Eraser, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
@@ -182,7 +182,7 @@ export function SignatureModal({ onDone, onCancel }: { onDone: (signature: Signa
       <div className="flex gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
         {(["draw", "type", "upload"] as const).map((name) => (
           <button key={name} type="button" role="tab" aria-selected={tab === name} className={tabClass(tab === name)} onClick={() => { setTab(name); setProblem(null); }}>
-            {name === "draw" ? "Draw" : name === "type" ? "Type" : "Upload"}
+            {name === "draw" ? "Draw" : name === "type" ? "Type" : "Picture"}
           </button>
         ))}
       </div>

@@ -66,12 +66,7 @@ export class Decoded {
      */
     takeAlpha(index) {
         const ret = wasm.decoded_takeAlpha(this.__wbg_ptr, index);
-        let v1;
-        if (ret[0] !== 0) {
-            v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
-            wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
-        }
-        return v1;
+        return ret;
     }
     /**
      * @param {number} index
@@ -79,9 +74,7 @@ export class Decoded {
      */
     takeSamples(index) {
         const ret = wasm.decoded_takeSamples(this.__wbg_ptr, index);
-        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
-        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
-        return v1;
+        return ret;
     }
     /**
      * @param {number} index
@@ -96,13 +89,18 @@ if (Symbol.dispose) Decoded.prototype[Symbol.dispose] = Decoded.prototype.free;
 
 /**
  * Decode a picture file. Fails with the text `unreadable` or `too-many-pixels`.
+ *
+ * `most_pixels` is the most this device is to unpack of one picture; zero, or anything that
+ * is not a number, leaves the limit of the module alone.
  * @param {Uint8Array | number[]} bytes
+ * @param {number} most_pixels
  * @returns {Decoded}
  */
-export function decodeImage(bytes) {
+export function decodeImage(bytes, most_pixels) {
+    const val2 = +most_pixels;
     const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
     const len0 = WASM_VECTOR_LEN;
-    const ret = wasm.decodeImage(ptr0, len0);
+    const ret = wasm.decodeImage(ptr0, len0, val2);
     if (ret[2]) {
         throw takeFromExternrefTable0(ret[1]);
     }
@@ -129,6 +127,21 @@ function __wbg_get_imports() {
         __proto__: null,
         __wbg___wbindgen_throw_4c88d8bf264fd984: function(arg0, arg1) {
             throw new Error(getStringFromWasm0(arg0, arg1));
+        },
+        __wbg_length_186163212ffe79c3: function(arg0) {
+            const ret = arg0.length;
+            return ret;
+        },
+        __wbg_new_with_length_01b143a7e5dd5a3e: function(arg0) {
+            const ret = new Uint8Array(arg0 >>> 0);
+            return ret;
+        },
+        __wbg_set_feb3714f475485ba: function(arg0, arg1, arg2) {
+            arg0.set(getArrayU8FromWasm0(arg1, arg2));
+        },
+        __wbg_subarray_58f388a9247ac0bb: function(arg0, arg1, arg2) {
+            const ret = arg0.subarray(arg1 >>> 0, arg2 >>> 0);
+            return ret;
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Ref(String) -> Externref`.

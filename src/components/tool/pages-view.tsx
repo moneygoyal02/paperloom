@@ -10,7 +10,7 @@ import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
 import { Check, Eye, FilePlus, Plus, RotateCcw, RotateCw, Trash2, Undo2, X } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { compactPageList, parsePageList, plural } from "@/lib/format";
 
@@ -215,8 +215,9 @@ export function PagesView({ mode, uploads, pdfStates, maxFiles, busy, onPayload,
     setRangeError(false);
   }, [selectedPages, singleFile]);
 
-  // Report what the job should do.
-  useEffect(() => {
+  // Report what the job should do - before the browser paints, so that a task is never started
+  // with the pages of a moment ago (a file that has just been opened adds its pages outside any click).
+  useLayoutEffect(() => {
     const loading = fileOrder.some((localId) => pdfStates[localId]?.status === "loading" || !pdfStates[localId]);
     const unreadable = fileOrder.some((localId) => pdfStates[localId]?.status === "failed");
     if (unreadable) {

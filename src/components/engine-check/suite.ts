@@ -25,6 +25,7 @@ import {
   takeInterruptedTask,
   TASK_NOTE_KEY,
   type DeviceProfile,
+  type JobFacts,
 } from "@/engine/limits";
 import { EngineError, LOCAL_CODES, type EngineModule, type EngineTool, type JobAsset, type JobFile, type JobResult } from "@/engine/protocol";
 import { STATIC_BUILD } from "@/lib/build-target";
@@ -404,15 +405,34 @@ const loading: SectionRun = async (context, record) => {
   });
   const otherPasswordAgain = await fetchedBy("unlock-unicode-password");
   record.expect("The next such password fetches nothing", otherPasswordAgain.metrics.modulesLoaded.length === 0, JSON.stringify(otherPasswordAgain.metrics.modulesLoaded));
-  const coreAndHelpers = MODULE_NAMES.filter((name) => name !== "render");
+  const coreAndHelpers = MODULE_NAMES.filter((name) => name !== "render" && name !== "edit");
   record.expect(
-    "The worker now holds the core and its four helpers, each fetched once, and not the module that draws pages",
+    "The worker now holds the core and its four helpers, each fetched once, and neither of the two larger modules",
     JSON.stringify(otherPasswordAgain.metrics.modules.slice().sort()) === JSON.stringify(coreAndHelpers.map(moduleFile).sort()),
     JSON.stringify(otherPasswordAgain.metrics.modules),
   );
 
+  // The tools that put something on pages - the editor, the form filler, Flatten PDF - have a
+  // module of their own, so that the core does not grow by what they need. It holds the core.
+  const placed = await fetchedBy("edit-text-shapes-and-a-drawing");
+  record.expect("The first task that puts something on pages fetches the module of those tools, and only that", JSON.stringify(placed.metrics.modulesLoaded) === JSON.stringify([moduleFile("edit")]), JSON.stringify(placed.metrics.modulesLoaded), {
+    ...what(placed),
+    bytesOfTheModule: ENGINE_MANIFEST.modules.edit.bytes,
+    bytesAtTheHighestCompression: ENGINE_MANIFEST.modules.edit.brotliBytes,
+  });
+  const signed = await fetchedBy("signature-drawn-and-dated");
+  const filled = await fetchedBy("fill-every-field");
+  const baked = await fetchedBy("flatten-annotations");
+  const asked = await fetchedBy("fields-of-a-form");
+  record.expect(
+    "A drawn signature, filling a form, flattening and the question about a form fetch nothing after that",
+    signed.metrics.modulesLoaded.length + filled.metrics.modulesLoaded.length + baked.metrics.modulesLoaded.length + asked.metrics.modulesLoaded.length === 0,
+    JSON.stringify([signed.metrics.modulesLoaded, filled.metrics.modulesLoaded, baked.metrics.modulesLoaded, asked.metrics.modulesLoaded]),
+  );
+  record.expect("None of them needed the module that draws pages", !asked.metrics.modules.includes(moduleFile("render")), JSON.stringify(asked.metrics.modules));
+
   // The module that draws pages and reads their text is five times the size of the core, and
-  // holds the core: only a task that has to see the pages fetches it.
+  // holds the core and the tools above: only a task that has to see the pages fetches it.
   const drawn = await fetchedBy("jpg-every-page");
   record.expect("The first task that has to see the pages fetches the module that draws them, and only that", JSON.stringify(drawn.metrics.modulesLoaded) === JSON.stringify([moduleFile("render")]), JSON.stringify(drawn.metrics.modulesLoaded), {
     ...what(drawn),
@@ -421,13 +441,18 @@ const loading: SectionRun = async (context, record) => {
   });
   const read = await fetchedBy("txt-as-it-stands-on-the-page");
   const trimmed = await fetchedBy("crop-white-margins");
+  // Two jobs of the tools that put something on pages have to see them: a mark that follows the
+  // lines of the text, and pages that become pictures.
+  const marked = await fetchedBy("highlight-every-occurrence");
+  const pictured = await fetchedBy("flatten-to-pictures");
   const fixed = await fetchedBy("crop-margins-stays-with-the-core");
+  const after = [read, trimmed, marked, pictured, fixed].map((result) => result.metrics.modulesLoaded);
   record.expect(
-    "Reading text, finding white margins and cropping by fixed margins fetch nothing after that",
-    read.metrics.modulesLoaded.length + trimmed.metrics.modulesLoaded.length + fixed.metrics.modulesLoaded.length === 0,
-    JSON.stringify([read.metrics.modulesLoaded, trimmed.metrics.modulesLoaded, fixed.metrics.modulesLoaded]),
+    "Reading text, finding white margins, marking a phrase, turning pages into pictures and cropping by fixed margins fetch nothing after that",
+    after.every((loaded) => loaded.length === 0),
+    JSON.stringify(after),
   );
-  record.expect("The worker ends with all six modules, each fetched once", JSON.stringify(fixed.metrics.modules.slice().sort()) === JSON.stringify(MODULE_NAMES.map(moduleFile).sort()), JSON.stringify(fixed.metrics.modules));
+  record.expect(`The worker ends with all ${MODULE_NAMES.length} modules, each fetched once`, MODULE_NAMES.length === 7 && JSON.stringify(fixed.metrics.modules.slice().sort()) === JSON.stringify(MODULE_NAMES.map(moduleFile).sort()), JSON.stringify(fixed.metrics.modules));
 
   const snapshot = context.client.snapshot();
   record.expect(`All ${tasks} tasks ran in one worker`, snapshot.created === 1 && snapshot.alive <= 1, JSON.stringify(snapshot));
@@ -456,6 +481,28 @@ const loading: SectionRun = async (context, record) => {
     );
   } finally {
     alone.dispose();
+  }
+
+  // And as on the page of Edit PDF: the module of those tools comes without the core, and the
+  // one that draws pages only with the first mark that follows the text.
+  const editor = new EngineClient({ profile: context.profile });
+  try {
+    const firstRemarks = await runCase(context, editor, context.samples.find("remarks-of-a-reviewer"));
+    record.expect("A worker whose first task puts something on pages fetches that module and not the core", JSON.stringify(firstRemarks.metrics.modules) === JSON.stringify([moduleFile("edit")]), JSON.stringify(firstRemarks.metrics.modules), {
+      totalMilliseconds: Math.round(firstRemarks.metrics.milliseconds),
+      fetchAndCompileMilliseconds: Math.round(firstRemarks.metrics.loadMilliseconds),
+      bytesOverTheNetwork: firstRemarks.metrics.modulesLoadedBytes[0] ?? "not reported by this browser",
+      bytesOfTheFile: ENGINE_MANIFEST.modules.edit.bytes,
+      bytesAtTheHighestCompression: ENGINE_MANIFEST.modules.edit.brotliBytes,
+    });
+    const marks = await runCase(context, editor, context.samples.find("remarks-with-marks-on-the-text"));
+    record.expect(
+      "There, the first marks that follow the text fetch the module that draws pages, and still not the core",
+      JSON.stringify(marks.metrics.modulesLoaded) === JSON.stringify([moduleFile("render")]) && !marks.metrics.modules.includes(moduleFile("core")),
+      JSON.stringify(marks.metrics.modules),
+    );
+  } finally {
+    editor.dispose();
   }
 };
 
@@ -532,6 +579,15 @@ const results: SectionRun = async (context, record) => {
     "png-scripts",
     "txt-600-pages",
     "crop-white-margins",
+    // The tools that put something on pages.
+    "edit-text-shapes-and-a-drawing",
+    "images-of-four-kinds",
+    "remarks-of-a-reviewer",
+    "fill-every-kind-of-field",
+    "flatten-several-files",
+    "fields-of-every-kind",
+    "highlight-600-pages",
+    "flatten-to-pictures",
   ];
   for (const id of timed) {
     const entry = context.samples.find(id);
@@ -723,16 +779,20 @@ const memory: SectionRun = async (context, record) => {
     milliseconds: number;
   }
   const measurements: Measurement[] = [];
-  /** Run one job in a fresh worker. `covered` says whether the estimate of the page has to hold for it. */
-  const measure = async (job: string, tool: EngineTool, files: JobFile[], options: Record<string, unknown>, covered: boolean): Promise<Measurement | null> => {
+  /**
+   * Run one job in a fresh worker. `covered` says whether the estimate of the page has to hold
+   * for it. `beside` is what a job is given besides its files - the pictures it places - and
+   * what the page knows of the job besides the sizes of its files, which its estimate counts.
+   */
+  const measure = async (job: string, tool: EngineTool, files: JobFile[], options: Record<string, unknown>, covered: boolean, beside: { assets?: JobAsset[]; facts?: JobFacts } = {}): Promise<Measurement | null> => {
     try {
       const sizes = files.map((file) => file.blob.size);
-      const estimate = estimatePeakBytes(tool, sizes, options);
+      const estimate = estimatePeakBytes(tool, sizes, options, beside.facts);
       if (assess(estimate, context.profile.budgetBytes) === "refuse") {
         record.skip(job, `Estimated at ${megabytes(estimate)} MB, which is more than this device class is given (${megabytes(context.profile.budgetBytes)} MB).`);
         return null;
       }
-      const result = await withTimeout(fresh.run(tool, files, options, { accepted: true, seed: "memory", memoryLimit: 0 }).done, 180_000, job);
+      const result = await withTimeout(fresh.run(tool, files, options, { accepted: true, seed: "memory", memoryLimit: 0, assets: beside.assets, facts: beside.facts }).done, 180_000, job);
       const measurement: Measurement = {
         job,
         inputMegabytes: megabytes(result.metrics.inputBytes),
@@ -791,6 +851,8 @@ const memory: SectionRun = async (context, record) => {
     await measure("rotate one file of 64 MB", "rotate-pdf", large(64), { angle: 90 }, true),
     await measure("split one file of 64 MB into its pages", "split-pdf", large(64), { mode: "each" }, true),
     await measure("page numbers on one file of 64 MB", "add-page-numbers", large(64), {}, true),
+    // A tool that puts something on pages reads the file, changes it and writes it, like these.
+    await measure("text typed on a page of one file of 64 MB", "add-text", large(64), { elements: [{ type: "text", page: 1, x: 0.1, y: 0.05, text: "Checked" }] }, true),
   ];
 
   // Pictures.
@@ -812,6 +874,21 @@ const memory: SectionRun = async (context, record) => {
   await measure("600 pages of text as JPEG pictures at 96 dots per inch (0.5 MB)", "pdf-to-jpg", await samples.repeated("large-600-pages.pdf", 1), { quality: "screen" }, true);
   await measure("the text of 600 pages (0.5 MB)", "pdf-to-txt", await samples.repeated("large-600-pages.pdf", 1), {}, true);
   await measure("the white margins of a picture file (8 MB)", "crop-pdf", photos, { mode: "auto" }, true);
+
+  // The tools that put something on pages. What they hold besides the file - a picture that is
+  // placed, pages that become pictures - is counted by the estimate where the page knows it.
+  const scan = await samples.repeated("scanned.pdf", 1);
+  const logo = await samples.assets([{ key: "logo", name: "logo.png" }]);
+  const onEveryPage = (pages: number, element: Record<string, unknown>): Array<Record<string, unknown>> => Array.from({ length: pages }, (_, index) => ({ ...element, page: index + 1 }));
+  await measure("text, a rectangle and a drawing on a picture file (8 MB)", "edit-pdf", photos, { elements: [{ type: "text", page: 1, x: 0.2, y: 0.4, text: "Checked" }, { type: "rect", page: 2, x: 0.1, y: 0.6, w: 0.2, h: 0.1 }, { type: "ink", page: 3, strokes: [[[0.2, 0.2], [0.4, 0.3], [0.6, 0.2]]] }] }, true);
+  await measure("a PNG picture on each page of a scan (12 MB)", "add-images", scan, { elements: onEveryPage(3, { type: "image", x: 0.6, y: 0.05, w: 0.3, h: 0.2, asset: "logo" }) }, true, { assets: logo, facts: { pictures: [{ bytes: logo[0].blob.size, kind: "png", pixels: 500 * 500 }] } });
+  await measure("a note and a typed comment on each page of a picture file (8 MB)", "add-annotations", photos, { elements: [...onEveryPage(4, { type: "note", x: 0.85, y: 0.1, text: "Looked at" }), ...onEveryPage(4, { type: "comment", x: 0.1, y: 0.5, w: 0.4, h: 0.06, text: "A typed comment" })] }, true);
+  await measure("a phrase highlighted wherever it stands in 600 pages of text (0.5 MB)", "highlight-text", await samples.repeated("large-600-pages.pdf", 1), { searches: ["stayed flat"] }, false);
+  await measure("a line of text underlined in a file of three pages", "highlight-text", report, { elements: [{ type: "underline", page: 1, x: 0.12, y: 0.147, w: 0.5, h: 0.012 }] }, true);
+  await measure("a form with every kind of field filled in and locked", "fill-pdf-forms", await samples.repeated("form-kinds.pdf", 1), { values: { "person.first": "Ada", remarks: "A remark that is long enough to be broken into lines.", agree: true, size: "L", city: "Reykjavík" }, flatten: true }, true);
+  await measure("the remarks of one file and the form of another made part of their pages", "flatten-pdf", await samples.files([{ name: "annotated.pdf" }, { name: "form-kinds.pdf" }]), {}, true);
+  await measure("a picture file (8 MB) flattened to pictures at 200 dots per inch", "flatten-pdf", photos, { rasterize: true }, true, { facts: { pages: 4 } });
+  await measure("600 pages of text flattened to pictures at 96 dots per inch (0.5 MB)", "flatten-pdf", await samples.repeated("large-600-pages.pdf", 1), { rasterize: true, dpi: 96 }, true, { facts: { pages: 600 } });
 
   if (context.settings.heavy) {
     oneLarge.push(await measure("protect one file of 128 MB", "protect-pdf", large(128), password, true));

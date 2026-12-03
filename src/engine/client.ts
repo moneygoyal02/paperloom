@@ -5,14 +5,16 @@
  * document information of the workspace), which choose between this client and the server path
  * by the tool's entry in the registry, and the check page.
  */
-import { applyLearnedLimit, assess, classifyDevice, estimatePeakBytes, noteTaskEnd, noteTaskStart, readDeviceHints, readLearnedLimit, type DeviceProfile, type Verdict } from "./limits";
+import { applyLearnedLimit, assess, classifyDevice, estimatePeakBytes, noteTaskEnd, noteTaskStart, readDeviceHints, readLearnedLimit, type DeviceProfile, type JobFacts, type Verdict } from "./limits";
 import { EnginePool, type PoolSettings, type PoolSnapshot, type TaskHandle, type WorkerLike } from "./pool";
 import { EngineError, LOCAL_CODES, isEngineQuestion, type DiagnosticCommand, type EngineQuestion, type EngineTool, type JobAsset, type JobFile, type JobRequest, type JobResult, type WorkerRequest } from "./protocol";
 
 export interface RunSettings {
   onProgress?: (fraction: number, message: string) => void;
-  /** Files that are used, not worked on: the picture of a watermark. */
+  /** Files that are used, not worked on: the picture of a watermark, a picture that is placed on a page. */
   assets?: JobAsset[];
+  /** What the page knows about the task besides the sizes of its files: for the estimate only. */
+  facts?: JobFacts;
   /** The visitor has seen the warning for a task between half and the whole of the device budget. */
   accepted?: boolean;
   /** Tests and the check page only. */
@@ -94,18 +96,19 @@ export class EngineClient {
   }
 
   /** Whether a task fits this device: run it, warn first, or refuse. */
-  admit(tool: EngineTool, files: Array<{ blob: Blob }>, options: Record<string, unknown> = {}): Admission {
+  admit(tool: EngineTool, files: Array<{ blob: Blob }>, options: Record<string, unknown> = {}, facts: JobFacts = {}): Admission {
     const estimateBytes = estimatePeakBytes(
       tool,
       files.map((file) => file.blob.size),
       options,
+      facts,
     );
     return { verdict: assess(estimateBytes, this.profile.budgetBytes), estimateBytes, budgetBytes: this.profile.budgetBytes };
   }
 
   /** Run a tool. The result holds `Blob`s that exist in this tab only. */
   run(tool: EngineTool, files: JobFile[], options: Record<string, unknown>, settings: RunSettings = {}): Running<JobResult> {
-    const admission = this.admit(tool, files, options);
+    const admission = this.admit(tool, files, options, settings.facts);
     if (admission.verdict === "refuse" || (admission.verdict === "warn" && !settings.accepted)) {
       const refused = admission.verdict === "refuse";
       return {

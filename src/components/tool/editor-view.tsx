@@ -36,8 +36,9 @@ import {
   ZoomOut,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
+import { pictureKind, type PictureFact } from "@/engine/limits";
 import type { EditorToolId, ToolDefinition } from "@/lib/tools/types";
 import { REDACTION_PATTERNS } from "@/lib/tools/validate";
 
@@ -49,7 +50,7 @@ import { Alert, Button, Spinner } from "../ui";
 import { SignatureModal, type SignatureResult } from "./signature-modal";
 import type { PdfState } from "./use-pdf-documents";
 import { useUploads, type UploadItem } from "./use-uploads";
-import type { WorkspacePayload } from "./workspace-types";
+import { LOCAL_ASSET_BYTES, type WorkspacePayload } from "./workspace-types";
 
 type ElementType = "text" | "image" | "rect" | "ellipse" | "line" | "arrow" | "ink" | "highlight" | "underline" | "strikeout" | "note" | "comment" | "erase" | "redact";
 
@@ -98,7 +99,7 @@ const TOOLS: Record<EditorToolId, { label: string; icon: LucideIcon; hint: strin
   strikeout: { label: "Strike out", icon: Strikethrough, hint: "Drag over the text to strike it out." },
   note: { label: "Note", icon: StickyNote, hint: "Click on the page to pin a sticky note." },
   comment: { label: "Comment", icon: MessageSquare, hint: "Drag a box, then type your comment." },
-  erase: { label: "Eraser", icon: Eraser, hint: "Drag over content to delete it from the page for good." },
+  erase: { label: "Eraser", icon: Eraser, hint: "Drag over content to delete it from the page for good. The eraser still uses the server: a task with it sends the file there." },
   redact: { label: "Redact", icon: EyeOff, hint: "Drag over everything that must be removed permanently." },
 };
 
@@ -200,8 +201,17 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
   const dragBase = useRef<EditorElement[] | null>(null);
   const elementsRef = useRef<EditorElement[]>([]);
   elementsRef.current = elements;
+  /** Width times height of every picture file that was chosen, as the browser read it: what the picture needs unpacked. */
+  const pixelsOf = useRef(new Map<string, number>());
 
-  const images = useUploads(useMemo(() => ({ toolSlug: tool.slug, kinds: ["image" as const], maxFiles: 100, maxBytes: limits.maxFileMb * 1024 * 1024, assetKey: "img-0" }), [tool.slug, limits.maxFileMb]));
+  /** The tool works on this device: its pictures stay here too, and go to the engine as they are. */
+  const local = tool.execution === "local";
+  const images = useUploads(
+    useMemo(
+      () => ({ toolSlug: tool.slug, kinds: ["image" as const], maxFiles: 100, maxBytes: local ? LOCAL_ASSET_BYTES : limits.maxFileMb * 1024 * 1024, assetKey: "img-0", local }),
+      [tool.slug, limits.maxFileMb, local],
+    ),
+  );
 
   // ------------------------------------------------------------------ history
 
@@ -276,8 +286,16 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
 
   // ------------------------------------------------------------------ payload
 
-  useEffect(() => {
+  // Reported before the browser paints (a layout effect, see `setPayload` in tool-workspace.tsx):
+  // what the page shows and what a task would be started with are never a frame apart. A picture
+  // arrives outside any click or key - when the browser has read it - and a task that is started
+  // in that same moment must not run without it.
+  useLayoutEffect(() => {
     const assets: Record<string, string> = {};
+    const localAssets: Record<string, UploadItem> = {};
+    // What the task has to hold besides its file: every picture once, however often it is placed.
+    const pictures: PictureFact[] = [];
+    const drawn = new Set<string>();
     const keys = new Map<string, string>();
     let waiting = false;
     let failed: string | null = null;
@@ -294,15 +312,26 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
           const upload = images.items.find((entry) => entry.localId === assetLocalId);
           if (!upload || upload.status === "uploading") {
             waiting = true;
-          } else if (upload.status === "error" || !upload.uploadId) {
-            failed = upload.error ?? "An image could not be uploaded.";
+          } else if (upload.status === "error" || (!upload.local && !upload.uploadId)) {
+            failed = upload.error ?? (upload.local ? "An image could not be used." : "An image could not be uploaded.");
           } else {
             if (!keys.has(assetLocalId)) {
               keys.set(assetLocalId, `img-${keys.size + 1}`);
-              assets[keys.get(assetLocalId) as string] = upload.uploadId;
+              // A picture that stays on this device goes to the engine as the file it is; one that
+              // was uploaded is named by what the server calls it.
+              if (upload.local) {
+                localAssets[keys.get(assetLocalId) as string] = upload;
+                pictures.push({ bytes: upload.size, kind: pictureKind(upload.file), pixels: pixelsOf.current.get(assetLocalId) });
+              } else {
+                assets[keys.get(assetLocalId) as string] = upload.uploadId as string;
+              }
             }
             output.asset = keys.get(assetLocalId);
           }
+        } else if (element.type === "image" && element.dataUrl && !drawn.has(element.dataUrl)) {
+          // A signature that was drawn here travels inside its element, written out as text.
+          drawn.add(element.dataUrl);
+          pictures.push({ bytes: Math.floor(element.dataUrl.length * 0.75), kind: element.dataUrl.startsWith("data:image/jpeg") ? "jpeg" : element.dataUrl.startsWith("data:image/png") ? "png" : "other" });
         }
         return output;
       });
@@ -311,9 +340,9 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
       options.searches = searches;
     }
     const empty = serialized.length === 0 && searches.length === 0;
-    const hint = failed ?? (waiting ? "An image is still uploading." : empty ? (config.search === "redact" ? "Mark at least one area to redact." : "Add something to the page first.") : null);
-    onPayload({ options, assets, ready: hint === null, hint });
-  }, [elements, searches, images.items, redactColor, config.search, onPayload]);
+    const hint = failed ?? (waiting ? (local ? "An image is still being checked." : "An image is still uploading.") : empty ? (config.search === "redact" ? "Mark at least one area to redact." : "Add something to the page first.") : null);
+    onPayload({ options, assets, localAssets, pictures: local ? pictures : undefined, ready: hint === null, hint });
+  }, [elements, searches, images.items, redactColor, config.search, local, onPayload]);
 
   // ------------------------------------------------------------------ keyboard
 
@@ -392,6 +421,7 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
         URL.revokeObjectURL(previewUrl);
         return;
       }
+      pixelsOf.current.set(created.localId, probe.naturalWidth * probe.naturalHeight);
       addImageElement({ assetLocalId: created.localId, previewUrl }, probe.naturalHeight / probe.naturalWidth, 0.4, { x: 0.3, y: 0.3 });
     };
     probe.onerror = () => {

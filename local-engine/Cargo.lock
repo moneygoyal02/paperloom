@@ -764,6 +764,7 @@ version = "0.1.0"
 dependencies = [
  "paperloom-brotli",
  "paperloom-core",
+ "paperloom-edit",
  "paperloom-fonts",
  "paperloom-images",
  "paperloom-render",
@@ -788,6 +789,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "paperloom-edit"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "paperloom-core",
+]
+
+[[package]]
 name = "paperloom-fonts"
 version = "0.1.0"
 dependencies = [
@@ -801,6 +810,7 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "image",
+ "js-sys",
  "tiff",
  "wasm-bindgen",
 ]
@@ -814,6 +824,7 @@ dependencies = [
  "jpeg-decoder",
  "jpeg-encoder",
  "paperloom-core",
+ "paperloom-edit",
  "png",
  "zune-jpeg",
 ]
@@ -836,11 +847,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "paperloom-wasm-edit"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "paperloom-core",
+ "paperloom-edit",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "paperloom-wasm-render"
 version = "0.1.0"
 dependencies = [
  "js-sys",
  "paperloom-core",
+ "paperloom-edit",
  "paperloom-render",
  "wasm-bindgen",
 ]

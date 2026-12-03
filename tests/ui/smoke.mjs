@@ -702,6 +702,7 @@ async function phones() {
     await assertPinnedAction(page, "add text");
     await shot(page, "mobile-add-text");
     await runTool(page);
+    await assertMadeOnThisDevice(page, "add text on a phone");
     const found = await inspectResult(page, "search", { terms: ["Typed on a phone"] });
     assert.equal(found.inspect.matches.length, 1, "the typed text is in the PDF");
     const [x, y] = found.inspect.matches[0].rect;
@@ -1100,13 +1101,31 @@ async function localTools() {
       [],
       "tools without a run",
     );
-    for (const wanted of ["password prompt", "damaged file", "batch", "ZIP download", "cancel", "memory estimate, warning and refusal", "pages are drawn on the device", "text is read on the device"]) {
+    for (const wanted of [
+      "password prompt",
+      "damaged file",
+      "batch",
+      "ZIP download",
+      "cancel",
+      "memory estimate, warning and refusal",
+      "pages are drawn on the device",
+      "text is read on the device",
+      "text typed on a page",
+      "pictures placed on pages",
+      "marks that follow the lines of the text",
+      "remarks beside the page",
+      "a question about a file that is answered on the device",
+      "remarks and fields made part of the page",
+      "pages turned into pictures inside a PDF",
+      "the pixels of a placed picture in the memory estimate",
+      "the pages of a file in the memory estimate",
+    ]) {
       assert.ok(SCENARIOS.some((scenario) => scenario.covers.includes(wanted)), `no run covers: ${wanted}`);
     }
   });
 
   // The files of these runs are made only if one of the runs is wanted (ONLY=... leaves most out).
-  const smallScreens = (viewport) => `on this device, ${viewport} size: merge, split, rotate, page numbers, protect, unlock, pages as pictures`;
+  const smallScreens = (viewport) => `on this device, ${viewport} size: merge, split, rotate, page numbers, protect, unlock, pages as pictures, a form, flattening`;
   const names = [...SCENARIOS.map((scenario) => `on this device: ${scenario.title}`), smallScreens("tablet"), smallScreens("mobile")];
   const wanted = names.some((name) => !process.env.ONLY || name.toLowerCase().includes(process.env.ONLY.toLowerCase()));
   const prepared = wanted ? prepareLocalFiles() : null;
@@ -1114,7 +1133,7 @@ async function localTools() {
   const kit = prepared ? { files: prepared.files, secrets: prepared.secrets, folder: folders } : null;
 
   // The runs whose result is shown in docs/screenshots, with the name of the picture.
-  const pictured = { "pdf-to-jpg": "desktop-pages-as-pictures", "crop-white-margins": "desktop-crop-white-margins" };
+  const pictured = { "pdf-to-jpg": "desktop-pages-as-pictures", "crop-white-margins": "desktop-crop-white-margins", "edit-pdf": "desktop-edit-result", "flatten-to-pictures": "desktop-flatten-to-pictures" };
   for (const scenario of SCENARIOS) {
     await step(`on this device: ${scenario.title}`, async () => {
       const page = await newPage("desktop");
@@ -1129,7 +1148,7 @@ async function localTools() {
   }
 
   // The same workflows where the options are below the files and the action button is pinned to the screen.
-  const onSmallScreens = ["merge", "split-zip", "rotate-batch", "page-numbers", "protect", "unlock-password-prompt", "pdf-to-jpg"];
+  const onSmallScreens = ["merge", "split-zip", "rotate-batch", "page-numbers", "protect", "unlock-password-prompt", "pdf-to-jpg", "fill-pdf-forms", "flatten-pdf"];
   for (const viewport of ["tablet", "mobile"]) {
     await step(smallScreens(viewport), async () => {
       const page = await newPage(viewport);
@@ -1145,7 +1164,7 @@ async function localTools() {
     });
   }
 
-  await step("all 46 tool pages say where they work: 19 on this device, 27 on the server of this build", async () => {
+  await step("all 46 tool pages say where they work: 29 on this device, 17 on the server of this build", async () => {
     const page = await newPage("desktop");
     await open(page, "/tools");
     const tools = await page.evaluate(
@@ -1153,6 +1172,7 @@ async function localTools() {
       OTHER_PAGES,
     );
     assert.equal(tools.length, 46);
+    assert.equal(LOCAL_TOOL_SLUGS.length, 29);
     const places = {};
     for (const tool of tools) {
       await open(page, tool);
@@ -1201,6 +1221,59 @@ async function localTools() {
     const text = await page.evaluate(async () => (await fetch(document.querySelector('[data-testid="output-link"]').getAttribute("href"))).text());
     assert.match(text, /Alpha page 1/, "the text of the scan was recognised");
     assert.match(text, /Quarterly revenue/);
+    await page.close();
+  });
+
+  await step("Edit PDF with the eraser: the one task of the editor that still uses the server says so, and uploads the file and its picture only when it starts", async () => {
+    const page = await newPage("desktop");
+    await open(page, "/edit-pdf");
+    await upload(page, ["report.pdf"]);
+    await page.waitForSelector('[data-testid="editor-overlay"]');
+    await page.waitForFunction(() => document.querySelector("canvas")?.width > 100);
+    const place = () => page.$eval('aside [data-testid="place-note"]', (note) => note.getAttribute("data-place"));
+    assert.equal(await place(), "device");
+    // A picture that stays on this device, and a note: nothing of that needs a server.
+    await upload(page, ["logo.png"], '[data-testid="editor-image-input"]');
+    await page.waitForFunction(() => Number(document.querySelector('[data-testid="editor-overlay"]').dataset.count) === 1);
+    assert.equal(await place(), "device");
+    // The eraser: the heading of page 1 is taken out of the page.
+    await page.click('[data-testid="tool-erase"]');
+    await drag(page, await overlayPoint(page, 0.1, 0.075), await overlayPoint(page, 0.5, 0.12, false));
+    await page.waitForFunction(() => Number(document.querySelector('[data-testid="editor-overlay"]').dataset.count) === 2);
+    await page.waitForFunction(() => document.querySelector('aside [data-testid="place-note"]')?.getAttribute("data-place") === "server");
+    assertNothingSent(page, "using the eraser before the task is started");
+    await shot(page, "desktop-edit-eraser");
+    await runTool(page);
+    const uploads = page.sent.filter((request) => request.method === "POST" && /\/api\/uploads/.test(request.url));
+    assert.equal(uploads.length, 2, "the file and the picture were uploaded once each, when the task started");
+    assert.match(await page.$eval('[data-testid="result-place"]', (element) => element.textContent), /Available for/, "the result is on the server and says so");
+    const found = await inspectResult(page, "search", { terms: ["Alpha page 1", "Quarterly revenue"] });
+    assert.equal(found.local, false);
+    assert.ok(!found.inspect.matches.some((match) => match.page === 1 && match.text.includes("Alpha page 1")), "the erased heading is gone from page 1");
+    assert.ok(found.inspect.matches.some((match) => match.page === 1 && match.text.includes("Quarterly revenue")), "the rest of the page is kept");
+    await page.close();
+  });
+
+  await step("Edit PDF without the eraser stays on the device: taking the eraser's mark away again brings the task back", async () => {
+    const page = await newPage("desktop");
+    await open(page, "/edit-pdf");
+    await upload(page, ["report.pdf"]);
+    await page.waitForSelector('[data-testid="editor-overlay"]');
+    await page.waitForFunction(() => document.querySelector("canvas")?.width > 100);
+    await page.click('[data-testid="tool-rect"]');
+    await drag(page, await overlayPoint(page, 0.1, 0.5), await overlayPoint(page, 0.4, 0.6, false));
+    await page.click('[data-testid="tool-erase"]');
+    await drag(page, await overlayPoint(page, 0.1, 0.075), await overlayPoint(page, 0.5, 0.12, false));
+    await page.waitForFunction(() => document.querySelector('aside [data-testid="place-note"]')?.getAttribute("data-place") === "server");
+    // Undo the eraser: what is left is done here.
+    await page.keyboard.down("Control");
+    await page.keyboard.press("z");
+    await page.keyboard.up("Control");
+    await page.waitForFunction(() => document.querySelector('aside [data-testid="place-note"]')?.getAttribute("data-place") === "device");
+    await runTool(page);
+    await assertMadeOnThisDevice(page, "edit without the eraser");
+    const found = await inspectResult(page, "search", { terms: ["Alpha page 1"] });
+    assert.ok(found.inspect.matches.some((match) => match.page === 1), "nothing was erased");
     await page.close();
   });
 
@@ -1322,6 +1395,7 @@ async function editingTools() {
     assert.equal(await page.$eval('input[aria-label="Font size"]', (input) => input.value), "24", "the size field keeps what was typed");
     await shot(page, "desktop-add-text");
     await runTool(page);
+    await assertMadeOnThisDevice(page, "add text");
     const found = await inspectResult(page, "search", { terms: ["Typed in the browser"] });
     assert.equal(found.inspect.matches.length, 1, "the typed text is in the PDF");
     const [x, y, , height] = found.inspect.matches[0].rect;
@@ -1370,6 +1444,7 @@ async function editingTools() {
     await waitForCount(2);
     await shot(page, "desktop-add-shapes");
     await runTool(page);
+    await assertMadeOnThisDevice(page, "add shapes");
     const checked = await inspectResult(page, "info");
     assert.equal(checked.inspect.pages, 3);
     await page.close();
@@ -1391,6 +1466,7 @@ async function editingTools() {
     await page.waitForFunction(() => !document.querySelector('[data-testid="signature-pad"]') && document.querySelector('[data-testid="editor-overlay"] img'));
     await shot(page, "desktop-signature-placed");
     await runTool(page);
+    await assertMadeOnThisDevice(page, "add signatures");
     const checked = await inspectResult(page, "info");
     assert.equal(checked.inspect.pages, 3);
     assert.ok(checked.size > 3500, "the signature image was embedded");
@@ -1445,6 +1521,8 @@ async function editingTools() {
     assert.ok(await page.$eval('[data-field="locked"]', (input) => input.disabled), "read-only fields cannot be edited");
     await shot(page, "desktop-fill-forms");
     await runTool(page);
+    // The fields were read by the engine on this device, and the form was filled in there.
+    await assertMadeOnThisDevice(page, "fill a form");
     const fields = (await inspectResult(page, "form-fields")).inspect.fields;
     const value = (name) => fields.find((field) => field.name === name);
     assert.equal(value("full_name").value, "Grace Hopper");

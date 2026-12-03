@@ -6,8 +6,9 @@ The workspace was empty (no existing repository or framework), so the recommende
 > `docs/08-local-processing-plan.md`: accounts, plans, billing, API keys and history are gone,
 > and every visitor is anonymous. The server is transitional - phases 2 to 5 of that plan move
 > the processing into the browser and remove it. Since phase 2, sixteen tools run in the browser
-> and no longer use the server, and since the first step of phase 3 nineteen; that path is
-> described in section 9. The other 27 tools use the design of sections 1 to 8 unchanged.
+> and no longer use the server, since the first step of phase 3 nineteen, and since its second
+> step twenty-nine; that path is described in section 9. The other 17 tools use the design of
+> sections 1 to 8 unchanged.
 
 ## 1. Overview
 
@@ -163,12 +164,13 @@ The tests behind each item are listed in `docs/05-testing.md`.
 
 ## 9. The local engine (phases 2 and 3 of the local-processing plan)
 
-Nineteen of the 46 tools no longer use anything of sections 1 to 7: they run in the visitor's
-browser. This section describes that path as it is built. The plans behind it are
+Twenty-nine of the 46 tools no longer use anything of sections 1 to 7: they run in the
+visitor's browser. This section describes that path as it is built. The plans behind it are
 `docs/09-phase-2-plan.md` and `docs/12-phase-3-plan.md`; what was measured is in
 `docs/10-phase-2-verification.md` (the foundation, step 2a), `docs/11-phase-2b-verification.md`
-(the 16 tools of phase 2, step 2b) and `docs/13-phase-3a-verification.md` (pages as pictures and
-as text, step 3a).
+(the 16 tools of phase 2, step 2b), `docs/13-phase-3a-verification.md` (pages as pictures and
+as text, step 3a) and `docs/14-phase-3b-verification.md` (the editor, forms and Flatten, step
+3b).
 
 ### 9.1 Overview
 
@@ -189,9 +191,12 @@ Tool page (React)                                  src/components/tool/*
         |  collects each result as a Blob while it is written
         v
    WebAssembly modules, built from Rust            local-engine/  ->  public/engine/<module>-<checksum>.wasm
-        core      the 16 tools of phase 2          fetched with the first task that does not have to see a page
-        render    the core, and a renderer:        fetched INSTEAD of the core by a task that has to see pages
-                  pages as pictures, their text    (PDF to JPG, PDF to PNG, PDF to TXT, automatic cropping)
+        core      the 16 tools of phase 2          fetched with the first task of one of these tools
+        edit      the core, and the tools that     fetched INSTEAD of the core by a task of the editor, the
+                  put something on pages           form filler or Flatten PDF, and by the question about a form
+        render    the core, those tools, and a     fetched INSTEAD of either by a task that has to see pages
+                  renderer: pages as pictures,     (PDF to JPG, PDF to PNG, PDF to TXT, automatic cropping,
+                  their text                       marks that follow the text, pages flattened to pictures)
         images    PNG, WebP, GIF, BMP, TIFF        fetched with the first picture that is not a JPEG
         fonts     cuts a font down to used glyphs  fetched with the first text outside the Latin alphabet,
                                                    together with the font file that has the characters
@@ -210,8 +215,10 @@ with, byte for byte (`tests/engine/reference/`).
 local-engine/crates/
   core             the engine: no browser, file-system or network code
   wasm             the browser interface of the core (wasm-bindgen)
+  edit             the tools that put something on pages: the editor, forms, Flatten (section 9.7)
+  wasm-edit        the browser interface of core and edit together - the same interface as `wasm`
   render           the tools that have to see a page: drawing, reading text (section 9.6)
-  wasm-render      the browser interface of core and render together - the same interface as `wasm`
+  wasm-render      the browser interface of core, edit and render together - the same interface again
   images           picture decoders, a module of its own
   fonts            font reader and subsetter, a module of its own
   brotli           the Brotli decoder, a module of its own
@@ -271,20 +278,25 @@ next to them (`public/engine/FONT-LICENSES.txt`).
 
 ### 9.4 The page side
 
-- `src/lib/tools/registry.ts` gives every tool the field `execution`. Nineteen tools are
-  `local`; one of them, PDF to TXT, has a choice that still needs the server (`needsServer`:
-  recognising the text of scanned pages, which comes later in phase 3).
+- `src/lib/tools/registry.ts` gives every tool the field `execution`. Twenty-nine tools are
+  `local`; two of them have a choice that still needs the server (`needsServer`): recognising
+  the text of scanned pages in PDF to TXT, and the eraser of Edit PDF. Both come later in
+  phase 3. A build with a server says so as soon as such a choice is made, and uploads when the
+  task starts; a static build does not offer them.
 - `src/engine/protocol.ts` says which module runs a job (`engineKindOf`): the one that draws
-  pages for the three tools of step 3a and for Crop PDF when it has to find the margins itself,
-  the core for everything else.
+  pages for the three tools of step 3a, for Crop PDF when it has to find the margins itself,
+  and for the two jobs of step 3b that have to see the pages (`needsPages`: a mark that follows
+  the text, pages flattened to pictures); the module of the tools that put something on pages
+  for every other job of theirs; the core for everything else.
 - `src/components/tool/use-uploads.ts`, `use-job.ts`, `result-panel.tsx` and
   `tool-workspace.tsx` choose between the engine client and the server path by that field. For a
   local tool a chosen file is checked by content in the page (`src/lib/sniff-content.ts`, the
   rules of the server) and is ready at once; the task runs in the worker; the result is an
   address of this tab (`blob:`) and several results become a ZIP archive in the worker.
 - `src/engine/limits.ts` estimates the memory a task will take from the tool, the sizes of its
-  files and, for a task that draws pages, the resolution asked for, and puts the device into a
-  class with a budget. Up to half of the budget the task
+  files, for a task that draws pages the resolution asked for, and from what else the page
+  knows: the pixels of the pictures a visitor placed, and the number of pages where pages become
+  pictures. It puts the device into a class with a budget. Up to half of the budget the task
   runs, up to the whole budget the visitor is asked first, above it the task is refused before it
   starts; the limit of the device is shown next to the file list. The engine's own limit is the
   second guard.
@@ -296,8 +308,8 @@ next to them (`public/engine/FONT-LICENSES.txt`).
 
 | Build | Command | Contains |
 | --- | --- | --- |
-| Development and server | `npm run dev`, `npm run build` | All 46 tools: 19 through the local engine, 27 through the server, each marked on its page |
-| Static | `npm run build:static` | The 19 local tools only, as files for any static host. `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a server tool, a server text, an address of another origin or an engine file outside the manifest is in it |
+| Development and server | `npm run dev`, `npm run build` | All 46 tools: 29 through the local engine, 17 through the server, each marked on its page |
+| Static | `npm run build:static` | The 29 local tools only, as files for any static host. `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a server tool, a server text, an address of another origin or an engine file outside the manifest is in it |
 
 The engine modules are committed under names that carry their checksums, with a manifest
 (`public/engine/manifest.json`), so installing and building need no Rust toolchain.
@@ -342,3 +354,43 @@ local-engine/crates/render/src
   look at the size of a page before it is drawn (`docs/12-phase-3-plan.md`, section 3.5).
 - **JPEG files are written by the engine itself** (`jpeg.rs`), because the encoders at hand keep
   a picture two more times while they write it.
+
+### 9.7 Putting something on pages (phase 3, step 3b)
+
+```
+local-engine/crates/edit/src
+  elements.rs     what a visitor placed, read with the rules and messages of the server engine
+  paint.rs        what a page draws: text in lines, shapes, the head of an arrow, opacity
+  letters.rs      text in several faces in one job; the fonts of other scripts (section 9.3)
+  annotations.rs  remarks - notes, comments, marks, outlines, lines, drawings - each with a
+                  picture of itself; and such a picture for a remark of another program
+  marks.rs        the lines of text under a box, and the places of a phrase; the question
+                  "what are the lines of this page" is asked of whoever can read a page
+  place.rs        the eight tools of the editor
+  forms.rs        the fields of a form: read, described for the page, filled, drawn
+  bake.rs         remarks and fields made part of the page: Flatten PDF
+  inline.rs       a picture that comes inside a task: taken out, handed in beside it
+local-engine/crates/render/src
+  marks.rs          the answer to that question, with the text reader of step 3a
+  flatten_images.rs every page as a picture of itself
+```
+
+- **A module of their own.** These tools are 52 kB of compressed code, and the core was 2.7 kB
+  below its target. `wasm-edit` is built from the core and `edit` and offers the interface of
+  `wasm`; the core module itself is unchanged, byte for byte. A job fetches one of three
+  modules.
+- **Nothing here knows what a page looks like.** Two jobs need that - a mark that follows the
+  lines of the text, and a page that becomes a picture - and they run in the module that draws,
+  which holds these tools. `edit` asks through a trait (`marks::Reader`), and `render` answers.
+  The page and the engine decide which module a job needs by the same rule; a job that reaches
+  the wrong one is refused with a sentence.
+- **Every remark and every field gets a picture of itself.** A reader that shows no remarks, or
+  fills no forms, shows them all the same; and Flatten PDF has something to make part of the
+  page. Where another program left the picture out, `annotations.rs` and `forms.rs` make one.
+- **The eraser is not here.** It takes content out of a page, which is the work of Redact PDF
+  and needs its proof (`docs/12-phase-3-plan.md`, section 6.3). The engine answers such an
+  element with a sentence.
+- **Pictures.** A JPEG goes into the file as it is. Any other picture is unpacked by the
+  pictures module and packed again; that module holds a picture once while it does so
+  (`crates/images`: packed from where the pixels are, in pieces, into pieces), and refuses one
+  with more pixels than the device can unpack.

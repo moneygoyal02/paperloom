@@ -127,17 +127,37 @@ RUST_TOOLS |= {
     "pdf-to-png",
     "pdf-to-txt",
 }
+# ... and those that put something on pages: the eight tools of the editor, the form filler and
+# Flatten PDF.
+RUST_TOOLS |= {
+    "edit-pdf",
+    "add-text",
+    "add-images",
+    "add-shapes",
+    "add-signatures",
+    "highlight-text",
+    "draw-on-pdf",
+    "add-annotations",
+    "fill-pdf-forms",
+    "flatten-pdf",
+}
 if os.environ.get("PAPERLOOM_RUST_TOOLS"):
     RUST_TOOLS &= {name.strip() for name in os.environ["PAPERLOOM_RUST_TOOLS"].split(",")}
 
 
+def erases(options: dict | None) -> bool:
+    elements = (options or {}).get("elements")
+    return isinstance(elements, list) and any(isinstance(element, dict) and element.get("type") == "erase" for element in elements)
+
+
 def runs_in_rust(tool: str, options: dict | None) -> bool:
-    """Whether this job goes to the Rust engine. One part of one tool stays with the Python engine:
+    """Whether this job goes to the Rust engine. Two parts of two tools stay with the Python engine:
     recognising the text of scanned pages (OCR) is done by a helper of the browser, which the
-    native program does not have."""
+    native program does not have; and the eraser of Edit PDF takes content out of a page, which
+    comes to the Rust engine with the tool that redacts."""
     if not RUST_ENGINE or tool not in RUST_TOOLS:
         return False
-    return not (options or {}).get("ocr")
+    return not (options or {}).get("ocr") and not (tool == "edit-pdf" and erases(options))
 
 
 def run_rust_engine(tool: str, files: list[Any], options: dict | None, passwords: dict | None, output_dir: Path, assets: dict | None = None) -> SimpleNamespace:
@@ -242,6 +262,9 @@ class Runner:
         return caught.value
 
     def inspect(self, name: str, file: Any, options: dict | None = None, *, password: str | None = None) -> dict[str, Any]:
+        if name == "form-fields" and runs_in_rust("fill-pdf-forms", None):
+            # What the interface asks about a form is a question to the Rust engine as well.
+            return run_rust_engine("form-fields", [file], options, {0: password} if password else None, self._rust_output_dir()).stats
         job = self._job("inspect", [file], options, {0: password} if password else None, None, None)
         return INSPECTORS[name](job)
 

@@ -3,7 +3,7 @@
 /** HTML to PDF source picker: a web address, an uploaded HTML file, or pasted markup. */
 import clsx from "clsx";
 import { Code, FileCode, Globe } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { formatBytes } from "@/lib/format";
 
@@ -37,7 +37,8 @@ export function HtmlSource({ uploads, busy, chromium, onPayload }: { uploads: Up
   const fileInput = useRef<HTMLInputElement>(null);
   const file = uploads.items[0];
 
-  useEffect(() => {
+  // Reported before the browser paints, so that a task is never started with the source of a moment ago.
+  useLayoutEffect(() => {
     if (type === "url") {
       const normalized = normalizeUrl(url);
       onPayload({

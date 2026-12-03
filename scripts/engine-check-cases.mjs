@@ -5,12 +5,15 @@
 // A case either produces files (compared by SHA-256) or fails with a code.
 //
 // `modules` names the engine modules a case may fetch: a case that lists them must end with all of
-// them fetched, and must not fetch any other. A job runs in "core" or, when it has to see what a
-// page shows, in "render" (which holds the core); the others - "images", "fonts", "brotli",
-// "saslprep" - are only fetched by a job that needs them, and the cases say so.
+// them fetched, and must not fetch any other. A job runs in "core"; in "edit" when it puts
+// something on pages (the editor, forms, flattening); or, when it has to see what a page shows,
+// in "render". Each of the latter two holds the core, so a job fetches exactly one of the three.
+// The others - "images", "fonts", "brotli", "saslprep" - are only fetched by a job that needs
+// them, and the cases say so.
 //
-// A case whose files are pictures (PDF to JPG, PDF to PNG) is marked `pictures: true`, by the rule
-// at the end of this file. For those the native engine and the WebAssembly engine need not give
+// A case whose files are pictures (PDF to JPG, PDF to PNG, and pages flattened to pictures) is
+// marked `pictures: true`, by the rule at the end of this file. For those the native engine and
+// the WebAssembly engine need not give
 // the same bytes: the native one draws, decodes and scales with the widest instructions of its
 // processor and rounds some pixels differently - a handful of edge pixels by one level of 255 on
 // a page of text, more on photographs and gradients. The expected checksums of such a case are
@@ -68,6 +71,12 @@ export const SAMPLES = [
   "page-boxes.pdf",
   "east-asian.pdf",
   "picture-encodings.pdf",
+  // For the tools that put something on pages: forms and annotations as other programs write
+  // them, put together object by object by scripts/make-edit-samples.py (see EDIT_SAMPLES).
+  "form-kinds.pdf",
+  "form-drawn-by-reader.pdf",
+  "form-xfa.pdf",
+  "remarks.pdf",
 ];
 
 /** The samples that scripts/make-render-samples.py writes, by the names it gives them. */
@@ -91,6 +100,13 @@ export const RENDER_SAMPLES = {
   "picture-encodings.pdf": "handmade-picture-encodings.pdf",
 };
 
+/**
+ * The samples that scripts/make-edit-samples.py writes: every kind of field a form can have; a
+ * form whose fields have no pictures of themselves (and which exists a second time, as XFA); a
+ * form in XFA only; and annotations that say what they are but not what they look like.
+ */
+export const EDIT_SAMPLES = ["form-kinds.pdf", "form-drawn-by-reader.pdf", "form-xfa.pdf", "remarks.pdf"];
+
 /** The samples that other programs protected, and that are written by scripts/make-other-writers-samples.py. */
 export const OTHER_WRITERS = ["locked-by-mupdf.pdf", "locked-by-mupdf-streams.pdf", "locked-by-mupdf-aes128.pdf", "locked-by-ghostscript.pdf", "locked-by-libreoffice.pdf"];
 
@@ -105,6 +121,88 @@ const file = (name, password) => (password ? { name, password } : { name });
 const repeat = (name, count) => Array.from({ length: count }, () => file(name));
 /** A file that is used, not worked on: the picture of a watermark. */
 const watermark = (name) => [{ key: "watermark", name }];
+/** Pictures that elements place on pages, by the names the elements know them by. */
+const pictures = (named) => Object.entries(named).map(([key, name]) => ({ key, name }));
+
+/**
+ * A signature as the editor hands it over: drawn in the browser, and carried inside its element
+ * as a data URL. (A PNG file of 96 x 32 pixels with a see-through ground.)
+ */
+const DRAWN_SIGNATURE =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAABWklEQVR42u1ZwQ3EIAyDzNAhOlZH61g3xO3QeyFVqEcJMYSqtnTSPSAtsU1oCIEgCIIgCOKNiC2TlnU/0v/vZ4tMYzvEknzCgYBc+RZClnU/0o8EKNSP2HbypL+VBLFMRrjgiTUE6VrxVH8e6wkuOL8jggiZYVFnIhAkpBhoQvPTH2IHiAj1a9xRGos43l4lw+raPGbp3bXPkpnsjUxUrtBWlf6LWaqHmmdF1N5fM04zRkPInUJbnTVinowqvL3qQY1CW9xg2Q419UFGnx5qFtOifG3cUmJQrZZERIn0iFT/3fESaWNrkq7m1xRbVH2asgjXqhWh0Dx+bbG1uqHKAZa9P59rrSOlrQKVJM/u7rQOKCUErdAUy6MtIh4tB89vhdl6UtJrIcg2gKdChxIws2J58+bYsg28D+C1ZZjpUv4F7t07FfrNlYBeCxuRqOEO6JGskQsjCOIJ+AGWw1JbG0AIuQAAAABJRU5ErkJggg==";
+
+/** The time a job is said to be done at, where its result names one: results have to be the same file every time. */
+const THEN = "D:20261203120000+01'00'";
+
+/** One element of each kind that an edited page can get, apart from the marks that follow text. */
+const PLACED = [
+  { type: "text", page: 1, x: 0.2, y: 0.42, text: "Hello Edit\nSecond line", fontSize: 18, color: "#cc0000", fontFamily: "serif", bold: true },
+  { type: "rect", page: 1, x: 0.1, y: 0.6, w: 0.2, h: 0.1, stroke: "#0044cc", fill: "#ddeeff", strokeWidth: 2 },
+  { type: "ellipse", page: 1, x: 0.4, y: 0.6, w: 0.2, h: 0.1, stroke: "#008800", strokeWidth: 3, opacity: 0.5 },
+  { type: "line", page: 1, x1: 0.1, y1: 0.75, x2: 0.5, y2: 0.75, stroke: "#000000", strokeWidth: 1.5 },
+  { type: "arrow", page: 1, x1: 0.1, y1: 0.8, x2: 0.5, y2: 0.85, stroke: "#aa00aa", strokeWidth: 2 },
+  {
+    type: "ink",
+    page: 1,
+    strokes: [
+      [
+        [0.6, 0.7],
+        [0.65, 0.72],
+        [0.7, 0.69],
+        [0.75, 0.74],
+      ],
+      [[0.8, 0.8]],
+    ],
+    color: "#111111",
+    strokeWidth: 2,
+  },
+];
+
+/** The remarks a reviewer leaves, apart from the marks that follow text. */
+const REMARKS = [
+  { type: "note", page: 1, x: 0.85, y: 0.1, text: "Check totals", color: "#ff9800" },
+  { type: "comment", page: 1, x: 0.1, y: 0.6, w: 0.4, h: 0.06, text: "A typed comment that is long enough to need a second line in its box", fontSize: 12 },
+  { type: "rect", page: 1, x: 0.1, y: 0.7, w: 0.2, h: 0.1, stroke: "#e53935", strokeWidth: 2 },
+  { type: "ellipse", page: 1, x: 0.4, y: 0.7, w: 0.2, h: 0.1, fill: "#bbf7d0", opacity: 0.6 },
+  { type: "arrow", page: 1, x1: 0.1, y1: 0.9, x2: 0.4, y2: 0.85 },
+  { type: "line", page: 2, x1: 0.5, y1: 0.9, x2: 0.9, y2: 0.9, strokeWidth: 6, stroke: "#2563eb" },
+  {
+    type: "ink",
+    page: 2,
+    strokes: [
+      [
+        [0.5, 0.82],
+        [0.6, 0.84],
+        [0.7, 0.8],
+      ],
+    ],
+    text: "Signed off",
+  },
+];
+
+/** A value for every field of form.pdf, the one that cannot be changed included. */
+const REGISTRATION = { full_name: "Ada Lovelace", notes: "First line\nSecond line, which is long enough that the field has to break it somewhere", subscribe: true, country: "Japan", plan: "pro", locked: "tampered" };
+
+/** A value for every kind of field of form-kinds.pdf. */
+const EVERY_KIND = {
+  "person.first": "Ada",
+  "person.last": "Lovelace",
+  code: "AB12Z9",
+  remarks: "The quick brown fox jumps over the lazy dog, twice over, so that this remark has to be broken into several lines.\nA second paragraph.",
+  secret: "hunter2",
+  short: "ten chars!",
+  agree: true,
+  options: true,
+  size: "L",
+  colour: "Blue",
+  city: "Reykjavík",
+  fruit: "Damson",
+  fixed: "tampered",
+  repeated: "Shown twice",
+  größe: "Größe 42 – ça va",
+  turned: "Runs upward",
+  "on-turned-page": "On a turned page",
+};
 
 const DESCRIBED = [
   // ------------------------------------------------------------------------- merge
@@ -432,6 +530,284 @@ const DESCRIBED = [
   // The other ways of cropping do not look at the pages and stay with the core.
   { id: "crop-margins-stays-with-the-core", tool: "crop-pdf", files: [file("report.pdf")], options: { mode: "margins", top: 20, bottom: 20, left: 15, right: 15 }, modules: ["core"] },
 
+  // ------------------------------------------------------------------------- the editor
+  // Everything a page can get but the marks that follow text: the tools that put something on
+  // pages, and nothing of the renderer.
+  { id: "edit-text-shapes-and-a-drawing", tool: "edit-pdf", files: [file("report.pdf")], options: { elements: PLACED }, modules: ["edit"] },
+  // A mark that follows the text has to read it: the same tool, in the module that reads pages.
+  {
+    id: "edit-everything-but-the-eraser",
+    tool: "edit-pdf",
+    files: [file("report.pdf")],
+    assets: pictures({ signature: "signature.png" }),
+    options: {
+      now: THEN,
+      elements: [
+        ...PLACED,
+        { type: "image", page: 1, x: 0.6, y: 0.5, w: 0.3, h: 0.085, asset: "signature" },
+        { type: "highlight", page: 1, x: 0.12, y: 0.142, w: 0.76, h: 0.036 },
+        { type: "underline", page: 2, x: 0.12, y: 0.178, w: 0.5, h: 0.016, color: "#7c3aed" },
+        { type: "strikeout", page: 3, x: 0.1, y: 0.09, w: 0.4, h: 0.03 },
+        { type: "note", page: 2, x: 0.8, y: 0.1, text: "Please double-check this page" },
+      ],
+    },
+    modules: ["render", "images"],
+  },
+  // Taking content out of a page is the work of the tool that redacts; it comes with it.
+  { id: "edit-eraser-is-not-here", tool: "edit-pdf", files: [file("report.pdf")], options: { elements: [{ type: "erase", page: 1, x: 0.1, y: 0.1, w: 0.2, h: 0.05 }] }, fails: "INVALID_OPTIONS" },
+
+  // ------------------------------------------------------------------------- text
+  // Pages that are stored turned: the text stands where it was put on the page as it is read.
+  {
+    id: "text-on-turned-pages",
+    tool: "add-text",
+    files: [file("rotated.pdf")],
+    options: { elements: [1, 2, 3, 4].map((page) => ({ type: "text", page, x: 0.1, y: 0.2, text: `Stamp ${page}`, fontSize: 16 })) },
+    modules: ["edit"],
+  },
+  // Three families, bold and slanted, set to the middle and to the right on a coloured ground.
+  {
+    id: "text-in-every-face",
+    tool: "add-text",
+    files: [file("mixed-sizes.pdf")],
+    options: {
+      elements: [
+        { type: "text", page: 1, x: 0.1, y: 0.3, text: "Sans, as it comes", fontSize: 14 },
+        { type: "text", page: 1, x: 0.1, y: 0.36, text: "Serif, slanted - naïve café, 12 €", fontSize: 14, fontFamily: "serif", italic: true, color: "#1d4ed8" },
+        { type: "text", page: 1, x: 0.1, y: 0.42, text: "Mono, bold\n  two lines, the second set in", fontSize: 11, fontFamily: "mono", bold: true, lineHeight: 1.5 },
+        { type: "text", page: 2, x: 0.2, y: 0.5, w: 0.6, text: "In the middle\nof its box", fontSize: 20, align: "center", background: "#fff3a3", opacity: 0.8 },
+        { type: "text", page: 3, x: 0.2, y: 0.5, w: 0.6, text: "To the right", fontSize: 12, align: "right", bold: true, italic: true },
+        // Nothing but spaces: not an element that is placed.
+        { type: "text", page: 3, x: 0.5, y: 0.5, text: "   " },
+      ],
+    },
+  },
+  // Cyrillic, Greek and Chinese in two faces: each face asks for the fonts it needs.
+  {
+    id: "text-in-other-alphabets",
+    tool: "add-text",
+    files: [file("report.pdf")],
+    options: {
+      elements: [
+        { type: "text", page: 1, x: 0.1, y: 0.4, text: "Привет, Ελληνικά, 日本語 - and Latin between", fontSize: 13 },
+        { type: "text", page: 1, x: 0.1, y: 0.46, text: "Жирный курсив", fontSize: 13, fontFamily: "serif", bold: true, italic: true },
+      ],
+    },
+    modules: ["edit", "fonts"],
+  },
+  { id: "text-keeps-protection", tool: "add-text", files: [file("locked.pdf", OPEN_PASSWORD)], options: { elements: [{ type: "text", page: 1, x: 0.1, y: 0.5, text: "Still protected" }] } },
+  { id: "text-nothing-placed", tool: "add-text", files: [file("report.pdf")], options: { elements: [] }, fails: "NOTHING_TO_DO" },
+  { id: "text-on-a-page-that-is-not-there", tool: "add-text", files: [file("report.pdf")], options: { elements: [{ type: "text", page: 9, x: 0, y: 0, text: "x" }] }, fails: "INVALID_OPTIONS" },
+  { id: "text-tool-takes-no-shapes", tool: "add-text", files: [file("report.pdf")], options: { elements: [{ type: "rect", page: 1, x: 0, y: 0, w: 0.1, h: 0.1 }] }, fails: "INVALID_OPTIONS" },
+  { id: "text-place-is-not-a-number", tool: "add-text", files: [file("report.pdf")], options: { elements: [{ type: "text", page: 1, x: "left", y: 0, text: "x" }] }, fails: "INVALID_OPTIONS" },
+  { id: "text-needs-password", tool: "add-text", files: [file("locked.pdf")], options: { elements: [{ type: "text", page: 1, x: 0.1, y: 0.5, text: "x" }] }, fails: "PASSWORD_REQUIRED", modules: ["edit"] },
+
+  // ------------------------------------------------------------------------- pictures on pages
+  // A photo the camera stored sideways (shown twice, once half see-through), a PNG with a
+  // see-through ground, a WebP and the first frame of a GIF.
+  {
+    id: "images-of-four-kinds",
+    tool: "add-images",
+    files: [file("mixed-sizes.pdf")],
+    assets: pictures({ photo: "phone-photo.jpg", logo: "logo.png", modern: "picture.webp", moving: "banner.gif" }),
+    options: {
+      elements: [
+        { type: "image", page: 1, x: 0.1, y: 0.4, w: 0.3, h: 0.3, asset: "photo" },
+        { type: "image", page: 3, x: 0.5, y: 0.5, w: 0.3, h: 0.3, asset: "photo", opacity: 0.5 },
+        { type: "image", page: 3, x: 0.1, y: 0.1, w: 0.2, h: 0.2, asset: "logo" },
+        { type: "image", page: 2, x: 0.1, y: 0.6, w: 0.4, h: 0.3, asset: "modern" },
+        { type: "image", page: 2, x: 0.55, y: 0.1, w: 0.4, h: 0.16, asset: "moving" },
+      ],
+    },
+    modules: ["edit", "images"],
+  },
+  // A JPEG goes into the file as it is: no decoder is fetched for it.
+  {
+    id: "images-jpeg-as-it-is",
+    tool: "add-images",
+    files: [file("report.pdf")],
+    assets: pictures({ a: "landscape.jpg" }),
+    options: { elements: [{ type: "image", page: 2, x: 0.2, y: 0.4, w: 0.6, h: 0.3, asset: "a" }] },
+    modules: ["edit"],
+  },
+  { id: "images-not-a-picture", tool: "add-images", files: [file("report.pdf")], assets: pictures({ a: "renamed-text.pdf" }), options: { elements: [{ type: "image", page: 1, x: 0, y: 0, w: 0.2, h: 0.2, asset: "a" }] }, fails: "UNSUPPORTED_FILE" },
+  { id: "images-damaged-picture", tool: "add-images", files: [file("report.pdf")], assets: pictures({ a: "broken.jpg" }), options: { elements: [{ type: "image", page: 1, x: 0, y: 0, w: 0.2, h: 0.2, asset: "a" }] }, fails: "UNSUPPORTED_FILE" },
+  { id: "images-picture-that-was-not-given", tool: "add-images", files: [file("report.pdf")], options: { elements: [{ type: "image", page: 1, x: 0, y: 0, w: 0.2, h: 0.2, asset: "missing" }] }, fails: "INVALID_OPTIONS" },
+  { id: "images-element-without-a-picture", tool: "add-images", files: [file("report.pdf")], options: { elements: [{ type: "image", page: 1, x: 0, y: 0, w: 0.2, h: 0.2 }] }, fails: "INVALID_OPTIONS" },
+
+  // ------------------------------------------------------------------------- shapes and drawings
+  {
+    id: "shapes-of-every-kind",
+    tool: "add-shapes",
+    files: [file("report.pdf")],
+    options: {
+      elements: [
+        { type: "rect", page: 2, x: 0.1, y: 0.5, w: 0.3, h: 0.2, stroke: "#ff0000", strokeWidth: 4, opacity: 0.5 },
+        { type: "rect", page: 2, x: 0.5, y: 0.5, w: 0.3, h: 0.2, stroke: "none", fill: "#fef08a" },
+        { type: "ellipse", page: 2, x: 0.5, y: 0.5, w: 0.3, h: 0.2, stroke: "#16a34a", fill: "#bbf7d0", strokeWidth: 1 },
+        { type: "line", page: 2, x1: 0.1, y1: 0.8, x2: 0.9, y2: 0.8, strokeWidth: 0.5 },
+        { type: "arrow", page: 2, x1: 0.2, y1: 0.9, x2: 0.8, y2: 0.9, stroke: "#0000ff", strokeWidth: 3 },
+        // Too short to be a line: not placed.
+        { type: "line", page: 2, x1: 0.5, y1: 0.5, x2: 0.5, y2: 0.5 },
+      ],
+    },
+    modules: ["edit"],
+  },
+  // Nothing that could be seen: a line without a length, a rectangle without a size, and one with neither an outline nor a filling.
+  {
+    id: "shapes-too-small-to-be-seen",
+    tool: "add-shapes",
+    files: [file("report.pdf")],
+    options: {
+      elements: [
+        { type: "line", page: 2, x1: 0.5, y1: 0.5, x2: 0.5, y2: 0.5 },
+        { type: "rect", page: 1, x: 0.1, y: 0.1, w: 0, h: 0 },
+        { type: "rect", page: 1, x: 0.1, y: 0.1, w: 0.2, h: 0.2, stroke: "none" },
+      ],
+    },
+    fails: "NOTHING_TO_DO",
+  },
+  { id: "shapes-tool-takes-no-drawings", tool: "add-shapes", files: [file("report.pdf")], options: { elements: [{ type: "ink", page: 1, strokes: [[[0.1, 0.1], [0.2, 0.2]]] }] }, fails: "INVALID_OPTIONS" },
+  { id: "shapes-colour-that-is-none", tool: "add-shapes", files: [file("report.pdf")], options: { elements: [{ type: "rect", page: 1, x: 0.1, y: 0.1, w: 0.2, h: 0.2, stroke: "blue-ish" }] }, fails: "INVALID_OPTIONS" },
+  {
+    id: "drawing-by-hand",
+    tool: "draw-on-pdf",
+    files: [file("rotated.pdf")],
+    options: {
+      elements: [
+        {
+          type: "ink",
+          page: 2,
+          strokes: [
+            [
+              [0.2, 0.5],
+              [0.3, 0.55],
+              [0.4, 0.5],
+              [0.5, 0.56],
+            ],
+            [[0.6, 0.6]],
+          ],
+          color: "#0a7f3f",
+          strokeWidth: 3,
+        },
+        {
+          type: "ink",
+          page: 4,
+          strokes: [
+            [
+              [0.1, 0.1],
+              [0.9, 0.9],
+            ],
+          ],
+          opacity: 0.4,
+          strokeWidth: 12,
+        },
+      ],
+    },
+  },
+  { id: "drawing-without-a-line", tool: "draw-on-pdf", files: [file("report.pdf")], options: { elements: [{ type: "ink", page: 1, strokes: [] }] }, fails: "NOTHING_TO_DO" },
+
+  // ------------------------------------------------------------------------- signatures
+  // Drawn in the browser, carried inside the job: taken out of it and handed in as a picture.
+  {
+    id: "signature-drawn-and-dated",
+    tool: "add-signatures",
+    files: [file("report.pdf")],
+    options: {
+      elements: [
+        { type: "image", page: 3, x: 0.55, y: 0.8, w: 0.3, h: 0.1, dataUrl: DRAWN_SIGNATURE },
+        { type: "text", page: 3, x: 0.55, y: 0.91, text: "3 December 2026", fontSize: 11 },
+        // The same signature on another page: the picture is in the file once.
+        { type: "image", page: 1, x: 0.6, y: 0.85, w: 0.24, h: 0.08, dataUrl: DRAWN_SIGNATURE },
+      ],
+    },
+    modules: ["edit", "images"],
+  },
+  { id: "signature-is-no-picture", tool: "add-signatures", files: [file("report.pdf")], options: { elements: [{ type: "image", page: 1, x: 0, y: 0, w: 0.2, h: 0.2, dataUrl: "data:image/png;base64,AAAA" }] }, fails: "UNSUPPORTED_FILE" },
+  { id: "signature-cut-short", tool: "add-signatures", files: [file("report.pdf")], options: { elements: [{ type: "image", page: 1, x: 0, y: 0, w: 0.2, h: 0.2, dataUrl: "data:image/png;base64,AAAAA" }] }, fails: "INVALID_OPTIONS" },
+  { id: "signature-of-another-kind", tool: "add-signatures", files: [file("report.pdf")], options: { elements: [{ type: "image", page: 1, x: 0, y: 0, w: 0.2, h: 0.2, dataUrl: "data:text/plain;base64,SGVsbG8=" }] }, fails: "INVALID_OPTIONS" },
+
+  // ------------------------------------------------------------------------- marks that follow text
+  // A box dragged over two lines marks the two lines, not the box.
+  {
+    id: "highlight-under-dragged-boxes",
+    tool: "highlight-text",
+    files: [file("report.pdf")],
+    options: {
+      now: THEN,
+      elements: [
+        { type: "highlight", page: 1, x: 0.1, y: 0.14, w: 0.8, h: 0.036, color: "#00e5ff" },
+        { type: "underline", page: 2, x: 0.1, y: 0.14, w: 0.8, h: 0.036 },
+        { type: "strikeout", page: 3, x: 0.1, y: 0.14, w: 0.8, h: 0.036, opacity: 0.6 },
+        // Over no text at all: the box itself is marked.
+        { type: "highlight", page: 3, x: 0.3, y: 0.6, w: 0.3, h: 0.05 },
+      ],
+    },
+    modules: ["render"],
+  },
+  { id: "highlight-every-occurrence", tool: "highlight-text", files: [file("report.pdf")], options: { searches: [{ text: "quarterly REVENUE", color: "#ffeb3b" }, "committee", { text: "March", type: "underline" }] } },
+  // Text from the right, and scripts that set no spaces between words.
+  { id: "highlight-in-other-scripts", tool: "highlight-text", files: [file("scripts.pdf")], options: { searches: ["стекло", "γυαλιά", "זכוכית", "玻璃", "glass"] } },
+  // Lines that run up, down and at a slant, pages that are shown turned, and a phrase that runs over the end of a line.
+  { id: "highlight-on-turned-lines-and-pages", tool: "highlight-text", files: [file("turned-text.pdf")], options: { searches: ["twelve percent", { text: "revenue grew", type: "strikeout" }] } },
+  // Columns set flush on both sides: the gaps between the words are of every width.
+  { id: "highlight-in-columns", tool: "highlight-text", files: [file("columns.pdf")], options: { searches: ["asked for a follow-up report"] } },
+  { id: "highlight-600-pages", tool: "highlight-text", files: [file("large-600-pages.pdf")], options: { searches: ["stayed flat"] } },
+  { id: "highlight-made-part-of-the-page", tool: "highlight-text", files: [file("report.pdf")], options: { searches: ["committee"], flatten: true } },
+  { id: "highlight-keeps-protection", tool: "highlight-text", files: [file("restricted.pdf")], options: { searches: ["committee"] } },
+  { id: "highlight-phrase-is-not-there", tool: "highlight-text", files: [file("report.pdf")], options: { searches: [{ text: "zebra crossing" }] }, fails: "NOTHING_TO_DO" },
+  // A scan has no text to mark.
+  { id: "highlight-in-a-scan", tool: "highlight-text", files: [file("scanned.pdf")], options: { searches: ["revenue"] }, fails: "NOTHING_TO_DO" },
+
+  // ------------------------------------------------------------------------- remarks
+  { id: "remarks-of-a-reviewer", tool: "add-annotations", files: [file("report.pdf")], options: { elements: REMARKS, author: "Reviewer One", now: THEN }, modules: ["edit"] },
+  {
+    id: "remarks-with-marks-on-the-text",
+    tool: "add-annotations",
+    files: [file("report.pdf")],
+    options: { elements: [...REMARKS, { type: "highlight", page: 1, x: 0.1, y: 0.14, w: 0.6, h: 0.03 }, { type: "strikeout", page: 3, x: 0.1, y: 0.085, w: 0.6, h: 0.03, text: "another heading" }], author: "Reviewer One" },
+    modules: ["render"],
+  },
+  { id: "remarks-in-other-alphabets", tool: "add-annotations", files: [file("report.pdf")], options: { elements: [{ type: "comment", page: 1, x: 0.1, y: 0.5, w: 0.5, h: 0.1, text: "Проверить итоги - 確認" }, { type: "note", page: 1, x: 0.5, y: 0.3, text: "Заметка" }], author: "Рецензент" }, modules: ["edit", "fonts"] },
+  { id: "remarks-made-part-of-the-page", tool: "add-annotations", files: [file("annotated.pdf")], options: { elements: REMARKS.filter((element) => element.page === 1), flatten: true } },
+  { id: "remarks-on-turned-pages", tool: "add-annotations", files: [file("rotated.pdf")], options: { elements: [2, 3, 4].flatMap((page) => [{ type: "note", page, x: 0.2, y: 0.2, text: `Page ${page}` }, { type: "comment", page, x: 0.3, y: 0.3, w: 0.4, h: 0.08, text: "Reads as the page is read" }, { type: "arrow", page, x1: 0.2, y1: 0.6, x2: 0.7, y2: 0.5 }]) } },
+  { id: "remarks-note-without-text", tool: "add-annotations", files: [file("report.pdf")], options: { elements: [{ type: "note", page: 1, x: 0.5, y: 0.5, text: "  " }] }, fails: "NOTHING_TO_DO" },
+
+  // ------------------------------------------------------------------------- forms
+  { id: "fill-every-field", tool: "fill-pdf-forms", files: [file("form.pdf")], options: { values: REGISTRATION }, modules: ["edit"] },
+  { id: "fill-and-lock", tool: "fill-pdf-forms", files: [file("form.pdf")], options: { values: { full_name: "Grace Hopper", subscribe: true }, flatten: true } },
+  { id: "fill-every-kind-of-field", tool: "fill-pdf-forms", files: [file("form-kinds.pdf")], options: { values: EVERY_KIND } },
+  { id: "fill-every-kind-of-field-and-lock", tool: "fill-pdf-forms", files: [file("form-kinds.pdf")], options: { values: EVERY_KIND, flatten: true } },
+  // Unticking, choosing nothing, and emptying a field are values too.
+  { id: "fill-with-nothing", tool: "fill-pdf-forms", files: [file("form-kinds.pdf")], options: { values: { size: "", agree: false, colour: "", fruit: "", "person.first": "" } } },
+  { id: "fill-in-other-alphabets", tool: "fill-pdf-forms", files: [file("form.pdf")], options: { values: { full_name: "Ада Лавлейс", notes: "数学者\nΜαθηματικός" } }, modules: ["edit", "fonts"] },
+  // A form whose fields have no pictures of themselves, and which exists a second time in another form language.
+  { id: "fill-a-form-drawn-by-its-reader", tool: "fill-pdf-forms", files: [file("form-drawn-by-reader.pdf")], options: { values: { name: "Katherine Johnson", member: false, plan: "Basic" } } },
+  { id: "fill-not-one-of-the-choices", tool: "fill-pdf-forms", files: [file("form.pdf")], options: { values: { country: "Atlantis" } }, fails: "INVALID_OPTIONS" },
+  { id: "fill-longer-than-the-field-allows", tool: "fill-pdf-forms", files: [file("form-kinds.pdf")], options: { values: { short: "eleven chars" } }, fails: "INVALID_OPTIONS" },
+  { id: "fill-a-field-that-is-not-there", tool: "fill-pdf-forms", files: [file("form.pdf")], options: { values: { unknown_field: "x" } }, fails: "NOTHING_TO_DO" },
+  { id: "fill-without-values", tool: "fill-pdf-forms", files: [file("form.pdf")], options: {}, fails: "INVALID_OPTIONS" },
+  { id: "fill-a-file-without-a-form", tool: "fill-pdf-forms", files: [file("report.pdf")], options: { values: { a: "b" } }, fails: "NO_FORM_FIELDS" },
+  { id: "fill-a-form-in-another-language", tool: "fill-pdf-forms", files: [file("form-xfa.pdf")], options: { values: { a: "b" } }, fails: "NO_FORM_FIELDS" },
+
+  // ------------------------------------------------------------------------- flatten
+  { id: "flatten-annotations", tool: "flatten-pdf", files: [file("annotated.pdf")], options: {}, modules: ["edit"] },
+  { id: "flatten-a-form", tool: "flatten-pdf", files: [file("form.pdf")], options: { forms: true, annotations: false } },
+  // A file with nothing to flatten gives no result, and is named.
+  { id: "flatten-several-files", tool: "flatten-pdf", files: [file("annotated.pdf"), file("report.pdf"), file("form-kinds.pdf")], options: {} },
+  // Annotations that say what they are but bring no picture: drawn where their look follows from
+  // that, left alone where it does not. What a page cannot show - an attached file, a link - stays.
+  { id: "flatten-annotations-without-pictures", tool: "flatten-pdf", files: [file("remarks.pdf")], options: {} },
+  // Fields whose drawing was left to the reader are drawn here, from what they hold.
+  { id: "flatten-a-form-drawn-by-its-reader", tool: "flatten-pdf", files: [file("form-drawn-by-reader.pdf")], options: {} },
+  { id: "flatten-only-the-form-of-a-reviewed-file", tool: "flatten-pdf", files: [file("annotated.pdf")], options: { annotations: false }, fails: "NOTHING_TO_DO" },
+  { id: "flatten-nothing-to-flatten", tool: "flatten-pdf", files: [file("report.pdf")], options: {}, fails: "NOTHING_TO_DO" },
+  { id: "flatten-nothing-chosen", tool: "flatten-pdf", files: [file("form.pdf")], options: { forms: false, annotations: false }, fails: "INVALID_OPTIONS" },
+  // Every page as a picture of itself: drawn, so the module that draws pages runs it.
+  { id: "flatten-to-pictures", tool: "flatten-pdf", files: [file("report.pdf")], options: { rasterize: true, dpi: 120 }, modules: ["render"] },
+  { id: "flatten-to-pictures-with-remarks-and-fields", tool: "flatten-pdf", files: [file("annotated.pdf"), file("form.pdf")], options: { rasterize: true, dpi: 96 } },
+  { id: "flatten-to-pictures-keeps-protection", tool: "flatten-pdf", files: [file("restricted.pdf")], options: { rasterize: true, dpi: 72 } },
+
   // ------------------------------------------------------------------------- questions
   { id: "describe-plain", tool: "describe-pdf", files: [file("large-600-pages.pdf")], options: {} },
   { id: "describe-protected", tool: "describe-pdf", files: [file("locked.pdf", OPEN_PASSWORD)], options: {} },
@@ -442,9 +818,20 @@ const DESCRIBED = [
   { id: "info-with-metadata", tool: "document-info", files: [file("report.pdf")], options: {} },
   { id: "info-protected", tool: "document-info", files: [file("locked.pdf", OPEN_PASSWORD)], options: {} },
   { id: "info-needs-password", tool: "document-info", files: [file("locked.pdf")], options: {}, fails: "PASSWORD_REQUIRED" },
+  // Which fields a form has: asked of the module that knows forms.
+  { id: "fields-of-a-form", tool: "form-fields", files: [file("form.pdf")], options: {}, modules: ["edit"] },
+  { id: "fields-of-every-kind", tool: "form-fields", files: [file("form-kinds.pdf")], options: {} },
+  { id: "fields-without-pictures", tool: "form-fields", files: [file("form-drawn-by-reader.pdf")], options: {} },
+  { id: "fields-of-a-file-without-a-form", tool: "form-fields", files: [file("report.pdf")], options: {} },
+  { id: "fields-of-a-form-in-another-language", tool: "form-fields", files: [file("form-xfa.pdf")], options: {} },
+  { id: "fields-need-password", tool: "form-fields", files: [file("locked.pdf")], options: {}, fails: "PASSWORD_REQUIRED" },
 ];
 
-/** Whether the files of a case are pictures, which the two builds of the engine may round differently (see the top of this file). */
-const givesPictures = (entry) => !entry.fails && (entry.tool === "pdf-to-jpg" || entry.tool === "pdf-to-png");
+/**
+ * Whether the files of a case are pictures, which the two builds of the engine may round
+ * differently (see the top of this file): the pictures of pages, and PDFs whose pages were turned
+ * into pictures.
+ */
+const givesPictures = (entry) => !entry.fails && (entry.tool === "pdf-to-jpg" || entry.tool === "pdf-to-png" || (entry.tool === "flatten-pdf" && entry.options.rasterize === true));
 
 export const CASES = DESCRIBED.map((entry) => (givesPictures(entry) ? { ...entry, pictures: true } : entry));

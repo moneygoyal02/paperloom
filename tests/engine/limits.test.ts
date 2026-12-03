@@ -16,8 +16,10 @@ import {
   noteTaskStart,
   readDeviceHints,
   readLearnedLimit,
+  pictureKind,
   takeInterruptedTask,
   TASK_NOTE_KEY,
+  type PictureFact,
   type StorageLike,
 } from "../../src/engine/limits";
 
@@ -249,6 +251,203 @@ test("the measured jobs of step 3a stay within their estimates", () => {
     // those estimates are meant to be above what an ordinary file takes.)
     if (megabytes > 50 && options.mode !== "extract") {
       assert.ok(estimate <= took * MB * 1.8, `${what}: the estimate (${(estimate / MB).toFixed(1)} MB) is far above what it took (${took} MB)`);
+    }
+  }
+});
+
+test("the tools that put something on pages are judged like the tools that change one file", () => {
+  const file = [40 * MB];
+  const plain = estimatePeakBytes("rotate-pdf", file);
+  for (const tool of ["edit-pdf", "add-text", "add-images", "add-shapes", "add-signatures", "highlight-text", "draw-on-pdf", "add-annotations", "fill-pdf-forms", "flatten-pdf"] as const) {
+    assert.equal(estimatePeakBytes(tool, file), plain, tool);
+    assert.equal(inputLimits(tool, 1024 * MB).basis, "largest", tool);
+    assert.deepEqual(inputLimits(tool, 1024 * MB), inputLimits("rotate-pdf", 1024 * MB), tool);
+  }
+  // Marks that follow the text keep the file open to be read, which costs no more: text is read without unpacking a picture.
+  assert.equal(estimatePeakBytes("highlight-text", file, { searches: ["invoice"] }), plain);
+  assert.equal(estimatePeakBytes("add-annotations", file, { elements: [{ type: "underline", page: 1 }] }), plain);
+  assert.equal(estimatePeakBytes("edit-pdf", file, { elements: [{ type: "highlight", page: 1 }, { type: "text", page: 1 }] }), plain);
+  // The question about a form reads the file and writes nothing.
+  assert.equal(estimatePeakBytes("form-fields", file), estimatePeakBytes("describe-pdf", file));
+});
+
+test("the pictures a job places are counted as far as the page knows them", () => {
+  const file = [10 * MB];
+  const plain = estimatePeakBytes("add-images", file);
+  const withPictures = (pictures: PictureFact[]): number => estimatePeakBytes("add-images", file, {}, { pictures }) - plain;
+  assert.equal(withPictures([]), 0);
+  assert.equal(estimatePeakBytes("add-images", file, {}, {}), plain);
+  // A JPEG goes in as it is: its file, and a little. Its pixels do not matter: it is never unpacked.
+  assert.equal(withPictures([{ bytes: 8 * MB, kind: "jpeg" }]), Math.ceil(8 * MB * 1.15));
+  assert.equal(withPictures([{ bytes: 8 * MB, kind: "jpeg", pixels: 48_000_000 }]), Math.ceil(8 * MB * 1.15));
+
+  // Any other picture is unpacked - four bytes a pixel - and packed again, into three bytes a
+  // pixel at most; what it is packed into is held by the decoders and then by the document.
+  const megapixels = 12_000_000;
+  const [unpacked, packed] = [megapixels * 4, megapixels * 3];
+  // A photograph as PNG, 17 MB: its pixels hardly pack.
+  assert.equal(withPictures([{ bytes: 17 * MB, kind: "png", pixels: megapixels }]), unpacked + packed + packed);
+  // A drawing of as many pixels, 50 kB: a PNG file bounds what its pixels pack into - eight times its size.
+  assert.equal(withPictures([{ bytes: 50_000, kind: "png", pixels: megapixels }]), unpacked + 400_000 + 400_000);
+  // The file of another kind says nothing about that: a photograph of 1 MB as WebP.
+  assert.equal(withPictures([{ bytes: 1 * MB, kind: "other", pixels: megapixels }]), unpacked + packed + packed);
+  // A file that is larger than what its pixels pack into is what is held while they are unpacked: a TIFF without compression.
+  assert.equal(withPictures([{ bytes: 43 * MB, kind: "other", pixels: megapixels }]), 43 * MB + unpacked + packed);
+  // Where the page has not seen the pixels, the file has to do.
+  assert.equal(withPictures([{ bytes: 2 * MB, kind: "png" }]), 24 * MB);
+  assert.equal(withPictures([{ bytes: 2 * MB, kind: "other", pixels: 0 }]), 24 * MB);
+
+  // Several pictures are handed over one after the other: what each leaves behind adds up,
+  // and the most one of them takes while it is handed over comes on top once.
+  const screenshot: PictureFact = { bytes: 30_000, kind: "png", pixels: 3840 * 2160 };
+  const photograph: PictureFact = { bytes: 17 * MB, kind: "png", pixels: megapixels };
+  assert.equal(withPictures([screenshot]), 3840 * 2160 * 4 + 240_000 + 240_000);
+  assert.equal(withPictures([screenshot, screenshot, screenshot]), 3840 * 2160 * 4 + 240_000 + 3 * 240_000);
+  assert.equal(withPictures([screenshot, photograph, { bytes: 8 * MB, kind: "jpeg" }]), 240_000 + packed + Math.ceil(8 * MB * 1.15) + (unpacked + packed));
+  // The same for every tool that places pictures: a signature, the editor.
+  for (const tool of ["add-signatures", "edit-pdf"] as const) {
+    assert.equal(estimatePeakBytes(tool, file, {}, { pictures: [screenshot] }) - estimatePeakBytes(tool, file), withPictures([screenshot]), tool);
+  }
+  // A watermark goes on every file of a task: the tool keeps it for the next one while the
+  // file it is working on holds a copy, so what a picture leaves behind counts twice.
+  const asWatermark = (pictures: PictureFact[]): number => estimatePeakBytes("add-watermark", file, {}, { pictures }) - estimatePeakBytes("add-watermark", file);
+  assert.equal(asWatermark([{ bytes: 8 * MB, kind: "jpeg" }]), 2 * Math.ceil(8 * MB * 1.15));
+  assert.equal(asWatermark([photograph]), 2 * packed + (unpacked + packed));
+  assert.equal(asWatermark([{ bytes: 2 * MB, kind: "png" }]), 24 * MB);
+
+  // What a file says of itself is enough for an estimate; the engine looks at its first bytes.
+  assert.equal(pictureKind({ name: "holiday.JPG" }), "jpeg");
+  assert.equal(pictureKind({ name: "holiday.jpeg" }), "jpeg");
+  assert.equal(pictureKind({ name: "scan.jfif" }), "jpeg");
+  assert.equal(pictureKind({ name: "untitled", type: "image/jpeg" }), "jpeg");
+  assert.equal(pictureKind({ name: "logo.png", type: "image/png" }), "png");
+  assert.equal(pictureKind({ name: "Screenshot 2026-12-03.PNG" }), "png");
+  assert.equal(pictureKind({ name: "untitled", type: "image/png" }), "png");
+  assert.equal(pictureKind({ name: "photo.webp", type: "image/webp" }), "other");
+  assert.equal(pictureKind({ name: "fax.tiff" }), "other");
+  assert.equal(pictureKind({ name: "jpg" }), "other");
+
+  // The sizes shown to a visitor follow: with a large picture a smaller file is taken.
+  const budget = 256 * MB;
+  const without = inputLimits("add-images", budget);
+  const beside = inputLimits("add-images", budget, {}, { pictures: [photograph] });
+  assert.ok(beside.largestBytes < without.largestBytes && beside.comfortableBytes < without.comfortableBytes);
+  assert.notEqual(assess(estimatePeakBytes("add-images", [beside.largestBytes], {}, { pictures: [photograph] }), budget), "refuse");
+  assert.equal(assess(estimatePeakBytes("add-images", [beside.largestBytes + 64 * 1024], {}, { pictures: [photograph] }), budget), "refuse");
+  // On the smallest phone a photograph of 12 megapixels that is not a JPEG takes more than half
+  // of what the device is given, so the visitor is asked first; the same photograph as a JPEG,
+  // or a screenshot, just runs.
+  assert.equal(beside.comfortableBytes, 0);
+  assert.equal(assess(estimatePeakBytes("add-images", [1 * MB], {}, { pictures: [photograph] }), budget), "warn");
+  assert.equal(assess(estimatePeakBytes("add-images", [1 * MB], {}, { pictures: [{ bytes: 3 * MB, kind: "jpeg", pixels: megapixels }] }), budget), "run");
+  assert.equal(assess(estimatePeakBytes("add-images", [20 * MB], {}, { pictures: [screenshot, screenshot] }), budget), "run");
+});
+
+test("pages that are turned into pictures are held until the last one: the result counts", () => {
+  const file = [10 * MB];
+  // One page of A4 at 200 dots per inch: 1700 x 2339 pixels.
+  const page = 1700 * 2339;
+  const base = Math.ceil(10 * MB * 2.25) + 16 * MB + Math.ceil(page * 4 * 1.15) + 48 * MB;
+  assert.equal(estimatePeakBytes("flatten-pdf", file, { rasterize: true }), base);
+  assert.equal(estimatePeakBytes("flatten-pdf", file, { rasterize: true }, { pages: 0 }), base);
+  // Every page adds a quarter of a byte for each of its pixels.
+  assert.equal(estimatePeakBytes("flatten-pdf", file, { rasterize: true }, { pages: 1 }), base + Math.ceil(page * 0.25));
+  assert.equal(estimatePeakBytes("flatten-pdf", file, { rasterize: true }, { pages: 400 }), base + Math.ceil(400 * page * 0.25));
+  // The finer the pages, the more: 300 dots per inch is 2550 x 3509 pixels.
+  const fine = 2550 * 3509;
+  assert.equal(
+    estimatePeakBytes("flatten-pdf", file, { rasterize: true, dpi: 300 }, { pages: 100 }),
+    Math.ceil(10 * MB * 2.25) + 16 * MB + Math.ceil(fine * 4 * 1.15) + 48 * MB + Math.ceil(100 * fine * 0.25),
+  );
+  // A resolution outside what the engine takes is what the engine makes of it.
+  assert.equal(estimatePeakBytes("flatten-pdf", file, { rasterize: true, dpi: 5000 }, { pages: 10 }), estimatePeakBytes("flatten-pdf", file, { rasterize: true, dpi: 600 }, { pages: 10 }));
+  assert.equal(estimatePeakBytes("flatten-pdf", file, { rasterize: true, dpi: "none" }, { pages: 10 }), estimatePeakBytes("flatten-pdf", file, { rasterize: true }, { pages: 10 }));
+  // Without turning pages into pictures the pages do not count; nor do they for any other tool.
+  assert.equal(estimatePeakBytes("flatten-pdf", file, {}, { pages: 400 }), estimatePeakBytes("rotate-pdf", file));
+  assert.equal(estimatePeakBytes("flatten-pdf", file, { rasterize: false, dpi: 600 }, { pages: 400 }), estimatePeakBytes("rotate-pdf", file));
+  assert.equal(estimatePeakBytes("pdf-to-jpg", file, { quality: "high" }, { pages: 400 }), estimatePeakBytes("pdf-to-jpg", file, { quality: "high" }));
+  assert.equal(estimatePeakBytes("highlight-text", file, { searches: ["a"] }, { pages: 400 }), estimatePeakBytes("rotate-pdf", file));
+
+  // 2,000 pages are more than the smallest phone is given, whatever the file; 100 pages are asked about; 20 run.
+  const budget = 256 * MB;
+  assert.equal(assess(estimatePeakBytes("flatten-pdf", [1 * MB], { rasterize: true }, { pages: 2000 }), budget), "refuse");
+  assert.equal(inputLimits("flatten-pdf", budget, { rasterize: true }, { pages: 2000 }).largestBytes, 0);
+  assert.equal(assess(estimatePeakBytes("flatten-pdf", [1 * MB], { rasterize: true }, { pages: 100 }), budget), "warn");
+  assert.equal(assess(estimatePeakBytes("flatten-pdf", [1 * MB], { rasterize: true }, { pages: 20 }), budget), "run");
+});
+
+test("the measured jobs of step 3b stay within their estimates", () => {
+  // docs/14-phase-3b-verification.md, "Memory" (node scripts/measure-engine-memory.mjs --step 3b):
+  // the size of the file, what the page knows besides it, and what the engine took, in units of
+  // 1024 x 1024 bytes. The files: 64 and 128 MB whose pages show pictures that are never looked
+  // at; an album of 26 photographs of 12 megapixels (61 MB), the same after a review, with a
+  // form on it; a scan of 38 sheets at 300 dots per inch (61 MB); 5,000 pages of text (3 MB).
+  // The pictures: one photograph of 12 megapixels as JPEG (2.3 MB), as PNG (16.7 MB, and 19.4 MB
+  // where it fades out), as WebP (1.1 MB); a drawing of as many pixels (0.05 MB); a screenshot.
+  const photograph = (megabytes: number, kind: "jpeg" | "png" | "other", pixels: number | null = 12_000_000): PictureFact => ({ bytes: megabytes * MB, kind, pixels: pixels ?? undefined });
+  const marks = { elements: [{ type: "highlight", page: 1 }] };
+  const measured: Array<[tool: Parameters<typeof estimatePeakBytes>[0], options: Record<string, unknown>, megabytes: number[], facts: { pages?: number; pictures?: PictureFact[] }, took: number]> = [
+    ["edit-pdf", {}, [64.02], {}, 130.2],
+    ["edit-pdf", {}, [64.02], { pictures: [photograph(16.75, "png")] }, 230.6],
+    ["add-text", {}, [64.02], {}, 130.2],
+    ["add-text", {}, [128.04], {}, 258.2],
+    ["add-images", {}, [64.02], { pictures: [photograph(2.35, "jpeg")] }, 132.6],
+    ["add-images", {}, [64.02], { pictures: [photograph(16.75, "png")] }, 230.6],
+    ["add-images", {}, [64.02], { pictures: [{ bytes: 32 * MB, kind: "jpeg" }] }, 162.3],
+    ["add-shapes", {}, [64.02], {}, 130.2],
+    ["add-signatures", {}, [64.02], { pictures: [{ bytes: 500, kind: "png" }] }, 131.9],
+    ["draw-on-pdf", {}, [64.02], {}, 131.1],
+    ["add-annotations", {}, [64.02], {}, 130.2],
+    // Marks that follow the text: the file is open a second time, to be read.
+    ["highlight-text", marks, [61.06], {}, 125.8],
+    ["highlight-text", { searches: ["Photograph"] }, [61.06], {}, 125.8],
+    ["highlight-text", { searches: ["Photograph"] }, [60.74], {}, 123.9],
+    ["add-annotations", marks, [61.06], {}, 125.8],
+    ["fill-pdf-forms", {}, [61.15], {}, 125.2],
+    ["fill-pdf-forms", { flatten: true }, [61.15], {}, 125.2],
+    ["form-fields", {}, [61.15], {}, 125.1],
+    ["flatten-pdf", {}, [61.15], {}, 125.2],
+    // Three files, one after the other: what one of them needs.
+    ["flatten-pdf", {}, [61.15, 61.15, 61.15], {}, 125.2],
+    // Pages as pictures: the album at 200 and at 300 dots per inch, the scan at 200 and at 600.
+    ["flatten-pdf", { rasterize: true }, [61.15], { pages: 26 }, 168.1],
+    ["flatten-pdf", { rasterize: true, dpi: 300 }, [61.06], { pages: 26 }, 193.4],
+    ["flatten-pdf", { rasterize: true }, [60.74], { pages: 38 }, 138.6],
+    ["flatten-pdf", { rasterize: true, dpi: 600 }, [60.74], { pages: 38 }, 488.9],
+    // 5,000 pages of text at 72 dots per inch: a result of 610 MB, held until the last page.
+    ["flatten-pdf", { rasterize: true, dpi: 72 }, [3.09], { pages: 5000 }, 634.1],
+    ["flatten-pdf", { rasterize: true }, [7.67], { pages: 4 }, 45.6],
+    ["flatten-pdf", { rasterize: true, dpi: 300 }, [11.07], { pages: 3 }, 73.4],
+    ["flatten-pdf", { rasterize: true, dpi: 96 }, [0.48], { pages: 600 }, 43.9],
+    // One picture of each kind on a small file.
+    ["add-images", {}, [7.67], { pictures: [photograph(16.75, "png")] }, 118.0],
+    ["add-images", {}, [7.67], { pictures: [{ bytes: 8 * MB, kind: "jpeg" }] }, 25.8],
+    ["add-images", {}, [0.01], { pictures: [photograph(19.41, "png")] }, 113.3],
+    ["add-images", {}, [0.01], { pictures: [photograph(1.09, "other")] }, 95.8],
+    ["add-images", {}, [0.01], { pictures: [photograph(0.05, "png")] }, 49.7],
+    ["add-images", {}, [0.01], { pictures: [photograph(0.03, "png", 3840 * 2160)] }, 26.9],
+    // The same photograph where the page has not seen its pixels: the size of its file has to do.
+    ["add-images", {}, [0.01], { pictures: [photograph(16.75, "png", null)] }, 101.6],
+    // A watermark is kept for the next file of the task, so its picture is held twice.
+    ["add-watermark", { type: "image" }, [7.67], { pictures: [photograph(16.75, "png", null)] }, 149.5],
+    ["add-watermark", { type: "image" }, [7.67], { pictures: [photograph(16.75, "png")] }, 149.5],
+    ["add-watermark", { type: "image" }, [7.67], { pictures: [{ bytes: 8 * MB, kind: "jpeg" }] }, 33.8],
+    ["add-signatures", {}, [7.67], { pictures: [photograph(16.75, "png")] }, 118.0],
+    // Pictures as the files of a task, which became cheaper with the same change.
+    ["png-to-pdf", {}, [16.75], {}, 101.6],
+    ["png-to-pdf", {}, [19.41], {}, 113.3],
+  ];
+  for (const [tool, options, megabytes, facts, took] of measured) {
+    const sizes = megabytes.map((size) => size * MB);
+    const estimate = estimatePeakBytes(tool, sizes, options, facts);
+    const what = `${tool} ${JSON.stringify(options)} of ${megabytes.join("+")} MB with ${JSON.stringify(facts)}`;
+    assert.ok(estimate >= took * MB, `${what} took ${took} MB, estimated ${(estimate / MB).toFixed(1)} MB`);
+    // Not far above for a large file whose task draws nothing: an estimate that is much too
+    // high turns away files the device could take. (Where pages become pictures the estimate
+    // keeps room for a photograph on a page and assumes pages that pack badly; and where a
+    // picture is known by its file alone, it is meant to be above what a photograph takes.)
+    if (megabytes[0] > 50 && !options.rasterize) {
+      assert.ok(estimate <= took * MB * 1.3, `${what}: the estimate (${(estimate / MB).toFixed(1)} MB) is far above what it took (${took} MB)`);
     }
   }
 });

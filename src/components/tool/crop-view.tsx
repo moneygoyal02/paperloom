@@ -2,7 +2,7 @@
 
 /** Crop workspace: a resizable frame over the rendered page marks the area to keep. */
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { renderPage } from "../pdf/pdfjs";
 import { useFitWidth } from "../pdf/use-fit-width";
@@ -62,7 +62,8 @@ export function CropView({ pdf, mode, busy, onPayload }: { pdf: PdfState | undef
     };
   }, [document, pageNumber, fitWidth, measured]);
 
-  useEffect(() => {
+  // Reported before the browser paints, so that a task is never started with the frame of a moment ago.
+  useLayoutEffect(() => {
     if (mode !== "box") {
       onPayload({ options: { currentPage: pageNumber }, assets: {}, ready: true, hint: null });
       return;

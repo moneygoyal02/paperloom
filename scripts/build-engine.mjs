@@ -40,13 +40,20 @@ const TARGET = "wasm32-unknown-unknown";
  */
 const MODULES = [
   { name: "core", crate: "paperloom-wasm", artifact: "paperloom_wasm.wasm", profile: "wasm", target: 300_000, limit: 330_000 },
-  { name: "images", crate: "paperloom-images", artifact: "paperloom_images.wasm", profile: "wasm-speed", target: 250_000, limit: 270_000 },
+  // The target was 0.250 MB until step 3a, when the decoders for four more formats took the module
+  // 162 bytes above it. It was raised once, on a decision (docs/12-phase-3-plan.md, section 8);
+  // the limit stays where it was.
+  { name: "images", crate: "paperloom-images", artifact: "paperloom_images.wasm", profile: "wasm-speed", target: 255_000, limit: 270_000 },
   // Fetched only for text outside the Latin alphabet, together with one of the font files below.
   { name: "fonts", crate: "paperloom-fonts", artifact: "paperloom_fonts.wasm", profile: "wasm", target: 60_000, limit: 80_000 },
   // Fetched only for a PDF whose streams are compressed with Brotli.
   { name: "brotli", crate: "paperloom-brotli", artifact: "paperloom_brotli.wasm", profile: "wasm", target: 90_000, limit: 110_000 },
   // Fetched only for a password that has characters beyond plain ASCII.
   { name: "saslprep", crate: "paperloom-saslprep", artifact: "paperloom_saslprep.wasm", profile: "wasm", target: 90_000, limit: 110_000 },
+  // The tools that put something on pages: the editor, the form filler, Flatten PDF
+  // (docs/12-phase-3-plan.md, step 3b). The module holds the core as well, so a job of these
+  // tools fetches it instead of the core, never both - and the core does not grow by them.
+  { name: "edit", crate: "paperloom-wasm-edit", artifact: "paperloom_wasm_edit.wasm", profile: "wasm", target: 360_000, limit: 396_000 },
   // The tools that draw pages and read their text (docs/12-phase-3-plan.md). The module holds
   // the core as well, so a job of these tools fetches it instead of the core, never both. It is
   // fetched by the first such job and by nothing else: the build of the pages checks that

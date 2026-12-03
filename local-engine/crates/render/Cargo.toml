@@ -7,6 +7,9 @@ publish.workspace = true
 
 [dependencies]
 paperloom-core = { path = "../core" }
+# The tools that put something on pages. Two of their jobs have to see the pages - a mark that
+# follows the text, and pages that become pictures - and those run here.
+paperloom-edit = { path = "../edit" }
 # Draws pages and reads their text. The library is young, so its version is fixed: what it draws
 # is compared with a second renderer for exactly this version (docs/12-phase-3-plan.md). Its
 # stand-ins for the 14 fonts every PDF reader has to bring are built in; the character maps for

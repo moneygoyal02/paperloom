@@ -15,8 +15,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { knownFailure } from "../../src/engine/failures";
-import { runJob } from "../../src/engine/jobs";
-import { ENGINE_TOOLS, type JobRequest, type JobResult } from "../../src/engine/protocol";
+import { decodeBase64, mostPixels, runJob, takeInlinePictures } from "../../src/engine/jobs";
+import { ENGINE_TOOLS, engineKindOf, needsPages, type JobRequest, type JobResult } from "../../src/engine/protocol";
 import { nodeEngine, readCheckManifest, sampleFile, sha256, type CheckCase } from "./node-host";
 
 const manifest = readCheckManifest();
@@ -120,7 +120,7 @@ test("every tool of the local engine has a case that gives files and a case that
 });
 
 test("the modules that only some jobs need are named by the cases that need them", () => {
-  for (const name of ["render", "images", "fonts", "brotli", "saslprep"]) {
+  for (const name of ["edit", "render", "images", "fonts", "brotli", "saslprep"]) {
     assert.ok(manifest.cases.some((entry) => entry.modules?.includes(name)), `no case needs the module "${name}"`);
     assert.ok(engine.loaded.includes(name), `the module "${name}" was never fetched`);
   }
@@ -130,7 +130,8 @@ test("the pictures of the native engine show what the expected ones show", () =>
   const cases = manifest.cases.filter((entry) => entry.pictures);
   assert.ok(cases.length >= 15, `only ${cases.length} cases give pictures`);
   for (const entry of manifest.cases) {
-    const makesPictures = !entry.fails && (entry.tool === "pdf-to-jpg" || entry.tool === "pdf-to-png");
+    // The pictures of pages - as files of their own, or as the pages of a PDF that was flattened to pictures.
+    const makesPictures = !entry.fails && (entry.tool === "pdf-to-jpg" || entry.tool === "pdf-to-png" || (entry.tool === "flatten-pdf" && entry.options.rasterize === true));
     assert.equal(entry.pictures === true, makesPictures, `${entry.id}: marked wrongly`);
   }
   let identical = 0;
@@ -150,7 +151,8 @@ test("the pictures of the native engine show what the expected ones show", () =>
         // PNG keeps the pixels as they were drawn.
         assert.ok(file.largestDifference <= 3, `${entry.id}: a pixel of file ${index + 1} differs by ${file.largestDifference} of 255`);
       } else {
-        // JPEG spreads a difference of one level over the neighbours of a pixel.
+        // JPEG spreads a difference of one level over the neighbours of a pixel. (The pages of a
+        // PDF that was flattened to pictures are JPEG files inside it.)
         assert.ok(file.meanDifference <= 0.5, `${entry.id}: file ${index + 1} differs by ${file.meanDifference} of 255 on average`);
       }
     }
@@ -174,6 +176,161 @@ test("a job that has to see the pages is refused by the core and done by the mod
     assert.equal(knownFailure(thrown)?.code, code, `${id}: the core answered ${JSON.stringify(thrown)}`);
     await compare(entry, await runJob(request(entry), engine.host));
   }
+});
+
+test("the tools that put something on pages are in a module of their own, and their jobs that see pages in the one that draws", async () => {
+  const only = (kind: "core" | "edit") => ({ ...engine.host, engine: () => engine.host.engine(kind) });
+  const refused = async (id: string, kind: "core" | "edit"): Promise<string | undefined> => {
+    const entry = manifest.cases.find((candidate) => candidate.id === id) as CheckCase;
+    let thrown: unknown = null;
+    try {
+      await runJob(request(entry), only(kind));
+    } catch (error) {
+      thrown = error;
+    }
+    return knownFailure(thrown)?.code;
+  };
+  // The core does not know these tools at all.
+  for (const id of ["edit-text-shapes-and-a-drawing", "fill-every-field", "flatten-annotations", "fields-of-a-form"]) {
+    const entry = manifest.cases.find((candidate) => candidate.id === id) as CheckCase;
+    assert.equal(engineKindOf(entry.tool, entry.options), "edit", id);
+    if (entry.tool !== "form-fields") {
+      assert.equal(await refused(id, "core"), "INVALID_OPTIONS", id);
+    }
+    await compare(entry, await runJob(request(entry), engine.host));
+  }
+  // Their own module knows them, but cannot read or draw a page: such a job belongs to the module that can.
+  for (const id of ["highlight-every-occurrence", "remarks-with-marks-on-the-text", "flatten-to-pictures"]) {
+    const entry = manifest.cases.find((candidate) => candidate.id === id) as CheckCase;
+    assert.equal(engineKindOf(entry.tool, entry.options), "render", id);
+    assert.equal(await refused(id, "edit"), "UNSUPPORTED_ON_DEVICE", id);
+    await compare(entry, await runJob(request(entry), engine.host));
+  }
+  // Every job of these tools that the reference holds is sent to a module that does it.
+  for (const entry of manifest.cases) {
+    const kind = engineKindOf(entry.tool, entry.options);
+    if (kind === "edit") {
+      assert.equal(needsPages(entry.tool, entry.options), false, entry.id);
+    }
+  }
+});
+
+test("a picture that comes inside a job is taken out of it and handed in beside it", () => {
+  const signature = "data:image/png;base64,SGVsbG8=";
+  const image = (more: Record<string, unknown>): Record<string, unknown> => ({ type: "image", page: 1, ...more });
+  const { options, pictures } = takeInlinePictures({
+    author: "kept",
+    elements: [
+      image({ dataUrl: signature }),
+      image({ asset: "inline-1" }),
+      image({ dataUrl: signature }),
+      image({ dataUrl: "data:image/jpeg;base64,AAAAA" }),
+      image({ dataUrl: "data:text/plain;base64,SGVsbG8=" }),
+      { type: "text", dataUrl: signature },
+    ],
+  });
+  // The first name is in use already; the same picture is taken once.
+  assert.deepEqual(
+    pictures.map((picture) => picture.key),
+    ["inline-2", "inline-3"],
+  );
+  assert.equal(new TextDecoder().decode(pictures[0].bytes as Uint8Array), "Hello");
+  assert.equal(pictures[1].bytes, null);
+  assert.equal(pictures[1].failure?.message, "An image element contains invalid image data.");
+  const elements = options.elements as Array<Record<string, unknown>>;
+  assert.deepEqual(
+    elements.map((element) => element.asset),
+    ["inline-2", "inline-1", "inline-2", "inline-3", undefined, undefined],
+  );
+  // What is not a picture stays where it is, for the tool to answer; so does everything else of the job.
+  assert.equal(elements[4].dataUrl, "data:text/plain;base64,SGVsbG8=");
+  assert.equal(elements[0].dataUrl, undefined);
+  assert.equal(options.author, "kept");
+  // A job without such pictures is passed on as it is.
+  const plain = { elements: [image({ asset: "a" })] };
+  assert.equal(takeInlinePictures(plain).options, plain);
+
+  // Written out as text the way the native program reads it (local-engine/crates/edit/src/inline.rs).
+  const read = (text: string): string | null => {
+    const bytes = decodeBase64(text);
+    return bytes ? new TextDecoder("latin1").decode(bytes) : null;
+  };
+  assert.equal(read("SGVsbG8="), "Hello");
+  assert.equal(read("SGVsbG8"), "Hello", "the padding may be missing");
+  assert.equal(read("SGVs\nbG8h"), "Hello!");
+  assert.equal(read("AAAA"), "\0\0\0");
+  assert.equal(read("+/8="), "\u00fb\u00ff");
+  assert.equal(read(""), "");
+  assert.equal(read("SGVsb"), null);
+  const large = `data:image/png;base64,${"A".repeat(Math.floor((8 * 1024 * 1024 * 4) / 3) + 20)}`;
+  assert.equal(takeInlinePictures({ elements: [image({ dataUrl: large })] }).pictures[0].failure?.code, "LIMIT_EXCEEDED");
+});
+
+test("text in five fonts gets all five: a job is asked which font it wants until it wants none", async () => {
+  // One line in each of the four styles of a face, in Cyrillic, and one in Chinese: four files of
+  // Noto Sans and the fallback font. The worker used to ask four times, which page numbers and
+  // watermarks never exceeded; the fifth file would not have been fetched.
+  const lines = [
+    { text: "Обычный", bold: false, italic: false },
+    { text: "Жирный", bold: true, italic: false },
+    { text: "Курсив", bold: false, italic: true },
+    { text: "Жирный курсив", bold: true, italic: true },
+    { text: "確認済み", bold: false, italic: false },
+  ];
+  const asked: string[] = [];
+  const host = {
+    ...engine.host,
+    fontFile: async (name: string) => {
+      asked.push(name);
+      return engine.host.fontFile(name);
+    },
+  };
+  const result = await runJob(
+    {
+      tool: "add-text",
+      files: [sampleFile("report.pdf")],
+      options: { elements: lines.map((line, index) => ({ type: "text", page: 1, x: 0.1, y: 0.3 + index * 0.05, fontSize: 14, ...line })) },
+      memoryLimit: 0,
+      seed: "check:five-fonts",
+    },
+    host,
+  );
+  assert.deepEqual([...asked].sort(), ["DroidSansFallback", "NotoSans-Bold", "NotoSans-BoldItalic", "NotoSans-Italic", "NotoSans-Regular"]);
+  assert.equal(result.stats.applied, lines.length);
+  // A character that no font was fetched for would be left out, and the result would say so.
+  assert.deepEqual(result.notes, []);
+});
+
+test("a picture with more pixels than the device can unpack is refused before it is unpacked", async () => {
+  // A device is given a budget; a picture that is not a JPEG may have one pixel for every eight bytes of it.
+  assert.equal(mostPixels(0), 0, "a job without a limit leaves the limit of the decoders alone");
+  assert.equal(mostPixels(256 * 1024 * 1024), 33_554_432);
+  assert.equal(mostPixels(1024 * 1024 * 1024), 134_217_728);
+  const refused = async (job: JobRequest): Promise<{ code?: string; message?: string }> => {
+    try {
+      await runJob(job, engine.host);
+      return {};
+    } catch (thrown) {
+      const failure = knownFailure(thrown);
+      return { code: failure?.code, message: failure?.message };
+    }
+  };
+  // logo.png is 500 x 500 pixels. With 3 MB a picture may have 393,216 pixels; with 1.5 MB, 196,608.
+  const placed = manifest.cases.find((candidate) => candidate.id === "images-of-four-kinds") as CheckCase;
+  const onAPage: JobRequest = { ...request(placed), assets: [{ key: "logo", name: "logo.png", blob: sampleFile("logo.png").blob }], options: { elements: [{ type: "image", page: 1, x: 0.1, y: 0.1, w: 0.2, h: 0.2, asset: "logo" }] } };
+  assert.deepEqual(await refused({ ...onAPage, memoryLimit: 3 * 1024 * 1024 }), {}, "a picture within the limit is placed");
+  assert.deepEqual(await refused({ ...onAPage, memoryLimit: 1.5 * 1024 * 1024 }), { code: "LIMIT_EXCEEDED", message: "“logo.png” has too many pixels to convert safely." });
+  // The same for a watermark, and for a picture that is the file of the task.
+  const watermark = manifest.cases.find((candidate) => candidate.id === "watermark-picture") as CheckCase;
+  assert.equal((await refused({ ...request(watermark), memoryLimit: 1.5 * 1024 * 1024 })).code, "LIMIT_EXCEEDED");
+  const converted: JobRequest = { tool: "png-to-pdf", files: [sampleFile("logo.png")], options: {}, memoryLimit: 1.5 * 1024 * 1024, seed: "pixels" };
+  assert.deepEqual(await refused(converted), { code: "LIMIT_EXCEEDED", message: "“logo.png” has too many pixels to convert safely." });
+  assert.deepEqual(await refused({ ...converted, memoryLimit: 0 }), {});
+  // A JPEG is never unpacked, so its pixels do not count: 1200 x 800 of them go in with the same limit.
+  const photograph: JobRequest = { ...onAPage, assets: [{ key: "logo", name: "landscape.jpg", blob: sampleFile("landscape.jpg").blob }], memoryLimit: 1.5 * 1024 * 1024 };
+  assert.deepEqual(await refused(photograph), {});
+  // The engine is as usable as before.
+  await compare(placed, await runJob(request(placed), engine.host));
 });
 
 test("a sheet with more pixels than the engine draws is drawn smaller, and the result says so", async () => {

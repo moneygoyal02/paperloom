@@ -9,6 +9,9 @@
 //!               { "path": "logo.png", "name": "logo.png", "role": "asset", "key": "watermark" } ] }
 //! ```
 //!
+//! Three names are questions about one file instead of tools: `describe-pdf`, `document-info`
+//! and `form-fields`. Their answer comes back as the statistics of a result without files.
+//!
 //! Exit codes: 0 for a result, 2 for an error the visitor can act on, 3 for anything else.
 
 use std::io::Read;
@@ -108,8 +111,8 @@ fn picture(name: &str, index: usize, bytes: Vec<u8>) -> Outcome<Picture> {
                         width: frame.width,
                         height: frame.height,
                         components: frame.components,
-                        samples: frame.samples,
-                        alpha: frame.alpha,
+                        samples: frame.samples.into_bytes(),
+                        alpha: frame.alpha.map(paperloom_images::Packed::into_bytes),
                         dpi: frame.dpi,
                     })
                     .collect(),
@@ -157,11 +160,15 @@ fn run(request: &Request) -> Outcome<(JobResult, Vec<Vec<u8>>)> {
     let env = Env::new(request.seed.as_deref(), Box::new(|_, _| {}));
 
     // Questions, not tools: what the interface asks about a file before a task starts.
-    if request.tool == "describe-pdf" || request.tool == "document-info" {
+    if matches!(request.tool.as_str(), "describe-pdf" | "document-info" | "form-fields") {
         let source = request.inputs.first().ok_or_else(|| EngineError::invalid("No file was given."))?;
         let mut input = load(source)?;
         input.prepare();
-        let facts = if request.tool == "describe-pdf" { paperloom_core::pdf::describe_pdf(&input)? } else { paperloom_core::metadata::document_info(&input)? };
+        let facts = match request.tool.as_str() {
+            "describe-pdf" => paperloom_core::pdf::describe_pdf(&input)?,
+            "document-info" => paperloom_core::metadata::document_info(&input)?,
+            _ => paperloom_edit::forms::describe(&input)?,
+        };
         return Ok((JobResult { outputs: Vec::new(), stats: facts, notes: Vec::new() }, Vec::new()));
     }
 
@@ -178,8 +185,13 @@ fn run(request: &Request) -> Outcome<(JobResult, Vec<Vec<u8>>)> {
         return Ok((JobResult { outputs: Vec::new(), stats: vec![("page".to_string(), paperloom_render::text::describe(&text))], notes: Vec::new() }, Vec::new()));
     }
 
-    // Every tool there is: those that draw pages, and through them those of the core.
-    let mut session = Session::with_tools(&request.tool, &request.options, request.inputs.len(), env, paperloom_render::create)?;
+    // A picture that came inside the job - a signature that was drawn - is taken out of it and
+    // handed in beside it, like a picture that came as a file.
+    let mut options = request.options.clone();
+    let inline = paperloom_edit::inline::take(&mut options);
+
+    // Every tool there is: those that draw pages, and through them all the others.
+    let mut session = Session::with_tools(&request.tool, &options, request.inputs.len(), env, paperloom_render::create)?;
     session.set_bulk_threshold(request.bulk_threshold);
     let pictures = matches!(request.tool.as_str(), "jpg-to-pdf" | "png-to-pdf");
     let mut files = Vec::new();
@@ -195,8 +207,15 @@ fn run(request: &Request) -> Outcome<(JobResult, Vec<Vec<u8>>)> {
         let bytes = std::fs::read(&source.path)
             .map_err(|_| EngineError::new("INTERNAL", "An uploaded file is no longer available. Please upload it again."))?;
         let key = source.key.as_deref().unwrap_or_default();
-        let picture = picture(&source.name, 0, bytes).map_err(|_| paperloom_core::tools::unusable_asset(key, &source.name))?;
+        // A file that is no picture arrives as a picture without frames: the tool it was given to
+        // says in its own words that it cannot use it.
+        let picture = picture(&source.name, 0, bytes).unwrap_or_else(|_| Picture::Frames(Vec::new()));
         session.asset(key, &source.name, picture)?;
+    }
+    for taken in inline {
+        let name = paperloom_edit::inline::INLINE_NAME;
+        let picture = picture(name, 0, taken.bytes?).unwrap_or_else(|_| Picture::Frames(Vec::new()));
+        session.asset(&taken.key, name, picture)?;
     }
     for (index, source) in request.inputs.iter().enumerate() {
         let input = load(source)?;
@@ -227,8 +246,9 @@ fn error_line(error: &EngineError) -> String {
 fn main() {
     if std::env::args().any(|argument| argument == "--version") {
         println!(
-            "{}; {}; {}; {}; {}; {}",
+            "{}; {}; {}; {}; {}; {}; {}",
             paperloom_core::ENGINE_VERSION,
+            paperloom_edit::EDIT_VERSION,
             paperloom_render::RENDER_VERSION,
             paperloom_images::IMAGES_VERSION,
             paperloom_fonts::FONTS_VERSION,

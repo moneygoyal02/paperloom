@@ -8,8 +8,8 @@ import clsx from "clsx";
 import { ArrowRight, FileUp, Info, LockKeyhole, MonitorSmartphone, Server } from "lucide-react";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { assess, estimatePeakBytes } from "@/engine/limits";
-import { isLocalTool } from "@/engine/protocol";
+import { assess, estimatePeakBytes, pictureKind, type JobFacts } from "@/engine/limits";
+import { isLocalTool, needsPages } from "@/engine/protocol";
 import { STATIC_BUILD } from "@/lib/build-target";
 import { formatRetention, plural } from "@/lib/format";
 import { formatMegabytes } from "@/lib/limits";
@@ -33,7 +33,7 @@ import { ResultPanel } from "./result-panel";
 import { useJob } from "./use-job";
 import { usePdfDocuments } from "./use-pdf-documents";
 import { kindLabel, uploadRules, useUploads } from "./use-uploads";
-import { EMPTY_PAYLOAD, samePayload, type WorkspacePayload } from "./workspace-types";
+import { EMPTY_PAYLOAD, LOCAL_ASSET_BYTES, samePayload, type WorkspacePayload } from "./workspace-types";
 
 function selectLabel(tool: ToolDefinition, many: boolean): string {
   if (tool.accepts.length === 1 && tool.accepts[0] === "pdf") {
@@ -43,21 +43,20 @@ function selectLabel(tool: ToolDefinition, many: boolean): string {
 }
 const GENTLE_CODES = new Set(["NOTHING_TO_DO", "NO_TEXT", "NO_FORM_FIELDS"]);
 
-/** A picture that accompanies a task on this device - a watermark - may be this large. */
-const LOCAL_ASSET_BYTES = 50 * 1024 * 1024;
-
 /**
  * Where this tool works, in one line. A tool that uses the server is said to do so wherever a
- * server exists; a build without a server holds no such tool.
+ * server exists; a build without a server holds no such tool. `task` is for a tool that works
+ * on this device except for what was just chosen - recognising the text of a scan, the eraser:
+ * then it is the task that goes to the server, not the tool.
  */
-function PlaceNote({ local, className }: { local: boolean; className?: string }) {
+function PlaceNote({ local, task = false, className }: { local: boolean; task?: boolean; className?: string }) {
   return local ? (
     <p className={clsx("flex items-center justify-center gap-1.5 text-center text-xs text-slate-500", className)} data-testid="place-note" data-place="device">
       <MonitorSmartphone className="size-3.5 shrink-0" aria-hidden /> Works on this device. Your files are not uploaded.
     </p>
   ) : (
     <p className={clsx("flex items-center justify-center gap-1.5 text-center text-xs text-amber-700", className)} data-testid="place-note" data-place="server">
-      <Server className="size-3.5 shrink-0" aria-hidden /> This tool still sends your files to the server of this development build.
+      <Server className="size-3.5 shrink-0" aria-hidden /> {task ? "With what you have chosen, this task still sends your files to the server of this development build." : "This tool still sends your files to the server of this development build."}
     </p>
   );
 }
@@ -96,18 +95,26 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   const [payload, setPayloadState] = useState<WorkspacePayload>(EMPTY_PAYLOAD);
   const latestPayload = useRef<WorkspacePayload>(EMPTY_PAYLOAD);
   /**
-   * The views report what they contribute to the task from an effect, after each of their own
-   * renders. The newest value is kept in a ref (what a submit uses) and copied into state as a
-   * transition: an urgent update here would follow every keystroke with a second synchronous
-   * render, and React aborts ("Maximum update depth exceeded") when fifty of those pile up
-   * during very fast input.
+   * The views report what they contribute to the task from a layout effect, in each of their own
+   * renders: the newest value is in a ref (what a submit uses) before the browser paints, so a
+   * task is never started with what a view showed a moment ago. The copy in state, from which the
+   * button and the memory line are drawn, follows as a transition: an urgent update here would
+   * follow every keystroke with a second synchronous render, and React aborts ("Maximum update
+   * depth exceeded") when fifty of those pile up during very fast input. Only whether the task
+   * can be started at all is copied at once: it changes rarely, and the button must not offer
+   * for a moment what `submit` would not do.
    */
   const setPayload = useCallback((next: WorkspacePayload) => {
-    if (samePayload(latestPayload.current, next)) {
+    const before = latestPayload.current;
+    if (samePayload(before, next)) {
       return;
     }
     latestPayload.current = next;
-    startTransition(() => setPayloadState(next));
+    if (before.ready !== next.ready) {
+      setPayloadState(next);
+    } else {
+      startTransition(() => setPayloadState(next));
+    }
   }, []);
   const job = useJob();
   const [dismissedPrompts, setDismissedPrompts] = useState<Set<string>>(new Set());
@@ -274,9 +281,22 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   // How much memory the task would take on this device, against what the device may give it:
   // up to half runs, up to the whole asks first, more is refused before anything is read.
   const totalBytes = items.reduce((sum, item) => sum + item.size, 0);
+  // What the page knows besides the sizes: how many pages a file has (it has opened the files for
+  // their previews; the tool that needs the number works on one file at a time, so the longest
+  // file counts), and the pictures that go with the task - the one of the option form (a
+  // watermark) and those a view placed itself (the pictures of the editor, with their pixels).
+  const pageCount = Math.max(0, ...items.map((item) => pdfStates[item.localId]?.pages ?? 0));
+  const assetPicture = local && assetItem?.status === "ready" && assetItem.kind === "image" ? assetItem : null;
+  const facts: JobFacts = useMemo(
+    () => ({
+      pages: pageCount || undefined,
+      pictures: [...(payload.pictures ?? []), ...(assetPicture ? [{ bytes: assetPicture.size, kind: pictureKind(assetPicture.file) }] : [])],
+    }),
+    [pageCount, payload.pictures, assetPicture],
+  );
   // What a task is asked to do counts as well: pages drawn at 300 dots per inch need more than
-  // at 96, and cropping looks at the pages only when it is asked to find the margins itself.
-  const { mode: chosenMode, quality: chosenQuality, dpi: chosenDpi } = values as Record<string, unknown>;
+  // at 96, cropping looks at the pages only when it is asked to find the margins itself, and
+  // pages that become pictures are held until the last one is drawn.
   const meter = useMemo(() => {
     if (!local || goesToServer || !device || totalBytes === 0 || !isLocalTool(tool.slug)) {
       return null;
@@ -284,16 +304,26 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
     const estimateBytes = estimatePeakBytes(
       tool.slug,
       items.map((item) => item.size),
-      { mode: chosenMode, quality: chosenQuality, dpi: chosenDpi },
+      { ...values, ...payload.options },
+      facts,
     );
     return { estimateBytes, budgetBytes: device.budgetBytes, verdict: assess(estimateBytes, device.budgetBytes) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the sizes of the files are what counts, not the list itself
-  }, [local, goesToServer, device, totalBytes, items.length, tool.slug, chosenMode, chosenQuality, chosenDpi]);
-  const sizeProblem = meter?.verdict === "refuse" ? "These files are too large for this device." : null;
+  }, [local, goesToServer, device, totalBytes, items.length, tool.slug, values, payload.options, facts]);
+  // What makes a task large is said where it is known: the pictures that were placed, or the
+  // pages that are to become pictures - a visitor can change those without another file.
+  const withPictures = (facts.pictures?.length ?? 0) > 0;
+  const pagesAsPictures = tool.slug === "flatten-pdf" && needsPages(tool.slug, { ...values, ...payload.options });
+  const tooLarge = pagesAsPictures
+    ? "Too large for this device: every page becomes a picture, and the result is held until the last one is drawn. Choose a lower resolution, or split the document first."
+    : withPictures
+      ? "Too large for this device. Use smaller pictures - a JPEG needs the least - or a smaller file."
+      : "Too large for this device. Use fewer or smaller files.";
+  const sizeProblem = meter?.verdict === "refuse" ? (pagesAsPictures || withPictures ? "This task is too large for this device." : "These files are too large for this device.") : null;
   const problem = fileProblem ?? sizeProblem ?? optionProblem ?? payloadProblem;
 
   const submit = () => {
-    // The ref holds what the view reported last, even if the state copy is a frame behind.
+    // The ref holds what the view reported in its last render, even where the copy in state is behind.
     const current = latestPayload.current;
     if (problem || busy || !(current.ready || certificateOnly)) {
       return;
@@ -304,8 +334,12 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
     }
     const sendsFiles = !isHtml || (current.options.source as { type?: string } | undefined)?.type === "file";
     const files = sendsFiles ? items.filter((item) => item.status === "ready" && (item.local || item.uploadId)) : [];
-    const jobAssets = assetField && assetItem?.status === "ready" && assets[assetField.key] ? { [assetField.assetKey]: assetItem } : {};
-    void job.start({ tool, files, assets: jobAssets, uploadedAssets: { ...current.assets }, options: { ...submittedValues(tool, values, assets), ...current.options } });
+    // The files that accompany the task: the one of the option form (a watermark) and those a
+    // view placed itself (the pictures of the editor), each under the name the engine knows it by.
+    const jobAssets = { ...(current.localAssets ?? {}), ...(assetField && assetItem?.status === "ready" && assets[assetField.key] ? { [assetField.assetKey]: assetItem } : {}) };
+    // The pictures as the view reported them last; the pages as they are known now.
+    const known: JobFacts = { pages: facts.pages, pictures: [...(current.pictures ?? []), ...(assetPicture ? [{ bytes: assetPicture.size, kind: pictureKind(assetPicture.file) }] : [])] };
+    void job.start({ tool, files, assets: jobAssets, uploadedAssets: { ...current.assets }, options: { ...submittedValues(tool, values, assets), ...current.options }, facts: known });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -459,7 +493,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   } else if (workspace.type === "crop" && singleItem) {
     view = <CropView key={singleItem.localId} pdf={singleState} mode={String(values.mode ?? "box")} busy={busy} onPayload={setPayload} />;
   } else if (workspace.type === "forms" && singleItem) {
-    view = <FormsView key={singleItem.localId} item={singleItem} pdf={singleState} busy={busy} onPayload={setPayload} />;
+    view = <FormsView key={singleItem.localId} item={singleItem} pdf={singleState} local={local} busy={busy} onPayload={setPayload} />;
   } else if (workspace.type === "html") {
     view = <HtmlSource uploads={uploads} busy={busy} chromium={limits.capabilities.chromium} onPayload={setPayload} />;
   } else {
@@ -580,10 +614,10 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
                   <ProgressBar value={meter.estimateBytes / meter.budgetBytes} tone={meter.verdict === "run" ? "emerald" : meter.verdict === "warn" ? "brand" : "red"} />
                 </div>
                 {meter.verdict === "warn" ? <p className="mt-2 text-xs font-medium text-amber-700">Large for this device: you are asked before it starts.</p> : null}
-                {meter.verdict === "refuse" ? <p className="mt-2 text-xs font-medium text-red-700">Too large for this device. Use fewer or smaller files.</p> : null}
+                {meter.verdict === "refuse" ? <p className="mt-2 text-xs font-medium text-red-700">{tooLarge}</p> : null}
               </div>
             ) : null}
-            {STATIC_BUILD ? null : <PlaceNote local={local && !goesToServer} className="mt-3" />}
+            {STATIC_BUILD ? null : <PlaceNote local={local && !goesToServer} task={goesToServer} className="mt-3" />}
           </div>
         </aside>
       </div>

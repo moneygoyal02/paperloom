@@ -42,12 +42,12 @@ export class Session {
     addFrames(name: string): void;
     add(name: string, data: InputBuffer, password?: string | null): void;
     /**
-     * The same for a picture whose frames were pushed.
+     * The same for a picture whose frames were pushed; one that could not be decoded has none, and the tool refuses it.
      */
     assetFrames(key: string, name: string): void;
     /**
-     * A JPEG file that is used, not worked on - the picture of a watermark. Check it with
-     * `InputBuffer.inspectJpeg` first.
+     * A JPEG file that is used, not worked on: the picture of a watermark, or one that is
+     * placed on a page. The tool it is given to refuses a file it cannot use.
      */
     assetJpeg(key: string, name: string, data: InputBuffer): void;
     /**
@@ -150,6 +150,13 @@ export function documentInfo(name: string, data: InputBuffer, password?: string 
 export function engineVersion(): string;
 
 /**
+ * The fields of the form of a PDF, as JSON: `fields` - each with its name, kind, page, place
+ * and value -, `xfa` and `pages`. Asked of a module that has the tools for forms; the core
+ * alone does not know what a form is.
+ */
+export function formFields(name: string, data: InputBuffer, password?: string | null): string;
+
+/**
  * The most the engine has held since the peak was last reset.
  */
 export function memoryPeak(): number;
@@ -206,6 +213,7 @@ export interface InitOutput {
     readonly diagnosticRelease: () => void;
     readonly documentInfo: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly engineVersion: () => [number, number];
+    readonly formFields: (a: number, b: number, c: number, d: number, e: number) => [number, number, number, number];
     readonly inputbuffer_append: (a: number, b: number, c: number) => void;
     readonly inputbuffer_inspectJpeg: (a: number) => [number, number];
     readonly inputbuffer_length: (a: number) => number;

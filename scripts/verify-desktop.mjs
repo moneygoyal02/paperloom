@@ -24,7 +24,7 @@
 // --no-control leaves it out and says so in the report).
 //
 // The report of each browser is written to the folder of the step that is being verified,
-// docs/verification/phase-3a/ (--out for another folder). The folders of earlier steps are
+// docs/verification/phase-3b/ (--out for another folder). The folders of earlier steps are
 // their records and are not written to again.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -50,7 +50,7 @@ function option(name, fallback) {
 const flag = (name) => process.argv.includes(`--${name}`);
 
 const wanted = option("browsers", "chrome,edge,brave").split(",").filter(Boolean);
-const target = option("out", join(projectRoot, "docs", "verification", "phase-3a"));
+const target = option("out", join(projectRoot, "docs", "verification", "phase-3b"));
 const port = Number(option("port", "4173"));
 const sinkPort = Number(option("sink-port", "4174"));
 const heavy = !flag("light");
@@ -619,12 +619,23 @@ const AFTER_THE_FILES = [
   { what: "router data of a page of the site", test: /^\/[^?]*\.txt\?_rsc=[\w-]+$/ },
 ];
 
+/**
+ * The window the tools are used in: the same in every browser, and wide enough for the layout of
+ * a computer (the options beside the files). Without it each driver takes a size of its own -
+ * 800 by 600 in one, 1280 by 720 in the other - and the browsers would be shown two layouts.
+ * The layouts of a tablet and a phone are walked by the browser test (tests/ui/smoke.mjs).
+ */
+const WALK_WINDOW = { width: 1280, height: 720 };
+
+/** Where the picture of a page goes whose run failed: beside the other working files, not into the report. */
+const failures = join(projectRoot, "tests", ".tmp", "verify-failures");
+
 async function walkTheTools(driver, id) {
   const folders = resultFolders(join(work, `results-${id}`));
   const outcomes = [];
   for (const scenario of SCENARIOS) {
     const record = newRecord();
-    const outcome = { id: scenario.id, tool: scenario.tool, title: scenario.title, covers: scenario.covers, draws: scenario.draws === true, status: "pass" };
+    const outcome = { id: scenario.id, tool: scenario.tool, title: scenario.title, covers: scenario.covers, draws: scenario.draws === true, places: scenario.places === true, status: "pass" };
     const logStart = readServerLog().length;
     const sinkStart = sinkHits.length;
     let chosenAt = null;
@@ -632,6 +643,7 @@ async function walkTheTools(driver, id) {
     const started = Date.now();
     try {
       page = await driver.newPage();
+      await (driver.kind === "playwright" ? page.setViewportSize(WALK_WINDOW) : page.setViewport(WALK_WINDOW));
       observe(page, record);
       const ui = new Ui(page, {
         kind: driver.kind,
@@ -644,6 +656,15 @@ async function walkTheTools(driver, id) {
     } catch (error) {
       outcome.status = "fail";
       outcome.error = String(error?.message ?? error).slice(0, 600);
+      // What the page looked like when it failed, for whoever looks into it. (WebKit's driver
+      // puts a style sheet into the page for a picture, which the policy of the page refuses and
+      // reports: in a run that has failed already, that report is one line more.)
+      try {
+        mkdirSync(failures, { recursive: true });
+        await page?.screenshot({ path: join(failures, `${id}-${scenario.id}.png`) });
+      } catch {
+        // A picture is a convenience, not a result.
+      }
     }
     outcome.milliseconds = Date.now() - started;
     // What is still on its way arrives in the records before they are read.
@@ -725,7 +746,7 @@ async function verify(id) {
     const linkedTools = [...links].map((href) => new URL(href, site).pathname.slice(1)).filter((slug) => /^[a-z0-9]+(-[a-z0-9]+)+$/.test(slug) && !["engine-check", "verification-build"].includes(slug));
     const foreignTools = [...new Set(linkedTools)].filter((slug) => !LOCAL_TOOL_SLUGS.includes(slug));
     const missingTools = LOCAL_TOOL_SLUGS.filter((slug) => !builtFiles.has(`/${slug}.html`) || !linkedTools.includes(slug));
-    const serverTools = ["compress-pdf", "pdf-to-word", "pdf-to-excel", "pdf-to-pdfa", "word-to-pdf", "edit-pdf", "sign-pdf", "html-to-pdf"].filter((slug) => builtFiles.has(`/${slug}.html`));
+    const serverTools = ["compress-pdf", "pdf-to-word", "pdf-to-excel", "pdf-to-pdfa", "word-to-pdf", "redact-pdf", "sign-pdf", "html-to-pdf"].filter((slug) => builtFiles.has(`/${slug}.html`));
     step(`The build holds the ${LOCAL_TOOL_SLUGS.length} local tools and no other tool`, foreignTools.length === 0 && missingTools.length === 0 && serverTools.length === 0, `not local: ${[...foreignTools, ...serverTools].join(", ")}; missing: ${missingTools.join(", ")}`, { tools: LOCAL_TOOL_SLUGS });
     // PDF to TXT is the tool with a choice that still needs a server (recognising the text of scans): this build must not offer it.
     await visitor.goto(`${site}/pdf-to-txt`, { waitUntil: driver.kind === "playwright" ? "networkidle" : "networkidle0", timeout: 60_000 });
@@ -857,6 +878,7 @@ async function verify(id) {
       const covered = new Set(outcomes.filter((outcome) => outcome.status === "pass" && (outcome.told?.outputs?.length ?? 0) > 0).map((outcome) => outcome.tool));
       const withoutRun = LOCAL_TOOL_SLUGS.filter((slug) => !covered.has(slug));
       step(`Each of the ${LOCAL_TOOL_SLUGS.length} local tools runs from choosing files to reading the result`, withoutRun.length === 0, `no complete run for: ${withoutRun.join(", ")}`, {
+        window: `${WALK_WINDOW.width} x ${WALK_WINDOW.height}`,
         runs: outcomes.length,
         results: outcomes.reduce((sum, outcome) => sum + (outcome.told?.outputs?.length ?? 0), 0),
         seconds: Math.round(outcomes.reduce((sum, outcome) => sum + outcome.milliseconds, 0) / 1000),
@@ -872,17 +894,25 @@ async function verify(id) {
       const late = outcomes.flatMap((outcome) => outcome.notAllowedAfterTheFilesWereChosen.map((address) => `${outcome.id}: ${address}`));
       const kinds = Object.fromEntries(AFTER_THE_FILES.map((kind) => [kind.what, [...new Set(outcomes.flatMap((outcome) => outcome.fetchedAfterTheFilesWereChosen.filter((address) => kind.test.test(address))))].sort()]));
       step("After the files are chosen, a page fetches only engine modules and fonts, scripts of the build, and data of the site's own pages", late.length === 0, late.slice(0, 6).join(" | "), kinds);
-      // The module that draws pages is five times the size of the core and holds it: a task fetches one of the two.
+      // Three modules run tasks, and each of the two larger ones holds the core: a task fetches
+      // one of them. The module that draws pages is five times the size of the core; the module
+      // of the tools that put something on pages is a little larger than the core.
+      const moduleOf = (outcome) => (outcome.draws ? "render" : outcome.places ? "edit" : "core");
+      const whatItDoes = { render: "has to see the pages", edit: "puts something on pages", core: "does neither" };
       const wrongModule = outcomes
-        .filter((outcome) => outcome.engineModules.includes(outcome.draws ? "core" : "render"))
-        .map((outcome) => `${outcome.id} (${outcome.draws ? "draws pages" : "does not draw pages"}): ${outcome.engineModules.join(", ")}`);
-      const drawing = outcomes.filter((outcome) => outcome.draws);
+        .filter((outcome) => ["core", "edit", "render"].some((module) => module !== moduleOf(outcome) && outcome.engineModules.includes(module)))
+        .map((outcome) => `${outcome.id} (${whatItDoes[moduleOf(outcome)]}): ${outcome.engineModules.join(", ")}`);
+      const fetchedBy = (module) => outcomes.filter((outcome) => moduleOf(outcome) === module && outcome.engineModules.includes(module)).length;
       step(
-        "A task that does not have to see the pages never fetches the module that draws them, and a task that has to fetches that module instead of the core",
-        wrongModule.length === 0 && drawing.some((outcome) => outcome.engineModules.includes("render")),
-        wrongModule.join(" | ") || "no scenario fetched the module that draws pages",
+        "A task fetches one of the three modules that run tasks, and the right one: the one that draws pages only where pages have to be seen, the one of the tools that put something on pages only for those, the core for everything else",
+        wrongModule.length === 0 && fetchedBy("render") > 0 && fetchedBy("edit") > 0 && fetchedBy("core") > 0,
+        wrongModule.join(" | ") || `runs that fetched their module: core ${fetchedBy("core")}, edit ${fetchedBy("edit")}, render ${fetchedBy("render")}`,
         { modulesByScenario: Object.fromEntries(outcomes.map((outcome) => [outcome.id, outcome.engineModules])) },
       );
+      // Two things a local tool cannot do yet need a server, and this build has none: the pages
+      // must not offer them. (Recognising the text of scans is checked on the page of PDF to TXT above.)
+      const editor = outcomes.find((outcome) => outcome.id === "edit-pdf");
+      step("Edit PDF offers no eraser: taking content out of a page is not part of this build", editor?.told?.eraserOffered === false, editor ? `eraserOffered: ${JSON.stringify(editor.told?.eraserOffered)}` : "the scenario did not run");
       const found = outcomes.flatMap((outcome) => outcome.markers.map((marker) => `${outcome.id}: ${marker}`));
       step(`None of the ${marked.markers.length} markers - names, text, details and passwords of the files, and what was typed - occurs in any address, header or body`, found.length === 0, found.slice(0, 6).join(" | "), {
         markers: marked.markers.length,

@@ -11,6 +11,14 @@ a tool that draws them does. So real ones are made here:
   scan-64.pdf                  a scan of 38 sheets: A4 at 300 dpi, grey, JPEG
   plan-a0.pdf                  one sheet of A0 with lines and labels, as a building plan has them
   text-5000.pdf                5,000 pages of text
+  reviewed-64.pdf              album-64.pdf after a review: remarks of five kinds on every page,
+                               and a form with two fields on each
+  photo-12mp.jpg, .png, .webp  one photograph of 12 megapixels, as a camera stores it and as
+                               programs do that keep every pixel - what a visitor places on a page
+  photo-12mp-rgba.png          the same, fading out towards one side (see-through pixels)
+  drawing-12mp.png             a drawing of 12 megapixels with see-through ground: few colours,
+                               so its file is tiny and says nothing about its pixels
+  screenshot-4k.png            a screen of 3840 x 2160 pixels with lines of "text"
 
 A development tool: PyMuPDF, Pillow and numpy are not part of the product. The files are not kept
 in the repository; the same call writes the same files again.
@@ -22,7 +30,7 @@ from pathlib import Path
 
 import numpy
 import pymupdf
-from PIL import Image
+from PIL import Image, ImageDraw
 
 target = Path(sys.argv[1])
 target.mkdir(parents=True, exist_ok=True)
@@ -121,12 +129,71 @@ def text(name: str, pages: int) -> None:
     save(document, name)
 
 
+def reviewed(name: str, source: str) -> None:
+    """The album with what a reviewer leaves on it, and a form: for the tools that fill and flatten."""
+    document = pymupdf.open(target / source)
+    for number, page in enumerate(document, start=1):
+        caption = page.search_for("Photograph")
+        if caption:
+            page.add_highlight_annot(caption[0])
+        page.add_text_annot((60, 50), f"Check picture {number}")
+        page.add_rect_annot(pymupdf.Rect(100, 100, 300, 220))
+        page.add_ink_annot([[(320, 300), (360, 330), (400, 290), (440, 340)]])
+        page.add_freetext_annot(pymupdf.Rect(500, 60, 760, 100), "A typed remark", fontsize=12)
+        title = pymupdf.Widget()
+        title.field_name = f"caption-{number}"
+        title.field_type = pymupdf.PDF_WIDGET_TYPE_TEXT
+        title.rect = pymupdf.Rect(300, 552, 600, 572)
+        title.field_value = ""
+        page.add_widget(title)
+        keep = pymupdf.Widget()
+        keep.field_name = f"keep-{number}"
+        keep.field_type = pymupdf.PDF_WIDGET_TYPE_CHECKBOX
+        keep.rect = pymupdf.Rect(620, 552, 640, 572)
+        keep.field_value = False
+        page.add_widget(keep)
+    save(document, name)
+
+
+def picture(name: str) -> None:
+    packed = photograph(4000, 3000, 77)
+    again = io.BytesIO()
+    if name == "photo-12mp.png":
+        Image.open(io.BytesIO(packed)).save(again, "PNG", compress_level=3)
+    elif name == "photo-12mp.webp":
+        Image.open(io.BytesIO(packed)).save(again, "WEBP", quality=85)
+    elif name == "photo-12mp-rgba.png":
+        fading = Image.open(io.BytesIO(packed)).convert("RGBA")
+        fading.putalpha(Image.linear_gradient("L").resize(fading.size))
+        fading.save(again, "PNG", compress_level=3)
+    elif name == "drawing-12mp.png":
+        drawing = Image.new("RGBA", (4000, 3000), (255, 255, 255, 0))
+        pen = ImageDraw.Draw(drawing)
+        for index in range(40):
+            left, top = 80 * index, 60 * index
+            pen.rectangle([left, top, left + 900, top + 500], fill=(30 * (index % 8), 90, 200 - 4 * index, 255 if index % 3 else 128))
+        drawing.save(again, "PNG", compress_level=6)
+    elif name == "screenshot-4k.png":
+        screen = Image.new("RGB", (3840, 2160), (250, 250, 252))
+        pen = ImageDraw.Draw(screen)
+        for row in range(60):
+            pen.rectangle([40, 30 + row * 35, 40 + (row * 97) % 3000 + 400, 50 + row * 35], fill=(40, 40, 60))
+        screen.save(again, "PNG", compress_level=6)
+    if again.tell():
+        packed = again.getvalue()
+    (target / name).write_bytes(packed)
+    print(f"{name}: {len(packed) / 1_000_000:.2f} MB")
+
+
 wanted = {
     "album-16.pdf": lambda: album("album-16.pdf", 16),
     "album-64.pdf": lambda: album("album-64.pdf", 64),
     "scan-64.pdf": lambda: scan("scan-64.pdf", 38),
     "plan-a0.pdf": lambda: plan("plan-a0.pdf"),
     "text-5000.pdf": lambda: text("text-5000.pdf", 5000),
+    # After album-64.pdf, which it is made of.
+    "reviewed-64.pdf": lambda: reviewed("reviewed-64.pdf", "album-64.pdf"),
+    **{name: (lambda name=name: picture(name)) for name in ["photo-12mp.jpg", "photo-12mp.png", "photo-12mp.webp", "photo-12mp-rgba.png", "drawing-12mp.png", "screenshot-4k.png"]},
 }
 for name, make in wanted.items():
     if not (target / name).exists():

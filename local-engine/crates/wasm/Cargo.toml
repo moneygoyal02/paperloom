@@ -9,6 +9,9 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [features]
+# Never switched on here: the name of what the bindings hold only for the modules that have the
+# tools for forms (crates/wasm-edit, crates/wasm-render). This module is the core alone.
+edit = []
 # See the feature of the same name in crates/core.
 trace-alloc = ["paperloom-core/trace-alloc"]
 

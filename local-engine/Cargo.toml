@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/core",
+    "crates/edit",
     "crates/images",
     "crates/fonts",
     "crates/brotli",
@@ -10,12 +11,14 @@ members = [
     "crates/stringprep-shim",
     "crates/render",
     "crates/wasm",
+    "crates/wasm-edit",
     "crates/wasm-render",
     "crates/cli",
 ]
 # The browser bindings only make sense for the WebAssembly target; they are built by name.
 default-members = [
     "crates/core",
+    "crates/edit",
     "crates/render",
     "crates/images",
     "crates/fonts",

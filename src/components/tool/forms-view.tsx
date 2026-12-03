@@ -4,14 +4,16 @@
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { EngineError } from "@/engine/protocol";
 import { cn } from "@/lib/cn";
 
 import { renderPage } from "../pdf/pdfjs";
 import { useFitWidth } from "../pdf/use-fit-width";
 import { api, RequestError } from "../providers";
 import { Alert, IconButton, Spinner } from "../ui";
+import { engineClient } from "./local-engine";
 import type { PdfState } from "./use-pdf-documents";
 import type { UploadItem } from "./use-uploads";
 import type { WorkspacePayload } from "./workspace-types";
@@ -35,7 +37,7 @@ interface FormField {
 
 type Values = Record<string, string | boolean>;
 
-export function FormsView({ item, pdf, busy, onPayload }: { item: UploadItem; pdf: PdfState | undefined; busy: boolean; onPayload: (payload: WorkspacePayload) => void }) {
+export function FormsView({ item, pdf, local, busy, onPayload }: { item: UploadItem; pdf: PdfState | undefined; local: boolean; busy: boolean; onPayload: (payload: WorkspacePayload) => void }) {
   const document = pdf?.status === "ready" ? pdf.document : null;
   const [fields, setFields] = useState<FormField[] | null>(null);
   const [xfa, setXfa] = useState(false);
@@ -47,15 +49,20 @@ export function FormsView({ item, pdf, busy, onPayload }: { item: UploadItem; pd
   const [frame, fitWidth, measured] = useFitWidth({ minimum: 260, maximum: 900, initial: 720 });
   const canvas = useRef<HTMLCanvasElement>(null);
 
-  // Ask the engine which fields the document has.
+  // Ask the engine which fields the document has. The same question either way: a tool that
+  // works on this device asks the local engine, and the file stays where it is.
+  const file = item.file;
   useEffect(() => {
-    if (!item.uploadId || pdf?.status !== "ready") {
+    if (pdf?.status !== "ready" || (!local && !item.uploadId)) {
       return;
     }
     let cancelled = false;
     setFields(null);
     setProblem(null);
-    api<{ fields: FormField[]; xfa: boolean }>("/api/inspect", { body: { uploadId: item.uploadId, password: item.password ?? undefined, action: "form-fields" } })
+    const asked = local
+      ? engineClient().then((client) => client.ask("form-fields", { blob: file, name: file.name, password: item.password ?? undefined }).done as unknown as Promise<{ fields: FormField[]; xfa: boolean }>)
+      : api<{ fields: FormField[]; xfa: boolean }>("/api/inspect", { body: { uploadId: item.uploadId, password: item.password ?? undefined, action: "form-fields" } });
+    asked
       .then((data) => {
         if (cancelled) {
           return;
@@ -83,13 +90,13 @@ export function FormsView({ item, pdf, busy, onPayload }: { item: UploadItem; pd
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          setProblem(error instanceof RequestError ? error.message : "The form could not be read.");
+          setProblem(error instanceof RequestError || error instanceof EngineError ? error.message : "The form could not be read.");
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [item.uploadId, item.password, pdf?.status]);
+  }, [local, file, item.uploadId, item.password, pdf?.status]);
 
   useEffect(() => {
     if (!document || !canvas.current || !fields?.length || !measured) {
@@ -112,7 +119,8 @@ export function FormsView({ item, pdf, busy, onPayload }: { item: UploadItem; pd
 
   const fillable = useMemo(() => (fields ?? []).filter((field) => !field.readOnly && ["text", "checkbox", "radio", "select", "list"].includes(field.type)), [fields]);
 
-  useEffect(() => {
+  // Reported before the browser paints, so that a task is never started with the values of a moment ago.
+  useLayoutEffect(() => {
     if (fields === null) {
       onPayload({ options: {}, assets: {}, ready: false, hint: problem ?? "Reading the form…" });
       return;

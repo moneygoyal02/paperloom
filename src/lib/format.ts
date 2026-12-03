@@ -91,6 +91,20 @@ export function parsePageList(text: string, pageCount: number): number[] | null 
   return pages;
 }
 
+/**
+ * A moment as a PDF writes it, in the time of the place it is given for: `D:20261203142500+01'00'`.
+ * `minutesAhead` is how far that place is ahead of Greenwich; a browser knows it for its own
+ * place (`-date.getTimezoneOffset()`), which is what a remark on a page should carry.
+ */
+export function pdfDate(moment: Date, minutesAhead = -moment.getTimezoneOffset()): string {
+  const two = (value: number): string => String(Math.trunc(Math.abs(value))).padStart(2, "0");
+  // The clock of that place, read off a moment that Greenwich shows it as.
+  const shown = new Date(moment.getTime() + minutesAhead * 60_000);
+  const zone = minutesAhead === 0 ? "Z" : `${minutesAhead > 0 ? "+" : "-"}${two(minutesAhead / 60)}'${two(minutesAhead % 60)}'`;
+  const year = String(shown.getUTCFullYear()).padStart(4, "0");
+  return `D:${year}${two(shown.getUTCMonth() + 1)}${two(shown.getUTCDate())}${two(shown.getUTCHours())}${two(shown.getUTCMinutes())}${two(shown.getUTCSeconds())}${zone}`;
+}
+
 /** "2 hours", "45 minutes", "3 days": how long files are kept. */
 export function formatRetention(minutes: number): string {
   if (minutes % 1440 === 0) {

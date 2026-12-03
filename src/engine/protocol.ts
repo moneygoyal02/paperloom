@@ -29,28 +29,96 @@ export const LOCAL_TOOLS = [
   "pdf-to-jpg",
   "pdf-to-png",
   "pdf-to-txt",
+  "edit-pdf",
+  "add-text",
+  "add-images",
+  "add-shapes",
+  "add-signatures",
+  "highlight-text",
+  "draw-on-pdf",
+  "add-annotations",
+  "fill-pdf-forms",
+  "flatten-pdf",
 ] as const;
 
 export type LocalTool = (typeof LOCAL_TOOLS)[number];
 
 /**
- * The module that runs a job. Every tool that only rearranges, marks or protects a PDF runs in
- * the core. A tool that has to see what a page shows - to draw it, or to read its text - runs in
- * the module that can draw pages. That module is several times the size of the core and holds
- * the core as well, so a job fetches one of the two, never both; and a tool of the core never
- * fetches the larger one.
+ * The module that runs a job. There are three, and each of the two larger ones holds the core as
+ * well, so a job fetches exactly one of them:
+ *
+ * - `core`: every tool that only rearranges, marks or protects a PDF.
+ * - `edit`: the tools that put something on pages - the editor, the form filler, Flatten PDF.
+ *   They are a module of their own so that the core does not grow by what they need.
+ * - `render`: a job that has to see what a page shows - to draw it, or to read its text. That
+ *   module is several times the size of the others. It holds the tools of `edit` too, for the
+ *   two of their jobs that have to see the pages (`needsPages`); every other job of theirs
+ *   never fetches it.
  */
-export type EngineKind = "core" | "render";
+export type EngineKind = "core" | "edit" | "render";
 
 const RENDER_TOOLS: ReadonlySet<string> = new Set(["pdf-to-jpg", "pdf-to-png", "pdf-to-txt"]);
 
-export function engineKindOf(tool: string, options: Record<string, unknown>): EngineKind {
-  // Trimming white margins automatically is the one way of cropping that has to look at the pages.
-  return RENDER_TOOLS.has(tool) || (tool === "crop-pdf" && options.mode === "auto") ? "render" : "core";
+/** The tools of the editor: they place the elements a visitor put on the pages of one PDF. */
+export const EDITOR_TOOLS: ReadonlySet<string> = new Set(["edit-pdf", "add-text", "add-images", "add-shapes", "add-signatures", "highlight-text", "draw-on-pdf", "add-annotations"]);
+
+/** Everything the module `edit` is fetched for: its tools, and the question about a form. */
+const EDIT_TOOLS: ReadonlySet<string> = new Set([...EDITOR_TOOLS, "fill-pdf-forms", "flatten-pdf", "form-fields"]);
+
+/** The kinds of element that are marks on text: they follow its lines. */
+const MARKS: ReadonlySet<string> = new Set(["highlight", "underline", "strikeout"]);
+
+/** A yes/no option as the engine reads it (`opt_bool` in local-engine/crates/core/src/options.rs). */
+function isSwitchedOn(value: unknown): boolean {
+  if (typeof value === "boolean") {
+    return value;
+  }
+  if (typeof value === "number") {
+    return value !== 0;
+  }
+  if (typeof value === "string") {
+    return ["1", "true", "yes", "on"].includes(value.trim().toLowerCase());
+  }
+  if (Array.isArray(value)) {
+    return value.length > 0;
+  }
+  return typeof value === "object" && value !== null && Object.keys(value).length > 0;
 }
 
-/** What the interface asks about a file before a task: can it be opened, and what does it say about itself. */
-export const ENGINE_QUESTIONS = ["describe-pdf", "document-info"] as const;
+/**
+ * Whether a job of the tools that put something on pages has to see the pages: a mark that
+ * follows the text has to read it, and pages that become pictures have to be drawn. The engine
+ * decides the same way (`needs_pages` in local-engine/crates/edit/src/lib.rs); a job that is
+ * sent to the wrong module is refused there.
+ */
+export function needsPages(tool: string, options: Record<string, unknown>): boolean {
+  if (tool === "flatten-pdf") {
+    return isSwitchedOn(options.rasterize);
+  }
+  if (!EDITOR_TOOLS.has(tool)) {
+    return false;
+  }
+  const elements: unknown[] = Array.isArray(options.elements) ? options.elements : [];
+  const marks = elements.some((element) => typeof element === "object" && element !== null && !Array.isArray(element) && MARKS.has((element as { type?: unknown }).type as string));
+  return marks || (tool === "highlight-text" && Array.isArray(options.searches) && options.searches.length > 0);
+}
+
+export function engineKindOf(tool: string, options: Record<string, unknown>): EngineKind {
+  // Trimming white margins automatically is the one way of cropping that has to look at the pages.
+  if (RENDER_TOOLS.has(tool) || (tool === "crop-pdf" && options.mode === "auto")) {
+    return "render";
+  }
+  if (EDIT_TOOLS.has(tool)) {
+    return needsPages(tool, options) ? "render" : "edit";
+  }
+  return "core";
+}
+
+/**
+ * What the interface asks about a file before a task: can it be opened, what does it say about
+ * itself, and which fields does its form have.
+ */
+export const ENGINE_QUESTIONS = ["describe-pdf", "document-info", "form-fields"] as const;
 
 export type EngineQuestion = (typeof ENGINE_QUESTIONS)[number];
 
@@ -68,10 +136,10 @@ export function isEngineQuestion(tool: string): tool is EngineQuestion {
 }
 
 /**
- * The modules of the engine. A job needs `core` or `render` (see `engineKindOf`); the others are
- * fetched by the job that needs them.
+ * The modules of the engine. A job needs `core`, `edit` or `render` (see `engineKindOf`); the
+ * others are fetched by the job that needs them.
  */
-export type EngineModule = "core" | "render" | "images" | "fonts" | "brotli" | "saslprep";
+export type EngineModule = "core" | "edit" | "render" | "images" | "fonts" | "brotli" | "saslprep";
 
 export interface JobFile {
   blob: Blob;
@@ -79,9 +147,9 @@ export interface JobFile {
   password?: string;
 }
 
-/** A file that is used, not worked on: the picture of a watermark. */
+/** A file that is used, not worked on: the picture of a watermark, or one that is placed on a page. */
 export interface JobAsset {
-  /** What it is used as: "watermark". */
+  /** What it is used as: "watermark", or the name by which elements name the picture. */
   key: string;
   blob: Blob;
   name: string;

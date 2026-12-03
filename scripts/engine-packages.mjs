@@ -21,6 +21,7 @@ export const MODULES = {
   fonts: "paperloom-fonts",
   brotli: "paperloom-brotli",
   saslprep: "paperloom-saslprep",
+  edit: "paperloom-wasm-edit",
   render: "paperloom-wasm-render",
 };
 

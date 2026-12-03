@@ -1,0 +1,66 @@
+{
+  "files": [
+    {
+      "file": "form.pdf",
+      "fields": {
+        "local": 7,
+        "server": 7
+      },
+      "differences": []
+    },
+    {
+      "file": "form-kinds.pdf",
+      "fields": {
+        "local": 23,
+        "server": 23
+      },
+      "differences": []
+    },
+    {
+      "file": "form-drawn-by-reader.pdf",
+      "fields": {
+        "local": 4,
+        "server": 4
+      },
+      "differences": [
+        {
+          "about": "name",
+          "what": "fontSize",
+          "local": 11,
+          "server": 0.0
+        },
+        {
+          "about": "address",
+          "what": "fontSize",
+          "local": 11,
+          "server": 0.0
+        },
+        {
+          "about": "member",
+          "what": "onState",
+          "local": "Yes",
+          "server": "True"
+        }
+      ]
+    },
+    {
+      "file": "form-xfa.pdf",
+      "fields": {
+        "local": 0,
+        "server": 0
+      },
+      "differences": []
+    },
+    {
+      "file": "report.pdf",
+      "fields": {
+        "local": 0,
+        "server": 0
+      },
+      "differences": []
+    }
+  ],
+  "fields": 34,
+  "values": 363,
+  "differ": 3
+}

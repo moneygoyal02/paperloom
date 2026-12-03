@@ -9,11 +9,15 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [features]
+default = ["edit"]
+# What only the modules with the tools for forms can be asked (see crates/wasm/src/bindings.rs).
+edit = []
 # See the feature of the same name in crates/core.
 trace-alloc = ["paperloom-core/trace-alloc"]
 
 [dependencies]
 paperloom-core = { path = "../core" }
+paperloom-edit = { path = "../edit" }
 paperloom-render = { path = "../render" }
 wasm-bindgen.workspace = true
 js-sys.workspace = true

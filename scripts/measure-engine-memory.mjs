@@ -1,7 +1,10 @@
 // What the WebAssembly engine needs for jobs of different kinds and sizes, measured in Node with
 // the files that ship (public/engine). Every job runs in a process of its own.
 //
-//   node scripts/measure-engine-memory.mjs [--json file] [--only "to JPG|to PNG"]
+//   node scripts/measure-engine-memory.mjs [--json file] [--only "to JPG|to PNG"] [--step 3b]
+//
+// `--step 3b` takes the jobs of the tools that step 3b made local, and those of other tools
+// that it had reason to measure again.
 //
 // "Peak" is what the engine's allocator counted at most; "memory" is the size of the WebAssembly
 // memories afterwards, which is what the device really gave. The factors in src/engine/limits.ts
@@ -10,6 +13,10 @@
 // The jobs that draw pages need large files with real pictures (`large:album-64.pdf`). They are
 // written by scripts/make-large-render-samples.py, which needs the Python environment of the
 // server engine, into tests/.tmp/large-render the first time they are asked for.
+//
+// A job may say what the page would know about it besides the sizes of its files, because the
+// estimate counts it: `pages`, the pages of its longest file, and the pixels of a picture it
+// places (the third entry of an asset).
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -20,6 +27,30 @@ const largeFiles = join(projectRoot, "tests", ".tmp", "large-render");
 
 /** Megabytes of ten files, small and large in turn. */
 const MIXED_SIZES = [8, 32, 12, 28, 16, 24, 20, 32, 8, 32];
+
+// What the tools that put something on pages are given (the same shapes as scripts/engine-check-cases.mjs).
+const onPages = (pages, make) => Array.from({ length: pages }, (_, index) => make(index + 1)).flat();
+const image = (asset, page) => ({ type: "image", page, x: 0.55, y: 0.1, w: 0.35, h: 0.25, asset });
+/** logo.png is 500 x 500 pixels. A picture is named with its pixels where the page would know them: the editor reads them when a picture is chosen. */
+const LOGO_PIXELS = 500 * 500;
+const SCRIBBLE = Array.from({ length: 200 }, (_, index) => [0.1 + index * 0.004, 0.5 + 0.05 * Math.sin(index / 6)]);
+const PLACED = [
+  { type: "text", page: 1, x: 0.2, y: 0.42, text: "Hello Edit\nSecond line", fontSize: 18, color: "#cc0000", fontFamily: "serif", bold: true },
+  { type: "rect", page: 1, x: 0.1, y: 0.6, w: 0.2, h: 0.1, stroke: "#0044cc", fill: "#ddeeff", strokeWidth: 2 },
+  { type: "ellipse", page: 1, x: 0.4, y: 0.6, w: 0.2, h: 0.1, stroke: "#008800", strokeWidth: 3, opacity: 0.5 },
+  { type: "arrow", page: 1, x1: 0.1, y1: 0.8, x2: 0.5, y2: 0.85, stroke: "#aa00aa", strokeWidth: 2 },
+  { type: "ink", page: 1, strokes: [SCRIBBLE], color: "#111111", strokeWidth: 2 },
+];
+const REMARKS = [
+  { type: "note", page: 1, x: 0.85, y: 0.1, text: "Check totals", color: "#ff9800" },
+  { type: "comment", page: 1, x: 0.1, y: 0.6, w: 0.4, h: 0.06, text: "A typed comment that is long enough to need a second line in its box", fontSize: 12 },
+  { type: "rect", page: 1, x: 0.1, y: 0.7, w: 0.2, h: 0.1, stroke: "#e53935", strokeWidth: 2 },
+  { type: "arrow", page: 1, x1: 0.1, y1: 0.9, x2: 0.4, y2: 0.85 },
+  { type: "ink", page: 2, strokes: [SCRIBBLE], text: "Signed off" },
+];
+/** A signature as the editor hands it over: a PNG file of 96 x 32 pixels inside its element. */
+const DRAWN_SIGNATURE =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAABWklEQVR42u1ZwQ3EIAyDzNAhOlZH61g3xO3QeyFVqEcJMYSqtnTSPSAtsU1oCIEgCIIgCOKNiC2TlnU/0v/vZ4tMYzvEknzCgYBc+RZClnU/0o8EKNSP2HbypL+VBLFMRrjgiTUE6VrxVH8e6wkuOL8jggiZYVFnIhAkpBhoQvPTH2IHiAj1a9xRGos43l4lw+raPGbp3bXPkpnsjUxUrtBWlf6LWaqHmmdF1N5fM04zRkPInUJbnTVinowqvL3qQY1CW9xg2Q419UFGnx5qFtOifG3cUmJQrZZERIn0iFT/3fESaWNrkq7m1xRbVH2asgjXqhWh0Dx+bbG1uqHKAZa9P59rrSOlrQKVJM/u7rQOKCUErdAUy6MtIh4tB89vhdl6UtJrIcg2gKdChxIws2J58+bYsg28D+C1ZZjpUv4F7t07FfrNlYBeCxuRqOEO6JGskQsjCOIJ+AGWw1JbG0AIuQAAAABJRU5ErkJggg==";
 
 const JOBS = [
   { label: "merge: 2 small text files", tool: "merge-pdf", files: [["report.pdf", 1], ["appendix.pdf", 1]], options: {} },
@@ -39,9 +70,12 @@ const JOBS = [
   { label: "protect: 8 x photos in one task", tool: "protect-pdf", files: [["photos.pdf", 8]], options: { password: "x" }, cipher: "platform" },
   { label: "JPEG to PDF: 2 pictures", tool: "jpg-to-pdf", files: [["landscape.jpg", 1], ["phone-photo.jpg", 1]], options: {} },
   { label: "JPEG to PDF: 100 pictures", tool: "jpg-to-pdf", files: [["landscape.jpg", 100]], options: {} },
-  { label: "PNG, WebP, GIF to PDF", tool: "png-to-pdf", files: [["logo.png", 1], ["picture.webp", 1], ["banner.gif", 1]], options: {} },
-  { label: "TIFF (fax, 1.4 MB) to PDF", tool: "png-to-pdf", files: [["fax.tiff", 1]], options: {} },
-  { label: "TIFF (fax) x 8 to PDF", tool: "png-to-pdf", files: [["fax.tiff", 8]], options: {} },
+  // (`step: "3b"`: measured again in step 3b, which changed how a picture is unpacked.)
+  { label: "PNG, WebP, GIF to PDF", tool: "png-to-pdf", files: [["logo.png", 1], ["picture.webp", 1], ["banner.gif", 1]], options: {}, step: "3b" },
+  { label: "TIFF (fax, 1.4 MB) to PDF", tool: "png-to-pdf", files: [["fax.tiff", 1]], options: {}, step: "3b" },
+  { label: "TIFF (fax) x 8 to PDF", tool: "png-to-pdf", files: [["fax.tiff", 8]], options: {}, step: "3b" },
+  { label: "PNG to PDF: 12 MP photo", tool: "png-to-pdf", files: [["large:photo-12mp.png", 1]], options: {}, step: "3b" },
+  { label: "PNG to PDF: 12 MP, see-through", tool: "png-to-pdf", files: [["large:photo-12mp-rgba.png", 1]], options: {}, step: "3b" },
   // The tools of step 2b. One file of photos (8 MB), one of scans (11.6 MB, stored without
   // compression) and one of text (600 pages, 0.5 MB) go through each kind of tool.
   { label: "split: photos, every page", tool: "split-pdf", files: [["photos.pdf", 1]], options: { mode: "each" } },
@@ -154,17 +188,92 @@ const JOBS = [
   // One sheet of A0, eight times the page the estimate assumes.
   { label: "sheet of A0 to PNG, 150 dpi", tool: "pdf-to-png", files: [["large:plan-a0.pdf", 1]], options: { quality: "normal" } },
   { label: "sheet of A0 to JPG, 300 dpi", tool: "pdf-to-jpg", files: [["large:plan-a0.pdf", 1]], options: { quality: "high" } },
+  // ------------------------------------------------------------------ the tools that put something on pages
+  // Small files first: what the tools need at least.
+  { label: "edit: text, shapes, a drawing", tool: "edit-pdf", files: [["report.pdf", 1]], options: { elements: PLACED } },
+  { label: "edit: a logo and a photo on photos", tool: "edit-pdf", files: [["photos.pdf", 1]], assets: [["logo", "logo.png", LOGO_PIXELS], ["photo", "landscape.jpg"]], options: { elements: [...PLACED, image("logo", 1), image("photo", 2)] } },
+  { label: "add text: on each of 600 pages", tool: "add-text", files: [["large-600-pages.pdf", 1]], options: { elements: onPages(600, (page) => ({ type: "text", page, x: 0.1, y: 0.05, text: `Checked, page ${page}`, fontSize: 12 })) } },
+  { label: "add text: other alphabets", tool: "add-text", files: [["photos.pdf", 1]], options: { elements: [{ type: "text", page: 1, x: 0.1, y: 0.1, text: "Проверено - 確認済み - Ελέγχθηκε", fontSize: 16 }] } },
+  { label: "add images: logo on scans", tool: "add-images", files: [["scanned.pdf", 1]], assets: [["logo", "logo.png", LOGO_PIXELS]], options: { elements: onPages(3, (page) => image("logo", page)) } },
+  { label: "add images: 12 MP photo (JPEG)", tool: "add-images", files: [["photos.pdf", 1]], assets: [["photo", "large:photo-12mp.jpg"]], options: { elements: [image("photo", 1)] } },
+  { label: "add images: 12 MP photo (PNG)", tool: "add-images", files: [["photos.pdf", 1]], assets: [["photo", "large:photo-12mp.png", 12_000_000]], options: { elements: [image("photo", 1)] } },
+  { label: "add images: 12 MP PNG on 4 pages", tool: "add-images", files: [["photos.pdf", 1]], assets: [["photo", "large:photo-12mp.png", 12_000_000]], options: { elements: onPages(4, (page) => image("photo", page)) } },
+  { label: "add images: JPEG of 8 MB", tool: "add-images", files: [["photos.pdf", 1]], assets: [["photo", "picture:8"]], options: { elements: [image("photo", 1)] } },
+  // One picture of each kind on a small file: what a picture costs. A photograph kept pixel for
+  // pixel is the dearest; a drawing or a screenshot of as many pixels packs to almost nothing.
+  { label: "picture: 12 MP photo, see-through", tool: "add-images", files: [["report.pdf", 1]], assets: [["photo", "large:photo-12mp-rgba.png", 12_000_000]], options: { elements: [image("photo", 1)] } },
+  { label: "picture: 12 MP photo, WebP", tool: "add-images", files: [["report.pdf", 1]], assets: [["photo", "large:photo-12mp.webp", 12_000_000]], options: { elements: [image("photo", 1)] } },
+  { label: "picture: 12 MP drawing", tool: "add-images", files: [["report.pdf", 1]], assets: [["photo", "large:drawing-12mp.png", 12_000_000]], options: { elements: [image("photo", 1)] } },
+  { label: "picture: screenshot of 8 MP", tool: "add-images", files: [["report.pdf", 1]], assets: [["photo", "large:screenshot-4k.png", 3840 * 2160]], options: { elements: [image("photo", 1)] } },
+  // The same without what the page knows of it: only the size of the file is left to go by.
+  { label: "picture: 12 MP photo, pixels unknown", tool: "add-images", files: [["report.pdf", 1]], assets: [["photo", "large:photo-12mp.png"]], options: { elements: [image("photo", 1)] } },
+  { label: "picture: drawing, pixels unknown", tool: "add-images", files: [["report.pdf", 1]], assets: [["photo", "large:drawing-12mp.png"]], options: { elements: [image("photo", 1)] } },
+  { label: "watermark: 12 MP photo (PNG)", tool: "add-watermark", files: [["photos.pdf", 1]], assets: [["watermark", "large:photo-12mp.png"]], options: { type: "image" }, step: "3b" },
+  { label: "add shapes: on each of 600 pages", tool: "add-shapes", files: [["large-600-pages.pdf", 1]], options: { elements: onPages(600, (page) => ({ type: "rect", page, x: 0.1, y: 0.1, w: 0.3, h: 0.1, stroke: "#0044cc", fill: "#ddeeff" })) } },
+  { label: "signatures: drawn, with a date", tool: "add-signatures", files: [["report.pdf", 1]], options: { elements: [{ type: "image", page: 1, x: 0.5, y: 0.8, w: 0.3, h: 0.1, dataUrl: DRAWN_SIGNATURE }, { type: "text", page: 1, x: 0.5, y: 0.92, text: "3 December 2026" }] } },
+  { label: "signatures: a photo of one (PNG)", tool: "add-signatures", files: [["photos.pdf", 1]], assets: [["mine", "large:photo-12mp.png", 12_000_000]], options: { elements: [{ type: "image", page: 1, x: 0.5, y: 0.8, w: 0.3, h: 0.1, asset: "mine" }] } },
+  { label: "highlight: a phrase in the report", tool: "highlight-text", files: [["report.pdf", 1]], options: { searches: ["committee"] } },
+  { label: "highlight: a phrase in 600 pages", tool: "highlight-text", files: [["large-600-pages.pdf", 1]], options: { searches: ["stayed flat"] } },
+  { label: "highlight: drawn marks, 600 pages", tool: "highlight-text", files: [["large-600-pages.pdf", 1]], options: { elements: onPages(600, (page) => ({ type: "highlight", page, x: 0.08, y: 0.08, w: 0.6, h: 0.03 })) } },
+  { label: "draw: on scans", tool: "draw-on-pdf", files: [["scanned.pdf", 1]], options: { elements: onPages(3, (page) => ({ type: "ink", page, strokes: [SCRIBBLE], color: "#cc0000", strokeWidth: 3 })) } },
+  { label: "remarks: notes, comments, shapes", tool: "add-annotations", files: [["report.pdf", 1]], options: { elements: REMARKS, author: "Reviewer One" } },
+  { label: "remarks: with marks on the text", tool: "add-annotations", files: [["report.pdf", 1]], options: { elements: [...REMARKS, { type: "underline", page: 1, x: 0.1, y: 0.2, w: 0.5, h: 0.03 }] } },
+  { label: "fill: the sample form", tool: "fill-pdf-forms", files: [["form.pdf", 1]], options: { values: { full_name: "Ada Lovelace", notes: "First line\nSecond line", subscribe: true } } },
+  { label: "fill: every kind of field", tool: "fill-pdf-forms", files: [["form-kinds.pdf", 1]], options: { values: { "person.first": "Ada", remarks: "A remark that is long enough to be broken into lines.", agree: true, size: "L", city: "Reykjavík" }, flatten: true } },
+  { label: "fields of a form", tool: "form-fields", files: [["form-kinds.pdf", 1]], options: {} },
+  { label: "flatten: remarks", tool: "flatten-pdf", files: [["annotated.pdf", 1]], options: {} },
+  { label: "flatten: a form", tool: "flatten-pdf", files: [["form-kinds.pdf", 1]], options: {} },
+  { label: "flatten to pictures: report", tool: "flatten-pdf", files: [["report.pdf", 1]], pages: 3, options: { rasterize: true } },
+  { label: "flatten to pictures: photos, 200", tool: "flatten-pdf", files: [["photos.pdf", 1]], pages: 4, options: { rasterize: true } },
+  { label: "flatten to pictures: scans, 300", tool: "flatten-pdf", files: [["scanned.pdf", 1]], pages: 3, options: { rasterize: true, dpi: 300 } },
+  { label: "flatten to pictures: 600 pages, 96", tool: "flatten-pdf", files: [["large-600-pages.pdf", 1]], pages: 600, options: { rasterize: true, dpi: 96 } },
+  // Large files. `synthetic:64` is enough where the pages are not looked at; where they are, the
+  // album of photographs is used (64 MB, 26 pages), and the same album after a review, with a
+  // form on it (`large:reviewed-64.pdf`: 130 remarks, 52 fields).
+  { label: "large: edit 64 MB, no pictures", tool: "edit-pdf", files: [["synthetic:64", 1]], options: { elements: PLACED } },
+  { label: "large: edit 64 MB, 12 MP PNG", tool: "edit-pdf", files: [["synthetic:64", 1]], assets: [["photo", "large:photo-12mp.png", 12_000_000]], options: { elements: [...PLACED, image("photo", 2)] } },
+  { label: "large: add text to 64 MB", tool: "add-text", files: [["synthetic:64", 1]], options: { elements: onPages(32, (page) => ({ type: "text", page, x: 0.1, y: 0.05, text: `Checked, page ${page}` })) } },
+  { label: "large: add text to 128 MB", tool: "add-text", files: [["synthetic:128", 1]], options: { elements: [{ type: "text", page: 1, x: 0.1, y: 0.05, text: "Checked" }] } },
+  { label: "large: 12 MP JPEG on 64 MB", tool: "add-images", files: [["synthetic:64", 1]], assets: [["photo", "large:photo-12mp.jpg"]], options: { elements: [image("photo", 1)] } },
+  { label: "large: 12 MP PNG on 64 MB", tool: "add-images", files: [["synthetic:64", 1]], assets: [["photo", "large:photo-12mp.png", 12_000_000]], options: { elements: [image("photo", 1)] } },
+  { label: "large: JPEG of 32 MB on 64 MB", tool: "add-images", files: [["synthetic:64", 1]], assets: [["photo", "picture:32"]], options: { elements: [image("photo", 1)] } },
+  { label: "large: shapes on 64 MB", tool: "add-shapes", files: [["synthetic:64", 1]], options: { elements: onPages(32, (page) => ({ type: "ellipse", page, x: 0.2, y: 0.2, w: 0.3, h: 0.2 })) } },
+  { label: "large: signature on 64 MB", tool: "add-signatures", files: [["synthetic:64", 1]], options: { elements: [{ type: "image", page: 32, x: 0.5, y: 0.8, w: 0.3, h: 0.1, dataUrl: DRAWN_SIGNATURE }] } },
+  { label: "large: drawing on 64 MB", tool: "draw-on-pdf", files: [["synthetic:64", 1]], options: { elements: onPages(32, (page) => ({ type: "ink", page, strokes: [SCRIBBLE] })) } },
+  { label: "large: remarks on 64 MB", tool: "add-annotations", files: [["synthetic:64", 1]], options: { elements: onPages(32, (page) => [{ type: "note", page, x: 0.8, y: 0.1, text: `Remark ${page}` }, { type: "comment", page, x: 0.1, y: 0.5, w: 0.4, h: 0.06, text: "A typed comment" }]) } },
+  { label: "large: drawn marks, album 64 MB", tool: "highlight-text", files: [["large:album-64.pdf", 1]], options: { elements: onPages(26, (page) => ({ type: "highlight", page, x: 0.03, y: 0.93, w: 0.5, h: 0.04 })) } },
+  { label: "large: a phrase in album 64 MB", tool: "highlight-text", files: [["large:album-64.pdf", 1]], options: { searches: ["Photograph"] } },
+  { label: "large: a phrase in scan 64 MB", tool: "highlight-text", files: [["large:scan-64.pdf", 1]], options: { searches: ["Photograph"] } },
+  { label: "large: a phrase in 5000 pages", tool: "highlight-text", files: [["large:text-5000.pdf", 1]], options: { searches: ["Page"] } },
+  { label: "large: marks as remarks, album", tool: "add-annotations", files: [["large:album-64.pdf", 1]], options: { elements: onPages(26, (page) => ({ type: "underline", page, x: 0.03, y: 0.93, w: 0.5, h: 0.04 })) } },
+  { label: "large: fill the form of 64 MB", tool: "fill-pdf-forms", files: [["large:reviewed-64.pdf", 1]], options: { values: Object.fromEntries(onPages(26, (page) => [[`caption-${page}`, `Picture ${page}, kept`], [`keep-${page}`, true]])) } },
+  { label: "large: fill and lock 64 MB", tool: "fill-pdf-forms", files: [["large:reviewed-64.pdf", 1]], options: { values: { "caption-1": "The first one" }, flatten: true } },
+  { label: "large: fields of 64 MB", tool: "form-fields", files: [["large:reviewed-64.pdf", 1]], options: {} },
+  { label: "large: flatten 64 MB", tool: "flatten-pdf", files: [["large:reviewed-64.pdf", 1]], options: {} },
+  { label: "large: flatten 3 x 64 MB", tool: "flatten-pdf", files: [["large:reviewed-64.pdf", 3]], options: {} },
+  { label: "large: album to pictures, 200", tool: "flatten-pdf", files: [["large:reviewed-64.pdf", 1]], pages: 26, options: { rasterize: true } },
+  { label: "large: album to pictures, 300", tool: "flatten-pdf", files: [["large:album-64.pdf", 1]], pages: 26, options: { rasterize: true, dpi: 300 } },
+  { label: "large: scan to pictures, 200", tool: "flatten-pdf", files: [["large:scan-64.pdf", 1]], pages: 38, options: { rasterize: true } },
+  { label: "large: scan to pictures, 600", tool: "flatten-pdf", files: [["large:scan-64.pdf", 1]], pages: 38, options: { rasterize: true, dpi: 600 } },
+  { label: "large: 5000 pages to pictures, 72", tool: "flatten-pdf", files: [["large:text-5000.pdf", 1]], pages: 5000, options: { rasterize: true, dpi: 72 } },
+  { label: "sheet of A0 to pictures, 200", tool: "flatten-pdf", files: [["large:plan-a0.pdf", 1]], pages: 1, options: { rasterize: true } },
 ];
 
 // What the page would assume for a job (src/engine/limits.ts) does not cover files of text and
 // structure, as said there, nor a sheet that is larger than A3: the engine's own limit guards
 // those. Every other row has to stay within its estimate, and the script ends with an error if
 // one does not.
-const NOT_COVERED = /600 pages|5000 pages|small text|sheet of A0/;
+const NOT_COVERED = /600 pages|5000 pages(?! to pictures)|small text|sheet of A0|drawing, pixels unknown/;
+
+/** The tools that step 3b made local, and the question that goes with them. */
+const STEP_3B = new Set(["edit-pdf", "add-text", "add-images", "add-shapes", "add-signatures", "highlight-text", "draw-on-pdf", "add-annotations", "fill-pdf-forms", "flatten-pdf", "form-fields"]);
 
 const only = process.argv.indexOf("--only");
-const chosen = only > 0 && process.argv[only + 1] ? JOBS.filter((job) => new RegExp(process.argv[only + 1]).test(job.label)) : JOBS;
-if (chosen.some((job) => job.files.some(([name]) => name.startsWith("large:") && !existsSync(join(largeFiles, name.slice("large:".length)))))) {
+const step = process.argv.indexOf("--step");
+const ofStep = step > 0 && process.argv[step + 1] === "3b" ? JOBS.filter((job) => STEP_3B.has(job.tool) || job.step === "3b") : JOBS;
+const chosen = only > 0 && process.argv[only + 1] ? ofStep.filter((job) => new RegExp(process.argv[only + 1]).test(job.label)) : ofStep;
+const namedBy = (job) => [...job.files.map(([name]) => name), ...(job.assets ?? []).map(([, name]) => name)];
+if (chosen.some((job) => namedBy(job).some((name) => name.startsWith("large:") && !existsSync(join(largeFiles, name.slice("large:".length)))))) {
   const windows = process.platform === "win32";
   const python = join(projectRoot, "engine", ".venv", windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
   console.log("writing the large files for the jobs that draw pages (about a minute)");
@@ -177,10 +286,11 @@ const rows = [];
 // what was measured stays within it.
 console.log(`${"job".padEnd(34)} ${"input".padStart(7)} ${"output".padStart(7)} ${"peak".padStart(7)} ${"memory".padStart(7)}  factor      ms  ${"estimate".padStart(8)}`);
 for (const job of chosen) {
-  const completed = spawnSync(process.execPath, ["--import", "tsx", join(projectRoot, "tests", "engine", "measure-job.ts"), JSON.stringify(job)], { cwd: projectRoot, encoding: "utf8" });
-  const line = completed.stdout.trim().split("\n").pop() ?? "";
+  // The job goes in by standard input: one with an element on each of 600 pages is longer than a command line may be.
+  const completed = spawnSync(process.execPath, ["--import", "tsx", join(projectRoot, "tests", "engine", "measure-job.ts"), "-"], { cwd: projectRoot, encoding: "utf8", input: JSON.stringify(job), maxBuffer: 64 * 1024 * 1024 });
+  const line = (completed.stdout ?? "").trim().split("\n").pop() ?? "";
   if (!line.startsWith("{")) {
-    console.log(`${job.label.padEnd(34)} failed: ${(completed.stderr || completed.stdout).trim().split("\n").slice(-2).join(" ")}`);
+    console.log(`${job.label.padEnd(34)} failed: ${(completed.stderr || completed.stdout || String(completed.error ?? "")).trim().split("\n").slice(-2).join(" ")}`);
     rows.push({ label: job.label, failed: true });
     continue;
   }

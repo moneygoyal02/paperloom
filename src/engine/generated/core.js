@@ -121,7 +121,7 @@ export class Session {
         }
     }
     /**
-     * The same for a picture whose frames were pushed.
+     * The same for a picture whose frames were pushed; one that could not be decoded has none, and the tool refuses it.
      * @param {string} key
      * @param {string} name
      */
@@ -143,8 +143,8 @@ export class Session {
         }
     }
     /**
-     * A JPEG file that is used, not worked on - the picture of a watermark. Check it with
-     * `InputBuffer.inspectJpeg` first.
+     * A JPEG file that is used, not worked on: the picture of a watermark, or one that is
+     * placed on a page. The tool it is given to refuses a file it cannot use.
      * @param {string} key
      * @param {string} name
      * @param {InputBuffer} data

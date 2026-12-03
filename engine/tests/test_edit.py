@@ -23,7 +23,7 @@ def _find(page: pymupdf.Page, phrase: str) -> pymupdf.Rect:
 # --------------------------------------------------------------------------- edit-pdf
 
 
-def test_edit_pdf_applies_every_element_type(run, text_pdf, signature_png):
+def _every_element_type(run, text_pdf, signature_png, *, erase: bool):
     source = pymupdf.open(str(text_pdf))
     heading = _find(source[0], "Alpha page 1")
     body = _find(source[0], "Quarterly revenue")
@@ -41,11 +41,16 @@ def test_edit_pdf_applies_every_element_type(run, text_pdf, signature_png):
         {"type": "highlight", "page": 1, "x": (body.x0 - 1) / width, "y": (body.y0 - 1) / height, "w": (body.width + 2) / width, "h": (body.height + 2) / height},
         {"type": "note", "page": 2, "x": 0.8, "y": 0.1, "text": "Please double-check this page"},
     ]
+    if not erase:
+        elements = elements[1:]
     result = run.run("edit-pdf", [text_pdf], {"elements": elements})
     document = open_checked(result.path)
     first = document[0]
     text = first.get_text()
-    assert "Alpha page 1" not in text, "erased text must be gone from the file"
+    if erase:
+        assert "Alpha page 1" not in text, "erased text must be gone from the file"
+    else:
+        assert "Alpha page 1" in text
     assert "Quarterly revenue" in text
     placed = _find(first, "Hello Edit")
     assert abs(placed.x0 - 0.2 * width) < 2 and abs(placed.y0 - 0.5 * height) < 5
@@ -53,7 +58,9 @@ def test_edit_pdf_applies_every_element_type(run, text_pdf, signature_png):
     assert abs((second_line.y0 - placed.y0) - 18 * 1.2) < 1.5
     span = next(span for block in first.get_text("dict")["blocks"] for line in block.get("lines", []) for span in line["spans"] if "Hello Edit" in span["text"])
     assert span["color"] == 0xCC0000 and abs(span["size"] - 18) < 0.1
-    assert "Roman" in span["font"] and "Bold" in span["font"]  # the serif bold face of the standard 14 fonts
+    # The serif bold face of the standard 14 fonts: named "Times-Bold" where a reader brings it
+    # itself, and after the font that stands in for it ("NimbusRoman-Bold") where it is in the file.
+    assert ("Roman" in span["font"] or "Times" in span["font"]) and "Bold" in span["font"]
 
     drawings = first.get_drawings()
     fills = {tuple(round(channel, 2) for channel in drawing["fill"]) for drawing in drawings if drawing.get("fill")}
@@ -71,8 +78,19 @@ def test_edit_pdf_applies_every_element_type(run, text_pdf, signature_png):
     second = document[1]
     notes = list(second.annots())
     assert len(notes) == 1 and notes[0].type[1] == "Text" and notes[0].info["content"] == "Please double-check this page"
-    assert result.stats["applied"] == 10
+    assert result.stats["applied"] == len(elements)
+    assert result.stats["elements"]["text"] == 1 and result.stats["elements"]["note"] == 1
     document.close()
+
+
+def test_edit_pdf_applies_every_element_type(run, text_pdf, signature_png):
+    _every_element_type(run, text_pdf, signature_png, erase=True)
+
+
+def test_edit_pdf_applies_every_element_type_without_the_eraser(run, text_pdf, signature_png):
+    # The eraser takes content out of the page, which only the engine of the server does so far.
+    # Everything else an edited page can get is the same job without it, for both engines.
+    _every_element_type(run, text_pdf, signature_png, erase=False)
 
 
 def test_added_text_lands_where_the_user_sees_it_on_rotated_pages(run, rotated_pdf):

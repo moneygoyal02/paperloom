@@ -9,7 +9,9 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { JobFacts } from "@/engine/limits";
 import { EngineError, isLocalTool, LOCAL_CODES } from "@/engine/protocol";
+import { pdfDate } from "@/lib/format";
 import { needsServer } from "@/lib/tools/registry";
 import type { ToolDefinition } from "@/lib/tools/types";
 
@@ -69,6 +71,8 @@ export interface JobRequest {
   /** Attachments a view has uploaded itself (server path only), by the name the engine looks them up by. */
   uploadedAssets: Record<string, string>;
   options: Record<string, unknown>;
+  /** What the page knows besides the sizes of the files - their pages, the pixels of the pictures: for the estimate of a task on this device. */
+  facts?: JobFacts;
   /** The visitor has confirmed a task that is large for this device. */
   accepted?: boolean;
 }
@@ -104,6 +108,12 @@ function localView(tool: string, files: UploadItem[], began: number, progress: n
 }
 
 const failed = (code: string, message: string, detail: Record<string, unknown> = {}): JobState => ({ phase: "failed", error: { code, message, detail } });
+
+/**
+ * The tools that can leave remarks on a page - marks, notes, comments. A remark says when it was
+ * made, and the engine has no clock: the time of this device is handed to it with the task.
+ */
+const MAKES_REMARKS: ReadonlySet<string> = new Set(["edit-pdf", "highlight-text", "add-annotations"]);
 
 export function useJob() {
   const [state, setState] = useState<JobState>({ phase: "idle" });
@@ -149,7 +159,7 @@ export function useJob() {
 
       // Does the task fit this device? Up to half of what the device may give it runs; up to the
       // whole the visitor decides; above that it is refused before anything is read.
-      const admission = client.admit(tool.slug, jobFiles, request.options);
+      const admission = client.admit(tool.slug, jobFiles, request.options, request.facts);
       if (admission.verdict === "refuse") {
         setState(
           failed(
@@ -166,8 +176,10 @@ export function useJob() {
       }
 
       setState({ phase: "running", job: localView(tool.slug, files, began, 0, "Starting") });
-      const running = client.run(tool.slug, jobFiles, request.options, {
+      const options = MAKES_REMARKS.has(tool.slug) ? { ...request.options, now: pdfDate(new Date(began)) } : request.options;
+      const running = client.run(tool.slug, jobFiles, options, {
         assets,
+        facts: request.facts,
         accepted: true,
         onProgress: (fraction, message) => {
           if (run.current === token) {

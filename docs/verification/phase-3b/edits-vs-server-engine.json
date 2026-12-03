@@ -1,0 +1,5688 @@
+{
+  "jobs": [
+    {
+      "id": "edit-text-shapes-and-a-drawing",
+      "tool": "edit-pdf",
+      "stats": {
+        "local": {
+          "pages": 3,
+          "elements": {
+            "text": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "line": 1,
+            "arrow": 1,
+            "ink": 1
+          },
+          "searchMatches": 0,
+          "applied": 6
+        },
+        "server": {
+          "pages": 3,
+          "elements": {
+            "text": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "line": 1,
+            "arrow": 1,
+            "ink": 1
+          },
+          "searchMatches": 0,
+          "applied": 6
+        }
+      },
+      "files": {
+        "local": [
+          "report-edited.pdf"
+        ],
+        "server": [
+          "report-edited.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "report-edited.pdf",
+          "page": 1,
+          "mean": 0.453,
+          "clearly": 0.0036
+        },
+        {
+          "file": "report-edited.pdf",
+          "page": 2,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "report-edited.pdf",
+          "page": 3,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "edit-everything-but-the-eraser",
+      "tool": "edit-pdf",
+      "stats": {
+        "local": {
+          "pages": 3,
+          "elements": {
+            "text": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "line": 1,
+            "arrow": 1,
+            "ink": 1,
+            "image": 1,
+            "highlight": 1,
+            "underline": 1,
+            "note": 1,
+            "strikeout": 1
+          },
+          "searchMatches": 0,
+          "applied": 11
+        },
+        "server": {
+          "pages": 3,
+          "elements": {
+            "text": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "line": 1,
+            "arrow": 1,
+            "ink": 1,
+            "image": 1,
+            "highlight": 1,
+            "underline": 1,
+            "note": 1,
+            "strikeout": 1
+          },
+          "searchMatches": 0,
+          "applied": 11
+        }
+      },
+      "files": {
+        "local": [
+          "report-edited.pdf"
+        ],
+        "server": [
+          "report-edited.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "report-edited.pdf",
+          "page": 1,
+          "mean": 0.706,
+          "clearly": 0.00359
+        },
+        {
+          "file": "report-edited.pdf",
+          "page": 2,
+          "mean": 0.116,
+          "clearly": 0.0005
+        },
+        {
+          "file": "report-edited.pdf",
+          "page": 3,
+          "mean": 0.034,
+          "clearly": 0.00019
+        }
+      ]
+    },
+    {
+      "id": "text-on-turned-pages",
+      "tool": "add-text",
+      "stats": {
+        "local": {
+          "pages": 4,
+          "elements": {
+            "text": 4
+          },
+          "searchMatches": 0,
+          "applied": 4
+        },
+        "server": {
+          "pages": 4,
+          "elements": {
+            "text": 4
+          },
+          "searchMatches": 0,
+          "applied": 4
+        }
+      },
+      "files": {
+        "local": [
+          "rotated-text.pdf"
+        ],
+        "server": [
+          "rotated-text.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "rotated-text.pdf",
+          "page": 1,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "rotated-text.pdf",
+          "page": 2,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "rotated-text.pdf",
+          "page": 3,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "rotated-text.pdf",
+          "page": 4,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "text-in-every-face",
+      "tool": "add-text",
+      "stats": {
+        "local": {
+          "pages": 12,
+          "elements": {
+            "text": 5
+          },
+          "searchMatches": 0,
+          "applied": 5
+        },
+        "server": {
+          "pages": 12,
+          "elements": {
+            "text": 5
+          },
+          "searchMatches": 0,
+          "applied": 5
+        }
+      },
+      "files": {
+        "local": [
+          "mixed-sizes-text.pdf"
+        ],
+        "server": [
+          "mixed-sizes-text.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "mixed-sizes-text.pdf",
+          "page": 1,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-text.pdf",
+          "page": 2,
+          "mean": 0.958,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-text.pdf",
+          "page": 3,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-text.pdf",
+          "page": 4,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-text.pdf",
+          "page": 5,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-text.pdf",
+          "page": 6,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-text.pdf",
+          "page": 7,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-text.pdf",
+          "page": 8,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-text.pdf",
+          "page": 9,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-text.pdf",
+          "page": 10,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-text.pdf",
+          "page": 11,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-text.pdf",
+          "page": 12,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "text-in-other-alphabets",
+      "tool": "add-text",
+      "stats": {
+        "local": {
+          "pages": 3,
+          "elements": {
+            "text": 2
+          },
+          "searchMatches": 0,
+          "applied": 2
+        },
+        "server": {
+          "pages": 3,
+          "elements": {
+            "text": 2
+          },
+          "searchMatches": 0,
+          "applied": 2
+        }
+      },
+      "files": {
+        "local": [
+          "report-text.pdf"
+        ],
+        "server": [
+          "report-text.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "report-text.pdf",
+          "page": 1,
+          "mean": 0.598,
+          "clearly": 0.00328
+        },
+        {
+          "file": "report-text.pdf",
+          "page": 2,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "report-text.pdf",
+          "page": 3,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "text-keeps-protection",
+      "tool": "add-text",
+      "stats": {
+        "local": {
+          "pages": 3,
+          "elements": {
+            "text": 1
+          },
+          "searchMatches": 0,
+          "applied": 1
+        },
+        "server": {
+          "pages": 3,
+          "elements": {
+            "text": 1
+          },
+          "searchMatches": 0,
+          "applied": 1
+        }
+      },
+      "files": {
+        "local": [
+          "locked-text.pdf"
+        ],
+        "server": [
+          "locked-text.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "locked-text.pdf",
+          "page": 1,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "locked-text.pdf",
+          "page": 2,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "locked-text.pdf",
+          "page": 3,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "images-of-four-kinds",
+      "tool": "add-images",
+      "stats": {
+        "local": {
+          "pages": 12,
+          "elements": {
+            "image": 5
+          },
+          "searchMatches": 0,
+          "applied": 5
+        },
+        "server": {
+          "pages": 12,
+          "elements": {
+            "image": 5
+          },
+          "searchMatches": 0,
+          "applied": 5
+        }
+      },
+      "files": {
+        "local": [
+          "mixed-sizes-images.pdf"
+        ],
+        "server": [
+          "mixed-sizes-images.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "mixed-sizes-images.pdf",
+          "page": 1,
+          "mean": 5.994,
+          "clearly": 0.03425
+        },
+        {
+          "file": "mixed-sizes-images.pdf",
+          "page": 2,
+          "mean": 0.004,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-images.pdf",
+          "page": 3,
+          "mean": 2.987,
+          "clearly": 0.03377
+        },
+        {
+          "file": "mixed-sizes-images.pdf",
+          "page": 4,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-images.pdf",
+          "page": 5,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-images.pdf",
+          "page": 6,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-images.pdf",
+          "page": 7,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-images.pdf",
+          "page": 8,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-images.pdf",
+          "page": 9,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-images.pdf",
+          "page": 10,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-images.pdf",
+          "page": 11,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "mixed-sizes-images.pdf",
+          "page": 12,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "images-jpeg-as-it-is",
+      "tool": "add-images",
+      "stats": {
+        "local": {
+          "pages": 3,
+          "elements": {
+            "image": 1
+          },
+          "searchMatches": 0,
+          "applied": 1
+        },
+        "server": {
+          "pages": 3,
+          "elements": {
+            "image": 1
+          },
+          "searchMatches": 0,
+          "applied": 1
+        }
+      },
+      "files": {
+        "local": [
+          "report-images.pdf"
+        ],
+        "server": [
+          "report-images.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "report-images.pdf",
+          "page": 1,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "report-images.pdf",
+          "page": 2,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "report-images.pdf",
+          "page": 3,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "shapes-of-every-kind",
+      "tool": "add-shapes",
+      "stats": {
+        "local": {
+          "pages": 3,
+          "elements": {
+            "rect": 2,
+            "ellipse": 1,
+            "line": 1,
+            "arrow": 1
+          },
+          "searchMatches": 0,
+          "applied": 5
+        },
+        "server": {
+          "pages": 3,
+          "elements": {
+            "rect": 2,
+            "ellipse": 1,
+            "line": 1,
+            "arrow": 1
+          },
+          "searchMatches": 0,
+          "applied": 5
+        }
+      },
+      "files": {
+        "local": [
+          "report-shapes.pdf"
+        ],
+        "server": [
+          "report-shapes.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "report-shapes.pdf",
+          "page": 1,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "report-shapes.pdf",
+          "page": 2,
+          "mean": 0.618,
+          "clearly": 0.00515
+        },
+        {
+          "file": "report-shapes.pdf",
+          "page": 3,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "drawing-by-hand",
+      "tool": "draw-on-pdf",
+      "stats": {
+        "local": {
+          "pages": 4,
+          "elements": {
+            "ink": 2
+          },
+          "searchMatches": 0,
+          "applied": 2
+        },
+        "server": {
+          "pages": 4,
+          "elements": {
+            "ink": 2
+          },
+          "searchMatches": 0,
+          "applied": 2
+        }
+      },
+      "files": {
+        "local": [
+          "rotated-drawing.pdf"
+        ],
+        "server": [
+          "rotated-drawing.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "rotated-drawing.pdf",
+          "page": 1,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "rotated-drawing.pdf",
+          "page": 2,
+          "mean": 0.001,
+          "clearly": 0.0
+        },
+        {
+          "file": "rotated-drawing.pdf",
+          "page": 3,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "rotated-drawing.pdf",
+          "page": 4,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "signature-drawn-and-dated",
+      "tool": "add-signatures",
+      "stats": {
+        "local": {
+          "pages": 3,
+          "elements": {
+            "image": 2,
+            "text": 1
+          },
+          "searchMatches": 0,
+          "applied": 3
+        },
+        "server": {
+          "pages": 3,
+          "elements": {
+            "image": 2,
+            "text": 1
+          },
+          "searchMatches": 0,
+          "applied": 3
+        }
+      },
+      "files": {
+        "local": [
+          "report-signed.pdf"
+        ],
+        "server": [
+          "report-signed.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "report-signed.pdf",
+          "page": 1,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "report-signed.pdf",
+          "page": 2,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "report-signed.pdf",
+          "page": 3,
+          "mean": 0.001,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "highlight-under-dragged-boxes",
+      "tool": "highlight-text",
+      "stats": {
+        "local": {
+          "pages": 3,
+          "elements": {
+            "highlight": 2,
+            "underline": 1,
+            "strikeout": 1
+          },
+          "searchMatches": 0,
+          "applied": 4
+        },
+        "server": {
+          "pages": 3,
+          "elements": {
+            "highlight": 2,
+            "underline": 1,
+            "strikeout": 1
+          },
+          "searchMatches": 0,
+          "applied": 4
+        }
+      },
+      "files": {
+        "local": [
+          "report-highlighted.pdf"
+        ],
+        "server": [
+          "report-highlighted.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "report-highlighted.pdf",
+          "page": 1,
+          "mean": 0.332,
+          "clearly": 0.00192
+        },
+        {
+          "file": "report-highlighted.pdf",
+          "page": 2,
+          "mean": 0.052,
+          "clearly": 0.0
+        },
+        {
+          "file": "report-highlighted.pdf",
+          "page": 3,
+          "mean": 0.156,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "highlight-every-occurrence",
+      "tool": "highlight-text",
+      "stats": {
+        "local": {
+          "pages": 3,
+          "elements": {},
+          "searchMatches": 9,
+          "applied": 9
+        },
+        "server": {
+          "pages": 3,
+          "elements": {},
+          "searchMatches": 9,
+          "applied": 9
+        }
+      },
+      "files": {
+        "local": [
+          "report-highlighted.pdf"
+        ],
+        "server": [
+          "report-highlighted.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "report-highlighted.pdf",
+          "page": 1,
+          "mean": 0.055,
+          "clearly": 0.0
+        },
+        {
+          "file": "report-highlighted.pdf",
+          "page": 2,
+          "mean": 0.055,
+          "clearly": 0.0
+        },
+        {
+          "file": "report-highlighted.pdf",
+          "page": 3,
+          "mean": 0.055,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "highlight-in-other-scripts",
+      "tool": "highlight-text",
+      "stats": {
+        "local": {
+          "pages": 1,
+          "elements": {},
+          "searchMatches": 5,
+          "applied": 5
+        },
+        "server": {
+          "pages": 1,
+          "elements": {},
+          "searchMatches": 10,
+          "applied": 10
+        }
+      },
+      "files": {
+        "local": [
+          "scripts-highlighted.pdf"
+        ],
+        "server": [
+          "scripts-highlighted.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "scripts-highlighted.pdf",
+          "page": 1,
+          "mean": 0.109,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "highlight-on-turned-lines-and-pages",
+      "tool": "highlight-text",
+      "stats": {
+        "local": {
+          "pages": 4,
+          "elements": {},
+          "searchMatches": 21,
+          "applied": 21
+        },
+        "server": {
+          "pages": 4,
+          "elements": {},
+          "searchMatches": 21,
+          "applied": 21
+        }
+      },
+      "files": {
+        "local": [
+          "turned-text-highlighted.pdf"
+        ],
+        "server": [
+          "turned-text-highlighted.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "turned-text-highlighted.pdf",
+          "page": 1,
+          "mean": 0.109,
+          "clearly": 0.00011
+        },
+        {
+          "file": "turned-text-highlighted.pdf",
+          "page": 2,
+          "mean": 0.055,
+          "clearly": 2e-05
+        },
+        {
+          "file": "turned-text-highlighted.pdf",
+          "page": 3,
+          "mean": 0.055,
+          "clearly": 2e-05
+        },
+        {
+          "file": "turned-text-highlighted.pdf",
+          "page": 4,
+          "mean": 0.052,
+          "clearly": 1e-05
+        }
+      ]
+    },
+    {
+      "id": "highlight-in-columns",
+      "tool": "highlight-text",
+      "stats": {
+        "local": {
+          "pages": 1,
+          "elements": {},
+          "searchMatches": 6,
+          "applied": 6
+        },
+        "server": {
+          "pages": 1,
+          "elements": {},
+          "searchMatches": 18,
+          "applied": 18
+        }
+      },
+      "files": {
+        "local": [
+          "columns-highlighted.pdf"
+        ],
+        "server": [
+          "columns-highlighted.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "columns-highlighted.pdf",
+          "page": 1,
+          "mean": 0.184,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "highlight-600-pages",
+      "tool": "highlight-text",
+      "stats": {
+        "local": {
+          "pages": 600,
+          "elements": {},
+          "searchMatches": 2400,
+          "applied": 2400
+        },
+        "server": {
+          "pages": 600,
+          "elements": {},
+          "searchMatches": 2400,
+          "applied": 2400
+        }
+      },
+      "files": {
+        "local": [
+          "large-600-pages-highlighted.pdf"
+        ],
+        "server": [
+          "large-600-pages-highlighted.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 1,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 2,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 3,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 4,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 5,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 6,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 7,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 8,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 9,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 10,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 11,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 12,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 13,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 14,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 15,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 16,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 17,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 18,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 19,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 20,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 21,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 22,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 23,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 24,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 25,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 26,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 27,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 28,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 29,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 30,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 31,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 32,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 33,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 34,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 35,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 36,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 37,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 38,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 39,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 40,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 41,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 42,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 43,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 44,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 45,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 46,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 47,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 48,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 49,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 50,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 51,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 52,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 53,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 54,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 55,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 56,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 57,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 58,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 59,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 60,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 61,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 62,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 63,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 64,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 65,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 66,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 67,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 68,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 69,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 70,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 71,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 72,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 73,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 74,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 75,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 76,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 77,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 78,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 79,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 80,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 81,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 82,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 83,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 84,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 85,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 86,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 87,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 88,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 89,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 90,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 91,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 92,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 93,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 94,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 95,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 96,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 97,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 98,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 99,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 100,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 101,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 102,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 103,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 104,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 105,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 106,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 107,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 108,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 109,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 110,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 111,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 112,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 113,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 114,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 115,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 116,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 117,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 118,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 119,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 120,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 121,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 122,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 123,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 124,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 125,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 126,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 127,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 128,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 129,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 130,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 131,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 132,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 133,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 134,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 135,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 136,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 137,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 138,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 139,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 140,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 141,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 142,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 143,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 144,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 145,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 146,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 147,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 148,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 149,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 150,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 151,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 152,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 153,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 154,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 155,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 156,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 157,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 158,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 159,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 160,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 161,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 162,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 163,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 164,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 165,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 166,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 167,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 168,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 169,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 170,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 171,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 172,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 173,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 174,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 175,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 176,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 177,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 178,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 179,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 180,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 181,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 182,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 183,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 184,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 185,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 186,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 187,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 188,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 189,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 190,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 191,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 192,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 193,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 194,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 195,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 196,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 197,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 198,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 199,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 200,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 201,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 202,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 203,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 204,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 205,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 206,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 207,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 208,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 209,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 210,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 211,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 212,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 213,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 214,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 215,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 216,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 217,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 218,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 219,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 220,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 221,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 222,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 223,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 224,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 225,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 226,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 227,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 228,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 229,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 230,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 231,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 232,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 233,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 234,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 235,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 236,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 237,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 238,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 239,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 240,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 241,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 242,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 243,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 244,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 245,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 246,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 247,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 248,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 249,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 250,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 251,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 252,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 253,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 254,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 255,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 256,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 257,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 258,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 259,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 260,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 261,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 262,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 263,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 264,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 265,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 266,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 267,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 268,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 269,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 270,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 271,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 272,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 273,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 274,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 275,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 276,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 277,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 278,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 279,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 280,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 281,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 282,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 283,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 284,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 285,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 286,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 287,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 288,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 289,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 290,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 291,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 292,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 293,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 294,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 295,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 296,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 297,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 298,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 299,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 300,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 301,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 302,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 303,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 304,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 305,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 306,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 307,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 308,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 309,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 310,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 311,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 312,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 313,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 314,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 315,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 316,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 317,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 318,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 319,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 320,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 321,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 322,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 323,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 324,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 325,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 326,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 327,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 328,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 329,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 330,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 331,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 332,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 333,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 334,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 335,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 336,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 337,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 338,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 339,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 340,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 341,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 342,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 343,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 344,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 345,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 346,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 347,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 348,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 349,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 350,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 351,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 352,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 353,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 354,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 355,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 356,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 357,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 358,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 359,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 360,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 361,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 362,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 363,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 364,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 365,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 366,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 367,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 368,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 369,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 370,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 371,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 372,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 373,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 374,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 375,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 376,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 377,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 378,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 379,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 380,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 381,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 382,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 383,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 384,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 385,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 386,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 387,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 388,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 389,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 390,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 391,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 392,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 393,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 394,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 395,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 396,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 397,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 398,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 399,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 400,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 401,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 402,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 403,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 404,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 405,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 406,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 407,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 408,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 409,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 410,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 411,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 412,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 413,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 414,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 415,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 416,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 417,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 418,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 419,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 420,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 421,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 422,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 423,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 424,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 425,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 426,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 427,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 428,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 429,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 430,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 431,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 432,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 433,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 434,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 435,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 436,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 437,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 438,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 439,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 440,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 441,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 442,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 443,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 444,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 445,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 446,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 447,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 448,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 449,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 450,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 451,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 452,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 453,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 454,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 455,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 456,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 457,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 458,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 459,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 460,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 461,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 462,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 463,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 464,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 465,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 466,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 467,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 468,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 469,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 470,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 471,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 472,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 473,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 474,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 475,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 476,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 477,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 478,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 479,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 480,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 481,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 482,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 483,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 484,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 485,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 486,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 487,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 488,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 489,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 490,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 491,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 492,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 493,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 494,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 495,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 496,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 497,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 498,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 499,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 500,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 501,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 502,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 503,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 504,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 505,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 506,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 507,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 508,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 509,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 510,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 511,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 512,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 513,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 514,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 515,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 516,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 517,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 518,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 519,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 520,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 521,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 522,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 523,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 524,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 525,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 526,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 527,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 528,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 529,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 530,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 531,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 532,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 533,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 534,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 535,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 536,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 537,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 538,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 539,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 540,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 541,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 542,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 543,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 544,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 545,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 546,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 547,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 548,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 549,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 550,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 551,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 552,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 553,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 554,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 555,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 556,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 557,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 558,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 559,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 560,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 561,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 562,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 563,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 564,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 565,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 566,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 567,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 568,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 569,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 570,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 571,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 572,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 573,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 574,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 575,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 576,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 577,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 578,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 579,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 580,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 581,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 582,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 583,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 584,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 585,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 586,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 587,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 588,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 589,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 590,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 591,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 592,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 593,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 594,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 595,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 596,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 597,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 598,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 599,
+          "mean": 0.061,
+          "clearly": 0.0
+        },
+        {
+          "file": "large-600-pages-highlighted.pdf",
+          "page": 600,
+          "mean": 0.061,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "highlight-made-part-of-the-page",
+      "tool": "highlight-text",
+      "stats": {
+        "local": {
+          "pages": 3,
+          "elements": {},
+          "searchMatches": 3,
+          "applied": 3
+        },
+        "server": {
+          "pages": 3,
+          "elements": {},
+          "searchMatches": 3,
+          "applied": 3
+        }
+      },
+      "files": {
+        "local": [
+          "report-highlighted.pdf"
+        ],
+        "server": [
+          "report-highlighted.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "report-highlighted.pdf",
+          "page": 1,
+          "mean": 0.023,
+          "clearly": 0.0
+        },
+        {
+          "file": "report-highlighted.pdf",
+          "page": 2,
+          "mean": 0.023,
+          "clearly": 0.0
+        },
+        {
+          "file": "report-highlighted.pdf",
+          "page": 3,
+          "mean": 0.023,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "highlight-keeps-protection",
+      "tool": "highlight-text",
+      "stats": {
+        "local": {
+          "pages": 3,
+          "elements": {},
+          "searchMatches": 3,
+          "applied": 3
+        },
+        "server": {
+          "pages": 3,
+          "elements": {},
+          "searchMatches": 3,
+          "applied": 3
+        }
+      },
+      "files": {
+        "local": [
+          "restricted-highlighted.pdf"
+        ],
+        "server": [
+          "restricted-highlighted.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "restricted-highlighted.pdf",
+          "page": 1,
+          "mean": 0.022,
+          "clearly": 0.0
+        },
+        {
+          "file": "restricted-highlighted.pdf",
+          "page": 2,
+          "mean": 0.022,
+          "clearly": 0.0
+        },
+        {
+          "file": "restricted-highlighted.pdf",
+          "page": 3,
+          "mean": 0.022,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "remarks-of-a-reviewer",
+      "tool": "add-annotations",
+      "stats": {
+        "local": {
+          "pages": 3,
+          "elements": {
+            "note": 1,
+            "comment": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "arrow": 1,
+            "line": 1,
+            "ink": 1
+          },
+          "searchMatches": 0,
+          "applied": 7
+        },
+        "server": {
+          "pages": 3,
+          "elements": {
+            "note": 1,
+            "comment": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "arrow": 1,
+            "line": 1,
+            "ink": 1
+          },
+          "searchMatches": 0,
+          "applied": 7
+        }
+      },
+      "files": {
+        "local": [
+          "report-annotated.pdf"
+        ],
+        "server": [
+          "report-annotated.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "report-annotated.pdf",
+          "page": 1,
+          "mean": 1.125,
+          "clearly": 0.00872
+        },
+        {
+          "file": "report-annotated.pdf",
+          "page": 2,
+          "mean": 0.008,
+          "clearly": 5e-05
+        },
+        {
+          "file": "report-annotated.pdf",
+          "page": 3,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "remarks-with-marks-on-the-text",
+      "tool": "add-annotations",
+      "stats": {
+        "local": {
+          "pages": 3,
+          "elements": {
+            "note": 1,
+            "comment": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "arrow": 1,
+            "highlight": 1,
+            "line": 1,
+            "ink": 1,
+            "strikeout": 1
+          },
+          "searchMatches": 0,
+          "applied": 9
+        },
+        "server": {
+          "pages": 3,
+          "elements": {
+            "note": 1,
+            "comment": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "arrow": 1,
+            "highlight": 1,
+            "line": 1,
+            "ink": 1,
+            "strikeout": 1
+          },
+          "searchMatches": 0,
+          "applied": 9
+        }
+      },
+      "files": {
+        "local": [
+          "report-annotated.pdf"
+        ],
+        "server": [
+          "report-annotated.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "report-annotated.pdf",
+          "page": 1,
+          "mean": 1.884,
+          "clearly": 0.00872
+        },
+        {
+          "file": "report-annotated.pdf",
+          "page": 2,
+          "mean": 0.008,
+          "clearly": 5e-05
+        },
+        {
+          "file": "report-annotated.pdf",
+          "page": 3,
+          "mean": 0.034,
+          "clearly": 0.00019
+        }
+      ]
+    },
+    {
+      "id": "remarks-in-other-alphabets",
+      "tool": "add-annotations",
+      "stats": {
+        "local": {
+          "pages": 3,
+          "elements": {
+            "comment": 1,
+            "note": 1
+          },
+          "searchMatches": 0,
+          "applied": 2
+        },
+        "server": {
+          "pages": 3,
+          "elements": {
+            "comment": 1,
+            "note": 1
+          },
+          "searchMatches": 0,
+          "applied": 2
+        }
+      },
+      "files": {
+        "local": [
+          "report-annotated.pdf"
+        ],
+        "server": [
+          "report-annotated.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "report-annotated.pdf",
+          "page": 1,
+          "mean": 0.301,
+          "clearly": 0.00193
+        },
+        {
+          "file": "report-annotated.pdf",
+          "page": 2,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "report-annotated.pdf",
+          "page": 3,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "remarks-made-part-of-the-page",
+      "tool": "add-annotations",
+      "stats": {
+        "local": {
+          "pages": 1,
+          "elements": {
+            "note": 1,
+            "comment": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "arrow": 1
+          },
+          "searchMatches": 0,
+          "applied": 5
+        },
+        "server": {
+          "pages": 1,
+          "elements": {
+            "note": 1,
+            "comment": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "arrow": 1
+          },
+          "searchMatches": 0,
+          "applied": 5
+        }
+      },
+      "files": {
+        "local": [
+          "annotated-annotated.pdf"
+        ],
+        "server": [
+          "annotated-annotated.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "annotated-annotated.pdf",
+          "page": 1,
+          "mean": 1.136,
+          "clearly": 0.00867
+        }
+      ]
+    },
+    {
+      "id": "remarks-on-turned-pages",
+      "tool": "add-annotations",
+      "stats": {
+        "local": {
+          "pages": 4,
+          "elements": {
+            "note": 3,
+            "comment": 3,
+            "arrow": 3
+          },
+          "searchMatches": 0,
+          "applied": 9
+        },
+        "server": {
+          "pages": 4,
+          "elements": {
+            "note": 3,
+            "comment": 3,
+            "arrow": 3
+          },
+          "searchMatches": 0,
+          "applied": 9
+        }
+      },
+      "files": {
+        "local": [
+          "rotated-annotated.pdf"
+        ],
+        "server": [
+          "rotated-annotated.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "rotated-annotated.pdf",
+          "page": 1,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "rotated-annotated.pdf",
+          "page": 2,
+          "mean": 0.356,
+          "clearly": 0.00219
+        },
+        {
+          "file": "rotated-annotated.pdf",
+          "page": 3,
+          "mean": 0.356,
+          "clearly": 0.00219
+        },
+        {
+          "file": "rotated-annotated.pdf",
+          "page": 4,
+          "mean": 0.356,
+          "clearly": 0.00219
+        }
+      ]
+    },
+    {
+      "id": "fill-every-field",
+      "tool": "fill-pdf-forms",
+      "stats": {
+        "local": {
+          "pages": 1,
+          "fields": 7,
+          "filled": 6,
+          "flattened": false
+        },
+        "server": {
+          "pages": 1,
+          "fields": 7,
+          "filled": 6,
+          "flattened": false
+        }
+      },
+      "files": {
+        "local": [
+          "form-filled.pdf"
+        ],
+        "server": [
+          "form-filled.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "form-filled.pdf",
+          "page": 1,
+          "mean": 0.643,
+          "clearly": 0.00359
+        }
+      ]
+    },
+    {
+      "id": "fill-and-lock",
+      "tool": "fill-pdf-forms",
+      "stats": {
+        "local": {
+          "pages": 1,
+          "fields": 7,
+          "filled": 2,
+          "flattened": true
+        },
+        "server": {
+          "pages": 1,
+          "fields": 7,
+          "filled": 2,
+          "flattened": true
+        }
+      },
+      "files": {
+        "local": [
+          "form-filled.pdf"
+        ],
+        "server": [
+          "form-filled.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "form-filled.pdf",
+          "page": 1,
+          "mean": 0.221,
+          "clearly": 0.00126
+        }
+      ]
+    },
+    {
+      "id": "fill-every-kind-of-field",
+      "tool": "fill-pdf-forms",
+      "stats": {
+        "local": {
+          "pages": 2,
+          "fields": 23,
+          "filled": 20,
+          "flattened": false
+        },
+        "server": {
+          "pages": 2,
+          "fields": 23,
+          "filled": 20,
+          "flattened": false
+        }
+      },
+      "files": {
+        "local": [
+          "form-kinds-filled.pdf"
+        ],
+        "server": [
+          "form-kinds-filled.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "form-kinds-filled.pdf",
+          "page": 1,
+          "words": {
+            "onlyLocal": [
+              "*******",
+              "Damson"
+            ],
+            "onlyServer": [
+              "3",
+              "3",
+              "3",
+              "Apple",
+              "D",
+              "hunter2"
+            ]
+          },
+          "fields": {
+            "local": {
+              "person.first": "Ada",
+              "person.last": "Lovelace",
+              "code": "AB12Z9",
+              "remarks": "The quick brown fox jumps over the lazy dog, twice over, so that this remark has to be broken into several lines.\nA second paragraph.",
+              "secret": "hunter2",
+              "short": "ten chars!",
+              "agree:On": "On",
+              "options:a": "a",
+              "options:b": "a",
+              "size:S": "Off",
+              "size:M": "Off",
+              "size:L": "L",
+              "colour": "b",
+              "city": "Reykjavík",
+              "fruit": "Damson",
+              "fixed": "cannot change",
+              "repeated": "Shown twice",
+              "signature": "",
+              "send": "",
+              "größe": "Größe 42 – ça va",
+              "turned": "Runs upward"
+            },
+            "server": {
+              "person.first": "Ada",
+              "person.last": "Lovelace",
+              "code": "AB12Z9",
+              "remarks": "The quick brown fox jumps over the lazy dog, twice over, so that this remark has to be broken into several lines.\nA second paragraph.",
+              "secret": "hunter2",
+              "short": "ten chars!",
+              "agree:On": "On",
+              "options:a": "a",
+              "options:b": "b",
+              "size:S": "Off",
+              "size:M": "Off",
+              "size:L": "L",
+              "colour": "Blue",
+              "city": "Reykjavík",
+              "fruit": "Damson",
+              "fixed": "cannot change",
+              "repeated": "Shown twice",
+              "signature": "",
+              "send": "",
+              "größe": "Größe 42 – ça va",
+              "turned": "Runs upward"
+            }
+          },
+          "mean": 2.365,
+          "clearly": 0.01615
+        },
+        {
+          "file": "form-kinds-filled.pdf",
+          "page": 2,
+          "mean": 0.437,
+          "clearly": 0.00242
+        }
+      ]
+    },
+    {
+      "id": "fill-every-kind-of-field-and-lock",
+      "tool": "fill-pdf-forms",
+      "stats": {
+        "local": {
+          "pages": 2,
+          "fields": 23,
+          "filled": 20,
+          "flattened": true
+        },
+        "server": {
+          "pages": 2,
+          "fields": 23,
+          "filled": 20,
+          "flattened": true
+        }
+      },
+      "files": {
+        "local": [
+          "form-kinds-filled.pdf"
+        ],
+        "server": [
+          "form-kinds-filled.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "form-kinds-filled.pdf",
+          "page": 1,
+          "words": {
+            "onlyLocal": [
+              "*******",
+              "Damson"
+            ],
+            "onlyServer": [
+              "3",
+              "3",
+              "3",
+              "Apple",
+              "D",
+              "SIGN",
+              "Send",
+              "hunter2"
+            ]
+          },
+          "mean": 2.749,
+          "clearly": 0.01849
+        },
+        {
+          "file": "form-kinds-filled.pdf",
+          "page": 2,
+          "mean": 0.437,
+          "clearly": 0.00242
+        }
+      ]
+    },
+    {
+      "id": "fill-with-nothing",
+      "tool": "fill-pdf-forms",
+      "stats": {
+        "local": {
+          "pages": 2,
+          "fields": 23,
+          "filled": 7,
+          "flattened": false
+        },
+        "server": {
+          "pages": 2,
+          "fields": 23,
+          "filled": 7,
+          "flattened": false
+        }
+      },
+      "files": {
+        "local": [
+          "form-kinds-filled.pdf"
+        ],
+        "server": [
+          "form-kinds-filled.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "form-kinds-filled.pdf",
+          "page": 1,
+          "words": {
+            "onlyLocal": [],
+            "onlyServer": [
+              "D",
+              "g"
+            ]
+          },
+          "fields": {
+            "local": {
+              "person.first": "",
+              "person.last": "",
+              "code": "",
+              "remarks": "",
+              "secret": "",
+              "short": "",
+              "agree:On": "Off",
+              "options:a": "Off",
+              "options:b": "Off",
+              "size:S": "Off",
+              "size:M": "Off",
+              "size:L": "Off",
+              "colour": "",
+              "city": "",
+              "fruit": "",
+              "fixed": "cannot change",
+              "repeated": "",
+              "signature": "",
+              "send": "",
+              "größe": "",
+              "turned": ""
+            },
+            "server": {
+              "person.first": "",
+              "person.last": "",
+              "code": "",
+              "remarks": "",
+              "secret": "",
+              "short": "",
+              "agree:On": "Off",
+              "options:a": "Off",
+              "options:b": "Off",
+              "size:S": "Off",
+              "size:M": "Off",
+              "size:L": "Off",
+              "colour": "g",
+              "city": "",
+              "fruit": "Banana",
+              "fixed": "cannot change",
+              "repeated": "",
+              "signature": "",
+              "send": "",
+              "größe": "",
+              "turned": ""
+            }
+          },
+          "mean": 0.231,
+          "clearly": 0.00141
+        },
+        {
+          "file": "form-kinds-filled.pdf",
+          "page": 2,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "fill-in-other-alphabets",
+      "tool": "fill-pdf-forms",
+      "stats": {
+        "local": {
+          "pages": 1,
+          "fields": 7,
+          "filled": 2,
+          "flattened": false
+        },
+        "server": {
+          "pages": 1,
+          "fields": 7,
+          "filled": 2,
+          "flattened": false
+        }
+      },
+      "files": {
+        "local": [
+          "form-filled.pdf"
+        ],
+        "server": [
+          "form-filled.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "form-filled.pdf",
+          "page": 1,
+          "mean": 0.381,
+          "clearly": 0.00222
+        }
+      ]
+    },
+    {
+      "id": "fill-a-form-drawn-by-its-reader",
+      "tool": "fill-pdf-forms",
+      "stats": {
+        "local": {
+          "pages": 1,
+          "fields": 4,
+          "filled": 3,
+          "flattened": false
+        },
+        "server": {
+          "pages": 1,
+          "fields": 4,
+          "filled": 3,
+          "flattened": false
+        }
+      },
+      "files": {
+        "local": [
+          "form-drawn-by-reader-filled.pdf"
+        ],
+        "server": [
+          "form-drawn-by-reader-filled.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "form-drawn-by-reader-filled.pdf",
+          "page": 1,
+          "fields": {
+            "local": {
+              "name": "Katherine Johnson",
+              "address": "1 Main Street\nSpringfield",
+              "member:True": "Off",
+              "plan": "basic"
+            },
+            "server": {
+              "name": "Katherine Johnson",
+              "address": "1 Main Street\nSpringfield",
+              "member:Yes": "Off",
+              "plan": "Basic"
+            }
+          },
+          "mean": 0.476,
+          "clearly": 0.00268
+        }
+      ]
+    },
+    {
+      "id": "flatten-annotations",
+      "tool": "flatten-pdf",
+      "stats": {
+        "local": {
+          "files": 1,
+          "annotations": 3,
+          "formFields": 0,
+          "rasterized": false
+        },
+        "server": {
+          "files": 1,
+          "annotations": 3,
+          "formFields": 0,
+          "rasterized": false
+        }
+      },
+      "files": {
+        "local": [
+          "annotated-flattened.pdf"
+        ],
+        "server": [
+          "annotated-flattened.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "annotated-flattened.pdf",
+          "page": 1,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "flatten-a-form",
+      "tool": "flatten-pdf",
+      "stats": {
+        "local": {
+          "files": 1,
+          "annotations": 0,
+          "formFields": 7,
+          "rasterized": false
+        },
+        "server": {
+          "files": 1,
+          "annotations": 0,
+          "formFields": 7,
+          "rasterized": false
+        }
+      },
+      "files": {
+        "local": [
+          "form-flattened.pdf"
+        ],
+        "server": [
+          "form-flattened.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "form-flattened.pdf",
+          "page": 1,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "flatten-several-files",
+      "tool": "flatten-pdf",
+      "stats": {
+        "local": {
+          "files": 2,
+          "annotations": 3,
+          "formFields": 23,
+          "rasterized": false
+        },
+        "server": {
+          "files": 3,
+          "annotations": 3,
+          "formFields": 23,
+          "rasterized": false
+        }
+      },
+      "files": {
+        "local": [
+          "annotated-flattened.pdf",
+          "form-kinds-flattened.pdf"
+        ],
+        "server": [
+          "annotated-flattened.pdf",
+          "form-kinds-flattened.pdf",
+          "report-flattened.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "annotated-flattened.pdf",
+          "page": 1,
+          "mean": 0.0,
+          "clearly": 0.0
+        },
+        {
+          "file": "form-kinds-flattened.pdf",
+          "page": 1,
+          "words": {
+            "onlyLocal": [
+              "Green"
+            ],
+            "onlyServer": [
+              "D",
+              "SIGN",
+              "Send",
+              "g"
+            ]
+          },
+          "mean": 1.276,
+          "clearly": 0.00901
+        },
+        {
+          "file": "form-kinds-flattened.pdf",
+          "page": 2,
+          "mean": 0.0,
+          "clearly": 0.0
+        }
+      ]
+    },
+    {
+      "id": "flatten-annotations-without-pictures",
+      "tool": "flatten-pdf",
+      "stats": {
+        "local": {
+          "files": 1,
+          "annotations": 13,
+          "formFields": 0,
+          "rasterized": false
+        },
+        "server": {
+          "files": 1,
+          "annotations": 13,
+          "formFields": 0,
+          "rasterized": false
+        }
+      },
+      "files": {
+        "local": [
+          "remarks-flattened.pdf"
+        ],
+        "server": [
+          "remarks-flattened.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "remarks-flattened.pdf",
+          "page": 1,
+          "annotations": {
+            "local": {
+              "FileAttachment": 1,
+              "Stamp": 1,
+              "Text": 1
+            },
+            "server": {}
+          },
+          "mean": 0.345,
+          "clearly": 0.00072
+        }
+      ]
+    },
+    {
+      "id": "flatten-a-form-drawn-by-its-reader",
+      "tool": "flatten-pdf",
+      "stats": {
+        "local": {
+          "files": 1,
+          "annotations": 0,
+          "formFields": 4,
+          "rasterized": false
+        },
+        "server": {
+          "files": 1,
+          "annotations": 0,
+          "formFields": 4,
+          "rasterized": false
+        }
+      },
+      "files": {
+        "local": [
+          "form-drawn-by-reader-flattened.pdf"
+        ],
+        "server": [
+          "form-drawn-by-reader-flattened.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "form-drawn-by-reader-flattened.pdf",
+          "page": 1,
+          "words": {
+            "onlyLocal": [
+              "Professional"
+            ],
+            "onlyServer": [
+              "3",
+              "pro"
+            ]
+          },
+          "mean": 0.317,
+          "clearly": 0.00183
+        }
+      ]
+    },
+    {
+      "id": "flatten-to-pictures",
+      "tool": "flatten-pdf",
+      "stats": {
+        "local": {
+          "files": 1,
+          "annotations": 0,
+          "formFields": 0,
+          "rasterized": true
+        },
+        "server": {
+          "files": 1,
+          "annotations": 0,
+          "formFields": 0,
+          "rasterized": true
+        }
+      },
+      "files": {
+        "local": [
+          "report-flattened.pdf"
+        ],
+        "server": [
+          "report-flattened.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "report-flattened.pdf",
+          "page": 1,
+          "mean": 0.235,
+          "clearly": 0.00015
+        },
+        {
+          "file": "report-flattened.pdf",
+          "page": 2,
+          "mean": 0.237,
+          "clearly": 0.00015
+        },
+        {
+          "file": "report-flattened.pdf",
+          "page": 3,
+          "mean": 0.24,
+          "clearly": 0.00019
+        }
+      ]
+    },
+    {
+      "id": "flatten-to-pictures-with-remarks-and-fields",
+      "tool": "flatten-pdf",
+      "stats": {
+        "local": {
+          "files": 2,
+          "annotations": 3,
+          "formFields": 7,
+          "rasterized": true
+        },
+        "server": {
+          "files": 2,
+          "annotations": 3,
+          "formFields": 7,
+          "rasterized": true
+        }
+      },
+      "files": {
+        "local": [
+          "annotated-flattened.pdf",
+          "form-flattened.pdf"
+        ],
+        "server": [
+          "annotated-flattened.pdf",
+          "form-flattened.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "annotated-flattened.pdf",
+          "page": 1,
+          "mean": 0.333,
+          "clearly": 0.00068
+        },
+        {
+          "file": "form-flattened.pdf",
+          "page": 1,
+          "mean": 0.201,
+          "clearly": 0.00059
+        }
+      ]
+    },
+    {
+      "id": "flatten-to-pictures-keeps-protection",
+      "tool": "flatten-pdf",
+      "stats": {
+        "local": {
+          "files": 1,
+          "annotations": 0,
+          "formFields": 0,
+          "rasterized": true
+        },
+        "server": {
+          "files": 1,
+          "annotations": 0,
+          "formFields": 0,
+          "rasterized": true
+        }
+      },
+      "files": {
+        "local": [
+          "restricted-flattened.pdf"
+        ],
+        "server": [
+          "restricted-flattened.pdf"
+        ]
+      },
+      "pages": [
+        {
+          "file": "restricted-flattened.pdf",
+          "page": 1,
+          "mean": 0.36,
+          "clearly": 0.00088
+        },
+        {
+          "file": "restricted-flattened.pdf",
+          "page": 2,
+          "mean": 0.362,
+          "clearly": 0.00089
+        },
+        {
+          "file": "restricted-flattened.pdf",
+          "page": 3,
+          "mean": 0.365,
+          "clearly": 0.00091
+        }
+      ]
+    }
+  ]
+}

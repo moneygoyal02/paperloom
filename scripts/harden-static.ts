@@ -224,7 +224,7 @@ for (const [name, entry] of Object.entries(ENGINE_MANIFEST.modules)) {
   if (compressed > entry.budget.limitBrotliBytes) {
     problems.push(`The engine module "${name}" is ${compressed} bytes compressed, above its limit of ${entry.budget.limitBrotliBytes}.`);
   }
-  notes.push(`engine module ${name}: ${(compressed / 1_000_000).toFixed(3)} MB compressed (target ${(entry.budget.targetBrotliBytes / 1_000_000).toFixed(2)}, limit ${(entry.budget.limitBrotliBytes / 1_000_000).toFixed(2)})`);
+  notes.push(`engine module ${name}: ${(compressed / 1_000_000).toFixed(3)} MB compressed (target ${(entry.budget.targetBrotliBytes / 1_000_000).toFixed(3)}, limit ${(entry.budget.limitBrotliBytes / 1_000_000).toFixed(3)})`);
 }
 // The font files for text outside the Latin alphabet: fetched by name when such text is typed.
 for (const [name, entry] of Object.entries(ENGINE_MANIFEST.fonts)) {
@@ -258,6 +258,8 @@ for (const page of pages) {
   const text = readFileSync(page, "utf8");
   for (const [phrase, why] of [
     ["Recognise text in scanned pages", "recognising the text of scans (OCR) in PDF to TXT still needs the server"],
+    ["add notes and erase content", "the eraser of Edit PDF takes content out of a page, which still needs the server"],
+    ["The eraser still uses the server", "the eraser of Edit PDF takes content out of a page, which still needs the server"],
     ["still sends your files to the server", "the note of a tool that uses the server"],
     ["This choice still uses the server", "the note of a choice that uses the server"],
   ] as const) {

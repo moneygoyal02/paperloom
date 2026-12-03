@@ -8,10 +8,11 @@
  *
  * THE PHONE VALUES ARE PROVISIONAL. They are not derived from measurements; the test on real
  * phones is deferred (docs/09-phase-2-plan.md, sections 6 and 13). The computer values were checked
- * against the desktop verifications of steps 2a, 2b and 3a (docs/10-phase-2-verification.md,
- * docs/11-phase-2b-verification.md, docs/13-phase-3a-verification.md).
+ * against the desktop verifications of steps 2a, 2b, 3a and 3b (docs/10-phase-2-verification.md,
+ * docs/11-phase-2b-verification.md, docs/13-phase-3a-verification.md,
+ * docs/14-phase-3b-verification.md).
  */
-import type { EngineTool } from "./protocol";
+import { needsPages, type EngineTool } from "./protocol";
 
 const MB = 1024 * 1024;
 
@@ -172,6 +173,21 @@ const PICTURE_BYTES = 48 * MB;
 const ONE_FILE_LOOKED_AT: MemoryModel = { perTotal: 0, perLargest: 2.25, fixedBytes: 16 * MB };
 const ONE_FILE_LOOKED_AT_AND_CHANGED: MemoryModel = { perTotal: 0, perLargest: 2.9, fixedBytes: 16 * MB + PICTURE_BYTES };
 
+/*
+ * The tools that put something on the pages of one file - the editor, the form filler, Flatten
+ * PDF - read the file, change it and write it, like the tools of phase 2, and were measured to
+ * take what those take (docs/14-phase-3b-verification.md, "Memory": 64 MB of photographs took
+ * 2.03 to 2.07 times their size, whatever was put on the pages). Three things come on top, and
+ * each is counted where it occurs instead of being assumed for every job:
+ *
+ * - The pictures a job places (`picturesBytes`), which the page knows when the task starts.
+ * - Marks that follow the text keep the file open a second time, to be read. Reading text
+ *   unpacks no pictures, and the file is not held twice as long as it is being written: 64 MB
+ *   of photographs took 2.06 times their size, so the same model serves.
+ * - Pages that are turned into pictures: what is drawn (`pageBytes`), and the result, which is
+ *   held until it is complete (`resultBytes`).
+ */
+
 export const MEMORY_MODELS: Record<EngineTool, MemoryModel> = {
   "merge-pdf": ALL_FILES_TOGETHER,
   "organize-pdf": ALL_FILES_TOGETHER,
@@ -193,13 +209,130 @@ export const MEMORY_MODELS: Record<EngineTool, MemoryModel> = {
   "pdf-to-jpg": ONE_FILE_LOOKED_AT,
   "pdf-to-png": ONE_FILE_LOOKED_AT,
   "pdf-to-txt": ONE_FILE_LOOKED_AT,
+  "edit-pdf": ONE_FILE_AT_A_TIME,
+  "add-text": ONE_FILE_AT_A_TIME,
+  "add-images": ONE_FILE_AT_A_TIME,
+  "add-shapes": ONE_FILE_AT_A_TIME,
+  "add-signatures": ONE_FILE_AT_A_TIME,
+  "highlight-text": ONE_FILE_AT_A_TIME,
+  "draw-on-pdf": ONE_FILE_AT_A_TIME,
+  "add-annotations": ONE_FILE_AT_A_TIME,
+  "fill-pdf-forms": ONE_FILE_AT_A_TIME,
+  "flatten-pdf": ONE_FILE_AT_A_TIME,
   "describe-pdf": { perTotal: 0, perLargest: 2.5, fixedBytes: 4 * MB },
   "document-info": { perTotal: 0, perLargest: 2.5, fixedBytes: 4 * MB },
+  "form-fields": { perTotal: 0, perLargest: 2.5, fixedBytes: 4 * MB },
 };
 
-/** The model of a job. One tool has two: cropping looks at the pages only when asked to find the margins itself. */
+/**
+ * The model of a job. Some tools have two: cropping looks at the pages only when asked to find
+ * the margins itself, and Flatten PDF draws them only when asked to turn them into pictures.
+ */
 export function memoryModel(tool: EngineTool, options: Record<string, unknown> = {}): MemoryModel {
-  return tool === "crop-pdf" && options.mode === "auto" ? ONE_FILE_LOOKED_AT_AND_CHANGED : MEMORY_MODELS[tool];
+  if (tool === "crop-pdf" && options.mode === "auto") {
+    return ONE_FILE_LOOKED_AT_AND_CHANGED;
+  }
+  if (tool === "flatten-pdf" && needsPages(tool, options)) {
+    return ONE_FILE_LOOKED_AT;
+  }
+  return MEMORY_MODELS[tool];
+}
+
+/**
+ * What the page knows about a job besides the sizes of its files. Every part may be missing -
+ * a file whose preview could not be opened has no page count - and what is missing is left out
+ * of the estimate: the engine's own limit is the guard then.
+ */
+export interface JobFacts {
+  /** The pages of the longest file, as far as the page has opened the files: the tool that needs the number works on one file at a time. */
+  pages?: number;
+  /** The pictures the job places on pages or uses as a watermark. */
+  pictures?: PictureFact[];
+}
+
+/**
+ * How a picture file is taken: a JPEG goes into the result as it is; a PNG is unpacked and
+ * packed again, and its file says how well its pixels pack; so is any other kind, whose file
+ * says nothing about that.
+ */
+export type PictureKind = "jpeg" | "png" | "other";
+
+export interface PictureFact {
+  /** The size of the file, in bytes. */
+  bytes: number;
+  kind: PictureKind;
+  /** Width times height, where the page has looked at the picture. */
+  pixels?: number;
+}
+
+/** The kind of a picture by what its file says of itself. The engine looks at the first bytes of a file; an estimate may go by its name. */
+export function pictureKind(file: { name: string; type?: string }): PictureKind {
+  if (file.type === "image/jpeg" || /\.(jpe?g|jfif)$/i.test(file.name)) {
+    return "jpeg";
+  }
+  return file.type === "image/png" || /\.png$/i.test(file.name) ? "png" : "other";
+}
+
+/** A pixel unpacked takes this many bytes at most: red, green, blue, and how much it lets through. */
+const UNPACKED_BYTES_PER_PIXEL = 4;
+
+/** A pixel packed again for the PDF takes this many bytes at most: the pixels of a photograph hardly pack at all. */
+const PACKED_BYTES_PER_PIXEL = 3;
+
+/**
+ * A PNG file holds its pixels packed the way a PDF holds them, only with more care. Packed
+ * again, a photograph took 1.9 times its file; so the file bounds what its pixels pack into,
+ * and eight times its size leaves room to spare. A drawing or a screenshot with a file of a
+ * few kilobytes is then known to pack into next to nothing. Files of other kinds do not say
+ * that: a photograph of 1 MB as WebP packs into 29 MB.
+ */
+const PACKED_BYTES_PER_PNG_BYTE = 8;
+
+/**
+ * Where the pixels of a picture are not known, its file has to do: so many bytes of memory for
+ * every byte of it. That is right for a photograph stored as PNG and far too low for a drawing,
+ * whose file says little about its pixels; the engine refuses a picture with more pixels than
+ * the device can unpack (`mostPixels` in jobs.ts).
+ */
+const BYTES_PER_PACKED_BYTE = 12;
+
+/**
+ * What one picture needs, in bytes: what the document keeps of it until the result is written,
+ * and what it takes besides while it is handed over (measured: docs/14-phase-3b-verification.md,
+ * "Memory"). A picture that is not a JPEG is unpacked - its file is held until that is done -
+ * and then packed for the PDF; the decoders hold what it was packed into until the document
+ * has it.
+ */
+function pictureCost(picture: PictureFact, copies: number): { kept: number; taking: number } {
+  if (picture.kind === "jpeg") {
+    // As it is, with a little for what is written around it.
+    return { kept: Math.ceil(picture.bytes * 1.15) * copies, taking: 0 };
+  }
+  if (!(typeof picture.pixels === "number" && picture.pixels > 0)) {
+    return { kept: picture.bytes * BYTES_PER_PACKED_BYTE, taking: 0 };
+  }
+  const unpacked = picture.pixels * UNPACKED_BYTES_PER_PIXEL;
+  const packed = Math.min(picture.pixels * PACKED_BYTES_PER_PIXEL, picture.kind === "png" ? picture.bytes * PACKED_BYTES_PER_PNG_BYTE : Number.POSITIVE_INFINITY);
+  return { kept: packed * copies, taking: Math.max(picture.bytes + unpacked, unpacked + packed) };
+}
+
+/**
+ * What the pictures of a job need on top of its files, in bytes. They are handed over one
+ * after the other: what each leaves behind adds up, and the most one of them takes while it is
+ * handed over comes on top once.
+ *
+ * `copies` is how often a picture is kept: once by the document it is placed in - and a second
+ * time by a tool that works on several files and needs it again for the next one.
+ */
+export function picturesBytes(pictures: PictureFact[] = [], copies = 1): number {
+  let kept = 0;
+  let taking = 0;
+  for (const picture of pictures) {
+    const cost = pictureCost(picture, copies);
+    kept += cost.kept;
+    taking = Math.max(taking, cost.taking);
+  }
+  return kept + taking;
 }
 
 /** Dots per inch of the three resolutions a page can be drawn at, as the engine reads them. */
@@ -218,12 +351,19 @@ const COMMON_PAGE = { width: 612, height: 842 };
  * What a page costs while it is drawn and written, as a multiple of its picture of four bytes a
  * pixel. A JPEG file is written from the pixels as they are and is small. A PNG file of a page
  * that is a photograph is half the size of its pixels, and it is held next to them until the
- * worker has taken it.
+ * worker has taken it. Pages that are flattened to pictures become JPEG files.
  */
-const PAGE_FACTOR: Record<string, number> = { "pdf-to-jpg": 1.15, "pdf-to-png": 1.75 };
+const PAGE_FACTOR: Record<string, number> = { "pdf-to-jpg": 1.15, "pdf-to-png": 1.75, "flatten-pdf": 1.15 };
+
+/** The pixels of a page that Flatten PDF turns into a picture: at the resolution that was asked for, 200 dots per inch unless said otherwise. */
+function flattenedPixels(options: Record<string, unknown>): number {
+  const wanted = Number(options.dpi);
+  const resolution = Number.isFinite(wanted) && wanted > 0 ? Math.min(600, Math.max(72, wanted)) : 200;
+  return Math.min(Math.ceil((COMMON_PAGE.width * resolution) / 72) * Math.ceil((COMMON_PAGE.height * resolution) / 72), MOST_PIXELS);
+}
 
 /**
- * What the pictures of a job need on top of the file, in bytes.
+ * What the pages a job draws need on top of the file, in bytes.
  *
  * The size of a page is not known before the file is opened, so the common one is assumed, and
  * a photograph of 12 megapixels on it. A larger sheet - a poster, a plan - or a larger photograph
@@ -232,6 +372,12 @@ const PAGE_FACTOR: Record<string, number> = { "pdf-to-jpg": 1.15, "pdf-to-png": 
  * page cannot fit.
  */
 export function pageBytes(tool: EngineTool, options: Record<string, unknown> = {}): number {
+  if (tool === "flatten-pdf") {
+    if (!needsPages(tool, options)) {
+      return 0;
+    }
+    return Math.ceil(flattenedPixels(options) * 4 * PAGE_FACTOR[tool]) + PICTURE_BYTES;
+  }
   if (tool !== "pdf-to-jpg" && tool !== "pdf-to-png") {
     return 0;
   }
@@ -246,15 +392,42 @@ export function pageBytes(tool: EngineTool, options: Record<string, unknown> = {
   return Math.ceil(pixels * 4 * PAGE_FACTOR[tool]) + PICTURE_BYTES;
 }
 
+/**
+ * A page as a JPEG picture takes this many bytes for every pixel at most: sharp text drawn small
+ * took 0.24, photographs and scans 0.17 to 0.20, text at 96 dots per inch and more 0.06.
+ */
+const RESULT_BYTES_PER_PIXEL = 0.25;
+
+/**
+ * What the result of a job needs while it is put together, where that is more than the model of
+ * the tool holds: a PDF whose pages were turned into pictures is held until its last page is
+ * drawn, and it grows with every page - 5,000 pages of text became 610 MB. Without the number
+ * of pages nothing can be said, and the engine's own limit ends such a job.
+ */
+export function resultBytes(tool: EngineTool, options: Record<string, unknown> = {}, pages = 0): number {
+  if (tool !== "flatten-pdf" || !needsPages(tool, options) || !(pages > 0)) {
+    return 0;
+  }
+  return Math.ceil(pages * flattenedPixels(options) * RESULT_BYTES_PER_PIXEL);
+}
+
 /** Whether a tool is judged by all its files together ("sum") or by its largest file. */
 export type LimitBasis = "sum" | "largest";
 
-/** The estimated memory of a job, from the sizes of its files and from what it is asked to do with them. */
-export function estimatePeakBytes(tool: EngineTool, fileSizes: number[], options: Record<string, unknown> = {}): number {
+/** What a job needs besides its files: the pages it draws, the pictures it places, and a result that is held whole. */
+function besidesTheFiles(tool: EngineTool, options: Record<string, unknown>, facts: JobFacts): number {
+  // A watermark is put on every file of the task: the tool keeps the picture for the next file
+  // while the file it is working on holds a copy (measured: 8 MB more for a JPEG of 8 MB).
+  const copies = tool === "add-watermark" ? 2 : 1;
+  return pageBytes(tool, options) + picturesBytes(facts.pictures, copies) + resultBytes(tool, options, facts.pages);
+}
+
+/** The estimated memory of a job, from the sizes of its files, from what it is asked to do with them, and from what else the page knows. */
+export function estimatePeakBytes(tool: EngineTool, fileSizes: number[], options: Record<string, unknown> = {}, facts: JobFacts = {}): number {
   const { perTotal, perLargest, fixedBytes } = memoryModel(tool, options);
   const total = fileSizes.reduce((sum, size) => sum + size, 0);
   const largest = Math.max(0, ...fileSizes);
-  return Math.ceil(total * perTotal + largest * perLargest) + fixedBytes + pageBytes(tool, options);
+  return Math.ceil(total * perTotal + largest * perLargest) + fixedBytes + besidesTheFiles(tool, options, facts);
 }
 
 export type Verdict = "run" | "warn" | "refuse";
@@ -275,10 +448,10 @@ export function assess(estimateBytes: number, budgetBytes: number): Verdict {
  * the files together: whatever stays below is taken. Several smaller files may come to more -
  * the second copy is only of the largest one - and the estimate, not this number, decides.
  */
-export function inputLimits(tool: EngineTool, budgetBytes: number, options: Record<string, unknown> = {}): { comfortableBytes: number; largestBytes: number; basis: LimitBasis } {
+export function inputLimits(tool: EngineTool, budgetBytes: number, options: Record<string, unknown> = {}, facts: JobFacts = {}): { comfortableBytes: number; largestBytes: number; basis: LimitBasis } {
   const { perTotal, perLargest, fixedBytes } = memoryModel(tool, options);
   const perByte = perTotal + perLargest;
-  const taken = fixedBytes + pageBytes(tool, options);
+  const taken = fixedBytes + besidesTheFiles(tool, options, facts);
   return {
     comfortableBytes: Math.max(0, Math.floor((budgetBytes / 2 - taken) / perByte)),
     largestBytes: Math.max(0, Math.floor((budgetBytes - taken) / perByte)),

@@ -72,6 +72,8 @@ export interface NodeEngine {
   /** Which modules have been loaded so far. */
   loaded: string[];
   progress: Array<{ fraction: number; message: string }>;
+  /** The size of the memory of every module that was loaded, in bytes: a memory never shrinks, so this is the most each one held. */
+  memoryByModule(): Record<string, number>;
 }
 
 /** A font file of the build, read from disk and compared with the manifest like a module. */
@@ -90,6 +92,7 @@ function fontFromDisk(name: string): Uint8Array {
 export function nodeEngine(): NodeEngine {
   const reports = installHostReports();
   let core: { bindings: Core; memory: CoreMemory } | null = null;
+  let edit: { bindings: Core; memory: CoreMemory } | null = null;
   let render: { bindings: Core; memory: CoreMemory } | null = null;
   let images: { bindings: Images; memory: ImagesMemory } | null = null;
   let fonts: { bindings: Fonts; memory: FontsMemory } | null = null;
@@ -108,6 +111,15 @@ export function nodeEngine(): NodeEngine {
           loaded.push("render");
         }
         return render;
+      }
+      if (kind === "edit") {
+        // So is the module of the tools that put something on pages.
+        if (!edit) {
+          const bindings = (await import("../../src/engine/generated/edit.js")) as unknown as Core;
+          edit = { bindings, memory: bindings.initSync({ module: moduleFromDisk("edit") }) };
+          loaded.push("edit");
+        }
+        return edit;
       }
       if (!core) {
         const bindings = (await import("../../src/engine/generated/core.js")) as unknown as Core;
@@ -161,9 +173,15 @@ export function nodeEngine(): NodeEngine {
       progress.push({ fraction, message });
     },
     alive() {},
-    memoryBytes: () => [core, render, images, fonts, brotli, saslprep].reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0),
+    memoryBytes: () => [core, edit, render, images, fonts, brotli, saslprep].reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0),
     modules: () => [...loaded],
     loadLog: () => ({ milliseconds: 0, loaded: [...loaded], transferBytes: loaded.map(() => null) }),
   };
-  return { host, reports, loaded, progress };
+  const memoryByModule = (): Record<string, number> =>
+    Object.fromEntries(
+      Object.entries({ core, edit, render, images, fonts, brotli, saslprep })
+        .filter(([, module]) => module !== null)
+        .map(([name, module]) => [name, module?.memory.memory.buffer.byteLength ?? 0]),
+    );
+  return { host, reports, loaded, progress, memoryByModule };
 }

@@ -1230,20 +1230,28 @@ const ENTRIES: ToolEntry[] = [
     category: "edit",
     icon: "PenLine",
     tagline: "Add text, images, shapes and notes.",
-    description: "A full editor: type on the page, place images, draw shapes and freehand lines, highlight text, add notes and erase content.",
+    description: STATIC_BUILD
+      ? "A full editor: type on the page, place images, draw shapes and freehand lines, highlight text and add notes."
+      : "A full editor: type on the page, place images, draw shapes and freehand lines, highlight text, add notes and erase content.",
     accepts: ["pdf"],
     minFiles: 1,
     maxFiles: 1,
     batch: false,
     sizeClass: "standard",
-    workspace: { type: "editor", tools: ["select", "text", "image", "rect", "ellipse", "line", "arrow", "ink", "highlight", "note", "erase"] },
+    // The eraser is not local yet (see `needsServer`): a build without a server does not offer it.
+    workspace: { type: "editor", tools: ["select", "text", "image", "rect", "ellipse", "line", "arrow", "ink", "highlight", "note", ...(STATIC_BUILD ? [] : (["erase"] as const))] },
     fields: [],
     actionLabel: "Save PDF",
     busyLabel: "Saving your changes",
     doneTitle: "Your PDF has been edited",
     steps: ["Select the PDF.", "Pick a tool from the toolbar and click or drag on the page.", "Press Save PDF and download the edited document."],
     faq: [
-      { question: "Can I change text that is already in the PDF?", answer: "Use the eraser to remove the old text (it is deleted from the file, not just covered), then type the new text in its place." },
+      {
+        question: "Can I change text that is already in the PDF?",
+        answer: STATIC_BUILD
+          ? "Not yet. Taking text out of a page is not part of this version. You can type new text anywhere, and you can put a filled rectangle over what is there - but what is covered stays in the file, so do not use that to hide anything confidential."
+          : "Use the eraser to remove the old text (it is deleted from the file, not just covered), then type the new text in its place. The eraser still uses the server of this development build; everything else in the editor works on your device.",
+      },
       { question: "Can I undo?", answer: "Yes. Use the undo and redo buttons or Ctrl+Z and Ctrl+Y until you press Save PDF." },
     ],
     popular: true,
@@ -1317,8 +1325,8 @@ const ENTRIES: ToolEntry[] = [
     title: "Add signatures",
     category: "edit",
     icon: "Signature",
-    tagline: "Draw, type or upload your signature.",
-    description: "Create a signature by drawing, typing or uploading a picture, and place it on any page.",
+    tagline: "Draw or type your signature, or use a picture of it.",
+    description: "Create a signature by drawing, typing or choosing a picture of it, and place it on any page.",
     accepts: ["pdf"],
     minFiles: 1,
     maxFiles: 1,
@@ -1330,7 +1338,7 @@ const ENTRIES: ToolEntry[] = [
     busyLabel: "Adding your signature",
     doneTitle: "Your signature has been added",
     steps: ["Select the PDF.", "Create your signature and click where it belongs.", "Press Save PDF and download the signed document."],
-    faq: [{ question: "Is my signature stored?", answer: "No. It is created in your browser, sent only with this task and deleted with the task's files." }],
+    faq: [{ question: "Is my signature stored?", answer: "No. It is created in your browser and put into your PDF there. It is not sent anywhere, and it is gone when you close the page." }],
     next: ["protect-pdf", "sign-pdf"],
   },
   {
@@ -1623,7 +1631,8 @@ const ENTRIES: ToolEntry[] = [
  * These are the 16 tools of phase 2 of the local-processing plan (docs/09-phase-2-plan.md,
  * section 3.1) - everything that rearranges, marks or protects a PDF without having to draw it -
  * and the tools of phase 3 that the engine has so far (docs/12-phase-3-plan.md): those that draw
- * pages and read their text. One part of one of them is not local yet - see `needsServer` below.
+ * pages and read their text, and those that put something on pages - the editor, the form filler
+ * and Flatten PDF. Two parts of two of them are not local yet - see `needsServer` below.
  */
 export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([
   "merge-pdf",
@@ -1645,18 +1654,38 @@ export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([
   "pdf-to-jpg",
   "pdf-to-png",
   "pdf-to-txt",
+  "edit-pdf",
+  "add-text",
+  "add-images",
+  "add-shapes",
+  "add-signatures",
+  "highlight-text",
+  "draw-on-pdf",
+  "add-annotations",
+  "fill-pdf-forms",
+  "flatten-pdf",
 ]);
 
 /**
  * True for a task of a local tool that the local engine cannot do yet and that therefore goes to
  * the server of a development build.
  *
- * There is one: recognising the text of scanned pages (PDF to TXT, "OCR") is done by a helper
- * of its own, which comes to the local application later in phase 3. A static build has no
- * server, so it does not offer that choice at all (see the entry of pdf-to-txt).
+ * There are two, and both come to the local application later in phase 3:
+ *
+ * - recognising the text of scanned pages (PDF to TXT, "OCR") is done by a helper of its own;
+ * - the eraser of Edit PDF takes content out of a page for good, which is the work of the tool
+ *   that redacts and comes with it.
+ *
+ * A static build has no server, so it offers neither (see the entries of pdf-to-txt and edit-pdf).
  */
 export function needsServer(slug: string, options: Record<string, unknown>): boolean {
-  return slug === "pdf-to-txt" && options.ocr === true;
+  if (slug === "pdf-to-txt") {
+    return options.ocr === true;
+  }
+  if (slug === "edit-pdf") {
+    return Array.isArray(options.elements) && options.elements.some((element) => typeof element === "object" && element !== null && (element as { type?: unknown }).type === "erase");
+  }
+  return false;
 }
 
 /**

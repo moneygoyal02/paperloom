@@ -38,9 +38,13 @@ function python(parameters, input) {
   return completed.stdout;
 }
 
-/** A PDF as qpdf and MuPDF see it: `ok` means that neither found a fault and nothing had to be repaired. */
-export function checkPdf(file, password = "") {
-  return JSON.parse(python([path.join(HERE, "check_pdf.py"), file, password]));
+/**
+ * A PDF as qpdf and MuPDF see it: `ok` means that neither found a fault and nothing had to be
+ * repaired. `look` asks for more (tests/ui/check_pdf.py): where phrases stand on the pages, and
+ * which parts of pages look different from the file the result was made from.
+ */
+export function checkPdf(file, password = "", look = null) {
+  return JSON.parse(python([path.join(HERE, "check_pdf.py"), file, password, ...(look ? [JSON.stringify(look)] : [])]));
 }
 
 /**
@@ -236,6 +240,90 @@ export class Ui {
     return this.evaluate((css) => document.querySelector(css)?.textContent ?? "", selector);
   }
 
+  // ------------------------------------------------------------------------- the editor
+
+  /**
+   * A point of the page that is being edited, in window coordinates: `x` and `y` are parts of
+   * its width and height. The window is scrolled so that the point is on screen.
+   */
+  async pagePoint(x, y, scroll = true) {
+    await this.wait(() => Boolean(document.querySelector('[data-testid="editor-overlay"]')));
+    const point = await this.evaluate(
+      async ({ partX, partY, move }) => {
+        const overlay = document.querySelector('[data-testid="editor-overlay"]');
+        if (move) {
+          const before = overlay.getBoundingClientRect();
+          // "instant": the site scrolls smoothly, and a click sent during the animation would miss.
+          window.scrollBy({ top: before.top + before.height * partY - window.innerHeight / 2, behavior: "instant" });
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        }
+        const box = overlay.getBoundingClientRect();
+        const spot = { x: box.left + box.width * partX, y: box.top + box.height * partY };
+        // What a click at this point reaches: the page, or something that lies over it - on a
+        // small screen the bar with the action button covers the lower edge of the window.
+        const reached = document.elementFromPoint(spot.x, spot.y);
+        const onThePage = reached !== null && (reached === overlay || overlay.contains(reached));
+        const covering = onThePage ? null : reached ? `${reached.tagName.toLowerCase()} “${(reached.getAttribute("aria-label") ?? reached.textContent ?? "").trim().slice(0, 40)}”` : "nothing: it is outside the window";
+        return { ...spot, covering };
+      },
+      { partX: x, partY: y, move: scroll },
+    );
+    assert.equal(point.covering, null, `the point ${x}, ${y} of the page cannot be clicked: a click there reaches ${point.covering}`);
+    return { x: point.x, y: point.y };
+  }
+
+  /** The middle of an element, in window coordinates, and its size. */
+  async boxOf(selector) {
+    await this.wait((css) => Boolean(document.querySelector(css)), selector);
+    return this.evaluate((css) => {
+      const box = document.querySelector(css).getBoundingClientRect();
+      return { x: box.left, y: box.top, width: box.width, height: box.height };
+    }, selector);
+  }
+
+  async click(point) {
+    await this.page.mouse.click(point.x, point.y);
+  }
+
+  /** Press the mouse button at one point, move to another, and let go. */
+  async drag(from, to, steps = 12) {
+    await this.page.mouse.move(from.x, from.y);
+    await this.page.mouse.down();
+    for (let index = 1; index <= steps; index += 1) {
+      await this.page.mouse.move(from.x + ((to.x - from.x) * index) / steps, from.y + ((to.y - from.y) * index) / steps);
+      await sleep(15);
+    }
+    await this.page.mouse.up();
+  }
+
+  /** Type into whatever has the keyboard. */
+  async keys(text) {
+    await this.page.keyboard.type(text);
+  }
+
+  /** Take a tool from the toolbar of the editor. */
+  async tool(name) {
+    await this.press(`[data-testid="tool-${name}"]`);
+  }
+
+  /** Wait until the editor holds this many elements. */
+  async placed(count) {
+    await this.wait((wanted) => Number(document.querySelector('[data-testid="editor-overlay"]')?.dataset.count) === wanted, count, 20_000);
+  }
+
+  /** Turn to another page of the document that is being edited. */
+  async turnTo(pageNumber) {
+    for (let turns = 0; turns < 50; turns += 1) {
+      const shown = Number(await this.evaluate(() => document.querySelector('input[aria-label="Page number"]')?.value ?? "0"));
+      if (shown === pageNumber) {
+        return;
+      }
+      await this.press(shown < pageNumber ? '[aria-label="Next page"]' : '[aria-label="Previous page"]');
+      await this.wait((before) => Number(document.querySelector('input[aria-label="Page number"]')?.value) !== before, shown, 10_000);
+    }
+    throw new Error(`the editor does not turn to page ${pageNumber}`);
+  }
+
   /** Press the action button and wait for what follows: the result, a question, or an error. */
   async start() {
     await this.wait(() => {
@@ -320,12 +408,56 @@ export class Ui {
 
 // --------------------------------------------------------------------------- what a result has to be
 
-/** A result that both readers accept as it is. */
-function sound(file, password = "") {
-  const facts = checkPdf(file.path, password);
+/** A result that both readers accept as it is. `look` asks them for more (see `checkPdf`). */
+function sound(file, password = "", look = null) {
+  const facts = checkPdf(file.path, password, look);
   assert.ok(facts.ok, `${file.name}: ${facts.passwordRequired ? "needs a password" : (facts.error ?? JSON.stringify({ qpdf: facts.problems, repairedByMuPDF: facts.repairedByMuPDF }))}`);
   return facts;
 }
+
+/** An editor with a file opened in it: its first page is drawn, and can be drawn on. */
+async function openEditor(ui, slug, file) {
+  await ui.openTool(slug);
+  await ui.upload([file]);
+  await ui.wait(() => Boolean(document.querySelector('[data-testid="editor-overlay"]')) && document.querySelector("canvas")?.width > 100);
+}
+
+/**
+ * What was put on the pages shows where it was put, and nowhere else. The inspector was given
+ * regions of the pages (`look.regions`); `least` says, for each of them in their order, which
+ * part of it at least has to look different from the file the result was made from. Outside
+ * the regions the pages look as they did.
+ */
+function showsOnlyThere(facts, least, what) {
+  assert.equal(facts.changed.inside.length, least.length, `${what}: one expectation for each region`);
+  for (const [index, share] of least.entries()) {
+    assert.ok(facts.changed.inside[index] >= share, `${what}: region ${index + 1} shows ${(facts.changed.inside[index] * 100).toFixed(2)} % of change, expected at least ${(share * 100).toFixed(2)} %`);
+  }
+  for (const [page, share] of Object.entries(facts.changed.outside)) {
+    assert.ok(share <= 0.002, `${what}: ${(share * 100).toFixed(2)} % of page ${page} changed outside of what was put on it`);
+  }
+}
+
+/**
+ * A device that has learned a limit: what a page finds in the browser when a task of this many
+ * megabytes ended with the page (src/engine/limits.ts). It counts from the next page that is opened.
+ */
+const learnLimit = (ui, megabytes) => ui.evaluate((bytes) => localStorage.setItem("paperloom.limit", JSON.stringify({ bytes, date: new Date().toISOString().slice(0, 10) })), megabytes * MB);
+
+const forgetLimit = (ui) => ui.evaluate(() => localStorage.removeItem("paperloom.limit")).catch(() => undefined);
+
+/** The line that says how much memory the task takes of what the device gives: its verdict and its words. */
+const meterOf = (ui) =>
+  ui.evaluate(() => {
+    const element = document.querySelector('[data-testid="device-meter"]');
+    return { verdict: element?.getAttribute("data-verdict") ?? null, text: element?.textContent ?? "" };
+  });
+
+/** Wait until that line gives this verdict: "run", "warn" (the visitor is asked first) or "refuse". */
+const verdictIs = (ui, wanted, timeout = 20_000) => ui.wait((expected) => document.querySelector('[data-testid="device-meter"]')?.getAttribute("data-verdict") === expected, wanted, timeout);
+
+/** Whether two boxes `[left, top, right, bottom]` have a part in common. */
+const overlap = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
 /** Several results travel as one archive that holds exactly these files, unchanged. */
 function soundArchive(result) {
@@ -375,6 +507,9 @@ const told = (result, facts, extra = {}) => ({
  * that runs it from adding files to reading the result. `covers` names what else it shows.
  * `draws` marks a scenario whose task has to see the pages: it runs in the module that draws
  * them, and must not fetch the core as well; every other task must not fetch that module.
+ * `places` marks a scenario of the tools that put something on pages: its task runs in the
+ * module of those tools - or, where it has to see the pages (`draws`), in the one that draws -
+ * and fetches neither of the other two.
  */
 export const SCENARIOS = [
   {
@@ -819,6 +954,448 @@ export const SCENARIOS = [
       return told(result, [], { words: wordsOf(pages.join(" ")).length });
     },
   },
+  // ------------------------------------------------------------------ the tools that put something on pages
+  {
+    id: "add-text",
+    tool: "add-text",
+    title: "Add text: typed where the page was clicked, and today's date on another page",
+    covers: ["text typed on a page"],
+    places: true,
+    async run(ui, kit) {
+      await openEditor(ui, "add-text", kit.files.report);
+      await ui.tool("text");
+      await ui.click(await ui.pagePoint(0.2, 0.6));
+      await ui.wait(() => Boolean(document.querySelector('[data-testid="text-editor"]')));
+      await ui.keys(kit.secrets.typed);
+      // A click beside the text ends the typing; it places nothing.
+      await ui.click(await ui.pagePoint(0.8, 0.75, false));
+      await ui.wait(() => !document.querySelector('[data-testid="text-editor"]'));
+      await ui.placed(1);
+      await ui.turnTo(2);
+      await ui.tool("date");
+      await ui.click(await ui.pagePoint(0.5, 0.5));
+      await ui.placed(2);
+      await ui.run();
+      const result = await ui.results(kit.folder("add-text"));
+      const facts = sound(result.files[0], "", {
+        phrases: [kit.secrets.typed],
+        against: kit.files.report,
+        regions: [
+          [1, 0.18, 0.56, 0.95, 0.64],
+          [2, 0.48, 0.46, 0.98, 0.54],
+        ],
+      });
+      assert.equal(facts.pages, 3);
+      const found = facts.phrases[kit.secrets.typed];
+      assert.equal(found.length, 1, "the typed text is in the PDF once");
+      const [left, top, , bottom] = found[0].box;
+      assert.ok(found[0].page === 1 && Math.abs(left - 0.2) < 0.02 && Math.abs((top + bottom) / 2 - 0.6) < 0.03, `the text stands where the page was clicked: ${JSON.stringify(found[0])}`);
+      assert.ok(facts.texts[1].includes(String(new Date().getFullYear())), "today's date is on page 2");
+      showsOnlyThere(facts, [0.003, 0.003], "add text");
+      return told(result, [facts], { textAt: found[0].box });
+    },
+  },
+  {
+    id: "add-text-other-alphabets",
+    tool: "add-text",
+    title: "Add text: Cyrillic and Greek letters bring a font with them",
+    covers: ["a font that is fetched for text on a page"],
+    places: true,
+    async run(ui, kit) {
+      const typed = "Проверено Ελέγχθηκε";
+      await openEditor(ui, "add-text", kit.files.report);
+      await ui.tool("text");
+      await ui.click(await ui.pagePoint(0.2, 0.6));
+      await ui.wait(() => Boolean(document.querySelector('[data-testid="text-editor"]')));
+      await ui.keys(typed);
+      await ui.click(await ui.pagePoint(0.8, 0.75, false));
+      await ui.wait(() => !document.querySelector('[data-testid="text-editor"]'));
+      await ui.run();
+      const result = await ui.results(kit.folder("add-text-other-alphabets"));
+      const facts = sound(result.files[0], "", { phrases: ["Проверено", "Ελέγχθηκε"] });
+      assert.ok(facts.phrases["Проверено"].length === 1 && facts.phrases["Ελέγχθηκε"].length === 1, `a reader finds both words on the page: ${JSON.stringify(facts.phrases)}`);
+      assert.ok(facts.fonts.some((font) => /Noto/i.test(font)), `the PDF carries the font for them: ${facts.fonts.join(", ")}`);
+      return told(result, [facts], { fonts: facts.fonts });
+    },
+  },
+  {
+    id: "add-images",
+    tool: "add-images",
+    title: "Add images: a PNG on one page and a JPEG on another",
+    covers: ["pictures placed on pages", "a task that is started in the moment a picture appears"],
+    places: true,
+    async run(ui, kit) {
+      await openEditor(ui, "add-images", kit.files.report);
+      await ui.upload([kit.files.logo], '[data-testid="editor-image-input"]');
+      await ui.placed(1);
+      await ui.turnTo(2);
+      // A picture appears on the page when the browser has read it - outside any click or key -
+      // and may still be being checked then. The action button is pressed in that very moment,
+      // by the page itself: quicker than any visitor, and no slower than a script could be.
+      // Either the task cannot be started yet, or it starts with both pictures. What must not
+      // happen is a task that runs with the first picture alone, as it could a moment before.
+      await ui.evaluate(() => {
+        window.__atThatMoment = null;
+        const watcher = new MutationObserver(() => {
+          if (document.querySelector('[data-testid="editor-overlay"]')?.dataset.count !== "2") {
+            return;
+          }
+          watcher.disconnect();
+          // One step later: what the page does in answer to its own change has happened by then.
+          queueMicrotask(() => {
+            const button = [...document.querySelectorAll('[data-testid="action-button"]')].find((entry) => entry.offsetParent !== null);
+            window.__atThatMoment = { startable: !button.disabled, hint: document.querySelector('[data-testid="action-hint"]')?.textContent.trim() ?? "" };
+            button.click();
+          });
+        });
+        watcher.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-count"] });
+      });
+      await ui.upload([kit.files.landscape], '[data-testid="editor-image-input"]');
+      await ui.wait(() => window.__atThatMoment !== null, undefined, 20_000);
+      const atThatMoment = await ui.evaluate(() => window.__atThatMoment);
+      if (atThatMoment.startable) {
+        // The picture was checked before it appeared, and the press has started the task.
+        const outcome = await ui.outcome();
+        assert.equal(outcome.state, "result", `the task that was started in that moment: ${outcome.text}`);
+      } else {
+        assert.equal(atThatMoment.hint, "An image is still being checked.", "why the task cannot be started in that moment");
+        await ui.placed(2);
+        await ui.run();
+      }
+      const result = await ui.results(kit.folder("add-images"));
+      // A picture is placed 40 % of the page wide, three tenths from the left and from the top;
+      // its height follows from its own shape: the logo is square, the photograph three by two.
+      const facts = sound(result.files[0], "", {
+        against: kit.files.report,
+        regions: [
+          [1, 0.3, 0.3, 0.7, 0.3 + (0.4 * 595.3) / 841.9],
+          [2, 0.3, 0.3, 0.7, 0.3 + (0.4 * (800 / 1200) * 595.3) / 841.9],
+        ],
+      });
+      assert.deepEqual(facts.images, [1, 1, 0], "each of the two pages shows its picture");
+      showsOnlyThere(facts, [0.2, 0.9], "add images");
+      return told(result, [facts], { pictures: facts.images, pressedWhenThePictureAppeared: atThatMoment.startable ? "the task started, with both pictures" : "the task could not be started yet" });
+    },
+  },
+  {
+    id: "add-shapes",
+    tool: "add-shapes",
+    title: "Add shapes: a rectangle, an ellipse, a line and an arrow, drawn by dragging",
+    covers: ["shapes drawn on a page"],
+    places: true,
+    async run(ui, kit) {
+      await openEditor(ui, "add-shapes", kit.files.report);
+      const shapes = [
+        ["rect", [0.1, 0.5], [0.4, 0.6]],
+        ["ellipse", [0.5, 0.5], [0.8, 0.6]],
+        ["line", [0.1, 0.7], [0.5, 0.74]],
+        ["arrow", [0.1, 0.8], [0.9, 0.84]],
+      ];
+      for (const [index, [name, from, to]] of shapes.entries()) {
+        await ui.tool(name);
+        await ui.drag(await ui.pagePoint(from[0], from[1]), await ui.pagePoint(to[0], to[1], false));
+        await ui.placed(index + 1);
+      }
+      await ui.run();
+      const result = await ui.results(kit.folder("add-shapes"));
+      const facts = sound(result.files[0], "", { against: kit.files.report, regions: shapes.map(([, from, to]) => [1, from[0] - 0.02, from[1] - 0.02, to[0] + 0.02, to[1] + 0.02]) });
+      assert.equal(facts.pages, 3);
+      showsOnlyThere(facts, shapes.map(() => 0.004), "add shapes");
+      // Shapes are part of the page, not remarks beside it.
+      assert.deepEqual(facts.annotations, [[], [], []]);
+      return told(result, [facts], { changed: facts.changed.inside });
+    },
+  },
+  {
+    id: "add-signatures",
+    tool: "add-signatures",
+    title: "Add signatures: drawn in the dialog, placed on the page, with the date beside it",
+    covers: ["a picture that is made in the browser and travels inside the task"],
+    places: true,
+    async run(ui, kit) {
+      await openEditor(ui, "add-signatures", kit.files.report);
+      await ui.tool("signature");
+      const pad = await ui.boxOf('[data-testid="signature-pad"]');
+      assert.equal(await ui.evaluate(() => document.querySelector('[data-testid="signature-apply"]').disabled), true, "an empty signature cannot be applied");
+      await ui.drag({ x: pad.x + 40, y: pad.y + pad.height * 0.7 }, { x: pad.x + pad.width * 0.4, y: pad.y + pad.height * 0.3 }, 16);
+      await ui.drag({ x: pad.x + pad.width * 0.4, y: pad.y + pad.height * 0.3 }, { x: pad.x + pad.width - 40, y: pad.y + pad.height * 0.65 }, 16);
+      await ui.press('[data-testid="signature-apply"]');
+      await ui.wait(() => !document.querySelector('[data-testid="signature-pad"]') && Boolean(document.querySelector('[data-testid="editor-overlay"] img')));
+      await ui.placed(1);
+      await ui.tool("date");
+      await ui.click(await ui.pagePoint(0.6, 0.95));
+      await ui.placed(2);
+      await ui.run();
+      const result = await ui.results(kit.folder("add-signatures"));
+      // The signature is placed 28 % of the page wide, at 58 % from the left and 78 % from the top.
+      const facts = sound(result.files[0], "", { against: kit.files.report, regions: [[1, 0.56, 0.76, 0.9, 0.925], [1, 0.58, 0.925, 1, 0.975]] });
+      assert.deepEqual(facts.images, [1, 0, 0], "the signature is a picture on the first page");
+      assert.ok(facts.texts[0].includes(String(new Date().getFullYear())), "the date is on the page");
+      showsOnlyThere(facts, [0.004, 0.003], "add signatures");
+      return told(result, [facts]);
+    },
+  },
+  {
+    id: "highlight-text",
+    tool: "highlight-text",
+    title: "Highlight text: every occurrence of a phrase, and a line that was dragged over",
+    covers: ["marks that follow the lines of the text"],
+    places: true,
+    draws: true,
+    async run(ui, kit) {
+      await openEditor(ui, "highlight-text", kit.files.report);
+      await ui.type('[data-testid="editor-search"]', kit.secrets.phrase);
+      await ui.pressText("button", "Add phrase");
+      await ui.wait((phrase) => [...document.querySelectorAll("li")].some((entry) => entry.textContent.includes(phrase)), kit.secrets.phrase);
+      // The first line of the paragraph on page 1, from its beginning to its middle.
+      await ui.tool("underline");
+      await ui.drag(await ui.pagePoint(0.12, 0.147), await ui.pagePoint(0.6, 0.159, false));
+      await ui.placed(1);
+      await ui.run();
+      const result = await ui.results(kit.folder("highlight-text"));
+      const facts = sound(result.files[0], "", { phrases: [kit.secrets.phrase, "Paperloom keeps every document tidy"] });
+      const occurrences = facts.phrases[kit.secrets.phrase];
+      assert.ok(occurrences.length >= 1, "a second reader finds the phrase in the file");
+      const marks = facts.annotations.flatMap((list, index) => list.map((annotation) => ({ ...annotation, page: index + 1 })));
+      const highlights = marks.filter((annotation) => annotation.type === "Highlight");
+      assert.equal(highlights.length, occurrences.length, `every occurrence is highlighted once: ${JSON.stringify(marks)}`);
+      for (const occurrence of occurrences) {
+        assert.ok(highlights.some((mark) => mark.page === occurrence.page && overlap(mark.box, occurrence.box)), `the highlight lies on the phrase: ${JSON.stringify(occurrence)}`);
+      }
+      const underlines = marks.filter((annotation) => annotation.type === "Underline");
+      assert.equal(underlines.length, 1, "the line that was dragged over is underlined");
+      const line = facts.phrases["Paperloom keeps every document tidy"].find((entry) => entry.page === 1);
+      assert.ok(underlines[0].page === 1 && overlap(underlines[0].box, line.box), `the underline follows the line of text: ${JSON.stringify(underlines[0])} against ${JSON.stringify(line)}`);
+      // It follows the text, not the box that was dragged: it begins where the line begins and is as high as the line.
+      assert.ok(Math.abs(underlines[0].box[0] - line.box[0]) < 0.01 && underlines[0].box[3] - underlines[0].box[1] < 0.03, JSON.stringify(underlines[0].box));
+      return told(result, [facts], { highlights: highlights.length, underlines: underlines.length });
+    },
+  },
+  {
+    id: "draw-on-pdf",
+    tool: "draw-on-pdf",
+    title: "Draw on PDF: two strokes of the pen",
+    covers: ["a drawing made by hand"],
+    places: true,
+    async run(ui, kit) {
+      await openEditor(ui, "draw-on-pdf", kit.files.report);
+      await ui.tool("ink");
+      await ui.drag(await ui.pagePoint(0.2, 0.5), await ui.pagePoint(0.4, 0.56, false), 20);
+      await ui.drag(await ui.pagePoint(0.4, 0.56, false), await ui.pagePoint(0.6, 0.5, false), 20);
+      // Strokes drawn one after the other are one drawing.
+      await ui.placed(1);
+      await ui.run();
+      const result = await ui.results(kit.folder("draw-on-pdf"));
+      const facts = sound(result.files[0], "", { against: kit.files.report, regions: [[1, 0.18, 0.48, 0.62, 0.58]] });
+      showsOnlyThere(facts, [0.004], "draw on PDF");
+      assert.deepEqual(facts.annotations, [[], [], []], "the drawing is part of the page");
+      return told(result, [facts], { changed: facts.changed.inside });
+    },
+  },
+  {
+    id: "add-annotations",
+    tool: "add-annotations",
+    title: "Add annotations: a sticky note, a typed comment, a rectangle and an arrow, as remarks a reader lists",
+    covers: ["remarks beside the page"],
+    places: true,
+    async run(ui, kit) {
+      await openEditor(ui, "add-annotations", kit.files.report);
+      await ui.fill(await ui.field("Author"), "Reviewer One");
+      await ui.tool("note");
+      await ui.click(await ui.pagePoint(0.8, 0.3));
+      await ui.wait(() => document.activeElement?.getAttribute("aria-label") === "Note text");
+      await ui.keys(kit.secrets.note);
+      await ui.tool("comment");
+      await ui.placed(1);
+      await ui.drag(await ui.pagePoint(0.1, 0.5), await ui.pagePoint(0.6, 0.56, false));
+      await ui.wait(() => document.activeElement?.getAttribute("aria-label") === "Comment text");
+      await ui.keys(kit.secrets.comment);
+      await ui.tool("rect");
+      await ui.placed(2);
+      await ui.drag(await ui.pagePoint(0.1, 0.7), await ui.pagePoint(0.4, 0.78, false));
+      await ui.placed(3);
+      await ui.tool("arrow");
+      await ui.drag(await ui.pagePoint(0.5, 0.74), await ui.pagePoint(0.9, 0.7, false));
+      await ui.placed(4);
+      await ui.run();
+      const result = await ui.results(kit.folder("add-annotations"));
+      const facts = sound(result.files[0]);
+      const remarks = facts.annotations[0];
+      assert.deepEqual(remarks.map((remark) => remark.type).sort(), ["FreeText", "Line", "Square", "Text"], `the first page has the four remarks: ${JSON.stringify(remarks)}`);
+      assert.equal(remarks.find((remark) => remark.type === "Text").says, kit.secrets.note, "the sticky note says what was typed");
+      assert.equal(remarks.find((remark) => remark.type === "FreeText").says, kit.secrets.comment, "the comment says what was typed");
+      assert.ok(remarks.every((remark) => remark.by === "Reviewer One"), `each remark names who made it: ${JSON.stringify(remarks.map((remark) => remark.by))}`);
+      const square = remarks.find((remark) => remark.type === "Square").box;
+      assert.ok(Math.abs(square[0] - 0.1) < 0.02 && Math.abs(square[1] - 0.7) < 0.02 && Math.abs(square[2] - 0.4) < 0.02 && Math.abs(square[3] - 0.78) < 0.02, `the rectangle is where it was dragged: ${JSON.stringify(square)}`);
+      assert.deepEqual([facts.annotations[1], facts.annotations[2]], [[], []]);
+      // The text of the pages is what it was: remarks sit beside it.
+      assert.deepEqual(facts.texts.map(wordsOf).map((words) => words.slice(0, 3)), checkPdf(kit.files.report).texts.map(wordsOf).map((words) => words.slice(0, 3)));
+      return told(result, [facts], { remarks: remarks.map((remark) => remark.type) });
+    },
+  },
+  {
+    id: "edit-pdf",
+    tool: "edit-pdf",
+    title: "Edit PDF: text, a picture, a shape, a drawing, a highlight and a note in one task",
+    covers: ["the editor with all its tools"],
+    places: true,
+    draws: true,
+    async run(ui, kit) {
+      await openEditor(ui, "edit-pdf", kit.files.report);
+      // The eraser takes content out of a page, which the engine on this device does not do yet:
+      // a build with a server offers it and sends such a task there; a static build does not offer it.
+      const eraserOffered = await ui.evaluate(() => Boolean(document.querySelector('[data-testid="tool-erase"]')));
+      await ui.tool("text");
+      await ui.click(await ui.pagePoint(0.2, 0.62));
+      await ui.wait(() => Boolean(document.querySelector('[data-testid="text-editor"]')));
+      await ui.keys(kit.secrets.typed);
+      // A click beside the text ends the typing. It stays near the middle of the window: on a
+      // small screen the lower edge of the window belongs to the bar with the action button.
+      await ui.click(await ui.pagePoint(0.85, 0.7, false));
+      await ui.wait(() => !document.querySelector('[data-testid="text-editor"]'));
+      await ui.placed(1);
+      await ui.upload([kit.files.logo], '[data-testid="editor-image-input"]');
+      await ui.placed(2);
+      await ui.tool("rect");
+      await ui.drag(await ui.pagePoint(0.1, 0.7), await ui.pagePoint(0.28, 0.78, false));
+      await ui.placed(3);
+      await ui.tool("ink");
+      await ui.drag(await ui.pagePoint(0.4, 0.8), await ui.pagePoint(0.7, 0.86, false), 20);
+      await ui.placed(4);
+      await ui.tool("highlight");
+      await ui.drag(await ui.pagePoint(0.12, 0.147), await ui.pagePoint(0.6, 0.159, false));
+      await ui.placed(5);
+      await ui.tool("note");
+      await ui.click(await ui.pagePoint(0.9, 0.08));
+      await ui.wait(() => document.activeElement?.getAttribute("aria-label") === "Note text");
+      await ui.keys(kit.secrets.note);
+      await ui.tool("select");
+      await ui.placed(6);
+      await ui.run();
+      const result = await ui.results(kit.folder("edit-pdf"));
+      const facts = sound(result.files[0], "", {
+        phrases: [kit.secrets.typed, "Paperloom keeps every document tidy"],
+        against: kit.files.report,
+        regions: [
+          [1, 0.18, 0.58, 0.95, 0.66],
+          [1, 0.3, 0.3, 0.7, 0.3 + (0.4 * 595.3) / 841.9],
+          [1, 0.08, 0.68, 0.3, 0.8],
+          [1, 0.38, 0.78, 0.72, 0.88],
+          [1, 0.1, 0.135, 0.66, 0.17],
+          [1, 0.86, 0.05, 0.94, 0.11],
+        ],
+      });
+      assert.equal(facts.phrases[kit.secrets.typed].length, 1, "the typed text is on the page");
+      assert.deepEqual(facts.images, [1, 0, 0], "so is the picture");
+      const remarks = facts.annotations[0];
+      assert.deepEqual(remarks.map((remark) => remark.type).sort(), ["Highlight", "Text"], `the highlight and the note are remarks: ${JSON.stringify(remarks)}`);
+      assert.equal(remarks.find((remark) => remark.type === "Text").says, kit.secrets.note);
+      const line = facts.phrases["Paperloom keeps every document tidy"].find((entry) => entry.page === 1);
+      assert.ok(overlap(remarks.find((remark) => remark.type === "Highlight").box, line.box), "the highlight follows the line that was dragged over");
+      showsOnlyThere(facts, [0.003, 0.2, 0.004, 0.004, 0.1, 0.02], "edit PDF");
+      return told(result, [facts], { eraserOffered, remarks: remarks.map((remark) => remark.type) });
+    },
+  },
+  {
+    id: "fill-pdf-forms",
+    tool: "fill-pdf-forms",
+    title: "Fill PDF forms: the fields are read on the device, filled in, and stay fields",
+    covers: ["a question about a file that is answered on the device"],
+    places: true,
+    async run(ui, kit) {
+      await ui.openTool("fill-pdf-forms");
+      await ui.upload([kit.files.form]);
+      await ui.wait(() => Boolean(document.querySelector('[data-field="full_name"]')));
+      assert.equal(await ui.evaluate(() => document.querySelector('[data-field="locked"]').disabled), true, "a field that may not be changed cannot be typed into");
+      await ui.type('[data-field="full_name"]', kit.secrets.formName);
+      await ui.type('[data-field="notes"]', kit.secrets.formNotes);
+      await ui.press('[data-field="subscribe"]');
+      await ui.select('[data-field="country"]', "Spain");
+      await ui.press('input[data-field="plan"][aria-label$="pro"]');
+      await ui.run();
+      const result = await ui.results(kit.folder("fill-pdf-forms"));
+      const facts = sound(result.files[0], "", { phrases: [kit.secrets.formName] });
+      assert.equal(facts.hasForm, true, "the result is still a form");
+      assert.deepEqual(facts.fields, { full_name: kit.secrets.formName, notes: kit.secrets.formNotes, subscribe: true, country: "Spain", locked: "fixed", plan: "pro" });
+      // A reader that does not fill forms shows what was typed: every field has a picture of its value.
+      assert.equal(facts.phrases[kit.secrets.formName].length, 1, "the name shows on the page");
+      return told(result, [facts], { fields: Object.keys(facts.fields).length });
+    },
+  },
+  {
+    id: "fill-and-lock-a-form",
+    tool: "fill-pdf-forms",
+    title: "Fill PDF forms: filled in and locked, the answers are part of the page",
+    covers: [],
+    places: true,
+    async run(ui, kit) {
+      await ui.openTool("fill-pdf-forms");
+      await ui.upload([kit.files.form]);
+      await ui.wait(() => Boolean(document.querySelector('[data-field="full_name"]')));
+      await ui.type('[data-field="full_name"]', kit.secrets.formName);
+      await ui.press('[data-field="subscribe"]');
+      await ui.toggle("Lock the form after filling", true);
+      await ui.run();
+      const result = await ui.results(kit.folder("fill-and-lock-a-form"));
+      const facts = sound(result.files[0], "", { phrases: [kit.secrets.formName] });
+      assert.equal(facts.hasForm, false, "the form is gone");
+      assert.deepEqual(facts.fields, {}, "no field is left to be changed");
+      assert.equal(facts.phrases[kit.secrets.formName].length, 1, "the name is text of the page now");
+      return told(result, [facts]);
+    },
+  },
+  {
+    id: "flatten-pdf",
+    tool: "flatten-pdf",
+    title: "Flatten PDF: the remarks of one file and the form of another become part of their pages",
+    covers: ["remarks and fields made part of the page"],
+    places: true,
+    async run(ui, kit) {
+      const before = [checkPdf(kit.files.annotated), checkPdf(kit.files.form)];
+      assert.ok(before[0].annotations[0].length >= 3 && Object.keys(before[1].fields).length >= 5, "the two files have remarks and fields to begin with");
+      await ui.openTool("flatten-pdf");
+      await ui.addFiles([kit.files.annotated, kit.files.form]);
+      await ui.run();
+      const result = await ui.results(kit.folder("flatten-pdf"));
+      assert.equal(result.files.length, 2);
+      soundArchive(result);
+      const facts = result.files.map((file) => sound(file));
+      for (const [index, file] of facts.entries()) {
+        assert.deepEqual(file.annotations, [[]], `${result.files[index].name} has no remark left beside its page`);
+        assert.deepEqual(file.fields, {}, `${result.files[index].name} has no field left`);
+        assert.equal(file.hasForm, false);
+      }
+      // What the remarks said is on the page now, where a reader that shows no remarks shows it too.
+      assert.match(facts[0].texts[0], /Reviewer comment/);
+      assert.match(facts[1].texts[0], /Norway/, "the value of a field is text of the page");
+      return told(result, facts);
+    },
+  },
+  {
+    id: "flatten-to-pictures",
+    tool: "flatten-pdf",
+    title: "Flatten PDF: every page becomes a picture of itself",
+    covers: ["pages turned into pictures inside a PDF"],
+    places: true,
+    draws: true,
+    async run(ui, kit) {
+      await ui.openTool("flatten-pdf");
+      await ui.addFiles([kit.files.report]);
+      await ui.toggle("Flatten to images", true);
+      await ui.select(await ui.field("Image resolution"), "150");
+      await ui.run();
+      const result = await ui.results(kit.folder("flatten-to-pictures"));
+      const facts = sound(result.files[0], "", { against: kit.files.report, regions: [[1, 0, 0, 0.001, 0.001]] });
+      const before = checkPdf(kit.files.report);
+      assert.equal(facts.pages, 3);
+      assert.deepEqual(facts.images, [1, 1, 1], "every page is one picture");
+      assert.ok(facts.texts.every((text) => text.trim() === ""), "no text is left to be selected");
+      assert.deepEqual(facts.sizes, before.sizes, "the pages are as large as they were");
+      // The pictures show what the pages showed: letters have softer edges, nothing is missing or moved.
+      assert.ok(facts.changed.outside["1"] < 0.03, `${(facts.changed.outside["1"] * 100).toFixed(2)} % of page 1 looks different from the page it was made from`);
+      return told(result, [facts], { differs: facts.changed.outside["1"] });
+    },
+  },
   {
     id: "protect",
     tool: "protect-pdf",
@@ -954,7 +1531,7 @@ export const SCENARIOS = [
     async run(ui, kit) {
       // A device that has learned a limit of 40 MB is given nine tenths of it for a task: 36 MB.
       await ui.openTool("protect-pdf");
-      await ui.evaluate(() => localStorage.setItem("paperloom.limit", JSON.stringify({ bytes: 40 * 1024 * 1024, date: new Date().toISOString().slice(0, 10) })));
+      await learnLimit(ui, 40);
       try {
         await ui.openTool("protect-pdf");
         const limit = await ui.text("main");
@@ -967,10 +1544,7 @@ export const SCENARIOS = [
 
         // 8 MB: possible, but more than half of what the device is given.
         await ui.addFiles([kit.files.photos]);
-        const meter = await ui.evaluate(() => {
-          const element = document.querySelector('[data-testid="device-meter"]');
-          return { verdict: element?.getAttribute("data-verdict") ?? null, text: element?.textContent ?? "" };
-        });
+        const meter = await meterOf(ui);
         assert.equal(meter.verdict, "warn", `the meter shows that the task is large for this device: “${meter.text}”`);
         assert.match(meter.text, /about 30 MB of the 35 MB this device may give it/, `the meter names what the task needs and what the device gives: “${meter.text}”`);
         await ui.typeNewPassword("Password to open the file", kit.secrets.password);
@@ -991,7 +1565,114 @@ export const SCENARIOS = [
         assert.equal(facts.pages, 4);
         return told(result, [facts], { limitShown: "about 8 MB each", meter: meter.text.trim() });
       } finally {
-        await ui.evaluate(() => localStorage.removeItem("paperloom.limit")).catch(() => undefined);
+        await forgetLimit(ui);
+      }
+    },
+  },
+  {
+    id: "device-limit-pictures",
+    tool: "add-images",
+    title: "The limit of the device counts the pictures that are placed: a large one is refused, a small one in its place runs",
+    covers: ["the pixels of a placed picture in the memory estimate"],
+    places: true,
+    async run(ui, kit) {
+      await ui.openTool("add-images");
+      try {
+        // A device that has learned a limit of 60 MB is given 54 MB for a task. The picture has
+        // 9.7 million pixels in a file of 0.7 MB: unpacked it takes 37 MB, and more to be packed again.
+        await learnLimit(ui, 60);
+        await openEditor(ui, "add-images", kit.files.report);
+        await verdictIs(ui, "run");
+        await ui.upload([kit.files.slowPicture1], '[data-testid="editor-image-input"]');
+        await ui.placed(1);
+        await verdictIs(ui, "refuse");
+        const refused = await meterOf(ui);
+        assert.match(refused.text, /Use smaller pictures/, `the meter says what makes the task large: “${refused.text}”`);
+        const blocked = await ui.evaluate(() => ({
+          disabled: [...document.querySelectorAll('[data-testid="action-button"]')].filter((button) => button.offsetParent !== null).every((button) => button.disabled),
+          hint: document.querySelector('[data-testid="action-hint"]')?.textContent.trim() ?? "",
+        }));
+        assert.deepEqual(blocked, { disabled: true, hint: "This task is too large for this device." });
+        // Without that picture, and with a small one in its place, the task runs.
+        await ui.press('[aria-label="Delete selected"]');
+        await ui.placed(0);
+        await ui.upload([kit.files.logo], '[data-testid="editor-image-input"]');
+        await ui.placed(1);
+        await verdictIs(ui, "run");
+        await ui.run();
+        const result = await ui.results(kit.folder("device-limit-pictures"));
+        const facts = sound(result.files[0]);
+        assert.deepEqual(facts.images, [1, 0, 0], "the small picture is on the page");
+        return told(result, [facts], { refused: refused.text.trim() });
+      } finally {
+        await forgetLimit(ui);
+      }
+    },
+  },
+  {
+    id: "device-limit-large-picture",
+    tool: "add-images",
+    title: "A picture that is large for the device, but possible: the visitor is asked first, and then the task runs",
+    covers: ["the pixels of a placed picture in the question before a large task"],
+    places: true,
+    async run(ui, kit) {
+      await ui.openTool("add-images");
+      try {
+        // With a learned limit of 100 MB a task is given 90 MB. The picture of 9.7 million pixels
+        // is possible then, but takes more than half of that: the visitor is asked.
+        await learnLimit(ui, 100);
+        await openEditor(ui, "add-images", kit.files.report);
+        await verdictIs(ui, "run");
+        await ui.upload([kit.files.slowPicture1], '[data-testid="editor-image-input"]');
+        await ui.placed(1);
+        await verdictIs(ui, "warn");
+        const warned = await meterOf(ui);
+        await ui.start();
+        const asked = await ui.outcome();
+        assert.equal(asked.state, "question", `a task of that size asks first: ${asked.text}`);
+        await ui.press('[data-testid="large-confirm"]');
+        await ui.wait(() => Boolean(document.querySelector('[data-testid="result-panel"], [data-testid="job-error"]')), undefined, 120_000);
+        const result = await ui.results(kit.folder("device-limit-large-picture"));
+        const facts = sound(result.files[0]);
+        assert.deepEqual(facts.images, [1, 0, 0], "the large picture is on the page");
+        return told(result, [facts], { warned: warned.text.trim() });
+      } finally {
+        await forgetLimit(ui);
+      }
+    },
+  },
+  {
+    id: "flatten-long-document",
+    tool: "flatten-pdf",
+    title: "Flatten PDF: turning 600 pages into pictures is judged by the pages, before anything is drawn",
+    covers: ["the pages of a file in the memory estimate"],
+    places: true,
+    async run(ui, kit) {
+      const verdict = (wanted) => verdictIs(ui, wanted, 60_000);
+      await ui.openTool("flatten-pdf");
+      // A device that has learned a limit of 400 MB is given 360 MB for a task.
+      await learnLimit(ui, 400);
+      try {
+        await ui.openTool("flatten-pdf");
+        await ui.addFiles([kit.files.long]);
+        // The file is small, and what lies beside its pages is made part of them without drawing anything.
+        await verdict("run");
+        // As pictures, its 600 pages come to hundreds of megabytes that are held until the last one is drawn.
+        await ui.toggle("Flatten to images", true);
+        await verdict("refuse");
+        const refused = await ui.evaluate(() => ({
+          meter: document.querySelector('[data-testid="device-meter"]').textContent,
+          hint: document.querySelector('[data-testid="action-hint"]')?.textContent.trim() ?? "",
+          disabled: [...document.querySelectorAll('[data-testid="action-button"]')].filter((button) => button.offsetParent !== null).every((button) => button.disabled),
+        }));
+        assert.match(refused.meter, /every page becomes a picture/, `the meter says what makes the task large: “${refused.meter}”`);
+        assert.deepEqual([refused.hint, refused.disabled], ["This task is too large for this device.", true]);
+        // Without that choice the same file is no trouble again.
+        await ui.toggle("Flatten to images", false);
+        await verdict("run");
+        return { outputs: [], refused: refused.meter.trim() };
+      } finally {
+        await forgetLimit(ui);
       }
     },
   },
@@ -1048,6 +1729,16 @@ export const LOCAL_TOOL_SLUGS = [
   "pdf-to-jpg",
   "pdf-to-png",
   "pdf-to-txt",
+  "edit-pdf",
+  "add-text",
+  "add-images",
+  "add-shapes",
+  "add-signatures",
+  "highlight-text",
+  "draw-on-pdf",
+  "add-annotations",
+  "fill-pdf-forms",
+  "flatten-pdf",
 ];
 
 /** A folder for the results of each scenario, below `root`. */

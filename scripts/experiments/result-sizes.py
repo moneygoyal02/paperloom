@@ -7,16 +7,18 @@ The input is the sample files of the engine check, tests/engine/reference/files:
     .venv/Scripts/python.exe ../scripts/experiments/result-sizes.py      (Windows)
     .venv/bin/python ../scripts/experiments/result-sizes.py              (elsewhere)
 
-Prints a table and writes docs/verification/phase-3a/result-sizes.json (another file can be named
+Prints a table and writes docs/verification/phase-3b/result-sizes.json (another file can be named
 as the first argument). The same pages and the same text do not mean the same size: in step 2a
 this comparison found that the local engine wrote pictures that are stored without compression as
 they were, and that a merge of text files came out a third larger than the server engine's
-(docs/10-phase-2-verification.md, section 5.8). Both were closed; the numbers of steps 2a and 2b
-are kept in docs/verification/phase-2a/ and phase-2b/result-sizes.json. Since step 3a the table
-also holds pages as pictures, pictures taken out of a file, and text.
+(docs/10-phase-2-verification.md, section 5.8). Both were closed; the numbers of the earlier steps
+are kept in docs/verification/phase-2a/, phase-2b/ and phase-3a/result-sizes.json. Since step 3a
+the table also holds pages as pictures, pictures taken out of a file, and text; since step 3b
+what the editor, the form filler and Flatten PDF write.
 """
 
 import json
+import math
 import subprocess
 import sys
 import tempfile
@@ -50,6 +52,39 @@ def rust_engine(tool: str, names: list[str], options: dict, folder: Path, assets
 
 
 PLAN = [{"source": 0, "page": 3}, {"source": 0, "page": 1}, {"source": 0, "page": 2}]
+
+# What the tools that put something on pages are given (the same shapes as scripts/engine-check-cases.mjs).
+SCRIBBLE = [[0.1 + index * 0.004, 0.5 + 0.05 * math.sin(index / 6)] for index in range(200)]
+PLACED = [
+    {"type": "text", "page": 1, "x": 0.2, "y": 0.42, "text": "Hello Edit\nSecond line", "fontSize": 18, "color": "#cc0000", "fontFamily": "serif", "bold": True},
+    {"type": "rect", "page": 1, "x": 0.1, "y": 0.6, "w": 0.2, "h": 0.1, "stroke": "#0044cc", "fill": "#ddeeff", "strokeWidth": 2},
+    {"type": "ellipse", "page": 1, "x": 0.4, "y": 0.6, "w": 0.2, "h": 0.1, "stroke": "#008800", "strokeWidth": 3, "opacity": 0.5},
+    {"type": "arrow", "page": 1, "x1": 0.1, "y1": 0.8, "x2": 0.5, "y2": 0.85, "stroke": "#aa00aa", "strokeWidth": 2},
+    {"type": "ink", "page": 1, "strokes": [SCRIBBLE], "color": "#111111", "strokeWidth": 2},
+]
+REMARKS = [
+    {"type": "note", "page": 1, "x": 0.85, "y": 0.1, "text": "Check totals", "color": "#ff9800"},
+    {"type": "comment", "page": 1, "x": 0.1, "y": 0.6, "w": 0.4, "h": 0.06, "text": "A typed comment that is long enough to need a second line in its box", "fontSize": 12},
+    {"type": "rect", "page": 1, "x": 0.1, "y": 0.7, "w": 0.2, "h": 0.1, "stroke": "#e53935", "strokeWidth": 2},
+    {"type": "arrow", "page": 1, "x1": 0.1, "y1": 0.9, "x2": 0.4, "y2": 0.85},
+    {"type": "ink", "page": 2, "strokes": [SCRIBBLE], "text": "Signed off"},
+]
+FOUR_PICTURES = [
+    {"type": "image", "page": 1, "x": 0.1, "y": 0.4, "w": 0.3, "h": 0.3, "asset": "photo"},
+    {"type": "image", "page": 3, "x": 0.5, "y": 0.5, "w": 0.3, "h": 0.3, "asset": "photo", "opacity": 0.5},
+    {"type": "image", "page": 3, "x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2, "asset": "logo"},
+    {"type": "image", "page": 2, "x": 0.1, "y": 0.6, "w": 0.4, "h": 0.3, "asset": "modern"},
+    {"type": "image", "page": 2, "x": 0.55, "y": 0.1, "w": 0.4, "h": 0.16, "asset": "moving"},
+]
+EVERY_KIND = {
+    "person.first": "Ada", "person.last": "Lovelace", "code": "AB12Z9", "remarks": "The quick brown fox jumps over the lazy dog, twice over, so that this remark has to be broken into several lines.\nA second paragraph.",
+    "secret": "hunter2", "short": "ten chars!", "agree": True, "options": True, "size": "L", "colour": "Blue", "city": "Reykjavík", "fruit": "Damson", "repeated": "Shown twice",
+}
+
+
+def on_pages(pages: int, make) -> list[dict]:
+    return [make(page) for page in range(1, pages + 1)]
+
 
 # (tool, files, options, files that are used and not worked on)
 JOBS = [
@@ -99,6 +134,23 @@ JOBS = [
     ("pdf-to-txt", ["columns.pdf"], {"order": "raw"}, None),
     ("crop-pdf", ["report.pdf"], {"mode": "auto"}, None),
     ("crop-pdf", ["photos.pdf"], {"mode": "auto"}, None),
+    # Step 3b: what the editor, the form filler and Flatten PDF write.
+    ("edit-pdf", ["report.pdf"], {"elements": PLACED}, None),
+    ("add-text", ["large-600-pages.pdf"], {"elements": on_pages(600, lambda page: {"type": "text", "page": page, "x": 0.1, "y": 0.05, "text": f"Checked, page {page}", "fontSize": 12})}, None),
+    ("add-text", ["report.pdf"], {"elements": [{"type": "text", "page": 1, "x": 0.1, "y": 0.5, "text": "Проверено - 確認済み - Ελέγχθηκε", "fontSize": 16}]}, None),
+    ("add-images", ["mixed-sizes.pdf"], {"elements": FOUR_PICTURES}, {"photo": "phone-photo.jpg", "logo": "logo.png", "modern": "picture.webp", "moving": "banner.gif"}),
+    ("add-images", ["report.pdf"], {"elements": [{"type": "image", "page": 2, "x": 0.2, "y": 0.4, "w": 0.6, "h": 0.3, "asset": "a"}]}, {"a": "landscape.jpg"}),
+    ("add-shapes", ["large-600-pages.pdf"], {"elements": on_pages(600, lambda page: {"type": "rect", "page": page, "x": 0.1, "y": 0.1, "w": 0.3, "h": 0.1, "stroke": "#0044cc", "fill": "#ddeeff"})}, None),
+    ("draw-on-pdf", ["scanned.pdf"], {"elements": on_pages(3, lambda page: {"type": "ink", "page": page, "strokes": [SCRIBBLE], "color": "#cc0000", "strokeWidth": 3})}, None),
+    ("highlight-text", ["large-600-pages.pdf"], {"searches": ["stayed flat"]}, None),
+    ("add-annotations", ["report.pdf"], {"elements": REMARKS, "author": "Reviewer One"}, None),
+    ("fill-pdf-forms", ["form.pdf"], {"values": {"full_name": "Ada Lovelace", "notes": "First line\nSecond line", "subscribe": True}}, None),
+    ("fill-pdf-forms", ["form-kinds.pdf"], {"values": EVERY_KIND}, None),
+    ("flatten-pdf", ["annotated.pdf"], {}, None),
+    ("flatten-pdf", ["form.pdf"], {}, None),
+    ("flatten-pdf", ["report.pdf"], {"rasterize": True}, None),
+    ("flatten-pdf", ["photos.pdf"], {"rasterize": True}, None),
+    ("flatten-pdf", ["large-600-pages.pdf"], {"rasterize": True, "dpi": 96}, None),
 ]
 
 rows = []
@@ -113,6 +165,6 @@ for tool, names, options, assets in JOBS:
         label = tool + " " + (" + ".join(names) if len(set(names)) > 1 or len(names) == 1 else f"{len(names)} x {names[0]}")
         print(f"{label:<74} {before:>10,} {first:>10,} {second:>10,}  {second / first:6.2f}")
 
-target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "verification" / "phase-3a" / "result-sizes.json"
+target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "verification" / "phase-3b" / "result-sizes.json"
 target.parent.mkdir(parents=True, exist_ok=True)
 target.write_text(json.dumps({"note": "Size of the results: today's server engine (Python) and the native build of the local engine (Rust), same input files.", "rows": rows}, indent=2) + "\n", encoding="utf-8", newline="\n")

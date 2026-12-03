@@ -29,14 +29,14 @@ adler2 2.0.1
     Licence:  0BSD OR MIT OR Apache-2.0
     Source:   https://github.com/oyvindln/adler2
     Authors:  Jonas Schievink <jonasschievink@gmail.com>; oyvindln <oyvindln@users.noreply.github.com>
-    Part of:  core, images, render
+    Part of:  core, images, edit, render
     Texts:    [2] LICENSE-0BSD, [3] LICENSE-APACHE, [4] LICENSE-MIT
 
 aes 0.9.4
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/RustCrypto/block-ciphers
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [6] LICENSE-MIT
 
 alloc-no-stdlib 2.0.4
@@ -66,21 +66,21 @@ bitflags 2.13.2
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/bitflags/bitflags
     Authors:  The Rust Project Developers
-    Part of:  core, images, render
+    Part of:  core, images, edit, render
     Texts:    [8] LICENSE-APACHE, [10] LICENSE-MIT
 
 block-buffer 0.12.1
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/RustCrypto/utils
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [11] LICENSE-MIT
 
 block-padding 0.4.2
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/RustCrypto/utils
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [11] LICENSE-MIT
 
 brotli-decompressor 4.0.3
@@ -107,28 +107,28 @@ cbc 0.2.1
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/RustCrypto/block-modes
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [17] LICENSE-MIT
 
 cfg-if 1.0.5
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/rust-lang/cfg-if
     Authors:  Alex Crichton <alex@alexcrichton.com>
-    Part of:  core, images, fonts, brotli, saslprep, render
+    Part of:  core, images, fonts, brotli, saslprep, edit, render
     Texts:    [8] LICENSE-APACHE, [18] LICENSE-MIT
 
 chacha20 0.10.2
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/RustCrypto/stream-ciphers
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [19] LICENSE-MIT
 
 cipher 0.5.2
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/RustCrypto/traits
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [20] LICENSE-MIT
 
 color 0.3.3
@@ -148,55 +148,55 @@ const-oid 0.10.3
     Licence:  Apache-2.0 OR MIT
     Source:   https://github.com/RustCrypto/formats
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [23] LICENSE-MIT
 
 cpubits 0.1.1
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/RustCrypto/utils
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [24] LICENSE-MIT
 
 crc32fast 1.5.6
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/srijs/rust-crc32fast
     Authors:  Sam Rijs <srijs@airpost.net>; Alex Crichton <alex@alexcrichton.com>
-    Part of:  core, images, render
+    Part of:  core, images, edit, render
     Texts:    [25] LICENSE-APACHE, [26] LICENSE-MIT
 
 crypto-common 0.2.2
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/RustCrypto/traits
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [27] LICENSE-MIT
 
 digest 0.11.3
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/RustCrypto/traits
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [28] LICENSE-MIT
 
 ecb 0.2.1
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/RustCrypto/block-modes
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [29] LICENSE-MIT
 
 encoding_rs 0.8.44
     Licence:  (Apache-2.0 OR MIT) AND BSD-3-Clause
     Source:   https://github.com/hsivonen/encoding_rs
     Authors:  Henri Sivonen <hsivonen@hsivonen.fi>
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [30] COPYRIGHT, [31] LICENSE-APACHE, [32] LICENSE-MIT, [33] LICENSE-WHATWG
 
 equivalent 1.0.3
     Licence:  Apache-2.0 OR MIT
     Source:   https://github.com/indexmap-rs/equivalent
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [8] LICENSE-APACHE, [34] LICENSE-MIT
 
 euclid 0.22.14
@@ -238,7 +238,7 @@ flate2 1.1.11
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/rust-lang/flate2-rs
     Authors:  Alex Crichton <alex@alexcrichton.com>; Josh Triplett <josh@joshtriplett.org>
-    Part of:  core, images, render
+    Part of:  core, images, edit, render
     Texts:    [8] LICENSE-APACHE, [40] LICENSE-MIT
 
 foldhash 0.2.0
@@ -257,26 +257,26 @@ font-types 0.12.7
 futures-core 0.3.34
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/rust-lang/futures-rs
-    Part of:  core, render
+    Part of:  core, images, edit, render
     Texts:    [44] LICENSE-APACHE, [45] LICENSE-MIT
 
 futures-task 0.3.34
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/rust-lang/futures-rs
-    Part of:  core, render
+    Part of:  core, images, edit, render
     Texts:    [44] LICENSE-APACHE, [45] LICENSE-MIT
 
 futures-util 0.3.34
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/rust-lang/futures-rs
-    Part of:  core, render
+    Part of:  core, images, edit, render
     Texts:    [44] LICENSE-APACHE, [45] LICENSE-MIT
 
 getrandom 0.4.3
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/rust-random/getrandom
     Authors:  The Rand Project Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [46] LICENSE-APACHE, [47] LICENSE-MIT
 
 gif 0.14.2
@@ -303,7 +303,7 @@ half 2.7.1
 hashbrown 0.17.2
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/rust-lang/hashbrown
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [8] LICENSE-APACHE, [51] LICENSE-MIT
 
 hayro 0.9.0
@@ -379,7 +379,7 @@ hybrid-array 0.4.15
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/RustCrypto/hybrid-array
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [55] LICENSE-MIT
 
 image 0.25.10
@@ -398,28 +398,28 @@ image-webp 0.2.5
 indexmap 2.14.2
     Licence:  Apache-2.0 OR MIT
     Source:   https://github.com/indexmap-rs/indexmap
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [8] LICENSE-APACHE, [56] LICENSE-MIT
 
 inout 0.2.6
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/RustCrypto/utils
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [57] LICENSE-MIT
 
 itoa 1.0.19
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/dtolnay/itoa
     Authors:  David Tolnay <dtolnay@gmail.com>
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [58] LICENSE-APACHE, [4] LICENSE-MIT
 
 js-sys 0.3.107
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys
     Authors:  The wasm-bindgen Developers
-    Part of:  core, render
+    Part of:  core, images, edit, render
     Texts:    [8] LICENSE-APACHE, [18] LICENSE-MIT
 
 kurbo 0.13.1
@@ -438,28 +438,28 @@ log 0.4.35
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/rust-lang/log
     Authors:  The Rust Project Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [8] LICENSE-APACHE, [10] LICENSE-MIT
 
 lopdf 0.47.0
     Licence:  MIT
     Source:   https://github.com/J-F-Liu/lopdf.git
     Authors:  Junfeng Liu <china.liujunfeng@gmail.com>; Emulator <emulator@hotmail.it>
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [59] LICENSE
 
 md-5 0.11.0
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/RustCrypto/hashes
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [60] LICENSE-MIT
 
 memchr 2.8.3
     Licence:  Unlicense OR MIT
     Source:   https://github.com/BurntSushi/memchr
     Authors:  Andrew Gallant <jamslam@gmail.com>; bluss
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [61] COPYING, [15] LICENSE-MIT, [16] UNLICENSE
 
 miniz_oxide 0.8.9
@@ -473,7 +473,7 @@ miniz_oxide 0.9.1
     Licence:  MIT OR Zlib OR Apache-2.0
     Source:   https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
     Authors:  Frommi <daniil.liferenko@gmail.com>; oyvindln <oyvindln@users.noreply.github.com>; Rich Geldreich richgel99@gmail.com
-    Part of:  core, images, render
+    Part of:  core, images, edit, render
     Texts:    [62] LICENSE, [1] LICENSE-APACHE.md, [63] LICENSE-MIT.md, [64] LICENSE-ZLIB.md
 
 moxcms 0.8.1
@@ -487,7 +487,7 @@ nom 8.0.0
     Licence:  MIT
     Source:   https://github.com/rust-bakery/nom
     Authors:  contact@geoffroycouprie.com
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [67] LICENSE
 
 num-traits 0.2.19
@@ -534,7 +534,7 @@ pic-scale 0.7.14
 pin-project-lite 0.2.18
     Licence:  Apache-2.0 OR MIT
     Source:   https://github.com/taiki-e/pin-project-lite
-    Part of:  core, render
+    Part of:  core, images, edit, render
     Texts:    [1] LICENSE-APACHE, [4] LICENSE-MIT
 
 png 0.18.1
@@ -568,21 +568,21 @@ rand 0.10.4
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/rust-random/rand
     Authors:  The Rand Project Developers; The Rust Project Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [71] COPYRIGHT, [72] LICENSE-APACHE, [73] LICENSE-MIT
 
 rand_core 0.10.1
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/rust-random/rand_core
     Authors:  The Rand Project Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [74] COPYRIGHT, [75] LICENSE-APACHE, [76] LICENSE-MIT
 
 rangemap 1.9.0
     Licence:  MIT/Apache-2.0
     Source:   https://github.com/jeffparsons/rangemap
     Authors:  Jeff Parsons <jeff@parsons.io>
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [77] LICENSE-APACHE, [78] LICENSE-MIT
 
 read-fonts 0.46.0
@@ -602,21 +602,21 @@ scopeguard 1.2.0
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/bluss/scopeguard
     Authors:  bluss
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [8] LICENSE-APACHE, [79] LICENSE-MIT
 
 sha2 0.11.3
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/RustCrypto/hashes
     Authors:  RustCrypto Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [5] LICENSE-APACHE, [60] LICENSE-MIT
 
 simd-adler32 0.3.10
     Licence:  MIT
     Source:   https://github.com/mcountryman/simd-adler32
     Authors:  Marvin Countryman <me@maar.vin>
-    Part of:  core, images, render
+    Part of:  core, images, edit, render
     Texts:    [80] LICENSE.md
 
 siphasher 1.0.4
@@ -636,7 +636,7 @@ slab 0.4.12
     Licence:  MIT
     Source:   https://github.com/tokio-rs/slab
     Authors:  Carl Lerche <me@carllerche.com>
-    Part of:  core, render
+    Part of:  core, images, edit, render
     Texts:    [83] LICENSE
 
 smallvec 1.16.6
@@ -664,7 +664,7 @@ thiserror 2.0.21
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/dtolnay/thiserror
     Authors:  David Tolnay <dtolnay@gmail.com>
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [58] LICENSE-APACHE, [4] LICENSE-MIT
 
 tiff 0.11.3
@@ -684,7 +684,7 @@ tinyvec 1.13.3
 typenum 1.20.1
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/paholg/typenum
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [89] LICENSE, [90] LICENSE-APACHE, [91] LICENSE-MIT
 
 unicode-bidi 0.3.18
@@ -698,7 +698,7 @@ unicode-ident 1.0.27
     Licence:  (MIT OR Apache-2.0) AND Unicode-3.0
     Source:   https://github.com/dtolnay/unicode-ident
     Authors:  David Tolnay <dtolnay@gmail.com>
-    Part of:  core, images, fonts, brotli, saslprep, render
+    Part of:  core, images, fonts, brotli, saslprep, edit, render
     Texts:    [58] LICENSE-APACHE, [4] LICENSE-MIT, [94] LICENSE-UNICODE
 
 unicode-normalization 0.1.26
@@ -731,14 +731,14 @@ wasm-bindgen 0.2.130
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/wasm-bindgen/wasm-bindgen
     Authors:  The wasm-bindgen Developers
-    Part of:  core, images, fonts, brotli, saslprep, render
+    Part of:  core, images, fonts, brotli, saslprep, edit, render
     Texts:    [8] LICENSE-APACHE, [18] LICENSE-MIT
 
 wasm-bindgen-shared 0.2.130
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared
     Authors:  The wasm-bindgen Developers
-    Part of:  core, images, fonts, brotli, saslprep, render
+    Part of:  core, images, fonts, brotli, saslprep, edit, render
     Texts:    [8] LICENSE-APACHE, [18] LICENSE-MIT
 
 weezl 0.1.12
@@ -752,7 +752,7 @@ weezl 0.2.1
     Licence:  MIT OR Apache-2.0
     Source:   https://github.com/image-rs/weezl
     Authors:  The image-rs Developers
-    Part of:  core, render
+    Part of:  core, edit, render
     Texts:    [8] LICENSE-APACHE, [98] LICENSE-MIT
 
 yoke 0.8.4
@@ -778,7 +778,7 @@ zerofrom 0.1.8
 zlib-rs 0.6.9
     Licence:  Zlib
     Source:   https://github.com/trifectatechfoundation/zlib-rs
-    Part of:  core, images, render
+    Part of:  core, images, edit, render
     Texts:    [103] LICENSE
 
 zune-core 0.5.4

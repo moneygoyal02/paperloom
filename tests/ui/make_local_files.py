@@ -41,6 +41,9 @@ SOURCES = {
     "logo": "logo.png",
     "fax": "fax.tiff",
     "text": "notes.txt",
+    "form": "form.pdf",
+    "annotated": "annotated.pdf",
+    "long": "large-600-pages.pdf",
 }
 # Passwords of the generated samples (engine/tests/conftest.py).
 SAMPLE_PASSWORD = "s3cret!"
@@ -73,7 +76,8 @@ def slow_picture(path: Path, seed: int) -> None:
     Image.merge("RGB", channels).save(path, format="PNG", compress_level=6)
 
 
-def pdf_with_markers(source: Path, target: Path, markers: Markers, what: str, password: tuple[str, str] | None = None) -> None:
+def pdf_with_markers(source: Path, target: Path, markers: Markers, what: str, password: tuple[str, str] | None = None) -> str:
+    """Writes the file with markers in it, and gives back the one that is a line of text on its first page."""
     document = pymupdf.open(source)
     if document.needs_pass:
         document.authenticate(SAMPLE_PASSWORD)
@@ -83,12 +87,14 @@ def pdf_with_markers(source: Path, target: Path, markers: Markers, what: str, pa
     document.set_metadata({key: value for key, value in details.items() if key in {"title", "author", "subject", "keywords", "creator", "producer"} and isinstance(value, str)})
     # Written into the page as it is typed here, and left uncompressed, so that it could be found
     # in a copy of the file.
-    document[0].insert_text((36, 24), markers.new(f"a line of text on page 1 of {what}"), fontsize=6)
+    line = markers.new(f"a line of text on page 1 of {what}")
+    document[0].insert_text((36, 24), line, fontsize=6)
     if password:
         document.save(target, deflate=False, encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw=password[0], owner_pw=password[1])
     else:
         document.save(target, deflate=False)
     document.close()
+    return line
 
 
 def jpeg_with_marker(source: Path, target: Path, marker: str) -> None:
@@ -121,6 +127,14 @@ def main() -> None:
         "ownerPassword": "another long password",
         "watermark": "DRAFT COPY",
         "numbering": "Sheet",
+        # What is typed onto pages, into remarks and into the fields of a form.
+        "typed": "Typed on this device",
+        "note": "Check the totals",
+        "comment": "Reviewed and found in order",
+        "formName": "Grace Hopper",
+        "formNotes": "Typed into the form",
+        # A phrase of the report that is looked for, to be highlighted.
+        "phrase": "committee",
     }
     if markers.wanted:
         secrets_typed["samplePassword"] = markers.new("the password of the protected sample file")
@@ -129,6 +143,11 @@ def main() -> None:
         secrets_typed["ownerPassword"] = markers.new("the permissions password typed into Change permissions")
         secrets_typed["watermark"] = markers.new("the text typed as a watermark")
         secrets_typed["numbering"] = markers.new("the text typed in front of the page numbers")
+        secrets_typed["typed"] = markers.new("the text typed onto a page")
+        secrets_typed["note"] = markers.new("the text typed into a sticky note")
+        secrets_typed["comment"] = markers.new("the text typed into a comment")
+        secrets_typed["formName"] = markers.new("the name typed into a field of the form")
+        secrets_typed["formNotes"] = markers.new("the notes typed into a field of the form")
 
     for key, name in SOURCES.items():
         source = samples / name
@@ -143,7 +162,10 @@ def main() -> None:
         if key == "locked":
             pdf_with_markers(samples / "report.pdf", destination, markers, what, (secrets_typed["samplePassword"], markers.new("the owner password of the protected sample file")))
         elif suffix == ".pdf" and key not in {"brokenXref", "notPdf"}:
-            pdf_with_markers(source, destination, markers, what)
+            line = pdf_with_markers(source, destination, markers, what)
+            if key == "report":
+                # The phrase that is looked for in the report is one that occurs nowhere else.
+                secrets_typed["phrase"] = line
         elif suffix == ".jpg":
             jpeg_with_marker(source, destination, markers.new(f"a comment inside {what}"))
         elif suffix == ".png":

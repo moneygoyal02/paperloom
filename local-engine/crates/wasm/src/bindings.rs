@@ -1,6 +1,6 @@
-//! The engine as a browser worker sees it. Both browser modules are built from this file: the
-//! core, and the module that also draws pages; they differ in the tools they can make
-//! (`crate::FACTORY`) and in what they say they are (`crate::version`).
+//! The engine as a browser worker sees it. Every browser module that runs tools is built from this
+//! file - the core, and the two that hold more tools besides it; they differ in the tools they can
+//! make (`crate::FACTORY`), in what they say they are (`crate::version`) and in the feature `edit`.
 //!
 //! Every tool is driven through one object, `Session`: it is fed its files one at a time, and
 //! after each file the results that are due are written - piece by piece into the worker's hands,
@@ -337,14 +337,14 @@ impl Session {
         self.session.picture(&name, Picture::Frames(frames)).map_err(thrown)
     }
 
-    /// A JPEG file that is used, not worked on - the picture of a watermark. Check it with
-    /// `InputBuffer.inspectJpeg` first.
+    /// A JPEG file that is used, not worked on: the picture of a watermark, or one that is
+    /// placed on a page. The tool it is given to refuses a file it cannot use.
     #[wasm_bindgen(js_name = assetJpeg)]
     pub fn asset_jpeg(&mut self, key: String, name: String, data: InputBuffer) -> Result<(), JsValue> {
         self.session.asset(&key, &name, Picture::Jpeg(data.bytes)).map_err(thrown)
     }
 
-    /// The same for a picture whose frames were pushed.
+    /// The same for a picture whose frames were pushed; one that could not be decoded has none, and the tool refuses it.
     #[wasm_bindgen(js_name = assetFrames)]
     pub fn asset_frames(&mut self, key: String, name: String) -> Result<(), JsValue> {
         let frames = std::mem::take(&mut self.frames);
@@ -521,4 +521,23 @@ pub fn diagnostic_aes(megabytes: u32, key_bytes: usize, decrypt: bool) -> u32 {
         check = check.wrapping_mul(31).wrapping_add(u32::from(produced[produced.len() / 2])).wrapping_add(produced.len() as u32);
     }
     check
+}
+
+// --------------------------------------------------------------------------- the tools for forms
+//
+// What follows exists only in the modules that hold those tools (the feature `edit`). It stands
+// at the end of the file so that nothing above it moves: the core is then built from the same
+// lines as before, whatever is added here.
+
+/// The fields of the form of a PDF, as JSON: `fields` - each with its name, kind, page, place
+/// and value -, `xfa` and `pages`. Asked of a module that has the tools for forms; the core
+/// alone does not know what a form is.
+#[cfg(feature = "edit")]
+#[wasm_bindgen(js_name = formFields)]
+pub fn form_fields(name: String, data: InputBuffer, password: Option<String>) -> Result<String, JsValue> {
+    let mut input = InputFile { name, bytes: data.bytes, password };
+    input.prepare();
+    paperloom_edit::forms::describe(&input)
+        .map(|facts| map_to_json(&facts))
+        .map_err(thrown)
 }

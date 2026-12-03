@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-03T01:22:57.681Z",
-  "nativeEngine": "paperloom-core 0.1.0; paperloom-render 0.1.0 (hayro 0.9.0); paperloom-images 0.1.0; paperloom-fonts 0.1.0; paperloom-brotli 0.1.0; paperloom-saslprep 0.1.0",
+  "generated": "2026-12-03T05:11:37.928Z",
+  "nativeEngine": "paperloom-core 0.1.0; paperloom-edit 0.1.0; paperloom-render 0.1.0 (hayro 0.9.0); paperloom-images 0.1.0; paperloom-fonts 0.1.0; paperloom-brotli 0.1.0; paperloom-saslprep 0.1.0",
   "bulkThreshold": 65536,
   "samples": [
     {
@@ -197,6 +197,26 @@
       "name": "picture-encodings.pdf",
       "bytes": 113138,
       "sha256": "e4c4da3750ae736fa9fdd293963f7c61cddd4af1edb6218c180a6d83d47c7ccd"
+    },
+    {
+      "name": "form-kinds.pdf",
+      "bytes": 8564,
+      "sha256": "adaedaadc4248073259a973c870b36fdb007d18f2e296f05f623387d67200a78"
+    },
+    {
+      "name": "form-drawn-by-reader.pdf",
+      "bytes": 1813,
+      "sha256": "e6f7aa5fca594323c348def2abe09c062c17ab7092b3c9f3fc83ec05ca70939c"
+    },
+    {
+      "name": "form-xfa.pdf",
+      "bytes": 1027,
+      "sha256": "a48bfe365e99772f55fbca5e0ff2adbd5ed45d54349ca44e6253e7e737ddff1f"
+    },
+    {
+      "name": "remarks.pdf",
+      "bytes": 4118,
+      "sha256": "c314914bb541b1357f41e3d67f94c234e7263914e7beddf7ab372c97ecb5d84b"
     }
   ],
   "cases": [
@@ -270,7 +290,7 @@
           "files": 3
         },
         "notes": [],
-        "nativePeakBytes": 4868828
+        "nativePeakBytes": 4868897
       }
     },
     {
@@ -708,7 +728,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 128042
+        "nativePeakBytes": 128117
       }
     },
     {
@@ -755,7 +775,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 126716
+        "nativePeakBytes": 127149
       }
     },
     {
@@ -801,7 +821,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 128094
+        "nativePeakBytes": 128177
       }
     },
     {
@@ -844,7 +864,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 16155158
+        "nativePeakBytes": 16155233
       }
     },
     {
@@ -888,7 +908,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 16155190
+        "nativePeakBytes": 16155337
       }
     },
     {
@@ -930,7 +950,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 23273739
+        "nativePeakBytes": 23273814
       }
     },
     {
@@ -972,7 +992,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 4402856
+        "nativePeakBytes": 4402931
       }
     },
     {
@@ -1050,7 +1070,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 162766
+        "nativePeakBytes": 162841
       }
     },
     {
@@ -1093,7 +1113,7 @@
           }
         },
         "notes": [],
-        "nativePeakBytes": 128464
+        "nativePeakBytes": 128538
       }
     },
     {
@@ -1187,7 +1207,7 @@
           "images": 1
         },
         "notes": [],
-        "nativePeakBytes": 151925
+        "nativePeakBytes": 151992
       }
     },
     {
@@ -1228,7 +1248,7 @@
           "images": 2
         },
         "notes": [],
-        "nativePeakBytes": 170294
+        "nativePeakBytes": 170496
       }
     },
     {
@@ -1264,7 +1284,7 @@
           "images": 1
         },
         "notes": [],
-        "nativePeakBytes": 119006
+        "nativePeakBytes": 119073
       }
     },
     {
@@ -1302,12 +1322,12 @@
         "outputs": [
           {
             "name": "images.pdf",
-            "size": 16396,
+            "size": 16369,
             "mime": "application/pdf",
             "facts": {
               "pages": 7
             },
-            "sha256": "2c559c65de46794552625b57b5c427a1f2081c0eb12aec7e9e31e67f95cc2810"
+            "sha256": "a5e6c6f35773fd37240b28c18ef5819596d6f5d431a56132c1c3a3b040f88b10"
           }
         ],
         "stats": {
@@ -1315,7 +1335,7 @@
           "images": 5
         },
         "notes": [],
-        "nativePeakBytes": 3694514
+        "nativePeakBytes": 3252088
       }
     },
     {
@@ -1363,19 +1383,19 @@
           },
           {
             "name": "logo.pdf",
-            "size": 6186,
+            "size": 6151,
             "mime": "application/pdf",
             "facts": {
               "pages": 1
             },
-            "sha256": "979f6768bc2068cde8e3a90092f348886e017a9960d64605c8a68118ce38102b"
+            "sha256": "548ca37ea7dea5ac8dbe855800f8c4e0db925e09c93f70fad8e6f02df4170bbb"
           }
         ],
         "stats": {
           "images": 3
         },
         "notes": [],
-        "nativePeakBytes": 3730821
+        "nativePeakBytes": 2756970
       }
     },
     {
@@ -1455,7 +1475,7 @@
           "files": 2
         },
         "notes": [],
-        "nativePeakBytes": 147888
+        "nativePeakBytes": 148022
       }
     },
     {
@@ -1499,7 +1519,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 150114
+        "nativePeakBytes": 150609
       }
     },
     {
@@ -1551,7 +1571,7 @@
           "files": 3
         },
         "notes": [],
-        "nativePeakBytes": 211234
+        "nativePeakBytes": 211360
       }
     },
     {
@@ -1683,7 +1703,7 @@
           "files": 12
         },
         "notes": [],
-        "nativePeakBytes": 199452
+        "nativePeakBytes": 199516
       }
     },
     {
@@ -1816,7 +1836,7 @@
           "files": 12
         },
         "notes": [],
-        "nativePeakBytes": 4402938
+        "nativePeakBytes": 4403064
       }
     },
     {
@@ -1860,7 +1880,7 @@
           "files": 2
         },
         "notes": [],
-        "nativePeakBytes": 24297545
+        "nativePeakBytes": 24297738
       }
     },
     {
@@ -1902,7 +1922,7 @@
           "files": 2
         },
         "notes": [],
-        "nativePeakBytes": 149283
+        "nativePeakBytes": 149352
       }
     },
     {
@@ -1956,7 +1976,7 @@
         "notes": [
           "The result is protected with the same password as the original file."
         ],
-        "nativePeakBytes": 153381
+        "nativePeakBytes": 153445
       }
     },
     {
@@ -2071,7 +2091,7 @@
           "pages": 7
         },
         "notes": [],
-        "nativePeakBytes": 152097
+        "nativePeakBytes": 152168
       }
     },
     {
@@ -2105,7 +2125,7 @@
           "pages": 2
         },
         "notes": [],
-        "nativePeakBytes": 131017
+        "nativePeakBytes": 131079
       }
     },
     {
@@ -2142,7 +2162,7 @@
         "notes": [
           "The result is protected with the same password as the original file."
         ],
-        "nativePeakBytes": 120590
+        "nativePeakBytes": 120652
       }
     },
     {
@@ -2213,7 +2233,7 @@
           "extracted": 4
         },
         "notes": [],
-        "nativePeakBytes": 134189
+        "nativePeakBytes": 134262
       }
     },
     {
@@ -2256,7 +2276,7 @@
           "extracted": 2
         },
         "notes": [],
-        "nativePeakBytes": 144035
+        "nativePeakBytes": 144163
       }
     },
     {
@@ -2291,7 +2311,7 @@
         "notes": [
           "The result keeps the restrictions (permissions) of the original file."
         ],
-        "nativePeakBytes": 116015
+        "nativePeakBytes": 116077
       }
     },
     {
@@ -2324,7 +2344,7 @@
           "extracted": 300
         },
         "notes": [],
-        "nativePeakBytes": 4402832
+        "nativePeakBytes": 4402897
       }
     },
     {
@@ -2400,7 +2420,7 @@
           "files": 2
         },
         "notes": [],
-        "nativePeakBytes": 136668
+        "nativePeakBytes": 137500
       }
     },
     {
@@ -2447,7 +2467,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 146151
+        "nativePeakBytes": 146736
       }
     },
     {
@@ -2505,7 +2525,7 @@
           "files": 3
         },
         "notes": [],
-        "nativePeakBytes": 320734
+        "nativePeakBytes": 321535
       }
     },
     {
@@ -2606,7 +2626,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 165397
+        "nativePeakBytes": 165458
       }
     },
     {
@@ -2641,7 +2661,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 182068
+        "nativePeakBytes": 182199
       }
     },
     {
@@ -2699,7 +2719,7 @@
           "files": 2
         },
         "notes": [],
-        "nativePeakBytes": 151472
+        "nativePeakBytes": 151963
       }
     },
     {
@@ -2776,7 +2796,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 154819
+        "nativePeakBytes": 155039
       }
     },
     {
@@ -2818,7 +2838,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 202451
+        "nativePeakBytes": 203112
       }
     },
     {
@@ -2855,7 +2875,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 183640
+        "nativePeakBytes": 183972
       }
     },
     {
@@ -2892,7 +2912,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 3593455
+        "nativePeakBytes": 3593545
       }
     },
     {
@@ -2926,7 +2946,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 5038887
+        "nativePeakBytes": 5039027
       }
     },
     {
@@ -2988,7 +3008,7 @@
         "notes": [
           "The result is protected with the same password as the original file."
         ],
-        "nativePeakBytes": 157236
+        "nativePeakBytes": 157310
       }
     },
     {
@@ -3048,7 +3068,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 156287
+        "nativePeakBytes": 156614
       }
     },
     {
@@ -3087,7 +3107,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 157984
+        "nativePeakBytes": 158439
       }
     },
     {
@@ -3127,7 +3147,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 3593962
+        "nativePeakBytes": 3594249
       }
     },
     {
@@ -3160,20 +3180,20 @@
         "outputs": [
           {
             "name": "mixed-sizes-watermarked.pdf",
-            "size": 11803,
+            "size": 11768,
             "mime": "application/pdf",
             "facts": {
               "pages": 12,
               "stamped": 12
             },
-            "sha256": "2aa54503127e9af37a7ec9941a6e8df00c0f4375144b06e4d63a79a68aef63de"
+            "sha256": "12bab48b16f3206a7ea815d87e3afd6b6124664c2941032f7c11d5807c867c24"
           }
         ],
         "stats": {
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 3689796
+        "nativePeakBytes": 1690061
       }
     },
     {
@@ -3232,7 +3252,7 @@
           "files": 2
         },
         "notes": [],
-        "nativePeakBytes": 221919
+        "nativePeakBytes": 222245
       }
     },
     {
@@ -3360,7 +3380,7 @@
           "cropped": 4
         },
         "notes": [],
-        "nativePeakBytes": 171060
+        "nativePeakBytes": 171410
       }
     },
     {
@@ -3400,7 +3420,7 @@
           "cropped": 1
         },
         "notes": [],
-        "nativePeakBytes": 149631
+        "nativePeakBytes": 150137
       }
     },
     {
@@ -3438,7 +3458,7 @@
           "cropped": 3
         },
         "notes": [],
-        "nativePeakBytes": 185992
+        "nativePeakBytes": 186375
       }
     },
     {
@@ -3842,7 +3862,7 @@
           "attachmentsRemoved": 0
         },
         "notes": [],
-        "nativePeakBytes": 23283860
+        "nativePeakBytes": 23283993
       }
     },
     {
@@ -4158,7 +4178,7 @@
         "notes": [
           "Restrictions are enforced by PDF readers that respect the standard. They discourage, but cannot technically prevent, copying by non-compliant software."
         ],
-        "nativePeakBytes": 128256
+        "nativePeakBytes": 128545
       }
     },
     {
@@ -4206,7 +4226,7 @@
         "notes": [
           "Restrictions are enforced by PDF readers that respect the standard. They discourage, but cannot technically prevent, copying by non-compliant software."
         ],
-        "nativePeakBytes": 128661
+        "nativePeakBytes": 128812
       }
     },
     {
@@ -4268,7 +4288,7 @@
         "notes": [
           "Restrictions are enforced by PDF readers that respect the standard. They discourage, but cannot technically prevent, copying by non-compliant software."
         ],
-        "nativePeakBytes": 133060
+        "nativePeakBytes": 133357
       }
     },
     {
@@ -4439,7 +4459,7 @@
         "notes": [
           "The result is protected with the same password as the original file."
         ],
-        "nativePeakBytes": 474938
+        "nativePeakBytes": 474999
       }
     },
     {
@@ -4740,7 +4760,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 104291
+        "nativePeakBytes": 104352
       }
     },
     {
@@ -4777,7 +4797,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 103637
+        "nativePeakBytes": 103698
       }
     },
     {
@@ -4839,7 +4859,7 @@
           "dpi": 150
         },
         "notes": [],
-        "nativePeakBytes": 9955187,
+        "nativePeakBytes": 9955256,
         "native": [
           {
             "size": 61249,
@@ -4929,7 +4949,7 @@
           "dpi": 96
         },
         "notes": [],
-        "nativePeakBytes": 26055609,
+        "nativePeakBytes": 26055678,
         "native": [
           {
             "size": 85902,
@@ -5005,7 +5025,7 @@
           "dpi": 300
         },
         "notes": [],
-        "nativePeakBytes": 36636922,
+        "nativePeakBytes": 36637118,
         "native": [
           {
             "size": 121441,
@@ -5058,7 +5078,7 @@
           "dpi": 96
         },
         "notes": [],
-        "nativePeakBytes": 4656526,
+        "nativePeakBytes": 4656724,
         "native": [
           {
             "size": 15690,
@@ -5103,7 +5123,7 @@
           "dpi": 150
         },
         "notes": [],
-        "nativePeakBytes": 10215609,
+        "nativePeakBytes": 10215678,
         "native": [
           {
             "size": 69451,
@@ -5205,7 +5225,7 @@
           "dpi": 96
         },
         "notes": [],
-        "nativePeakBytes": 4649795,
+        "nativePeakBytes": 4649864,
         "native": [
           {
             "size": 26640,
@@ -5333,7 +5353,7 @@
           "dpi": 96
         },
         "notes": [],
-        "nativePeakBytes": 9590794,
+        "nativePeakBytes": 9590863,
         "native": [
           {
             "size": 61441,
@@ -5420,7 +5440,7 @@
           "dpi": 96
         },
         "notes": [],
-        "nativePeakBytes": 7254997,
+        "nativePeakBytes": 7255066,
         "native": [
           {
             "size": 69364,
@@ -5467,7 +5487,7 @@
           "dpi": 96
         },
         "notes": [],
-        "nativePeakBytes": 4583668,
+        "nativePeakBytes": 4583799,
         "native": [
           {
             "size": 23023,
@@ -5514,7 +5534,7 @@
           "dpi": 96
         },
         "notes": [],
-        "nativePeakBytes": 4584774,
+        "nativePeakBytes": 4584905,
         "native": [
           {
             "size": 23154,
@@ -5573,7 +5593,7 @@
         "notes": [
           "“truncated.pdf” had a damaged structure and was repaired automatically while being read. Check that the result is complete."
         ],
-        "nativePeakBytes": 4645826,
+        "nativePeakBytes": 4645959,
         "native": [
           {
             "size": 22892,
@@ -5628,7 +5648,7 @@
           "dpi": 96
         },
         "notes": [],
-        "nativePeakBytes": 5007419,
+        "nativePeakBytes": 5007488,
         "native": [
           {
             "size": 57317,
@@ -5675,7 +5695,7 @@
         "notes": [
           "“east-asian.pdf” has Chinese, Japanese or Korean text in a font that is not part of the file. This application cannot read such text yet: it is missing from the pictures."
         ],
-        "nativePeakBytes": 4360118,
+        "nativePeakBytes": 4360187,
         "native": [
           {
             "size": 9418,
@@ -5754,7 +5774,7 @@
           "dpi": null
         },
         "notes": [],
-        "nativePeakBytes": 24854259,
+        "nativePeakBytes": 24854393,
         "native": [
           {
             "size": 466918,
@@ -5894,7 +5914,7 @@
           "dpi": null
         },
         "notes": [],
-        "nativePeakBytes": 12596332,
+        "nativePeakBytes": 12596399,
         "native": [
           {
             "size": 264357,
@@ -5981,7 +6001,7 @@
           "dpi": 96
         },
         "notes": [],
-        "nativePeakBytes": 7438747,
+        "nativePeakBytes": 7438816,
         "native": [
           {
             "size": 209080,
@@ -6114,7 +6134,7 @@
           "dpi": null
         },
         "notes": [],
-        "nativePeakBytes": 3270626,
+        "nativePeakBytes": 3270693,
         "native": [
           {
             "size": 1538,
@@ -6320,7 +6340,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 133682
+        "nativePeakBytes": 133884
       }
     },
     {
@@ -6424,7 +6444,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 1928024
+        "nativePeakBytes": 1928088
       }
     },
     {
@@ -6460,7 +6480,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 154276
+        "nativePeakBytes": 154346
       }
     },
     {
@@ -6496,7 +6516,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 5347030
+        "nativePeakBytes": 5347100
       }
     },
     {
@@ -6745,7 +6765,7 @@
           "cropped": 3
         },
         "notes": [],
-        "nativePeakBytes": 2455909
+        "nativePeakBytes": 2456098
       }
     },
     {
@@ -6778,7 +6798,7 @@
           "cropped": 4
         },
         "notes": [],
-        "nativePeakBytes": 3007588
+        "nativePeakBytes": 3007652
       }
     },
     {
@@ -6814,7 +6834,7 @@
           "cropped": 1
         },
         "notes": [],
-        "nativePeakBytes": 2450083
+        "nativePeakBytes": 2450345
       }
     },
     {
@@ -6849,7 +6869,7 @@
         "notes": [
           "The result keeps the restrictions (permissions) of the original file."
         ],
-        "nativePeakBytes": 2460888
+        "nativePeakBytes": 2460952
       }
     },
     {
@@ -6883,7 +6903,7 @@
           "cropped": 1
         },
         "notes": [],
-        "nativePeakBytes": 10271913
+        "nativePeakBytes": 10272040
       }
     },
     {
@@ -6942,7 +6962,3369 @@
           "cropped": 3
         },
         "notes": [],
-        "nativePeakBytes": 151446
+        "nativePeakBytes": 151755
+      }
+    },
+    {
+      "id": "edit-text-shapes-and-a-drawing",
+      "tool": "edit-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.2,
+            "y": 0.42,
+            "text": "Hello Edit\nSecond line",
+            "fontSize": 18,
+            "color": "#cc0000",
+            "fontFamily": "serif",
+            "bold": true
+          },
+          {
+            "type": "rect",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.6,
+            "w": 0.2,
+            "h": 0.1,
+            "stroke": "#0044cc",
+            "fill": "#ddeeff",
+            "strokeWidth": 2
+          },
+          {
+            "type": "ellipse",
+            "page": 1,
+            "x": 0.4,
+            "y": 0.6,
+            "w": 0.2,
+            "h": 0.1,
+            "stroke": "#008800",
+            "strokeWidth": 3,
+            "opacity": 0.5
+          },
+          {
+            "type": "line",
+            "page": 1,
+            "x1": 0.1,
+            "y1": 0.75,
+            "x2": 0.5,
+            "y2": 0.75,
+            "stroke": "#000000",
+            "strokeWidth": 1.5
+          },
+          {
+            "type": "arrow",
+            "page": 1,
+            "x1": 0.1,
+            "y1": 0.8,
+            "x2": 0.5,
+            "y2": 0.85,
+            "stroke": "#aa00aa",
+            "strokeWidth": 2
+          },
+          {
+            "type": "ink",
+            "page": 1,
+            "strokes": [
+              [
+                [
+                  0.6,
+                  0.7
+                ],
+                [
+                  0.65,
+                  0.72
+                ],
+                [
+                  0.7,
+                  0.69
+                ],
+                [
+                  0.75,
+                  0.74
+                ]
+              ],
+              [
+                [
+                  0.8,
+                  0.8
+                ]
+              ]
+            ],
+            "color": "#111111",
+            "strokeWidth": 2
+          }
+        ]
+      },
+      "modules": [
+        "edit"
+      ],
+      "seed": "check:edit-text-shapes-and-a-drawing",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-edited.pdf",
+            "size": 3209,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "a67fd622d822d47ca10158ea29a3981375aa88ddb66f4e1813159d96ff4ebcfd"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "text": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "line": 1,
+            "arrow": 1,
+            "ink": 1
+          },
+          "searchMatches": 0,
+          "applied": 6
+        },
+        "notes": [],
+        "nativePeakBytes": 496458
+      }
+    },
+    {
+      "id": "edit-everything-but-the-eraser",
+      "tool": "edit-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "assets": [
+        {
+          "key": "signature",
+          "name": "signature.png"
+        }
+      ],
+      "options": {
+        "now": "D:20261203120000+01'00'",
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.2,
+            "y": 0.42,
+            "text": "Hello Edit\nSecond line",
+            "fontSize": 18,
+            "color": "#cc0000",
+            "fontFamily": "serif",
+            "bold": true
+          },
+          {
+            "type": "rect",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.6,
+            "w": 0.2,
+            "h": 0.1,
+            "stroke": "#0044cc",
+            "fill": "#ddeeff",
+            "strokeWidth": 2
+          },
+          {
+            "type": "ellipse",
+            "page": 1,
+            "x": 0.4,
+            "y": 0.6,
+            "w": 0.2,
+            "h": 0.1,
+            "stroke": "#008800",
+            "strokeWidth": 3,
+            "opacity": 0.5
+          },
+          {
+            "type": "line",
+            "page": 1,
+            "x1": 0.1,
+            "y1": 0.75,
+            "x2": 0.5,
+            "y2": 0.75,
+            "stroke": "#000000",
+            "strokeWidth": 1.5
+          },
+          {
+            "type": "arrow",
+            "page": 1,
+            "x1": 0.1,
+            "y1": 0.8,
+            "x2": 0.5,
+            "y2": 0.85,
+            "stroke": "#aa00aa",
+            "strokeWidth": 2
+          },
+          {
+            "type": "ink",
+            "page": 1,
+            "strokes": [
+              [
+                [
+                  0.6,
+                  0.7
+                ],
+                [
+                  0.65,
+                  0.72
+                ],
+                [
+                  0.7,
+                  0.69
+                ],
+                [
+                  0.75,
+                  0.74
+                ]
+              ],
+              [
+                [
+                  0.8,
+                  0.8
+                ]
+              ]
+            ],
+            "color": "#111111",
+            "strokeWidth": 2
+          },
+          {
+            "type": "image",
+            "page": 1,
+            "x": 0.6,
+            "y": 0.5,
+            "w": 0.3,
+            "h": 0.085,
+            "asset": "signature"
+          },
+          {
+            "type": "highlight",
+            "page": 1,
+            "x": 0.12,
+            "y": 0.142,
+            "w": 0.76,
+            "h": 0.036
+          },
+          {
+            "type": "underline",
+            "page": 2,
+            "x": 0.12,
+            "y": 0.178,
+            "w": 0.5,
+            "h": 0.016,
+            "color": "#7c3aed"
+          },
+          {
+            "type": "strikeout",
+            "page": 3,
+            "x": 0.1,
+            "y": 0.09,
+            "w": 0.4,
+            "h": 0.03
+          },
+          {
+            "type": "note",
+            "page": 2,
+            "x": 0.8,
+            "y": 0.1,
+            "text": "Please double-check this page"
+          }
+        ]
+      },
+      "modules": [
+        "render",
+        "images"
+      ],
+      "seed": "check:edit-everything-but-the-eraser",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-edited.pdf",
+            "size": 8138,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "4edf5f7f2a0ed310ba0e42078b1cbd65b73e9121841d80e10798e8c232e4d2a6"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "text": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "line": 1,
+            "arrow": 1,
+            "ink": 1,
+            "image": 1,
+            "highlight": 1,
+            "underline": 1,
+            "note": 1,
+            "strikeout": 1
+          },
+          "searchMatches": 0,
+          "applied": 11
+        },
+        "notes": [],
+        "nativePeakBytes": 786012
+      }
+    },
+    {
+      "id": "edit-eraser-is-not-here",
+      "tool": "edit-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "erase",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.2,
+            "h": 0.05
+          }
+        ]
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:edit-eraser-is-not-here",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Erasing content is not part of this version yet."
+      }
+    },
+    {
+      "id": "text-on-turned-pages",
+      "tool": "add-text",
+      "files": [
+        {
+          "name": "rotated.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.2,
+            "text": "Stamp 1",
+            "fontSize": 16
+          },
+          {
+            "type": "text",
+            "page": 2,
+            "x": 0.1,
+            "y": 0.2,
+            "text": "Stamp 2",
+            "fontSize": 16
+          },
+          {
+            "type": "text",
+            "page": 3,
+            "x": 0.1,
+            "y": 0.2,
+            "text": "Stamp 3",
+            "fontSize": 16
+          },
+          {
+            "type": "text",
+            "page": 4,
+            "x": 0.1,
+            "y": 0.2,
+            "text": "Stamp 4",
+            "fontSize": 16
+          }
+        ]
+      },
+      "modules": [
+        "edit"
+      ],
+      "seed": "check:text-on-turned-pages",
+      "inputBytes": 5498,
+      "expected": {
+        "outputs": [
+          {
+            "name": "rotated-text.pdf",
+            "size": 5122,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4
+            },
+            "sha256": "fdfd45c8fd5fdb009674d923502198009d8770420b55ddd6a6de0f551b3d6263"
+          }
+        ],
+        "stats": {
+          "pages": 4,
+          "elements": {
+            "text": 4
+          },
+          "searchMatches": 0,
+          "applied": 4
+        },
+        "notes": [],
+        "nativePeakBytes": 187819
+      }
+    },
+    {
+      "id": "text-in-every-face",
+      "tool": "add-text",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.3,
+            "text": "Sans, as it comes",
+            "fontSize": 14
+          },
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.36,
+            "text": "Serif, slanted - naïve café, 12 €",
+            "fontSize": 14,
+            "fontFamily": "serif",
+            "italic": true,
+            "color": "#1d4ed8"
+          },
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.42,
+            "text": "Mono, bold\n  two lines, the second set in",
+            "fontSize": 11,
+            "fontFamily": "mono",
+            "bold": true,
+            "lineHeight": 1.5
+          },
+          {
+            "type": "text",
+            "page": 2,
+            "x": 0.2,
+            "y": 0.5,
+            "w": 0.6,
+            "text": "In the middle\nof its box",
+            "fontSize": 20,
+            "align": "center",
+            "background": "#fff3a3",
+            "opacity": 0.8
+          },
+          {
+            "type": "text",
+            "page": 3,
+            "x": 0.2,
+            "y": 0.5,
+            "w": 0.6,
+            "text": "To the right",
+            "fontSize": 12,
+            "align": "right",
+            "bold": true,
+            "italic": true
+          },
+          {
+            "type": "text",
+            "page": 3,
+            "x": 0.5,
+            "y": 0.5,
+            "text": "   "
+          }
+        ]
+      },
+      "seed": "check:text-in-every-face",
+      "inputBytes": 9525,
+      "expected": {
+        "outputs": [
+          {
+            "name": "mixed-sizes-text.pdf",
+            "size": 6806,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 12
+            },
+            "sha256": "e027f254ac29fd855f5ee74f3002ce2ac4de91d684c29b6346a7685e29711646"
+          }
+        ],
+        "stats": {
+          "pages": 12,
+          "elements": {
+            "text": 5
+          },
+          "searchMatches": 0,
+          "applied": 5
+        },
+        "notes": [],
+        "nativePeakBytes": 223352
+      }
+    },
+    {
+      "id": "text-in-other-alphabets",
+      "tool": "add-text",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.4,
+            "text": "Привет, Ελληνικά, 日本語 - and Latin between",
+            "fontSize": 13
+          },
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.46,
+            "text": "Жирный курсив",
+            "fontSize": 13,
+            "fontFamily": "serif",
+            "bold": true,
+            "italic": true
+          }
+        ]
+      },
+      "modules": [
+        "edit",
+        "fonts"
+      ],
+      "seed": "check:text-in-other-alphabets",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-text.pdf",
+            "size": 16471,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "0b0461c339edaffa0c8ba58f2ea843df07b0850bb7813d1c40037b5b269211a8"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "text": 2
+          },
+          "searchMatches": 0,
+          "applied": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 3610284
+      }
+    },
+    {
+      "id": "text-keeps-protection",
+      "tool": "add-text",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.5,
+            "text": "Still protected"
+          }
+        ]
+      },
+      "seed": "check:text-keeps-protection",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-text.pdf",
+            "size": 4343,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "41a73620e5771f0d43ab0713c32957b9ff429b275863af3aaf27ea4334e45f6d"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "text": 1
+          },
+          "searchMatches": 0,
+          "applied": 1
+        },
+        "notes": [
+          "The result is protected with the same password as the original file."
+        ],
+        "nativePeakBytes": 134684
+      }
+    },
+    {
+      "id": "text-nothing-placed",
+      "tool": "add-text",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": []
+      },
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:text-nothing-placed",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "Nothing was added to the document yet. Place at least one element on a page first."
+      }
+    },
+    {
+      "id": "text-on-a-page-that-is-not-there",
+      "tool": "add-text",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "text",
+            "page": 9,
+            "x": 0,
+            "y": 0,
+            "text": "x"
+          }
+        ]
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:text-on-a-page-that-is-not-there",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "An element refers to page 9, which does not exist."
+      }
+    },
+    {
+      "id": "text-tool-takes-no-shapes",
+      "tool": "add-text",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "rect",
+            "page": 1,
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          }
+        ]
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:text-tool-takes-no-shapes",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "“rect” elements are not supported by this tool."
+      }
+    },
+    {
+      "id": "text-place-is-not-a-number",
+      "tool": "add-text",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": "left",
+            "y": 0,
+            "text": "x"
+          }
+        ]
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:text-place-is-not-a-number",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "A drawing contains an invalid point."
+      }
+    },
+    {
+      "id": "text-needs-password",
+      "tool": "add-text",
+      "files": [
+        {
+          "name": "locked.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.5,
+            "text": "x"
+          }
+        ]
+      },
+      "fails": "PASSWORD_REQUIRED",
+      "modules": [
+        "edit"
+      ],
+      "seed": "check:text-needs-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "PASSWORD_REQUIRED",
+        "message": "“locked.pdf” is password protected. Enter its password to continue."
+      }
+    },
+    {
+      "id": "images-of-four-kinds",
+      "tool": "add-images",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "assets": [
+        {
+          "key": "photo",
+          "name": "phone-photo.jpg"
+        },
+        {
+          "key": "logo",
+          "name": "logo.png"
+        },
+        {
+          "key": "modern",
+          "name": "picture.webp"
+        },
+        {
+          "key": "moving",
+          "name": "banner.gif"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "image",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.4,
+            "w": 0.3,
+            "h": 0.3,
+            "asset": "photo"
+          },
+          {
+            "type": "image",
+            "page": 3,
+            "x": 0.5,
+            "y": 0.5,
+            "w": 0.3,
+            "h": 0.3,
+            "asset": "photo",
+            "opacity": 0.5
+          },
+          {
+            "type": "image",
+            "page": 3,
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.2,
+            "h": 0.2,
+            "asset": "logo"
+          },
+          {
+            "type": "image",
+            "page": 2,
+            "x": 0.1,
+            "y": 0.6,
+            "w": 0.4,
+            "h": 0.3,
+            "asset": "modern"
+          },
+          {
+            "type": "image",
+            "page": 2,
+            "x": 0.55,
+            "y": 0.1,
+            "w": 0.4,
+            "h": 0.16,
+            "asset": "moving"
+          }
+        ]
+      },
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "seed": "check:images-of-four-kinds",
+      "inputBytes": 9525,
+      "expected": {
+        "outputs": [
+          {
+            "name": "mixed-sizes-images.pdf",
+            "size": 27466,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 12
+            },
+            "sha256": "36959c8270b4371fa18e3c815d2320473dde2f968e8836cecbc9dd254f869194"
+          }
+        ],
+        "stats": {
+          "pages": 12,
+          "elements": {
+            "image": 5
+          },
+          "searchMatches": 0,
+          "applied": 5
+        },
+        "notes": [],
+        "nativePeakBytes": 1865763
+      }
+    },
+    {
+      "id": "images-jpeg-as-it-is",
+      "tool": "add-images",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "assets": [
+        {
+          "key": "a",
+          "name": "landscape.jpg"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "image",
+            "page": 2,
+            "x": 0.2,
+            "y": 0.4,
+            "w": 0.6,
+            "h": 0.3,
+            "asset": "a"
+          }
+        ]
+      },
+      "modules": [
+        "edit"
+      ],
+      "seed": "check:images-jpeg-as-it-is",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-images.pdf",
+            "size": 21225,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "0f7219986fcaaf5cba809742b98ed0521dc29bfb69b1bbc33a084f527edb571f"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "image": 1
+          },
+          "searchMatches": 0,
+          "applied": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 200326
+      }
+    },
+    {
+      "id": "images-not-a-picture",
+      "tool": "add-images",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "assets": [
+        {
+          "key": "a",
+          "name": "renamed-text.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "image",
+            "page": 1,
+            "x": 0,
+            "y": 0,
+            "w": 0.2,
+            "h": 0.2,
+            "asset": "a"
+          }
+        ]
+      },
+      "fails": "UNSUPPORTED_FILE",
+      "seed": "check:images-not-a-picture",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "UNSUPPORTED_FILE",
+        "message": "“renamed-text.pdf” is not a readable image."
+      }
+    },
+    {
+      "id": "images-damaged-picture",
+      "tool": "add-images",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "assets": [
+        {
+          "key": "a",
+          "name": "broken.jpg"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "image",
+            "page": 1,
+            "x": 0,
+            "y": 0,
+            "w": 0.2,
+            "h": 0.2,
+            "asset": "a"
+          }
+        ]
+      },
+      "fails": "UNSUPPORTED_FILE",
+      "seed": "check:images-damaged-picture",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "UNSUPPORTED_FILE",
+        "message": "“broken.jpg” is not a readable image."
+      }
+    },
+    {
+      "id": "images-picture-that-was-not-given",
+      "tool": "add-images",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "image",
+            "page": 1,
+            "x": 0,
+            "y": 0,
+            "w": 0.2,
+            "h": 0.2,
+            "asset": "missing"
+          }
+        ]
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:images-picture-that-was-not-given",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "An image element refers to a file that was not uploaded."
+      }
+    },
+    {
+      "id": "images-element-without-a-picture",
+      "tool": "add-images",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "image",
+            "page": 1,
+            "x": 0,
+            "y": 0,
+            "w": 0.2,
+            "h": 0.2
+          }
+        ]
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:images-element-without-a-picture",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "An image element has no image data."
+      }
+    },
+    {
+      "id": "shapes-of-every-kind",
+      "tool": "add-shapes",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "rect",
+            "page": 2,
+            "x": 0.1,
+            "y": 0.5,
+            "w": 0.3,
+            "h": 0.2,
+            "stroke": "#ff0000",
+            "strokeWidth": 4,
+            "opacity": 0.5
+          },
+          {
+            "type": "rect",
+            "page": 2,
+            "x": 0.5,
+            "y": 0.5,
+            "w": 0.3,
+            "h": 0.2,
+            "stroke": "none",
+            "fill": "#fef08a"
+          },
+          {
+            "type": "ellipse",
+            "page": 2,
+            "x": 0.5,
+            "y": 0.5,
+            "w": 0.3,
+            "h": 0.2,
+            "stroke": "#16a34a",
+            "fill": "#bbf7d0",
+            "strokeWidth": 1
+          },
+          {
+            "type": "line",
+            "page": 2,
+            "x1": 0.1,
+            "y1": 0.8,
+            "x2": 0.9,
+            "y2": 0.8,
+            "strokeWidth": 0.5
+          },
+          {
+            "type": "arrow",
+            "page": 2,
+            "x1": 0.2,
+            "y1": 0.9,
+            "x2": 0.8,
+            "y2": 0.9,
+            "stroke": "#0000ff",
+            "strokeWidth": 3
+          },
+          {
+            "type": "line",
+            "page": 2,
+            "x1": 0.5,
+            "y1": 0.5,
+            "x2": 0.5,
+            "y2": 0.5
+          }
+        ]
+      },
+      "modules": [
+        "edit"
+      ],
+      "seed": "check:shapes-of-every-kind",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-shapes.pdf",
+            "size": 2936,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "430b33ffe13dde406a17d85589f0966fb9cf38fbd4f3646f985b283b93958d38"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "rect": 2,
+            "ellipse": 1,
+            "line": 1,
+            "arrow": 1
+          },
+          "searchMatches": 0,
+          "applied": 5
+        },
+        "notes": [],
+        "nativePeakBytes": 488005
+      }
+    },
+    {
+      "id": "shapes-too-small-to-be-seen",
+      "tool": "add-shapes",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "line",
+            "page": 2,
+            "x1": 0.5,
+            "y1": 0.5,
+            "x2": 0.5,
+            "y2": 0.5
+          },
+          {
+            "type": "rect",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0,
+            "h": 0
+          },
+          {
+            "type": "rect",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.2,
+            "h": 0.2,
+            "stroke": "none"
+          }
+        ]
+      },
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:shapes-too-small-to-be-seen",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "Nothing was added to the document yet. Place at least one element on a page first."
+      }
+    },
+    {
+      "id": "shapes-tool-takes-no-drawings",
+      "tool": "add-shapes",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "ink",
+            "page": 1,
+            "strokes": [
+              [
+                [
+                  0.1,
+                  0.1
+                ],
+                [
+                  0.2,
+                  0.2
+                ]
+              ]
+            ]
+          }
+        ]
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:shapes-tool-takes-no-drawings",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "“ink” elements are not supported by this tool."
+      }
+    },
+    {
+      "id": "shapes-colour-that-is-none",
+      "tool": "add-shapes",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "rect",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.2,
+            "h": 0.2,
+            "stroke": "blue-ish"
+          }
+        ]
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:shapes-colour-that-is-none",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "“blue-ish” is not a valid colour. Use the form #RRGGBB."
+      }
+    },
+    {
+      "id": "drawing-by-hand",
+      "tool": "draw-on-pdf",
+      "files": [
+        {
+          "name": "rotated.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "ink",
+            "page": 2,
+            "strokes": [
+              [
+                [
+                  0.2,
+                  0.5
+                ],
+                [
+                  0.3,
+                  0.55
+                ],
+                [
+                  0.4,
+                  0.5
+                ],
+                [
+                  0.5,
+                  0.56
+                ]
+              ],
+              [
+                [
+                  0.6,
+                  0.6
+                ]
+              ]
+            ],
+            "color": "#0a7f3f",
+            "strokeWidth": 3
+          },
+          {
+            "type": "ink",
+            "page": 4,
+            "strokes": [
+              [
+                [
+                  0.1,
+                  0.1
+                ],
+                [
+                  0.9,
+                  0.9
+                ]
+              ]
+            ],
+            "opacity": 0.4,
+            "strokeWidth": 12
+          }
+        ]
+      },
+      "seed": "check:drawing-by-hand",
+      "inputBytes": 5498,
+      "expected": {
+        "outputs": [
+          {
+            "name": "rotated-drawing.pdf",
+            "size": 5016,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4
+            },
+            "sha256": "c92b7d524cf46147be9b181a1b171a0b20a5dc57725f79b91d079093cb951e0e"
+          }
+        ],
+        "stats": {
+          "pages": 4,
+          "elements": {
+            "ink": 2
+          },
+          "searchMatches": 0,
+          "applied": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 181200
+      }
+    },
+    {
+      "id": "drawing-without-a-line",
+      "tool": "draw-on-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "ink",
+            "page": 1,
+            "strokes": []
+          }
+        ]
+      },
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:drawing-without-a-line",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "Nothing was added to the document yet. Place at least one element on a page first."
+      }
+    },
+    {
+      "id": "signature-drawn-and-dated",
+      "tool": "add-signatures",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "image",
+            "page": 3,
+            "x": 0.55,
+            "y": 0.8,
+            "w": 0.3,
+            "h": 0.1,
+            "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAABWklEQVR42u1ZwQ3EIAyDzNAhOlZH61g3xO3QeyFVqEcJMYSqtnTSPSAtsU1oCIEgCIIgCOKNiC2TlnU/0v/vZ4tMYzvEknzCgYBc+RZClnU/0o8EKNSP2HbypL+VBLFMRrjgiTUE6VrxVH8e6wkuOL8jggiZYVFnIhAkpBhoQvPTH2IHiAj1a9xRGos43l4lw+raPGbp3bXPkpnsjUxUrtBWlf6LWaqHmmdF1N5fM04zRkPInUJbnTVinowqvL3qQY1CW9xg2Q419UFGnx5qFtOifG3cUmJQrZZERIn0iFT/3fESaWNrkq7m1xRbVH2asgjXqhWh0Dx+bbG1uqHKAZa9P59rrSOlrQKVJM/u7rQOKCUErdAUy6MtIh4tB89vhdl6UtJrIcg2gKdChxIws2J58+bYsg28D+C1ZZjpUv4F7t07FfrNlYBeCxuRqOEO6JGskQsjCOIJ+AGWw1JbG0AIuQAAAABJRU5ErkJggg=="
+          },
+          {
+            "type": "text",
+            "page": 3,
+            "x": 0.55,
+            "y": 0.91,
+            "text": "3 December 2026",
+            "fontSize": 11
+          },
+          {
+            "type": "image",
+            "page": 1,
+            "x": 0.6,
+            "y": 0.85,
+            "w": 0.24,
+            "h": 0.08,
+            "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAABWklEQVR42u1ZwQ3EIAyDzNAhOlZH61g3xO3QeyFVqEcJMYSqtnTSPSAtsU1oCIEgCIIgCOKNiC2TlnU/0v/vZ4tMYzvEknzCgYBc+RZClnU/0o8EKNSP2HbypL+VBLFMRrjgiTUE6VrxVH8e6wkuOL8jggiZYVFnIhAkpBhoQvPTH2IHiAj1a9xRGos43l4lw+raPGbp3bXPkpnsjUxUrtBWlf6LWaqHmmdF1N5fM04zRkPInUJbnTVinowqvL3qQY1CW9xg2Q419UFGnx5qFtOifG3cUmJQrZZERIn0iFT/3fESaWNrkq7m1xRbVH2asgjXqhWh0Dx+bbG1uqHKAZa9P59rrSOlrQKVJM/u7rQOKCUErdAUy6MtIh4tB89vhdl6UtJrIcg2gKdChxIws2J58+bYsg28D+C1ZZjpUv4F7t07FfrNlYBeCxuRqOEO6JGskQsjCOIJ+AGWw1JbG0AIuQAAAABJRU5ErkJggg=="
+          }
+        ]
+      },
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "seed": "check:signature-drawn-and-dated",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 3720,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "30e90ebe980663cd0aa4df56aaa68378f2a794b52fa4a69ddb3c5d9766eb7f17"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "image": 2,
+            "text": 1
+          },
+          "searchMatches": 0,
+          "applied": 3
+        },
+        "notes": [],
+        "nativePeakBytes": 461084
+      }
+    },
+    {
+      "id": "signature-is-no-picture",
+      "tool": "add-signatures",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "image",
+            "page": 1,
+            "x": 0,
+            "y": 0,
+            "w": 0.2,
+            "h": 0.2,
+            "dataUrl": "data:image/png;base64,AAAA"
+          }
+        ]
+      },
+      "fails": "UNSUPPORTED_FILE",
+      "seed": "check:signature-is-no-picture",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "UNSUPPORTED_FILE",
+        "message": "“image” is not a readable image."
+      }
+    },
+    {
+      "id": "signature-cut-short",
+      "tool": "add-signatures",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "image",
+            "page": 1,
+            "x": 0,
+            "y": 0,
+            "w": 0.2,
+            "h": 0.2,
+            "dataUrl": "data:image/png;base64,AAAAA"
+          }
+        ]
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:signature-cut-short",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "An image element contains invalid image data."
+      }
+    },
+    {
+      "id": "signature-of-another-kind",
+      "tool": "add-signatures",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "image",
+            "page": 1,
+            "x": 0,
+            "y": 0,
+            "w": 0.2,
+            "h": 0.2,
+            "dataUrl": "data:text/plain;base64,SGVsbG8="
+          }
+        ]
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:signature-of-another-kind",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "An image element has no image data."
+      }
+    },
+    {
+      "id": "highlight-under-dragged-boxes",
+      "tool": "highlight-text",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "now": "D:20261203120000+01'00'",
+        "elements": [
+          {
+            "type": "highlight",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.14,
+            "w": 0.8,
+            "h": 0.036,
+            "color": "#00e5ff"
+          },
+          {
+            "type": "underline",
+            "page": 2,
+            "x": 0.1,
+            "y": 0.14,
+            "w": 0.8,
+            "h": 0.036
+          },
+          {
+            "type": "strikeout",
+            "page": 3,
+            "x": 0.1,
+            "y": 0.14,
+            "w": 0.8,
+            "h": 0.036,
+            "opacity": 0.6
+          },
+          {
+            "type": "highlight",
+            "page": 3,
+            "x": 0.3,
+            "y": 0.6,
+            "w": 0.3,
+            "h": 0.05
+          }
+        ]
+      },
+      "modules": [
+        "render"
+      ],
+      "seed": "check:highlight-under-dragged-boxes",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-highlighted.pdf",
+            "size": 4889,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "e844c90d222899b9cd31ab5a09a82520891f58eeb99d6ecef42eefad678940a6"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "highlight": 2,
+            "underline": 1,
+            "strikeout": 1
+          },
+          "searchMatches": 0,
+          "applied": 4
+        },
+        "notes": [],
+        "nativePeakBytes": 223940
+      }
+    },
+    {
+      "id": "highlight-every-occurrence",
+      "tool": "highlight-text",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "searches": [
+          {
+            "text": "quarterly REVENUE",
+            "color": "#ffeb3b"
+          },
+          "committee",
+          {
+            "text": "March",
+            "type": "underline"
+          }
+        ]
+      },
+      "seed": "check:highlight-every-occurrence",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-highlighted.pdf",
+            "size": 5213,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "e201f5f2ab44c0a9a66212a6e2eb696306b22984603b660f8db21f1f4ee4bf60"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "searchMatches": 9,
+          "applied": 9
+        },
+        "notes": [],
+        "nativePeakBytes": 257898
+      }
+    },
+    {
+      "id": "highlight-in-other-scripts",
+      "tool": "highlight-text",
+      "files": [
+        {
+          "name": "scripts.pdf"
+        }
+      ],
+      "options": {
+        "searches": [
+          "стекло",
+          "γυαλιά",
+          "זכוכית",
+          "玻璃",
+          "glass"
+        ]
+      },
+      "seed": "check:highlight-in-other-scripts",
+      "inputBytes": 189332,
+      "expected": {
+        "outputs": [
+          {
+            "name": "scripts-highlighted.pdf",
+            "size": 182990,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "ab4251c9b5bc9bda6f1786cd7b069941f6596010f25912c977639ab5440f8e91"
+          }
+        ],
+        "stats": {
+          "pages": 1,
+          "elements": {},
+          "searchMatches": 5,
+          "applied": 5
+        },
+        "notes": [],
+        "nativePeakBytes": 3470638
+      }
+    },
+    {
+      "id": "highlight-on-turned-lines-and-pages",
+      "tool": "highlight-text",
+      "files": [
+        {
+          "name": "turned-text.pdf"
+        }
+      ],
+      "options": {
+        "searches": [
+          "twelve percent",
+          {
+            "text": "revenue grew",
+            "type": "strikeout"
+          }
+        ]
+      },
+      "seed": "check:highlight-on-turned-lines-and-pages",
+      "inputBytes": 5282,
+      "expected": {
+        "outputs": [
+          {
+            "name": "turned-text-highlighted.pdf",
+            "size": 9607,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4
+            },
+            "sha256": "20497ccce25ef306bad016d1a1776cc9c463dfac6abae76432e0108d9ebc63ce"
+          }
+        ],
+        "stats": {
+          "pages": 4,
+          "elements": {},
+          "searchMatches": 21,
+          "applied": 21
+        },
+        "notes": [],
+        "nativePeakBytes": 286651
+      }
+    },
+    {
+      "id": "highlight-in-columns",
+      "tool": "highlight-text",
+      "files": [
+        {
+          "name": "columns.pdf"
+        }
+      ],
+      "options": {
+        "searches": [
+          "asked for a follow-up report"
+        ]
+      },
+      "seed": "check:highlight-in-columns",
+      "inputBytes": 5853,
+      "expected": {
+        "outputs": [
+          {
+            "name": "columns-highlighted.pdf",
+            "size": 6440,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "d5dd7bdd77661b86d741ee784332d8e391a02ba069dc0ad6f79e1b6b912fa850"
+          }
+        ],
+        "stats": {
+          "pages": 1,
+          "elements": {},
+          "searchMatches": 6,
+          "applied": 6
+        },
+        "notes": [],
+        "nativePeakBytes": 610203
+      }
+    },
+    {
+      "id": "highlight-600-pages",
+      "tool": "highlight-text",
+      "files": [
+        {
+          "name": "large-600-pages.pdf"
+        }
+      ],
+      "options": {
+        "searches": [
+          "stayed flat"
+        ]
+      },
+      "seed": "check:highlight-600-pages",
+      "inputBytes": 498933,
+      "expected": {
+        "outputs": [
+          {
+            "name": "large-600-pages-highlighted.pdf",
+            "size": 427664,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 600
+            },
+            "sha256": "717b28d253d0980cdbacd9a3c39fe56366f107608ecf32f7ebc92177310c97ca"
+          }
+        ],
+        "stats": {
+          "pages": 600,
+          "elements": {},
+          "searchMatches": 2400,
+          "applied": 2400
+        },
+        "notes": [],
+        "nativePeakBytes": 13542149
+      }
+    },
+    {
+      "id": "highlight-made-part-of-the-page",
+      "tool": "highlight-text",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "searches": [
+          "committee"
+        ],
+        "flatten": true
+      },
+      "seed": "check:highlight-made-part-of-the-page",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-highlighted.pdf",
+            "size": 2942,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "8bc5e076d87eee47ea080c2c9e3a4183bf2c64945db9b5d0f66c3a3628d406dc"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "searchMatches": 3,
+          "applied": 3
+        },
+        "notes": [
+          "Annotations were flattened into the page and can no longer be edited or removed."
+        ],
+        "nativePeakBytes": 175104
+      }
+    },
+    {
+      "id": "highlight-keeps-protection",
+      "tool": "highlight-text",
+      "files": [
+        {
+          "name": "restricted.pdf"
+        }
+      ],
+      "options": {
+        "searches": [
+          "committee"
+        ]
+      },
+      "seed": "check:highlight-keeps-protection",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "restricted-highlighted.pdf",
+            "size": 5029,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "ee500de7e74e3e049ae0eecf783f2c5bbacbf3517e70fa85b1f7ddc1b767fcae"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "searchMatches": 3,
+          "applied": 3
+        },
+        "notes": [
+          "The result keeps the restrictions (permissions) of the original file."
+        ],
+        "nativePeakBytes": 180117
+      }
+    },
+    {
+      "id": "highlight-phrase-is-not-there",
+      "tool": "highlight-text",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "searches": [
+          {
+            "text": "zebra crossing"
+          }
+        ]
+      },
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:highlight-phrase-is-not-there",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "The search text was not found in this document, so nothing was highlighted."
+      }
+    },
+    {
+      "id": "highlight-in-a-scan",
+      "tool": "highlight-text",
+      "files": [
+        {
+          "name": "scanned.pdf"
+        }
+      ],
+      "options": {
+        "searches": [
+          "revenue"
+        ]
+      },
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:highlight-in-a-scan",
+      "inputBytes": 11610718,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "The search text was not found in this document, so nothing was highlighted."
+      }
+    },
+    {
+      "id": "remarks-of-a-reviewer",
+      "tool": "add-annotations",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "note",
+            "page": 1,
+            "x": 0.85,
+            "y": 0.1,
+            "text": "Check totals",
+            "color": "#ff9800"
+          },
+          {
+            "type": "comment",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.6,
+            "w": 0.4,
+            "h": 0.06,
+            "text": "A typed comment that is long enough to need a second line in its box",
+            "fontSize": 12
+          },
+          {
+            "type": "rect",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.7,
+            "w": 0.2,
+            "h": 0.1,
+            "stroke": "#e53935",
+            "strokeWidth": 2
+          },
+          {
+            "type": "ellipse",
+            "page": 1,
+            "x": 0.4,
+            "y": 0.7,
+            "w": 0.2,
+            "h": 0.1,
+            "fill": "#bbf7d0",
+            "opacity": 0.6
+          },
+          {
+            "type": "arrow",
+            "page": 1,
+            "x1": 0.1,
+            "y1": 0.9,
+            "x2": 0.4,
+            "y2": 0.85
+          },
+          {
+            "type": "line",
+            "page": 2,
+            "x1": 0.5,
+            "y1": 0.9,
+            "x2": 0.9,
+            "y2": 0.9,
+            "strokeWidth": 6,
+            "stroke": "#2563eb"
+          },
+          {
+            "type": "ink",
+            "page": 2,
+            "strokes": [
+              [
+                [
+                  0.5,
+                  0.82
+                ],
+                [
+                  0.6,
+                  0.84
+                ],
+                [
+                  0.7,
+                  0.8
+                ]
+              ]
+            ],
+            "text": "Signed off"
+          }
+        ],
+        "author": "Reviewer One",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "edit"
+      ],
+      "seed": "check:remarks-of-a-reviewer",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-annotated.pdf",
+            "size": 6610,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "5e220711ddd3a9e407be87842e9a9212edb45307e73b2e669893ec007b5ba3aa"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "note": 1,
+            "comment": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "arrow": 1,
+            "line": 1,
+            "ink": 1
+          },
+          "searchMatches": 0,
+          "applied": 7
+        },
+        "notes": [],
+        "nativePeakBytes": 256798
+      }
+    },
+    {
+      "id": "remarks-with-marks-on-the-text",
+      "tool": "add-annotations",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "note",
+            "page": 1,
+            "x": 0.85,
+            "y": 0.1,
+            "text": "Check totals",
+            "color": "#ff9800"
+          },
+          {
+            "type": "comment",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.6,
+            "w": 0.4,
+            "h": 0.06,
+            "text": "A typed comment that is long enough to need a second line in its box",
+            "fontSize": 12
+          },
+          {
+            "type": "rect",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.7,
+            "w": 0.2,
+            "h": 0.1,
+            "stroke": "#e53935",
+            "strokeWidth": 2
+          },
+          {
+            "type": "ellipse",
+            "page": 1,
+            "x": 0.4,
+            "y": 0.7,
+            "w": 0.2,
+            "h": 0.1,
+            "fill": "#bbf7d0",
+            "opacity": 0.6
+          },
+          {
+            "type": "arrow",
+            "page": 1,
+            "x1": 0.1,
+            "y1": 0.9,
+            "x2": 0.4,
+            "y2": 0.85
+          },
+          {
+            "type": "line",
+            "page": 2,
+            "x1": 0.5,
+            "y1": 0.9,
+            "x2": 0.9,
+            "y2": 0.9,
+            "strokeWidth": 6,
+            "stroke": "#2563eb"
+          },
+          {
+            "type": "ink",
+            "page": 2,
+            "strokes": [
+              [
+                [
+                  0.5,
+                  0.82
+                ],
+                [
+                  0.6,
+                  0.84
+                ],
+                [
+                  0.7,
+                  0.8
+                ]
+              ]
+            ],
+            "text": "Signed off"
+          },
+          {
+            "type": "highlight",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.14,
+            "w": 0.6,
+            "h": 0.03
+          },
+          {
+            "type": "strikeout",
+            "page": 3,
+            "x": 0.1,
+            "y": 0.085,
+            "w": 0.6,
+            "h": 0.03,
+            "text": "another heading"
+          }
+        ],
+        "author": "Reviewer One"
+      },
+      "modules": [
+        "render"
+      ],
+      "seed": "check:remarks-with-marks-on-the-text",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-annotated.pdf",
+            "size": 7107,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "2a4243fdf834b9038ff6335a2cca4a7efea062fc782dc8466614e7d226006689"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "note": 1,
+            "comment": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "arrow": 1,
+            "highlight": 1,
+            "line": 1,
+            "ink": 1,
+            "strikeout": 1
+          },
+          "searchMatches": 0,
+          "applied": 9
+        },
+        "notes": [],
+        "nativePeakBytes": 288462
+      }
+    },
+    {
+      "id": "remarks-in-other-alphabets",
+      "tool": "add-annotations",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "comment",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.5,
+            "w": 0.5,
+            "h": 0.1,
+            "text": "Проверить итоги - 確認"
+          },
+          {
+            "type": "note",
+            "page": 1,
+            "x": 0.5,
+            "y": 0.3,
+            "text": "Заметка"
+          }
+        ],
+        "author": "Рецензент"
+      },
+      "modules": [
+        "edit",
+        "fonts"
+      ],
+      "seed": "check:remarks-in-other-alphabets",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-annotated.pdf",
+            "size": 10791,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "1ef15850910e84244e09baf020c58da0fb043531803018f5069377b89d66f8ed"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "comment": 1,
+            "note": 1
+          },
+          "searchMatches": 0,
+          "applied": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 3606646
+      }
+    },
+    {
+      "id": "remarks-made-part-of-the-page",
+      "tool": "add-annotations",
+      "files": [
+        {
+          "name": "annotated.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "note",
+            "page": 1,
+            "x": 0.85,
+            "y": 0.1,
+            "text": "Check totals",
+            "color": "#ff9800"
+          },
+          {
+            "type": "comment",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.6,
+            "w": 0.4,
+            "h": 0.06,
+            "text": "A typed comment that is long enough to need a second line in its box",
+            "fontSize": 12
+          },
+          {
+            "type": "rect",
+            "page": 1,
+            "x": 0.1,
+            "y": 0.7,
+            "w": 0.2,
+            "h": 0.1,
+            "stroke": "#e53935",
+            "strokeWidth": 2
+          },
+          {
+            "type": "ellipse",
+            "page": 1,
+            "x": 0.4,
+            "y": 0.7,
+            "w": 0.2,
+            "h": 0.1,
+            "fill": "#bbf7d0",
+            "opacity": 0.6
+          },
+          {
+            "type": "arrow",
+            "page": 1,
+            "x1": 0.1,
+            "y1": 0.9,
+            "x2": 0.4,
+            "y2": 0.85
+          }
+        ],
+        "flatten": true
+      },
+      "seed": "check:remarks-made-part-of-the-page",
+      "inputBytes": 3078,
+      "expected": {
+        "outputs": [
+          {
+            "name": "annotated-annotated.pdf",
+            "size": 4554,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "169ffbe06c1cab1972e595daef5aaf828dbedf51f3f12284c6bbf1518ad3c6ac"
+          }
+        ],
+        "stats": {
+          "pages": 1,
+          "elements": {
+            "note": 1,
+            "comment": 1,
+            "rect": 1,
+            "ellipse": 1,
+            "arrow": 1
+          },
+          "searchMatches": 0,
+          "applied": 5
+        },
+        "notes": [
+          "Annotations were flattened into the page and can no longer be edited or removed."
+        ],
+        "nativePeakBytes": 155422
+      }
+    },
+    {
+      "id": "remarks-on-turned-pages",
+      "tool": "add-annotations",
+      "files": [
+        {
+          "name": "rotated.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "note",
+            "page": 2,
+            "x": 0.2,
+            "y": 0.2,
+            "text": "Page 2"
+          },
+          {
+            "type": "comment",
+            "page": 2,
+            "x": 0.3,
+            "y": 0.3,
+            "w": 0.4,
+            "h": 0.08,
+            "text": "Reads as the page is read"
+          },
+          {
+            "type": "arrow",
+            "page": 2,
+            "x1": 0.2,
+            "y1": 0.6,
+            "x2": 0.7,
+            "y2": 0.5
+          },
+          {
+            "type": "note",
+            "page": 3,
+            "x": 0.2,
+            "y": 0.2,
+            "text": "Page 3"
+          },
+          {
+            "type": "comment",
+            "page": 3,
+            "x": 0.3,
+            "y": 0.3,
+            "w": 0.4,
+            "h": 0.08,
+            "text": "Reads as the page is read"
+          },
+          {
+            "type": "arrow",
+            "page": 3,
+            "x1": 0.2,
+            "y1": 0.6,
+            "x2": 0.7,
+            "y2": 0.5
+          },
+          {
+            "type": "note",
+            "page": 4,
+            "x": 0.2,
+            "y": 0.2,
+            "text": "Page 4"
+          },
+          {
+            "type": "comment",
+            "page": 4,
+            "x": 0.3,
+            "y": 0.3,
+            "w": 0.4,
+            "h": 0.08,
+            "text": "Reads as the page is read"
+          },
+          {
+            "type": "arrow",
+            "page": 4,
+            "x1": 0.2,
+            "y1": 0.6,
+            "x2": 0.7,
+            "y2": 0.5
+          }
+        ]
+      },
+      "seed": "check:remarks-on-turned-pages",
+      "inputBytes": 5498,
+      "expected": {
+        "outputs": [
+          {
+            "name": "rotated-annotated.pdf",
+            "size": 7348,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4
+            },
+            "sha256": "892cd2728cc3fda1d9dcecfffae23c6a1ace46832b5e0895ebd20a9df0748653"
+          }
+        ],
+        "stats": {
+          "pages": 4,
+          "elements": {
+            "note": 3,
+            "comment": 3,
+            "arrow": 3
+          },
+          "searchMatches": 0,
+          "applied": 9
+        },
+        "notes": [],
+        "nativePeakBytes": 282005
+      }
+    },
+    {
+      "id": "remarks-note-without-text",
+      "tool": "add-annotations",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "note",
+            "page": 1,
+            "x": 0.5,
+            "y": 0.5,
+            "text": "  "
+          }
+        ]
+      },
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:remarks-note-without-text",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "Nothing was added to the document yet. Place at least one element on a page first."
+      }
+    },
+    {
+      "id": "fill-every-field",
+      "tool": "fill-pdf-forms",
+      "files": [
+        {
+          "name": "form.pdf"
+        }
+      ],
+      "options": {
+        "values": {
+          "full_name": "Ada Lovelace",
+          "notes": "First line\nSecond line, which is long enough that the field has to break it somewhere",
+          "subscribe": true,
+          "country": "Japan",
+          "plan": "pro",
+          "locked": "tampered"
+        }
+      },
+      "modules": [
+        "edit"
+      ],
+      "seed": "check:fill-every-field",
+      "inputBytes": 6830,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-filled.pdf",
+            "size": 5731,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "4fe750a682c732533c2fe0c4dfad8f561d86fe39b1f3f7c453bb3d77a915237a"
+          }
+        ],
+        "stats": {
+          "pages": 1,
+          "fields": 7,
+          "filled": 6,
+          "flattened": false
+        },
+        "notes": [
+          "1 read-only field could not be changed."
+        ],
+        "nativePeakBytes": 239051
+      }
+    },
+    {
+      "id": "fill-and-lock",
+      "tool": "fill-pdf-forms",
+      "files": [
+        {
+          "name": "form.pdf"
+        }
+      ],
+      "options": {
+        "values": {
+          "full_name": "Grace Hopper",
+          "subscribe": true
+        },
+        "flatten": true
+      },
+      "seed": "check:fill-and-lock",
+      "inputBytes": 6830,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-filled.pdf",
+            "size": 4054,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "cd63a891838b66a7e768821a13f5c9dbb77e6ed1416c5ce84e2c222bf16ce848"
+          }
+        ],
+        "stats": {
+          "pages": 1,
+          "fields": 7,
+          "filled": 2,
+          "flattened": true
+        },
+        "notes": [
+          "The form was flattened: the values are now part of the page and can no longer be edited."
+        ],
+        "nativePeakBytes": 150584
+      }
+    },
+    {
+      "id": "fill-every-kind-of-field",
+      "tool": "fill-pdf-forms",
+      "files": [
+        {
+          "name": "form-kinds.pdf"
+        }
+      ],
+      "options": {
+        "values": {
+          "person.first": "Ada",
+          "person.last": "Lovelace",
+          "code": "AB12Z9",
+          "remarks": "The quick brown fox jumps over the lazy dog, twice over, so that this remark has to be broken into several lines.\nA second paragraph.",
+          "secret": "hunter2",
+          "short": "ten chars!",
+          "agree": true,
+          "options": true,
+          "size": "L",
+          "colour": "Blue",
+          "city": "Reykjavík",
+          "fruit": "Damson",
+          "fixed": "tampered",
+          "repeated": "Shown twice",
+          "größe": "Größe 42 – ça va",
+          "turned": "Runs upward",
+          "on-turned-page": "On a turned page"
+        }
+      },
+      "seed": "check:fill-every-kind-of-field",
+      "inputBytes": 8564,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-kinds-filled.pdf",
+            "size": 10286,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "8bc282c4e4216524b32759afc83dee3dad0cf27ff0f026fa9a0d6e84630bc8bd"
+          }
+        ],
+        "stats": {
+          "pages": 2,
+          "fields": 23,
+          "filled": 20,
+          "flattened": false
+        },
+        "notes": [
+          "1 read-only field could not be changed."
+        ],
+        "nativePeakBytes": 407058
+      }
+    },
+    {
+      "id": "fill-every-kind-of-field-and-lock",
+      "tool": "fill-pdf-forms",
+      "files": [
+        {
+          "name": "form-kinds.pdf"
+        }
+      ],
+      "options": {
+        "values": {
+          "person.first": "Ada",
+          "person.last": "Lovelace",
+          "code": "AB12Z9",
+          "remarks": "The quick brown fox jumps over the lazy dog, twice over, so that this remark has to be broken into several lines.\nA second paragraph.",
+          "secret": "hunter2",
+          "short": "ten chars!",
+          "agree": true,
+          "options": true,
+          "size": "L",
+          "colour": "Blue",
+          "city": "Reykjavík",
+          "fruit": "Damson",
+          "fixed": "tampered",
+          "repeated": "Shown twice",
+          "größe": "Größe 42 – ça va",
+          "turned": "Runs upward",
+          "on-turned-page": "On a turned page"
+        },
+        "flatten": true
+      },
+      "seed": "check:fill-every-kind-of-field-and-lock",
+      "inputBytes": 8564,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-kinds-filled.pdf",
+            "size": 7350,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "aa20c49ce479446aae25c04d3f13e87a081b0ff77db0778d7bdfd9a9f6377316"
+          }
+        ],
+        "stats": {
+          "pages": 2,
+          "fields": 23,
+          "filled": 20,
+          "flattened": true
+        },
+        "notes": [
+          "1 read-only field could not be changed.",
+          "The form was flattened: the values are now part of the page and can no longer be edited."
+        ],
+        "nativePeakBytes": 262010
+      }
+    },
+    {
+      "id": "fill-with-nothing",
+      "tool": "fill-pdf-forms",
+      "files": [
+        {
+          "name": "form-kinds.pdf"
+        }
+      ],
+      "options": {
+        "values": {
+          "size": "",
+          "agree": false,
+          "colour": "",
+          "fruit": "",
+          "person.first": ""
+        }
+      },
+      "seed": "check:fill-with-nothing",
+      "inputBytes": 8564,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-kinds-filled.pdf",
+            "size": 6363,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "7aa18bdce5dca4026c5bf2250fa26362d726893360a4971ad855ff781c2936db"
+          }
+        ],
+        "stats": {
+          "pages": 2,
+          "fields": 23,
+          "filled": 7,
+          "flattened": false
+        },
+        "notes": [],
+        "nativePeakBytes": 342168
+      }
+    },
+    {
+      "id": "fill-in-other-alphabets",
+      "tool": "fill-pdf-forms",
+      "files": [
+        {
+          "name": "form.pdf"
+        }
+      ],
+      "options": {
+        "values": {
+          "full_name": "Ада Лавлейс",
+          "notes": "数学者\nΜαθηματικός"
+        }
+      },
+      "modules": [
+        "edit",
+        "fonts"
+      ],
+      "seed": "check:fill-in-other-alphabets",
+      "inputBytes": 6830,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-filled.pdf",
+            "size": 14738,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "7808e8eb609b779a884b77ccc7a5f84d8f6b3019b26752fb847af507c3a6ba4a"
+          }
+        ],
+        "stats": {
+          "pages": 1,
+          "fields": 7,
+          "filled": 2,
+          "flattened": false
+        },
+        "notes": [],
+        "nativePeakBytes": 3609970
+      }
+    },
+    {
+      "id": "fill-a-form-drawn-by-its-reader",
+      "tool": "fill-pdf-forms",
+      "files": [
+        {
+          "name": "form-drawn-by-reader.pdf"
+        }
+      ],
+      "options": {
+        "values": {
+          "name": "Katherine Johnson",
+          "member": false,
+          "plan": "Basic"
+        }
+      },
+      "seed": "check:fill-a-form-drawn-by-its-reader",
+      "inputBytes": 1813,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-drawn-by-reader-filled.pdf",
+            "size": 2237,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "a029855e2c0287d2e7a3a29447b1a865cfa22838b0b63cdf32484847e5914638"
+          }
+        ],
+        "stats": {
+          "pages": 1,
+          "fields": 4,
+          "filled": 3,
+          "flattened": false
+        },
+        "notes": [],
+        "nativePeakBytes": 152410
+      }
+    },
+    {
+      "id": "fill-not-one-of-the-choices",
+      "tool": "fill-pdf-forms",
+      "files": [
+        {
+          "name": "form.pdf"
+        }
+      ],
+      "options": {
+        "values": {
+          "country": "Atlantis"
+        }
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:fill-not-one-of-the-choices",
+      "inputBytes": 6830,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "“Atlantis” is not one of the choices for “country”. Choose one of: Norway, Spain, Japan."
+      }
+    },
+    {
+      "id": "fill-longer-than-the-field-allows",
+      "tool": "fill-pdf-forms",
+      "files": [
+        {
+          "name": "form-kinds.pdf"
+        }
+      ],
+      "options": {
+        "values": {
+          "short": "eleven chars"
+        }
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:fill-longer-than-the-field-allows",
+      "inputBytes": 8564,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "The value for “short” is longer than the 10 characters this field allows."
+      }
+    },
+    {
+      "id": "fill-a-field-that-is-not-there",
+      "tool": "fill-pdf-forms",
+      "files": [
+        {
+          "name": "form.pdf"
+        }
+      ],
+      "options": {
+        "values": {
+          "unknown_field": "x"
+        }
+      },
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:fill-a-field-that-is-not-there",
+      "inputBytes": 6830,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "No field values were provided, so the form was not changed."
+      }
+    },
+    {
+      "id": "fill-without-values",
+      "tool": "fill-pdf-forms",
+      "files": [
+        {
+          "name": "form.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:fill-without-values",
+      "inputBytes": 6830,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "The form values are missing."
+      }
+    },
+    {
+      "id": "fill-a-file-without-a-form",
+      "tool": "fill-pdf-forms",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "values": {
+          "a": "b"
+        }
+      },
+      "fails": "NO_FORM_FIELDS",
+      "seed": "check:fill-a-file-without-a-form",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "NO_FORM_FIELDS",
+        "message": "This PDF has no fillable form fields. Use the Add text tool to type on top of a flat form."
+      }
+    },
+    {
+      "id": "fill-a-form-in-another-language",
+      "tool": "fill-pdf-forms",
+      "files": [
+        {
+          "name": "form-xfa.pdf"
+        }
+      ],
+      "options": {
+        "values": {
+          "a": "b"
+        }
+      },
+      "fails": "NO_FORM_FIELDS",
+      "seed": "check:fill-a-form-in-another-language",
+      "inputBytes": 1027,
+      "expected": {
+        "error": "NO_FORM_FIELDS",
+        "message": "This PDF uses an XFA (Adobe LiveCycle) form, which is not supported."
+      }
+    },
+    {
+      "id": "flatten-annotations",
+      "tool": "flatten-pdf",
+      "files": [
+        {
+          "name": "annotated.pdf"
+        }
+      ],
+      "options": {},
+      "modules": [
+        "edit"
+      ],
+      "seed": "check:flatten-annotations",
+      "inputBytes": 3078,
+      "expected": {
+        "outputs": [
+          {
+            "name": "annotated-flattened.pdf",
+            "size": 2481,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "annotations": 3,
+              "formFields": 0
+            },
+            "sha256": "a18ff90dd22cdf0ac7b6c7bd6ba6e027410ac4f1da647bea68c43cbff2783415"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "annotations": 3,
+          "formFields": 0,
+          "rasterized": false
+        },
+        "notes": [],
+        "nativePeakBytes": 128033
+      }
+    },
+    {
+      "id": "flatten-a-form",
+      "tool": "flatten-pdf",
+      "files": [
+        {
+          "name": "form.pdf"
+        }
+      ],
+      "options": {
+        "forms": true,
+        "annotations": false
+      },
+      "seed": "check:flatten-a-form",
+      "inputBytes": 6830,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-flattened.pdf",
+            "size": 3874,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "annotations": 0,
+              "formFields": 7
+            },
+            "sha256": "dbd5256f9d52b595992687f55495d094ed7a50baf6b1852b1ce30404c7c168ab"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "annotations": 0,
+          "formFields": 7,
+          "rasterized": false
+        },
+        "notes": [],
+        "nativePeakBytes": 146462
+      }
+    },
+    {
+      "id": "flatten-several-files",
+      "tool": "flatten-pdf",
+      "files": [
+        {
+          "name": "annotated.pdf"
+        },
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "form-kinds.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:flatten-several-files",
+      "inputBytes": 15092,
+      "expected": {
+        "outputs": [
+          {
+            "name": "annotated-flattened.pdf",
+            "size": 2481,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "annotations": 3,
+              "formFields": 0
+            },
+            "sha256": "a18ff90dd22cdf0ac7b6c7bd6ba6e027410ac4f1da647bea68c43cbff2783415"
+          },
+          {
+            "name": "form-kinds-flattened.pdf",
+            "size": 2999,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2,
+              "annotations": 0,
+              "formFields": 23
+            },
+            "sha256": "a4dadfb5045c5a35e6b19bbe35ebfa538a22b9e71e1f8d626e9bcb753d69457b"
+          }
+        ],
+        "stats": {
+          "files": 2,
+          "annotations": 3,
+          "formFields": 23,
+          "rasterized": false
+        },
+        "notes": [
+          "Nothing to flatten, so left out of the result: report.pdf"
+        ],
+        "nativePeakBytes": 194530
+      }
+    },
+    {
+      "id": "flatten-annotations-without-pictures",
+      "tool": "flatten-pdf",
+      "files": [
+        {
+          "name": "remarks.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:flatten-annotations-without-pictures",
+      "inputBytes": 4118,
+      "expected": {
+        "outputs": [
+          {
+            "name": "remarks-flattened.pdf",
+            "size": 4525,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "annotations": 13,
+              "formFields": 0
+            },
+            "sha256": "03e157b27652ff7f772ad7f541e9b5dbfb20bb88928d196a33f1672e0ee87d91"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "annotations": 13,
+          "formFields": 0,
+          "rasterized": false
+        },
+        "notes": [
+          "2 annotations in “remarks.pdf” have no picture of themselves and could not be flattened. They were left as they are."
+        ],
+        "nativePeakBytes": 168318
+      }
+    },
+    {
+      "id": "flatten-a-form-drawn-by-its-reader",
+      "tool": "flatten-pdf",
+      "files": [
+        {
+          "name": "form-drawn-by-reader.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:flatten-a-form-drawn-by-its-reader",
+      "inputBytes": 1813,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-drawn-by-reader-flattened.pdf",
+            "size": 2095,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "annotations": 0,
+              "formFields": 4
+            },
+            "sha256": "6a7358c2c6a689adf5f9d12cd89a11dc3cf0cf9d9a6dbe76a00ff1125491d946"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "annotations": 0,
+          "formFields": 4,
+          "rasterized": false
+        },
+        "notes": [],
+        "nativePeakBytes": 122493
+      }
+    },
+    {
+      "id": "flatten-only-the-form-of-a-reviewed-file",
+      "tool": "flatten-pdf",
+      "files": [
+        {
+          "name": "annotated.pdf"
+        }
+      ],
+      "options": {
+        "annotations": false
+      },
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:flatten-only-the-form-of-a-reviewed-file",
+      "inputBytes": 3078,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "No form fields were found, so there is nothing to flatten. Turn on “Flatten to images” to flatten the whole page."
+      }
+    },
+    {
+      "id": "flatten-nothing-to-flatten",
+      "tool": "flatten-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "NOTHING_TO_DO",
+      "seed": "check:flatten-nothing-to-flatten",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "No form fields or annotations were found, so there is nothing to flatten. Turn on “Flatten to images” to flatten the whole page."
+      }
+    },
+    {
+      "id": "flatten-nothing-chosen",
+      "tool": "flatten-pdf",
+      "files": [
+        {
+          "name": "form.pdf"
+        }
+      ],
+      "options": {
+        "forms": false,
+        "annotations": false
+      },
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:flatten-nothing-chosen",
+      "inputBytes": 6830,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Choose at least one thing to flatten."
+      }
+    },
+    {
+      "id": "flatten-to-pictures",
+      "tool": "flatten-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "rasterize": true,
+        "dpi": 120
+      },
+      "modules": [
+        "render"
+      ],
+      "pictures": true,
+      "seed": "check:flatten-to-pictures",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-flattened.pdf",
+            "size": 127424,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "annotations": 0,
+              "formFields": 0
+            },
+            "sha256": "f0a49287c7bb0b11515d04626a4ed07f617076b2a20fa93c10057b56fa7154b6"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "annotations": 0,
+          "formFields": 0,
+          "rasterized": true
+        },
+        "notes": [
+          "Pages were converted to images, so their text can no longer be selected or searched."
+        ],
+        "nativePeakBytes": 6411472,
+        "native": [
+          {
+            "size": 127424,
+            "sha256": "f0a49287c7bb0b11515d04626a4ed07f617076b2a20fa93c10057b56fa7154b6",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "flatten-to-pictures-with-remarks-and-fields",
+      "tool": "flatten-pdf",
+      "files": [
+        {
+          "name": "annotated.pdf"
+        },
+        {
+          "name": "form.pdf"
+        }
+      ],
+      "options": {
+        "rasterize": true,
+        "dpi": 96
+      },
+      "pictures": true,
+      "seed": "check:flatten-to-pictures-with-remarks-and-fields",
+      "inputBytes": 9908,
+      "expected": {
+        "outputs": [
+          {
+            "name": "annotated-flattened.pdf",
+            "size": 33019,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "annotations": 3,
+              "formFields": 0
+            },
+            "sha256": "21e45e20e34dba9142106c25f4f184588555222d9be14cb85cdbc3b7b567c285"
+          },
+          {
+            "name": "form-flattened.pdf",
+            "size": 21716,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "annotations": 0,
+              "formFields": 7
+            },
+            "sha256": "64c9f51f0f2e07eead9d1f0a343ed67de3ef9912246285e88170ddb4796f73c9"
+          }
+        ],
+        "stats": {
+          "files": 2,
+          "annotations": 3,
+          "formFields": 7,
+          "rasterized": true
+        },
+        "notes": [
+          "Pages were converted to images, so their text can no longer be selected or searched."
+        ],
+        "nativePeakBytes": 4367618,
+        "native": [
+          {
+            "size": 33019,
+            "sha256": "21e45e20e34dba9142106c25f4f184588555222d9be14cb85cdbc3b7b567c285",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 21716,
+            "sha256": "64c9f51f0f2e07eead9d1f0a343ed67de3ef9912246285e88170ddb4796f73c9",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "flatten-to-pictures-keeps-protection",
+      "tool": "flatten-pdf",
+      "files": [
+        {
+          "name": "restricted.pdf"
+        }
+      ],
+      "options": {
+        "rasterize": true,
+        "dpi": 72
+      },
+      "pictures": true,
+      "seed": "check:flatten-to-pictures-keeps-protection",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "restricted-flattened.pdf",
+            "size": 62630,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "annotations": 0,
+              "formFields": 0
+            },
+            "sha256": "f19f7f622f9e917f93a5ba06d8ef61e86ac484b3111f320fe039357c16ab9ea0"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "annotations": 0,
+          "formFields": 0,
+          "rasterized": true
+        },
+        "notes": [
+          "The result keeps the restrictions (permissions) of the original file.",
+          "Pages were converted to images, so their text can no longer be selected or searched."
+        ],
+        "nativePeakBytes": 2687092,
+        "native": [
+          {
+            "size": 62630,
+            "sha256": "f19f7f622f9e917f93a5ba06d8ef61e86ac484b3111f320fe039357c16ab9ea0",
+            "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
       }
     },
     {
@@ -7156,6 +10538,809 @@
       "options": {},
       "fails": "PASSWORD_REQUIRED",
       "seed": "check:info-needs-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "PASSWORD_REQUIRED",
+        "message": "“locked.pdf” is password protected. Enter its password to continue."
+      }
+    },
+    {
+      "id": "fields-of-a-form",
+      "tool": "form-fields",
+      "files": [
+        {
+          "name": "form.pdf"
+        }
+      ],
+      "options": {},
+      "modules": [
+        "edit"
+      ],
+      "seed": "check:fields-of-a-form",
+      "inputBytes": 6830,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "fields": [
+            {
+              "name": "full_name",
+              "label": "",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.11640475394036304,
+                0.4031715968759779,
+                0.02375607223272715
+              ],
+              "readOnly": false,
+              "required": false,
+              "value": "",
+              "multiline": false,
+              "password": false,
+              "maxLength": 0,
+              "fontSize": 0
+            },
+            {
+              "name": "notes",
+              "label": "",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.16391689840581733,
+                0.4031715968759779,
+                0.07126821669818145
+              ],
+              "readOnly": false,
+              "required": false,
+              "value": "",
+              "multiline": true,
+              "password": false,
+              "maxLength": 0,
+              "fontSize": 0
+            },
+            {
+              "name": "subscribe",
+              "label": "",
+              "type": "checkbox",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.2613167945599987,
+                0.02351834315109871,
+                0.016629250562909006
+              ],
+              "readOnly": false,
+              "required": false,
+              "onState": "Yes",
+              "checked": false,
+              "value": "Off"
+            },
+            {
+              "name": "country",
+              "label": "",
+              "type": "select",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.30645333180218026,
+                0.2351834315109871,
+                0.02375607223272715
+              ],
+              "readOnly": false,
+              "required": false,
+              "options": [
+                {
+                  "value": "Norway",
+                  "label": "Norway"
+                },
+                {
+                  "value": "Spain",
+                  "label": "Spain"
+                },
+                {
+                  "value": "Japan",
+                  "label": "Japan"
+                }
+              ],
+              "value": "Norway"
+            },
+            {
+              "name": "locked",
+              "label": "",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.3539654762676345,
+                0.4031715968759779,
+                0.02375607223272715
+              ],
+              "readOnly": true,
+              "required": false,
+              "value": "fixed",
+              "multiline": false,
+              "password": false,
+              "maxLength": 0,
+              "fontSize": 0
+            },
+            {
+              "name": "plan",
+              "label": "",
+              "type": "radio",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.4038532279563616,
+                0.02351834315109871,
+                0.016629250562909006
+              ],
+              "readOnly": false,
+              "required": false,
+              "onState": "basic",
+              "checked": false,
+              "value": "Off"
+            },
+            {
+              "name": "plan",
+              "label": "",
+              "type": "radio",
+              "page": 1,
+              "rect": [
+                0.4535680464854751,
+                0.4038532279563616,
+                0.02351834315109871,
+                0.016629250562909006
+              ],
+              "readOnly": false,
+              "required": false,
+              "onState": "pro",
+              "checked": false,
+              "value": "Off"
+            }
+          ],
+          "xfa": false,
+          "pages": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 125327
+      }
+    },
+    {
+      "id": "fields-of-every-kind",
+      "tool": "form-fields",
+      "files": [
+        {
+          "name": "form-kinds.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:fields-of-every-kind",
+      "inputBytes": 8564,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "fields": [
+            {
+              "name": "person.first",
+              "label": "Given name",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.11878036116363576,
+                0.33597633072998156,
+                0.02375607223272715
+              ],
+              "readOnly": false,
+              "required": true,
+              "value": "",
+              "multiline": false,
+              "password": false,
+              "maxLength": 0,
+              "fontSize": 0
+            },
+            {
+              "name": "person.last",
+              "label": "",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.15441446951272647,
+                0.33597633072998156,
+                0.02375607223272715
+              ],
+              "readOnly": false,
+              "required": false,
+              "value": "",
+              "multiline": false,
+              "password": false,
+              "maxLength": 0,
+              "fontSize": 12
+            },
+            {
+              "name": "code",
+              "label": "",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.1900485778618172,
+                0.20158579843798896,
+                0.02375607223272715
+              ],
+              "readOnly": false,
+              "required": false,
+              "value": "",
+              "multiline": false,
+              "password": false,
+              "maxLength": 6,
+              "fontSize": 0
+            },
+            {
+              "name": "remarks",
+              "label": "",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.22568268621090792,
+                0.4031715968759779,
+                0.07126821669818145
+              ],
+              "readOnly": false,
+              "required": false,
+              "value": "",
+              "multiline": true,
+              "password": false,
+              "maxLength": 0,
+              "fontSize": 9
+            },
+            {
+              "name": "secret",
+              "label": "",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.30882893902545294,
+                0.33597633072998156,
+                0.02375607223272715
+              ],
+              "readOnly": false,
+              "required": false,
+              "value": "",
+              "multiline": false,
+              "password": true,
+              "maxLength": 0,
+              "fontSize": 0
+            },
+            {
+              "name": "short",
+              "label": "",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.3444630473745437,
+                0.33597633072998156,
+                0.02375607223272715
+              ],
+              "readOnly": false,
+              "required": false,
+              "value": "",
+              "multiline": false,
+              "password": false,
+              "maxLength": 10,
+              "fontSize": 0
+            },
+            {
+              "name": "agree",
+              "label": "",
+              "type": "checkbox",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.3800971557236344,
+                0.02351834315109871,
+                0.016629250562909006
+              ],
+              "readOnly": false,
+              "required": false,
+              "onState": "On",
+              "checked": false,
+              "value": "Off"
+            },
+            {
+              "name": "options",
+              "label": "",
+              "type": "checkbox",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.408604442402907,
+                0.02351834315109871,
+                0.016629250562909006
+              ],
+              "readOnly": false,
+              "required": false,
+              "onState": "a",
+              "checked": false,
+              "value": "Off"
+            },
+            {
+              "name": "options",
+              "label": "",
+              "type": "checkbox",
+              "page": 1,
+              "rect": [
+                0.4031715968759779,
+                0.408604442402907,
+                0.02351834315109871,
+                0.016629250562909006
+              ],
+              "readOnly": false,
+              "required": false,
+              "onState": "b",
+              "checked": false,
+              "value": "Off"
+            },
+            {
+              "name": "size",
+              "label": "",
+              "type": "radio",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.43711172908217955,
+                0.02351834315109871,
+                0.016629250562909006
+              ],
+              "readOnly": false,
+              "required": false,
+              "onState": "S",
+              "checked": false,
+              "value": "Off"
+            },
+            {
+              "name": "size",
+              "label": "",
+              "type": "radio",
+              "page": 1,
+              "rect": [
+                0.4031715968759779,
+                0.43711172908217955,
+                0.02351834315109871,
+                0.016629250562909006
+              ],
+              "readOnly": false,
+              "required": false,
+              "onState": "M",
+              "checked": true,
+              "value": "M"
+            },
+            {
+              "name": "size",
+              "label": "",
+              "type": "radio",
+              "page": 1,
+              "rect": [
+                0.5039644960949724,
+                0.43711172908217955,
+                0.02351834315109871,
+                0.016629250562909006
+              ],
+              "readOnly": false,
+              "required": false,
+              "onState": "L",
+              "checked": false,
+              "value": "Off"
+            },
+            {
+              "name": "colour",
+              "label": "",
+              "type": "select",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.46561901576145215,
+                0.2351834315109871,
+                0.02375607223272715
+              ],
+              "readOnly": false,
+              "required": false,
+              "options": [
+                {
+                  "value": "r",
+                  "label": "Red"
+                },
+                {
+                  "value": "g",
+                  "label": "Green"
+                },
+                {
+                  "value": "b",
+                  "label": "Blue"
+                }
+              ],
+              "value": "g"
+            },
+            {
+              "name": "city",
+              "label": "",
+              "type": "select",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.5012531241105429,
+                0.2351834315109871,
+                0.02375607223272715
+              ],
+              "readOnly": false,
+              "required": false,
+              "options": [
+                {
+                  "value": "Oslo",
+                  "label": "Oslo"
+                },
+                {
+                  "value": "Madrid",
+                  "label": "Madrid"
+                },
+                {
+                  "value": "Tokyo",
+                  "label": "Tokyo"
+                }
+              ],
+              "value": ""
+            },
+            {
+              "name": "fruit",
+              "label": "",
+              "type": "list",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.5368872324596335,
+                0.2351834315109871,
+                0.05701457335854516
+              ],
+              "readOnly": false,
+              "required": false,
+              "options": [
+                {
+                  "value": "Apple",
+                  "label": "Apple"
+                },
+                {
+                  "value": "Banana",
+                  "label": "Banana"
+                },
+                {
+                  "value": "Cherry",
+                  "label": "Cherry"
+                },
+                {
+                  "value": "Damson",
+                  "label": "Damson"
+                },
+                {
+                  "value": "Elderberry",
+                  "label": "Elderberry"
+                }
+              ],
+              "value": "Banana"
+            },
+            {
+              "name": "fixed",
+              "label": "",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.6057798419345424,
+                0.33597633072998156,
+                0.02375607223272715
+              ],
+              "readOnly": true,
+              "required": false,
+              "value": "cannot change",
+              "multiline": false,
+              "password": false,
+              "maxLength": 0,
+              "fontSize": 0
+            },
+            {
+              "name": "repeated",
+              "label": "",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.641413950283633,
+                0.33597633072998156,
+                0.02375607223272715
+              ],
+              "readOnly": false,
+              "required": false,
+              "value": "",
+              "multiline": false,
+              "password": false,
+              "maxLength": 0,
+              "fontSize": 0
+            },
+            {
+              "name": "signature",
+              "label": "",
+              "type": "signature",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.6770480586327238,
+                0.33597633072998156,
+                0.04751216258989906
+              ],
+              "readOnly": false,
+              "required": false
+            },
+            {
+              "name": "send",
+              "label": "",
+              "type": "button",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.7364382573389864,
+                0.13439053229199263,
+                0.02375607223272715
+              ],
+              "readOnly": false,
+              "required": false
+            },
+            {
+              "name": "größe",
+              "label": "",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.7720723656880771,
+                0.33597633072998156,
+                0.02375607223272715
+              ],
+              "readOnly": false,
+              "required": false,
+              "value": "",
+              "multiline": false,
+              "password": false,
+              "maxLength": 0,
+              "fontSize": 0
+            },
+            {
+              "name": "turned",
+              "label": "",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.7391479276059595,
+                0.11878036116363576,
+                0.03359763307299816,
+                0.23756072232727152
+              ],
+              "readOnly": false,
+              "required": false,
+              "value": "",
+              "multiline": false,
+              "password": false,
+              "maxLength": 0,
+              "fontSize": 0
+            },
+            {
+              "name": "repeated",
+              "label": "",
+              "type": "text",
+              "page": 2,
+              "rect": [
+                0.5959595959595959,
+                0.49019607843137253,
+                0.025252525252525252,
+                0.32679738562091504
+              ],
+              "readOnly": false,
+              "required": false,
+              "value": "",
+              "multiline": false,
+              "password": false,
+              "maxLength": 0,
+              "fontSize": 0
+            },
+            {
+              "name": "on-turned-page",
+              "label": "",
+              "type": "text",
+              "page": 2,
+              "rect": [
+                0.8484848484848485,
+                0.16339869281045752,
+                0.025252525252525252,
+                0.32679738562091504
+              ],
+              "readOnly": false,
+              "required": false,
+              "value": "",
+              "multiline": false,
+              "password": false,
+              "maxLength": 0,
+              "fontSize": 0
+            }
+          ],
+          "xfa": false,
+          "pages": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 189337
+      }
+    },
+    {
+      "id": "fields-without-pictures",
+      "tool": "form-fields",
+      "files": [
+        {
+          "name": "form-drawn-by-reader.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:fields-without-pictures",
+      "inputBytes": 1813,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "fields": [
+            {
+              "name": "name",
+              "label": "",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.11878036116363576,
+                0.4031715968759779,
+                0.02375607223272715
+              ],
+              "readOnly": false,
+              "required": false,
+              "value": "Grace Hopper",
+              "multiline": false,
+              "password": false,
+              "maxLength": 0,
+              "fontSize": 11
+            },
+            {
+              "name": "address",
+              "label": "",
+              "type": "text",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.15441446951272647,
+                0.4031715968759779,
+                0.07126821669818145
+              ],
+              "readOnly": false,
+              "required": false,
+              "value": "1 Main Street\nSpringfield",
+              "multiline": true,
+              "password": false,
+              "maxLength": 0,
+              "fontSize": 11
+            },
+            {
+              "name": "member",
+              "label": "",
+              "type": "checkbox",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.23756072232727152,
+                0.02351834315109871,
+                0.016629250562909006
+              ],
+              "readOnly": false,
+              "required": false,
+              "onState": "Yes",
+              "checked": true,
+              "value": "Yes"
+            },
+            {
+              "name": "plan",
+              "label": "",
+              "type": "select",
+              "page": 1,
+              "rect": [
+                0.30237869765698344,
+                0.2660680090065441,
+                0.2351834315109871,
+                0.02375607223272715
+              ],
+              "readOnly": false,
+              "required": false,
+              "options": [
+                {
+                  "value": "basic",
+                  "label": "Basic"
+                },
+                {
+                  "value": "pro",
+                  "label": "Professional"
+                }
+              ],
+              "value": "pro"
+            }
+          ],
+          "xfa": false,
+          "pages": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 46858
+      }
+    },
+    {
+      "id": "fields-of-a-file-without-a-form",
+      "tool": "form-fields",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:fields-of-a-file-without-a-form",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "fields": [],
+          "xfa": false,
+          "pages": 3
+        },
+        "notes": [],
+        "nativePeakBytes": 60579
+      }
+    },
+    {
+      "id": "fields-of-a-form-in-another-language",
+      "tool": "form-fields",
+      "files": [
+        {
+          "name": "form-xfa.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:fields-of-a-form-in-another-language",
+      "inputBytes": 1027,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "fields": [],
+          "xfa": true,
+          "pages": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 28296
+      }
+    },
+    {
+      "id": "fields-need-password",
+      "tool": "form-fields",
+      "files": [
+        {
+          "name": "locked.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "PASSWORD_REQUIRED",
+      "seed": "check:fields-need-password",
       "inputBytes": 4993,
       "expected": {
         "error": "PASSWORD_REQUIRED",

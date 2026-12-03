@@ -21,22 +21,25 @@ export class Decoded {
 
 /**
  * Decode a picture file. Fails with the text `unreadable` or `too-many-pixels`.
+ *
+ * `most_pixels` is the most this device is to unpack of one picture; zero, or anything that
+ * is not a number, leaves the limit of the module alone.
  */
-export function decodeImage(bytes: Uint8Array | number[]): Decoded;
+export function decodeImage(bytes: Uint8Array | number[], most_pixels: number): Decoded;
 
 export function imagesVersion(): string;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_decoded_free: (a: number, b: number) => void;
-    readonly decodeImage: (a: number, b: number) => [number, number, number];
+    readonly decodeImage: (a: number, b: number, c: number) => [number, number, number];
     readonly decoded_components: (a: number, b: number) => number;
     readonly decoded_dpiX: (a: number, b: number) => number;
     readonly decoded_dpiY: (a: number, b: number) => number;
     readonly decoded_frameCount: (a: number) => number;
     readonly decoded_height: (a: number, b: number) => number;
-    readonly decoded_takeAlpha: (a: number, b: number) => [number, number];
-    readonly decoded_takeSamples: (a: number, b: number) => [number, number];
+    readonly decoded_takeAlpha: (a: number, b: number) => any;
+    readonly decoded_takeSamples: (a: number, b: number) => any;
     readonly decoded_width: (a: number, b: number) => number;
     readonly imagesVersion: () => [number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
