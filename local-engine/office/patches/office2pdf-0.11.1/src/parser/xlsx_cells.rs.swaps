@@ -1,0 +1,74 @@
+# file: src/parser/xlsx_cells.rs
+# why: A number without a number format was written with every digit it has and cut off at
+# why: the left edge of its cell: a third in a column of the usual width was printed as
+# why: "3333333333", and 123456789012 as "3456789012". It is written the way Excel's General
+# why: writes it in a cell of that width (xlsx_general.rs). TRUE, FALSE and the errors of
+# why: formulas stand in the middle of their cells, as in Excel. Marked "Paperloom".
+# replaces: 9ab9c5e46ec92b65e259a231d5df01bfa8fc47563a5e2517000c58ca97bb79df
+# gives: a39629db10ccae0dd400e7da863859c63fb69dd5311bb045f0b94ac1930a3e06
+@@ before
+            let mut value = umya_cell.map(formatted_cell_value).unwrap_or_default();
+
+@@ after
+            let mut value = umya_cell.map(formatted_cell_value).unwrap_or_default();
+            // Paperloom: a number without a number format is written the way Excel's
+            // General writes it in a cell of this width - not with every digit it has, cut
+            // off at the left edge of the cell.
+            if let Some(cell) = umya_cell
+                && let Some(number) = cell.get_value_number()
+                && cell
+                    .get_style()
+                    .get_number_format()
+                    .is_none_or(|format| format.get_format_code().eq_ignore_ascii_case("General"))
+            {
+                let columns: u32 = ctx
+                    .merge_tops
+                    .get(&(col_idx, row_idx))
+                    .map_or(1, |merge| merge.col_span);
+                let stored_width: f64 = (col_idx..col_idx + columns)
+                    .map(|col| stored_column_width_chars(sheet, col))
+                    .sum();
+                value = super::general::general_number_text(
+                    number,
+                    super::general::general_room(stored_width),
+                );
+            }
+
+@@ before
+            let paragraph_alignment = cell_alignment.or_else(|| {
+                umya_cell
+                    .and_then(|cell| cell.get_value_number())
+                    .map(|_| crate::ir::Alignment::Right)
+            });
+
+@@ after
+            let paragraph_alignment = cell_alignment.or_else(|| {
+                umya_cell
+                    .and_then(|cell| cell.get_value_number())
+                    .map(|_| crate::ir::Alignment::Right)
+            });
+            // Paperloom: Excel puts TRUE, FALSE and the errors of formulas in the middle.
+            let paragraph_alignment = paragraph_alignment.or_else(|| {
+                umya_cell
+                    .filter(|cell| matches!(cell.get_data_type(), "b" | "e"))
+                    .map(|_| crate::ir::Alignment::Center)
+            });
+
+@@ before
+/// The sheet's `defaultColWidth`, only when the file actually declares one.
+
+@@ after
+/// Paperloom: the width a workbook keeps for a column, in characters of its default font
+/// and with the padding of a cell: the column's own, or the sheet's where it states none.
+fn stored_column_width_chars(sheet: &umya_spreadsheet::Worksheet, col: u32) -> f64 {
+    sheet
+        .get_column_dimension_by_number(&col)
+        .map(|column| *column.get_width())
+        .filter(|width| *width > 0.0)
+        .or_else(|| declared_default_column_width(sheet))
+        .unwrap_or_else(|| f64::from(declared_base_column_width(sheet).unwrap_or(8)) + 5.0 / 7.0)
+}
+
+/// The sheet's `defaultColWidth`, only when the file actually declares one.
+
+@@ end

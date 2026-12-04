@@ -1,0 +1,26 @@
+# file: src/lib.rs
+# why: The door of the feature `paperloom-inspect` (see Cargo.toml.swaps): the typesetter's source
+# why: of a document, for looking into a conversion. Not in the module the application ships.
+# replaces: b986608e8d69bb6955d54aabb4a305f9e54dd610bf85a001e076e0e3f1322940
+# gives: aa44c33f2733f06033e6711019ae4af24c179f93e602f4edef841561a8277fde
+@@ before
+/// Render an IR Document to PDF bytes.
+///
+///// Render an IR [`Document`](ir::Document) directly to PDF bytes.
+@@ after
+/// Paperloom: what [`convert_bytes`] hands the typesetter for a document, as text. Only in a
+/// build for looking into a conversion (the feature `paperloom-inspect`).
+#[cfg(all(feature = "paperloom-inspect", target_arch = "wasm32"))]
+#[doc(hidden)]
+pub fn typst_source(
+    data: &[u8],
+    format: Format,
+    options: &ConvertOptions,
+) -> Result<String, ConvertError> {
+    pipeline::typst_source(data, format, options)
+}
+
+/// Render an IR Document to PDF bytes.
+///
+///// Render an IR [`Document`](ir::Document) directly to PDF bytes.
+@@ end

@@ -2025,8 +2025,6 @@ dependencies = [
 [[package]]
 name = "office2pdf"
 version = "0.11.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e6b030b788368809dd3bed86cf9f760d01e4531b26680e07911d45f88c8b7341"
 dependencies = [
  "comemo",
  "getrandom 0.2.17",
@@ -2073,8 +2071,6 @@ dependencies = [
 [[package]]
 name = "office2pdf-umya-spreadsheet"
 version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "86a43845ff7fcc646f7b69d1d252203c9eb7403201854661856275f78c990c65"
 dependencies = [
  "aes",
  "ahash",

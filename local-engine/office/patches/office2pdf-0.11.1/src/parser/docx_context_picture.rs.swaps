@@ -1,0 +1,19 @@
+# file: src/parser/docx_context_picture.rs
+# why: As in docx_context_wrap.rs: `behindDoc` puts a drawing of a header or a footer behind
+# why: the text only where its anchor states no wrap. Marked "Paperloom".
+# replaces: aab72ca2a6558dc2f0879dfee9ab39f3eb358ff21504e881756fcd8faeaae3ad
+# gives: b2609aaed83e23a4131918a3d28c81c3aee23ad516e3020c865a33fc4efcaf5d
+@@ before
+        if self.behind_doc {
+            WrapMode::Behind
+        } else {
+            self.wrap.unwrap_or(WrapMode::None)
+        }
+@@ after
+        // Paperloom: behind the text only where the text does not make room for it.
+        match self.wrap {
+            Some(wrap) if wrap != WrapMode::None => wrap,
+            _ if self.behind_doc => WrapMode::Behind,
+            _ => WrapMode::None,
+        }
+@@ end

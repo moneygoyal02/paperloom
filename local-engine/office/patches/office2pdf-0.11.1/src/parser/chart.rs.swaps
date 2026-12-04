@@ -1,0 +1,13 @@
+# file: src/parser/chart.rs
+# why: The frame of a chart in a Word document (ir/elements.rs): none where the chart is read. Marked "Paperloom".
+# replaces: cd3c7dd1d2fdf0069b49ae5c0435dcaf0ad2638392fa4dd16fc8cbba48fad689
+# gives: 0690ed9fcd4e3ea0322a20cd398ea8909ca78b9b500b645f01e98b91134dc4df
+@@ before
+        host: ChartHost::default(),
+
+@@ after
+        host: ChartHost::default(),
+        // Paperloom: the loader of a Word document sets it.
+        frame_pt: None,
+
+@@ end

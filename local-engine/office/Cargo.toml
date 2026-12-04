@@ -19,11 +19,24 @@ description = "Paperloom's Office module: the browser interface of the office2pd
 [lib]
 crate-type = ["cdylib"]
 
+# For looking into a conversion while the module is worked on, never for the application:
+# `node scripts/build-office.mjs --inspect` builds a second module, beside the one that ships,
+# which can also hand out the typesetter's source for a document (`typstSource`).
+[features]
+inspect = ["office2pdf/paperloom-inspect"]
+
 [dependencies]
 # The converter, at exactly the version that was measured. Its own browser interface (the
 # feature "wasm") is not used: the interface of this module is src/lib.rs.
 office2pdf = "=0.11.1"
 wasm-bindgen = "=0.2.130"
+
+# Two crates are built with corrections of ours: patches/patches.json says which and why, and
+# scripts/build-office.mjs unpacks the published crates and applies them before cargo runs.
+# Without that script cargo finds no such folders, and says so.
+[patch.crates-io]
+office2pdf = { path = "target/patched/office2pdf" }
+office2pdf-umya-spreadsheet = { path = "target/patched/office2pdf-umya-spreadsheet" }
 
 # Built for size: the module is the largest file a visitor can be made to fetch.
 [profile.wasm-office]

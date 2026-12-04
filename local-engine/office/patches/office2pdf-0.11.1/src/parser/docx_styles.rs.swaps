@@ -1,0 +1,36 @@
+# file: src/parser/docx_styles.rs
+# why: Whether a paragraph style says how far apart its lines are, the document's defaults
+# why: left aside: the line spacing of a table style gives way to it (see docx.rs). The tests of
+# why: the crate that build a ResolvedStyle by hand are not brought up to date.
+# replaces: f972ffe674083c43fa24cf04618538eb07f1c9b3c9b0e46fc67410344406503f
+# gives: af9e4c1d91b0162f1e0b2dbe332f933cfd2cccb639a4366793b08ea76ccbec67
+@@ before
+    pub(super) paragraph_space_after_is_explicit: bool,
+
+@@ after
+    pub(super) paragraph_space_after_is_explicit: bool,
+    /// Paperloom: the same for `w:spacing/@w:line`.
+    pub(super) paragraph_line_spacing_is_explicit: bool,
+
+@@ before x2
+            paragraph_space_after_is_explicit: false,
+
+@@ after
+            paragraph_space_after_is_explicit: false,
+            paragraph_line_spacing_is_explicit: false,
+
+@@ before
+            paragraph_space_after_is_explicit: default_style.paragraph_space_after_is_explicit,
+
+@@ after
+            paragraph_space_after_is_explicit: default_style.paragraph_space_after_is_explicit,
+            paragraph_line_spacing_is_explicit: default_style.paragraph_line_spacing_is_explicit,
+
+@@ before
+    resolved.paragraph_space_after_is_explicit |= own_paragraph.space_after.is_some();
+
+@@ after
+    resolved.paragraph_space_after_is_explicit |= own_paragraph.space_after.is_some();
+    resolved.paragraph_line_spacing_is_explicit |= own_paragraph.line_spacing.is_some();
+
+@@ end

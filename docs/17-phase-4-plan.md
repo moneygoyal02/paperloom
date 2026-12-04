@@ -1,6 +1,6 @@
 # Phase 4 plan - the conversions, signing, and the tools that leave
 
-Status: written on 4 December 2026, on the word to go straight on once the two older faults were closed (`docs/16-two-faults-closed.md`). Phase 4 of the local-processing plan (`docs/08-local-processing-plan.md`, sections 6 and 9) moves the last eight tools into the browser and takes three out of the interface; after it the application has the 43 tools of version 1 and none of them needs a server. This page says how: the scope, the steps and their order, the decisions that could be taken before anything was built, the quality bar for the Office conversions with its thresholds - **fixed here, before the first run** -, the acceptance criteria, and what is open. Section 8 keeps three kinds of statement apart, as the plans of phases 2 and 3 did: what a trial outside the application showed, what the product was measured to do, and what is intended.
+Status: written on 4 December 2026, on the word to go straight on once the two older faults were closed (`docs/16-two-faults-closed.md`). Phase 4 of the local-processing plan (`docs/08-local-processing-plan.md`, sections 6 and 9) moves the last eight tools into the browser and takes three out of the interface; after it the application has the 43 tools of version 1 and none of them needs a server. This page says how: the scope, the steps and their order, the decisions that could be taken before anything was built, the quality bar for the Office conversions with its thresholds - **fixed here, before the first run** -, the acceptance criteria, and what is open. Section 8 keeps three kinds of statement apart, as the plans of phases 2 and 3 did: what a trial outside the application showed, what the product was measured to do, and what is intended. Sections 4.2, 4.4, 5.1, 5.2 and 5.3 were changed after the first run - each change is marked and has its reason beside it -, and section 12 is the second run and the decision for the three Office tools.
 
 Phones, Safari and a real host stay deferred, as decided for phase 2 and confirmed for this phase. The limits for phones stay provisional.
 
@@ -65,10 +65,10 @@ In the product it is a workspace of its own, `local-engine/office`, apart from t
 
 The module is the largest file a visitor can be made to fetch, by a factor of seven. The rules that hold for every engine file hold for it, and are checked for it by name:
 
-- **No page fetches it**, not the pages of the three tools either. The first task of one of the three tools does, when its first file is about to be converted, and the page says before the task starts what will be fetched and how large it is.
+- **No page fetches it**, not the pages of the three tools either. The first task of one of the three tools does, when its first file is about to be converted, and the page says before the task starts what will be fetched and how large it is. *Added after the second run:* the module is published compressed - 12.7 MB instead of 46 - in parts that the worker decodes with the Brotli decoder the engine already has: no host has to compress it, and no file of the site is larger than the 25 MiB a static host such as Cloudflare Pages takes.
 - **No other tool fetches it**: not the core's, not the editor's, not the renderer's. The static build's check ("a page asks for an engine file before a task needs it") and a step of the desktop verification ("a task fetches the right module") are extended to it.
-- **Fonts are files of their own**, fetched by the task that needs them, like the fonts for other alphabets since step 2b: metric-compatible stand-ins for the fonts Office documents ask for most - Liberation Sans, Serif and Mono for Arial, Times New Roman and Courier New, Carlito for Calibri, Caladea for Cambria (all under the SIL Open Font License). In the trial they were 20 files, 7.0 MB, 2.8 MB compressed. Which of them a document needs is known once its fonts are read: the worker fetches those styles and no others.
-- **Whether the module can shed the fonts it embeds** - Typst's own, which Office documents do not ask for - is measured in this step. The converter's build for WebAssembly keeps them by its own rule; taking them out means changing how it is built, and is done only if what a visitor fetches gets clearly smaller and no document of the set looks different.
+- **Fonts are files of their own**, fetched by the task that needs them, like the fonts for other alphabets since step 2b: metric-compatible stand-ins for the fonts Office documents ask for most - Liberation Sans, Serif and Mono for Arial, Times New Roman and Courier New, Carlito for Calibri, Caladea for Cambria (the SIL Open Font License; Caladea, as its file says, the Apache License 2.0). In the trial they were 20 files, 7.0 MB, 2.8 MB compressed. *Changed after the second run (section 12.6):* the plan was that the worker fetches the styles a document names and no others. The 20 files are fetched together instead, as one file of 3.0 MB, by every task of the three tools. The typesetter takes a character that the named font lacks from any font it was given; with a family left out such a character can become an empty box, and the document set was measured with all 20. Two megabytes are not worth a result that depends on which fonts happened to be fetched.
+- **Whether the module can shed the fonts it embeds** - Typst's own, which Office documents do not ask for - is measured in this step. The converter's build for WebAssembly keeps them by its own rule; taking them out means changing how it is built, and is done only if what a visitor fetches gets clearly smaller and no document of the set looks different. *Measured in the second run (section 12.6):* they are 9.7 MB of the file and 5.1 of its 12.7 MB compressed. They stay in version 1: an equation is typeset in one of them, a sign that the stand-ins lack is taken from them, and the converter was measured with them.
 
 ### 4.3 Memory, and phones
 
@@ -83,7 +83,7 @@ The registry's options stay, with one change of substance per tool:
 | Tool | Accepts | Options | Not in version 1 |
 | --- | --- | --- | --- |
 | Word to PDF | `.docx` | None, as today | `.doc`, `.odt`, `.rtf` |
-| Excel to PDF | `.xlsx`, `.csv` | "Fit each sheet on one page", as today, if the converter can be made to do it; otherwise the option leaves and the page says that a sheet is printed as its own page setup says | `.xls`, `.ods` |
+| Excel to PDF | `.xlsx`, `.csv` | None. *Changed after the second run:* "Fit each sheet on one page" leaves. The converter prints a sheet as its own page setup says - its paper, its orientation, its scaling, its "fit to", its print area and its breaks, all of which the document set holds - and has no setting that overrules a workbook; the page says so | `.xls`, `.ods` |
 | PowerPoint to PDF | `.pptx`, `.ppsx` | None, as today | `.ppt`, `.odp` |
 
 A `.csv` file is not a workbook: the tool reads it - comma, semicolon or tab, quoted fields, UTF-8 or UTF-16 with or without a mark - and hands the converter a workbook made of it.
@@ -94,7 +94,7 @@ This is criterion C5 of the review of 2 December and section 11.1 of `docs/09-ph
 
 ### 5.1 The document set
 
-Written by programs, so that each document is there for one feature and says so (`scripts/make-office-samples.py`, with python-docx, openpyxl and python-pptx, which are development tools); a few documents written by LibreOffice and by hand complete it where those libraries cannot write a feature. None is a real document.
+Written by programs, so that each document is there for one feature and says so (`scripts/make-office-samples.py`, with python-docx, openpyxl and python-pptx, which are development tools); a few documents written by LibreOffice and by hand complete it where those libraries cannot write a feature. None is a real document. *After the second run:* the set has 43 documents - 18 for Word, 15 for Excel, 10 for PowerPoint. One of them holds text boxes written the way Word writes them, by hand: the first such document came from LibreOffice, which writes a text box otherwise, and the difference turned out to matter (section 12.2, item 13). The `.csv` files join it with the tool's own reader of such files, which belongs to the product part of step 4a; the converter never sees a `.csv` file, only the workbook made of it.
 
 | | Feature classes |
 | --- | --- |
@@ -105,6 +105,12 @@ Written by programs, so that each document is there for one feature and says so 
 ### 5.2 The reference
 
 Each document is converted by LibreOffice 26.8 on the development computer - today's server engine - and both PDFs are drawn by MuPDF at 100 dots per inch and read by it. LibreOffice is not Word: where the two results differ and the converter is the one that is right by the file, a person decides, and the decision is written down with the document.
+
+*Changed after the first run.* The development computer turned out to have Microsoft Office itself (16.0, build 17932; not activated, which does not keep it from opening and printing). So there are two references, and **where they differ, Office decides**: a Word document is right when it looks as Word prints it.
+
+- **Microsoft Office** (`scripts/experiments/office-reference-microsoft.ps1`): Word, Excel or PowerPoint is started without a window for one document, opens a copy of it read-only, writes the PDF its "Save as PDF" writes, and is closed; one start a document, each with a limit of time. A program that is already running is left alone and its documents are skipped; no setting of Office is changed. A development tool for a computer that has Office - nothing of it is needed to build or to run the application.
+- **LibreOffice 26.8** (`scripts/experiments/office-reference.py`), with a profile of its own set to the formats of the United States. It stays the reference wherever Office is not installed, and its results are recorded beside Office's.
+- **What Office's PDF says about this computer and not about the document** is not held against the converter, and is written down with the document that shows it (`accepted` in the set's `manifest.json`): Excel here writes numbers and dates the way India does ("12,34,568", "09-03-2026"), where the converter writes them the way the United States does, as LibreOffice does with that profile; and Excel prints a sheet for A4 on the Letter paper of this computer's printer, made smaller - so the workbooks of the set are for Letter, and the one that is for A4 is judged by its words and its numbers.
 
 ### 5.3 What is compared, and the thresholds
 
@@ -121,6 +127,19 @@ For every document:
 | G | The check of the feature the document is there for, written with the document: the header on every page and its page number; the columns of a table within 5 points of where the reference has them; a picture or a chart with its area within 10 % of the reference's; the fills and borders that should be there, by the colour of sample points; bold and italic where the reference has them; a hidden sheet or slide absent | Passes |
 
 A page passes when D, E and F hold; a document passes when A, B, C and G hold and every page passes.
+
+**Corrected after the first run, and once more during the second.** Each correction is here because a measure called two pages different that a person looking at them calls the same, or because it could not see a difference that is one. No threshold was moved to let a document through; `scripts/experiments/compare-office.py` applies what stands here.
+
+- **C: a bullet is a bullet**, whatever sign a program writes for it. LibreOffice writes the bullet of a list as a sign of the Symbol font that means nothing outside it; Word and the converter write "•".
+- **C: three more ways of writing the same thing.** The dots that lead the eye across a tab to a page number are passed over, however many of them a program writes. A word with a hyphen counts as its two halves: it is one word in the middle of a line and two where the line breaks. A cell too narrow for its number is filled with number signs, as many as fit: every such row of signs counts as the same word.
+- **G: pictures are compared by what a page shows**, not by the boxes of the pictures in the file: the letters of a page are painted over, and what is left is within a tenth of the reference's, or within a hundredth of the page. A cropped picture is stored whole and clipped by one program, and cut by the other; the page is the same and the boxes differ by a fifth. A chart is drawn when a page shows at least half of what the reference shows; a fill is there when its colour covers at least half of what it covers in the reference.
+- **G: a header of the first page and the header of the later pages** are each looked for where they belong.
+- **A workbook is judged by its cells, not by where the ink of its pages lies.** Excel on the development computer prints a row 14.5 points high and a column of the usual width 48.5 points wide; the converter, which follows Excel on a Mac, 14.0 and 53; LibreOffice 15.0 and 47.4. The three do not agree on how many rows and columns fit a page, and none of them is wrong - Excel itself does not agree with Excel on another computer. So, for a workbook:
+  - **A**: its pages within a tenth of the reference's, and within one page at the least.
+  - **C**: its words whatever page they are on - 0.98 or more of them in both - and, as before, every number and date as exactly the same text.
+  - **S, in the place of F**: its cells in proportion. How far a cell stands from the first cell of its page, across and down, is between 0.85 and 1.15 of the reference's for the middle one of the cells and for nine cells in ten; measured on the first page of the workbook and on every later page that holds the same cells in both results. A sheet with a chart is left out: the lettering of a chart stands where each program's own drawing of it puts it.
+  - **D and E** for the pages that hold the same cells in both results; a page that holds other cells because the pages broke after another row is judged with the workbook, by C and S.
+- **What a person decided for a document** is written with it (`accepted` in the set's `manifest.json`, each with its reason) and read as the reference's own: the hour of "9:30 AM", which Excel writes without a zero in front and LibreOffice with one, and the numbers Excel wrote the way this computer's region writes them (section 5.2).
 
 ### 5.4 The decision
 
@@ -206,7 +225,7 @@ Taken as recommended, since the word was to go straight on; each can be turned a
 5. **HTML to PDF shows nothing that is behind an address** (section 6.3).
 6. **PDF to PowerPoint draws its pictures at 200 dots per inch**, as today's server does in that mode - there as JPEG where a page holds photographs and as PNG where it does not. Which of the two the local tool writes is measured in step 4b against the size of the result and the look of text.
 
-Open, and for the steps to answer: whether the Office module can shed the fonts it embeds (4a); whether "Fit each sheet on one page" can be kept (4a); which of the two routes carries EPUB (4c); and, as before, everything on a phone, in Safari and on the real host.
+Open, and for the steps to answer: which of the two routes carries EPUB (4c); and, as before, everything on a phone, in Safari and on the real host. Answered by the second run (section 12): the fonts the Office module embeds stay in it for version 1, and "Fit each sheet on one page" leaves.
 
 ## 11. The first run (4 December 2026) - not yet the decision
 
@@ -225,7 +244,7 @@ The module was built in the product and the measures of section 5.3 were applied
 **What is wrong in the results** - looked at, page beside page:
 
 - **Excel writes three kinds of numbers wrongly.** A number in scientific notation comes out as "0.00" where it is small and as a row of "#" where it is large; a number with leading zeros ("00042") loses them. Dates, times, percent, currency, thousands, fractions and negative numbers in brackets are right; "2:05 PM" is written "2:05 pm". Wrong numbers are not a limit that a sentence on a page can cover: this is fixed in the converter, or the tool is held back.
-- **A chart in a workbook is not drawn**: a frame with its title and its kind stands where it should be. A chart on a slide is drawn, and agrees with the reference.
+- **A chart in a workbook is not drawn**: a frame with its title and its kind stands where it should be. A chart on a slide is drawn, and agrees with the reference. *Corrected in the second run:* this was the document, not the converter. The library that wrote the workbook saves a chart without the numbers it draws; Excel and LibreOffice save them with it, and such a chart is drawn (section 12.3).
 - **A long table in a Word document takes five pages where the reference takes four**: its rows are taller.
 - **A sheet fitted to the width of a page with its title row repeated** takes three pages against four.
 - Still to be looked at: the landscape page after two portrait ones (the ink lies elsewhere), and where text that overflows a narrow cell is cut.
@@ -239,4 +258,109 @@ The module was built in the product and the measures of section 5.3 were applied
 
 **Where the reference is not the judge.** How many rows fit a page differs between LibreOffice and the converter by three in fifty, and neither is Excel. Which is nearer to Excel cannot be said on this computer, which has no Excel; it is said in the record, and a difference of this kind is not held against a tool.
 
+*Corrected in the second run:* the last sentence was wrong. This computer has Microsoft Office, Excel included; it was not looked for before that sentence was written. Section 12 is measured against it.
+
 **Next in step 4a**: the rest of the document set; the three corrections of the measures; the number formats in the converter (`office2pdf` is under the Apache License 2.0 and can be carried with a correction); whether the module can shed the fonts it embeds; then the decision for each of the three tools, and only for those that pass the pages, the worker and the loading rules of section 4.2.
+
+## 12. The second run (4 December 2026), and the decision
+
+Decided before it, on the first run: Excel to PDF ships only if scientific notation and leading zeros come out right and the rest of its thresholds hold, and then with a sentence on its page about charts; the document set is completed and the corrected measures are applied for Word and PowerPoint, and the long table in a Word document is put right; PDF to Word, PDF to Excel and PDF to PDF/A stay out; phones, Safari and the real host stay deferred (`docs/08-local-processing-plan.md`, section 10, Q1 to Q3).
+
+The numbers are in `docs/verification/phase-4a/`: `second-run-microsoft.json` (against Microsoft Office), `second-run.json` (against LibreOffice), `second-run-converted.json` (the module: times, memory, sizes, every remark) and `second-run-microsoft-office.json` (which Office printed what). The sheets a person looked at - every page of every document, the converter's on the left and the reference's on the right - are kept beside the project, not in it.
+
+### 12.1 What changed between the runs
+
+- **The reference.** Microsoft Office was found on the development computer, and decides where it and LibreOffice differ (section 5.2).
+- **The set**: 43 documents instead of 22, one or more for every class of section 5.1 but the `.csv` files.
+- **The measures**: corrected as section 5.3 says.
+- **The converter**: nineteen corrections, carried on top of the two crates they belong to (section 12.2).
+
+### 12.2 The corrections the converter is built with
+
+`office2pdf` 0.11.1 (Apache License 2.0) and the reader of workbooks it uses, `office2pdf-umya-spreadsheet` 0.2.0 (MIT), are not copied into the repository. `scripts/build-office.mjs` takes each as it was published - its archive has to hash to the recorded checksum -, unpacks it and applies what `local-engine/office/patches/` holds: exact pieces of text, each replaced by another, and two whole files of ours. Every corrected file is checked before and after by its checksum, so a new version of a crate does not get an old correction; `patches.json` lists them with their reasons. The files that write a number are plain code and have tests of their own, which run natively (`node scripts/build-office.mjs --test`: 32 tests).
+
+In workbooks:
+
+1. **Scientific notation** - "0.00E+00", an exponent in steps of three, decimals that are left out when they are zero - and **leading zeros** ("00042"). These were the two faults the decision hung on.
+2. Text between the digits of a number ("000-00-0000", a telephone number), places that stay empty, decimals left out when they are zero, fractions with the denominator Excel chooses or a fixed one, and time that runs past a day ("36:15").
+3. "PM" in capitals, and no minus in front of a number that is written as nothing but zeros.
+4. **A number without a format** is written the way Excel's "General" writes it in a cell of that width - rounded to the room there is, or in scientific notation - instead of with every digit and cut off at the left.
+5. TRUE, FALSE and the errors of formulas stand in the middle of their cells.
+
+Items 1 to 3 were written against a table of eighty formats that Excel itself printed (`excel-number-table.xlsx`: 52 of its rows came out differently before, none does now), item 4 against 43 cells.
+
+In Word documents:
+
+6. The line spacing a table style asks for reaches the paragraphs of its cells: **the long table has the four pages Word gives it**, not five.
+7. **A row that may go on on the next page is broken after any line**, as Word breaks it - its rule against a single line at the foot of a page does not hold inside a table. Every page of the long table now ends with the line Word ends it with.
+8. The vertical borders of a row of three lines or more have no gap.
+9. A paragraph that says "not right to left" runs from left to right. Every paragraph of a document saved by LibreOffice says so, and every one of them came out mirrored.
+10. A document that switches automatic hyphenation off is not hyphenated.
+11. The gap above the first paragraph of a page is the one Word leaves: after a section break, before a paragraph that asks for a page break, and in a document that begins in columns.
+12. **A picture that text flows around** stands beside its paragraph, at the side it is aligned to, and the text keeps clear of it. It was moved to the top of its page, and text was printed over it.
+13. **A text box.** Its words stand inside its frame, by the insets the box states: they stood in its corner, across the frame. A box with text above and below it stands as far below its paragraph's top as the document says. A box that text flows around stands beside its paragraph, wrapped as a picture is: it, too, was moved to the top of its page. Found with text boxes written the way Word writes them; the box LibreOffice had written hid all three.
+14. A space between the number of a footnote and its text.
+15. A chart in a Word document is drawn into the frame the document gives it.
+
+Everywhere:
+
+16. A series without a name is called "Series1", as Office calls it.
+17. A chart that was saved without its numbers is a frame with its title, and the result says so.
+18. Text that flows around a picture or a text box is narrowed by the paragraph, and the result says so.
+19. A chart is no longer said to be "written as a table of its numbers" when it is drawn.
+
+One setting of the converter belongs here, though it changes none of its code: **a font no rule knows a stand-in for is set in Liberation Serif, and the result names it**. Left to itself the converter set such text in the typesetter's own serif and said nothing.
+
+For looking into a conversion, a second module can be built that hands out what the converter gives the typesetter (`node scripts/build-office.mjs --inspect`, `scripts/experiments/office-source.mjs`). The module that ships holds none of that.
+
+### 12.3 The results
+
+Documents that pass every measure, and pages that pass:
+
+| | Against Microsoft Office | | Against LibreOffice | |
+| --- | --- | --- | --- | --- |
+| Word | **18 of 18** | 33 of 33 | 17 of 18 | 32 of 33 |
+| Excel | **14 of 15** | 29 of 29 | 7 of 15 | 31 of 31 |
+| PowerPoint | **9 of 10** | 18 of 19 | 10 of 10 | 19 of 19 |
+
+Against Office, two documents do not pass:
+
+- **`excel-chart-bare.xlsx`**, a chart saved without the numbers it draws. Excel reads the numbers from the cells and draws it; the converter draws a frame with the chart's title, and says so in the result. The workbook with three charts that Excel or LibreOffice saved - columns, lines, a pie, each with its title, its axes and its legend - passes: **the converter does draw the charts of a workbook**, from the numbers saved with them. What the first run saw was a workbook written by a library that saves none.
+- **`ppt-backgrounds.pptx`, its second slide**, a background that runs from blue to white. PowerPoint's PDF weights the two colours along a curve of its own, in linear light; the converter and LibreOffice mix them evenly. The colours and the direction are right; the converter's slide stays blue further up (0.98 of the page is ink against 0.89).
+
+Against LibreOffice, nine do not pass, and in each Office is on the converter's side or the difference is one of section 5.3: `word-columns.docx` (LibreOffice fills two columns otherwise than Word does; the converter's page is Word's); four workbooks of numbers (LibreOffice writes a number without a format and a fraction otherwise than Excel); two workbooks that are scaled to fit (LibreOffice scales otherwise); the workbook of charts (LibreOffice names a series otherwise in the legend); and the chart without numbers.
+
+By section 5.4 - every feature class with a document that passes, nine documents in ten passing, and a class that fails either fixed, or a limit that one sentence can state:
+
+### 12.4 The decision
+
+| Tool | Decision | What its page says |
+| --- | --- | --- |
+| **Word to PDF** | **Ships.** | Fonts that may not be passed on are replaced by ones of the same widths; text that flows around a picture or a text box is narrowed by the paragraph, not by the line. |
+| **Excel to PDF** | **Ships.** Scientific notation and leading zeros are right, with the table of eighty formats behind them, and every other class passes. | A sheet is printed as its own page setup says. Numbers and dates are written the way the United States writes them, whatever the computer is set to. A chart is drawn from the numbers saved with it; one that was saved without them is shown as a frame with its title. |
+| **PowerPoint to PDF** | **Ships**, with nine documents in ten - no room to spare. | A background that runs from one colour to another may be shaded a little differently than PowerPoint shades it. |
+
+**The sentence about charts is not the one that was agreed.** The agreement was a notice that charts in a workbook are not rendered. They are: saying so would be untrue, and would send people away who have nothing to fear. The page says what is true instead - the third sentence in the table.
+
+### 12.5 Seen, and left
+
+Looked at page beside page; none of these is held against a tool, and each is on its page or in the result where a visitor meets it.
+
+- **Rows and columns of a sheet are printed a little larger or smaller** than Excel prints them on this computer (section 5.3), so a long or wide sheet can break a row or a column earlier or later. The cells, their order and their formats are the same.
+- **A paragraph that begins beside a picture or a text box stays narrow to its end**, also where it runs on below it, and so takes more lines than in Word; what follows stands lower by those lines. Word narrows line by line.
+- **The text below a box that has text above and below it** begins a twentieth of an inch higher than in Word, which keeps that distance from the box.
+- **The number in front of a footnote** is small and raised. Word sets it so as well in a document of its own; in the document of the set, which LibreOffice wrote, the note's own style asks for a number of full size, and Word and LibreOffice follow that.
+- **The stand-in fonts** have the widths of the fonts they stand in for, so lines and pages break where they did; the letters themselves are drawn a little differently. The result names every font that stood in.
+- **A font nobody has** is set in Liberation Serif, where Word takes the font the document uses for its text. The result names it.
+
+### 12.6 The module
+
+- **Size**: 46.0 MB as a file (45,991,005 bytes), 12.6 MB as it is fetched - compressed with Brotli; gzip would give 18.8 MB. The trial had 43.3 and 12.0 MB.
+- **Time**: started in Node in a tenth of a second; each of the 43 documents in 24 to 947 thousandths of a second, all of them in 7.4 seconds, on a computer that was in use.
+- **Memory**: 34 MB with the 20 font files handed in, 189 MB after the 43 documents - it grows and does not shrink, which is why a worker is let go after its task (section 4.3).
+- **The fonts it embeds** are the typesetter's own (Libertinus Serif, New Computer Modern with its mathematics, DejaVu Sans Mono: 17 files, 9.7 MB, 5.1 MB compressed) and five of the converter's (Noto Serif, Noto Sans, Selawik: 1.5 MB, 0.6 MB compressed). Taking the typesetter's out would make the download two fifths smaller. **They stay in version 1**: an equation of a Word document is typeset in the mathematics font, a sign the stand-ins lack is taken from them, and the converter's own choices of a fallback were made with them present - none of which the document set would notice. It is the first thing to look at after version 1, with documents that have equations and symbols.
+- **The stand-in fonts**: 20 files, 7,367,352 bytes, 2,956,978 compressed; all fetched together (section 4.2).
+
+### 12.7 What follows in step 4a
+
+The three tools are wired into the application: the module and its fonts published and fetched under the rules of section 4.2; a worker that converts one document at a time and is let go after its task; the reader of `.csv` files, with its documents in the set; the pages with their sentences, and the remarks of the converter in the result; the estimate of memory; the tests in Node and the verification in the five desktop browsers. `docs/18-phase-4a-verification.md` is the record of that, and of this decision.

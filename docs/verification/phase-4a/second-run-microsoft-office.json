@@ -1,0 +1,224 @@
+{
+  "programs": {
+    "word": "Microsoft Word 16.0 (build 16.0.17932)",
+    "excel": "Microsoft Excel 16.0 (build 17932)",
+    "powerpoint": "Microsoft PowerPoint 16.0 (build 17932)"
+  },
+  "documents": [
+    {
+      "file": "word-boxes.docx",
+      "milliseconds": 6054,
+      "written": true
+    },
+    {
+      "file": "word-chart.docx",
+      "milliseconds": 6108,
+      "written": true
+    },
+    {
+      "file": "word-columns.docx",
+      "milliseconds": 5172,
+      "written": true
+    },
+    {
+      "file": "word-contents.docx",
+      "milliseconds": 5927,
+      "written": true
+    },
+    {
+      "file": "word-first-page.docx",
+      "milliseconds": 6083,
+      "written": true
+    },
+    {
+      "file": "word-fonts.docx",
+      "milliseconds": 6293,
+      "written": true
+    },
+    {
+      "file": "word-footnotes.docx",
+      "milliseconds": 6310,
+      "written": true
+    },
+    {
+      "file": "word-header-footer.docx",
+      "milliseconds": 6289,
+      "written": true
+    },
+    {
+      "file": "word-lists.docx",
+      "milliseconds": 6041,
+      "written": true
+    },
+    {
+      "file": "word-long-table.docx",
+      "milliseconds": 8024,
+      "written": true
+    },
+    {
+      "file": "word-nested-table.docx",
+      "milliseconds": 5939,
+      "written": true
+    },
+    {
+      "file": "word-page-tops.docx",
+      "milliseconds": 5868,
+      "written": true
+    },
+    {
+      "file": "word-pictures.docx",
+      "milliseconds": 5004,
+      "written": true
+    },
+    {
+      "file": "word-sections.docx",
+      "milliseconds": 8095,
+      "written": true
+    },
+    {
+      "file": "word-tables.docx",
+      "milliseconds": 7149,
+      "written": true
+    },
+    {
+      "file": "word-text.docx",
+      "milliseconds": 6230,
+      "written": true
+    },
+    {
+      "file": "word-text-boxes.docx",
+      "milliseconds": 6581,
+      "written": true
+    },
+    {
+      "file": "word-wrapped-picture.docx",
+      "milliseconds": 6400,
+      "written": true
+    },
+    {
+      "file": "excel-chart.xlsx",
+      "milliseconds": 9949,
+      "written": true
+    },
+    {
+      "file": "excel-chart-bare.xlsx",
+      "milliseconds": 9054,
+      "written": true
+    },
+    {
+      "file": "excel-conditional.xlsx",
+      "milliseconds": 8821,
+      "written": true
+    },
+    {
+      "file": "excel-fit.xlsx",
+      "milliseconds": 9100,
+      "written": true
+    },
+    {
+      "file": "excel-formatting.xlsx",
+      "milliseconds": 8752,
+      "written": true
+    },
+    {
+      "file": "excel-formulas.xlsx",
+      "milliseconds": 9018,
+      "written": true
+    },
+    {
+      "file": "excel-general.xlsx",
+      "milliseconds": 8892,
+      "written": true
+    },
+    {
+      "file": "excel-narrow.xlsx",
+      "milliseconds": 9181,
+      "written": true
+    },
+    {
+      "file": "excel-numbers.xlsx",
+      "milliseconds": 9157,
+      "written": true
+    },
+    {
+      "file": "excel-numbers-more.xlsx",
+      "milliseconds": 8715,
+      "written": true
+    },
+    {
+      "file": "excel-number-table.xlsx",
+      "milliseconds": 8718,
+      "written": true
+    },
+    {
+      "file": "excel-print.xlsx",
+      "milliseconds": 9272,
+      "written": true
+    },
+    {
+      "file": "excel-print-area.xlsx",
+      "milliseconds": 8988,
+      "written": true
+    },
+    {
+      "file": "excel-sheets.xlsx",
+      "milliseconds": 12645,
+      "written": true
+    },
+    {
+      "file": "excel-wide.xlsx",
+      "milliseconds": 9517,
+      "written": true
+    },
+    {
+      "file": "ppt-autofit-arrows.pptx",
+      "milliseconds": 8830,
+      "written": true
+    },
+    {
+      "file": "ppt-backgrounds.pptx",
+      "milliseconds": 8671,
+      "written": true
+    },
+    {
+      "file": "ppt-chart.pptx",
+      "milliseconds": 8513,
+      "written": true
+    },
+    {
+      "file": "ppt-master.pptx",
+      "milliseconds": 8391,
+      "written": true
+    },
+    {
+      "file": "ppt-pictures.pptx",
+      "milliseconds": 8796,
+      "written": true
+    },
+    {
+      "file": "ppt-shapes.pptx",
+      "milliseconds": 8370,
+      "written": true
+    },
+    {
+      "file": "ppt-show.ppsx",
+      "milliseconds": 8348,
+      "written": true
+    },
+    {
+      "file": "ppt-table.pptx",
+      "milliseconds": 8491,
+      "written": true
+    },
+    {
+      "file": "ppt-titles.pptx",
+      "milliseconds": 8418,
+      "written": true
+    },
+    {
+      "file": "ppt-wide-hidden.pptx",
+      "milliseconds": 8199,
+      "written": true
+    }
+  ]
+}

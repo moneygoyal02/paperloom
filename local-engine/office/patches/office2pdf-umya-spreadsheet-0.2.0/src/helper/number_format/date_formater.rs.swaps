@@ -1,0 +1,15 @@
+# file: src/helper/number_format/date_formater.rs
+# why: The suffix of a twelve-hour time was written in small letters ("2:05 pm"); Excel writes "2:05 PM".
+# replaces: 9cdb7f4101d437ef092496d344ba83693b68d0cdf496b06939bfe5e1b3e082e0
+# gives: 0ccb44afec1a9a7b352803f8009e38365c794c766e76137e259d1e3e09f70ad9
+@@ before
+    // 12-hour suffix
+    ("am/pm", "%P"),
+@@ after
+    // 12-hour suffix. Paperloom: in capitals, as Excel writes it ("2:05 PM"); it was "pm".
+    ("am/pm", "%p"),
+@@ before
+if !block.contains("%P") {
+@@ after
+if !block.contains("%p") {
+@@ end

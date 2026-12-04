@@ -1,0 +1,664 @@
+//! Paperloom: number formats that the formatter of this crate does not write the way Excel
+//! does - text between the digits of a number ("000-00-0000"), places that stay empty ("?"),
+//! decimals that are left out when they are zero ("0.##"), fractions ("# ?/8"), and time that
+//! runs past a day ("[h]:mm"). Every function answers `None` for a format that is not of its
+//! kind, and the caller goes on as before.
+//!
+//! What Excel writes was read from Excel 16 itself: the workbook excel-number-table.xlsx of
+//! scripts/make-office-samples.py, printed by scripts/experiments/office-reference-microsoft.ps1.
+//! The tests at the foot of this file are the rows of that workbook.
+
+use super::number_formater::round_decimal_string;
+
+/// One piece of a section of a number format.
+#[derive(Clone, Debug, PartialEq)]
+enum Piece {
+    /// Text that is written as it stands.
+    Text(String),
+    /// A place for a digit: '0' is always written, '#' only where the number has a digit,
+    /// '?' leaves a blank where the number has none.
+    Place(char),
+    Point,
+    Comma,
+    Percent,
+    Slash,
+}
+
+fn is_place(piece: &Piece) -> bool {
+    matches!(piece, Piece::Place(_))
+}
+
+fn add_text(found: &mut Vec<Piece>, ch: char) {
+    if let Some(Piece::Text(text)) = found.last_mut() {
+        text.push(ch);
+    } else {
+        found.push(Piece::Text(ch.to_string()));
+    }
+}
+
+/// The pieces of one section of a number format; `None` where the section holds what this
+/// file does not write: a date, "General", "@", scientific notation, time that runs on.
+fn pieces(section: &str) -> Option<Vec<Piece>> {
+    let mut found: Vec<Piece> = Vec::new();
+    let mut chars = section.chars().peekable();
+    while let Some(ch) = chars.next() {
+        match ch {
+            '"' => loop {
+                match chars.next() {
+                    Some('"') => break,
+                    // An escaped character was put between quotes with its backslash.
+                    Some('\\') => {}
+                    Some(inside) => add_text(&mut found, inside),
+                    None => return None,
+                }
+            },
+            '\\' | '*' => {
+                if let Some(next) = chars.next() {
+                    add_text(&mut found, next);
+                }
+            }
+            '_' => {
+                chars.next();
+                add_text(&mut found, ' ');
+            }
+            '[' => {
+                // A colour, a condition or a language is not written. Time that runs on is.
+                let mut inside = String::new();
+                loop {
+                    match chars.next() {
+                        Some(']') => break,
+                        Some(next) => inside.push(next),
+                        None => return None,
+                    }
+                }
+                if elapsed_unit(&inside).is_some() {
+                    return None;
+                }
+            }
+            '0' | '#' | '?' => found.push(Piece::Place(ch)),
+            '.' => found.push(Piece::Point),
+            ',' => found.push(Piece::Comma),
+            '%' => found.push(Piece::Percent),
+            '/' => found.push(Piece::Slash),
+            '@' => return None,
+            other if other.is_ascii_alphabetic() => return None,
+            other => add_text(&mut found, other),
+        }
+    }
+    Some(found)
+}
+
+/// The digits of a number as Excel keeps it - fifteen that count - in plain decimal writing.
+fn kept_digits(magnitude: f64) -> String {
+    let kept: f64 = format!("{:.14e}", magnitude).parse().unwrap_or(magnitude);
+    kept.to_string()
+}
+
+/// A plain decimal number with its point moved: to the right by `places`, or to the left
+/// when `places` is negative.
+fn moved_point(number: &str, places: i32) -> String {
+    let (whole, fraction) = number.split_once('.').unwrap_or((number, ""));
+    let mut digits: Vec<char> = whole.chars().chain(fraction.chars()).collect();
+    let mut point = whole.len() as i32 + places;
+    while point <= 0 {
+        digits.insert(0, '0');
+        point += 1;
+    }
+    while point as usize > digits.len() {
+        digits.push('0');
+    }
+    let point = point as usize;
+    let whole: String = digits[..point].iter().collect();
+    let whole = whole.trim_start_matches('0');
+    let fraction: String = digits[point..].iter().collect();
+    let whole = if whole.is_empty() { "0" } else { whole };
+    if fraction.is_empty() {
+        whole.to_string()
+    } else {
+        format!("{whole}.{fraction}")
+    }
+}
+
+/// The digits of a whole number in their places, from the right: a place without a digit is
+/// written as its kind says, the first place takes every digit that is left over, and text
+/// between the places stays where it is. With `grouped`, a comma after every third digit.
+fn in_places(pieces: &[Piece], digits: &str, grouped: bool) -> String {
+    let places = pieces.iter().filter(|piece| is_place(piece)).count();
+    if places == 0 {
+        // No place before the decimal point: the digits stand at its left all the same.
+        let text: String = pieces
+            .iter()
+            .map(|piece| match piece {
+                Piece::Text(text) => text.as_str(),
+                Piece::Percent => "%",
+                _ => "",
+            })
+            .collect();
+        return format!("{text}{digits}");
+    }
+    let digits: Vec<char> = digits.chars().collect();
+    let mut written: Vec<String> = Vec::new();
+    let mut cell = 0usize;
+    let mut seen = 0usize;
+    let write_cell = |kind: char, written: &mut Vec<String>, cell: &mut usize| {
+        let shown = if *cell < digits.len() {
+            Some(digits[digits.len() - 1 - *cell])
+        } else {
+            match kind {
+                '0' => Some('0'),
+                '?' => Some(' '),
+                _ => None,
+            }
+        };
+        if let Some(shown) = shown {
+            if grouped && *cell > 0 && *cell % 3 == 0 {
+                written.push(if shown == ' ' { " ".to_string() } else { ",".to_string() });
+            }
+            written.push(shown.to_string());
+        }
+        *cell += 1;
+    };
+    for piece in pieces.iter().rev() {
+        match piece {
+            Piece::Place(kind) => {
+                write_cell(*kind, &mut written, &mut cell);
+                seen += 1;
+                if seen == places {
+                    while cell < digits.len() {
+                        write_cell('#', &mut written, &mut cell);
+                    }
+                }
+            }
+            Piece::Text(text) => written.push(text.clone()),
+            Piece::Percent => written.push("%".to_string()),
+            Piece::Point => written.push(".".to_string()),
+            Piece::Comma | Piece::Slash => {}
+        }
+    }
+    written.reverse();
+    written.concat()
+}
+
+/// A number in a section that the plain formatter gets wrong: text between its digits, places
+/// that stay empty, decimals that are left out when they are zero, or no place at all before
+/// the decimal point. `None` for every other section - the plain formatter writes those.
+pub(crate) fn number(value: f64, section: &str) -> Option<String> {
+    if !value.is_finite() {
+        return None;
+    }
+    let pieces = pieces(section)?;
+    if pieces.iter().any(|piece| *piece == Piece::Slash) {
+        return None;
+    }
+    let point = pieces.iter().position(|piece| *piece == Piece::Point);
+    let (whole, decimal): (&[Piece], &[Piece]) = match point {
+        Some(at) => (&pieces[..at], &pieces[at + 1..]),
+        None => (&pieces[..], &[]),
+    };
+    let whole_places = whole.iter().filter(|piece| is_place(piece)).count();
+    let decimal_places = decimal.iter().filter(|piece| is_place(piece)).count();
+    if whole_places + decimal_places == 0 {
+        return None;
+    }
+
+    // Is this a section the plain formatter gets wrong?
+    let first = whole.iter().position(is_place);
+    let last = whole.iter().rposition(is_place);
+    let text_between = match (first, last) {
+        (Some(first), Some(last)) => whole[first..=last]
+            .iter()
+            .any(|piece| matches!(piece, Piece::Text(_))),
+        _ => false,
+    };
+    let blank = pieces.iter().any(|piece| *piece == Piece::Place('?'));
+    let optional_decimals = decimal
+        .iter()
+        .any(|piece| matches!(piece, Piece::Place('#') | Piece::Place('?')));
+    let quoted_at_both_ends = section.starts_with('"') && section.ends_with('"');
+    // Without a "0" before the decimal point, a number below one has no digit there: ".50".
+    let no_zero_before_the_point = !whole.iter().any(|piece| *piece == Piece::Place('0'));
+    if !(text_between || blank || optional_decimals || no_zero_before_the_point || quoted_at_both_ends) {
+        return None;
+    }
+
+    // Commas between places group the digits in threes; commas after the last place divide
+    // the number by a thousand each.
+    let last_place = pieces.iter().rposition(is_place)?;
+    let scale = pieces[last_place + 1..]
+        .iter()
+        .take_while(|piece| **piece == Piece::Comma)
+        .count() as i32;
+    let grouped = match (first, last) {
+        (Some(first), Some(last)) => whole[first..=last]
+            .iter()
+            .any(|piece| *piece == Piece::Comma),
+        _ => false,
+    };
+    let percents = pieces.iter().filter(|piece| **piece == Piece::Percent).count() as i32;
+
+    let moved = moved_point(&kept_digits(value.abs()), 2 * percents - 3 * scale);
+    let rounded = round_decimal_string(&moved, decimal_places);
+    let (whole_digits, decimal_digits) = rounded.split_once('.').unwrap_or((&rounded, ""));
+    let whole_digits = whole_digits.trim_start_matches('0');
+    let nothing = !rounded.bytes().any(|byte| byte.is_ascii_digit() && byte != b'0');
+
+    let mut shown = in_places(whole, whole_digits, grouped);
+    if point.is_some() {
+        shown.push('.');
+        // A decimal is written where it, or one after it, is not zero - or where its place
+        // is a "0". An empty "?" leaves a blank.
+        let digits: Vec<char> = decimal_digits.chars().collect();
+        let kinds: Vec<char> = decimal
+            .iter()
+            .filter_map(|piece| match piece {
+                Piece::Place(kind) => Some(*kind),
+                _ => None,
+            })
+            .collect();
+        let needed = (0..kinds.len())
+            .rev()
+            .find(|index| kinds[*index] == '0' || digits.get(*index).map_or(false, |digit| *digit != '0'));
+        let mut index = 0usize;
+        for piece in decimal {
+            match piece {
+                Piece::Place(kind) => {
+                    if needed.map_or(false, |needed| index <= needed) {
+                        shown.push(digits.get(index).copied().unwrap_or('0'));
+                    } else if *kind == '?' {
+                        shown.push(' ');
+                    }
+                    index += 1;
+                }
+                Piece::Text(text) => shown.push_str(text),
+                Piece::Percent => shown.push('%'),
+                Piece::Point => shown.push('.'),
+                Piece::Comma | Piece::Slash => {}
+            }
+        }
+    }
+    // A number that is written as nothing but zeros has no sign.
+    Some(if value < 0.0 && !nothing {
+        format!("-{shown}")
+    } else {
+        shown
+    })
+}
+
+/// The fraction nearest to `part` that Excel writes with a denominator of `longest` digits at
+/// the most: the last of the fractions that the continued fraction of the number gives one
+/// after another (1/7, then 16/113, for 0.1416) whose denominator still fits.
+fn nearest_fraction(part: f64, longest: usize) -> (u64, u64) {
+    let limit: u64 = 10u64.pow(longest.min(9) as u32) - 1;
+    let (mut before_top, mut before_bottom) = (0u64, 1u64);
+    let (mut top, mut bottom) = (1u64, 0u64);
+    let mut rest = part;
+    for _ in 0..40 {
+        // A hair above, so that 2.9999999999999996 is the 3 it stands for.
+        let whole = (rest + 1e-9).floor();
+        let next_top = whole as u64 * top + before_top;
+        let next_bottom = whole as u64 * bottom + before_bottom;
+        if next_bottom > limit {
+            break;
+        }
+        before_top = top;
+        before_bottom = bottom;
+        top = next_top;
+        bottom = next_bottom;
+        let left = rest - whole;
+        if left < 1e-9 || bottom == 0 || (part - top as f64 / bottom as f64).abs() < 1e-12 {
+            break;
+        }
+        rest = 1.0 / left;
+    }
+    if bottom == 0 {
+        (part.round() as u64, 1)
+    } else {
+        (top, bottom)
+    }
+}
+
+/// A number as a fraction: "# ?/?", "# ??/16", "?/?". `None` for a section without one.
+pub(crate) fn fraction(value: f64, section: &str) -> Option<String> {
+    if !value.is_finite() {
+        return None;
+    }
+    let pieces = pieces(section)?;
+    let slash = pieces.iter().position(|piece| *piece == Piece::Slash)?;
+    let mut start = slash;
+    while start > 0 && is_place(&pieces[start - 1]) {
+        start -= 1;
+    }
+    if start == slash {
+        return None;
+    }
+    let top_places = &pieces[start..slash];
+    let before = &pieces[..start];
+    let mixed = before.iter().any(is_place);
+
+    // The denominator: places, or a number that is written out ("16", "100" - whose zeros
+    // look like places).
+    let mut after = &pieces[slash + 1..];
+    let mut bottom = String::new();
+    let mut rest_of_text = String::new();
+    while let Some(piece) = after.first() {
+        match piece {
+            Piece::Place(kind) => bottom.push(*kind),
+            Piece::Text(text) if text.starts_with(|ch: char| ch.is_ascii_digit()) => {
+                let digits: String = text.chars().take_while(|ch| ch.is_ascii_digit()).collect();
+                rest_of_text = text[digits.len()..].to_string();
+                bottom.push_str(&digits);
+                after = &after[1..];
+                if !rest_of_text.is_empty() {
+                    break;
+                }
+                continue;
+            }
+            _ => break,
+        }
+        after = &after[1..];
+    }
+    if bottom.is_empty() {
+        return None;
+    }
+    let bottom_places = bottom.len();
+    let fixed: Option<u64> = if bottom.chars().any(|ch| ('1'..='9').contains(&ch)) {
+        Some(bottom.replace(['#', '?'], "").parse::<u64>().ok().filter(|number| *number > 0)?)
+    } else {
+        None
+    };
+
+    let magnitude: f64 = kept_digits(value.abs()).parse().ok()?;
+    let mut whole = if mixed { magnitude.floor() } else { 0.0 };
+    let part = magnitude - whole;
+    let (mut top, bottom) = match fixed {
+        Some(bottom) => ((part * bottom as f64 + 0.5 + 1e-9).floor() as u64, bottom),
+        None => nearest_fraction(part, bottom_places),
+    };
+    if mixed && top >= bottom {
+        whole += 1.0;
+        top = 0;
+    }
+
+    let mut shown = String::new();
+    let whole_digits = if whole == 0.0 && (top > 0 || !mixed) {
+        String::new()
+    } else {
+        format!("{whole:.0}")
+    };
+    shown.push_str(&in_places(before, if mixed { &whole_digits } else { "" }, false));
+    if top == 0 && mixed {
+        // No fraction: blanks where it would stand.
+        let width = top_places.len() + 1 + fixed.map_or(bottom_places, |bottom| bottom.to_string().len());
+        shown.push_str(&" ".repeat(width));
+    } else {
+        shown.push_str(&in_places(top_places, &top.to_string(), false));
+        shown.push('/');
+        let bottom_text = bottom.to_string();
+        shown.push_str(&bottom_text);
+        if fixed.is_none() {
+            shown.push_str(&" ".repeat(bottom_places.saturating_sub(bottom_text.len())));
+        }
+    }
+    shown.push_str(&rest_of_text);
+    for piece in after {
+        match piece {
+            Piece::Text(text) => shown.push_str(text),
+            Piece::Percent => shown.push('%'),
+            _ => {}
+        }
+    }
+    let nothing = whole == 0.0 && top == 0;
+    Some(if value < 0.0 && !nothing {
+        format!("-{shown}")
+    } else {
+        shown
+    })
+}
+
+/// The unit of time that runs on, from what stands between square brackets: "h", "mm", "s".
+fn elapsed_unit(inside: &str) -> Option<(char, usize)> {
+    let lower = inside.to_ascii_lowercase();
+    let unit = lower.chars().next()?;
+    if !matches!(unit, 'h' | 'm' | 's') || !lower.chars().all(|ch| ch == unit) {
+        return None;
+    }
+    Some((unit, lower.len()))
+}
+
+/// Time that runs past a day, an hour or a minute: "[h]:mm" writes 36:15 where "h:mm" would
+/// write 12:15. `None` for a section without a unit in square brackets.
+///
+/// Excel rounds to the second, and then leaves out what the format does not show: 23:59:59
+/// is "23:59" as "[h]:mm".
+pub(crate) fn elapsed_time(value: f64, section: &str) -> Option<String> {
+    if !value.is_finite() {
+        return None;
+    }
+    enum Part {
+        Text(String),
+        /// A unit ('h', 'm' or 's'), the digits it has at the least, and whether it runs on.
+        Unit(char, usize, bool),
+    }
+    let mut parts: Vec<Part> = Vec::new();
+    let mut runs_on = false;
+    let mut chars = section.chars().peekable();
+    let add = |parts: &mut Vec<Part>, ch: char| {
+        if let Some(Part::Text(text)) = parts.last_mut() {
+            text.push(ch);
+        } else {
+            parts.push(Part::Text(ch.to_string()));
+        }
+    };
+    while let Some(ch) = chars.next() {
+        match ch {
+            '"' => loop {
+                match chars.next() {
+                    Some('"') => break,
+                    Some('\\') => {}
+                    Some(inside) => add(&mut parts, inside),
+                    None => return None,
+                }
+            },
+            '\\' | '*' => {
+                if let Some(next) = chars.next() {
+                    add(&mut parts, next);
+                }
+            }
+            '_' => {
+                chars.next();
+                add(&mut parts, ' ');
+            }
+            '[' => {
+                let mut inside = String::new();
+                loop {
+                    match chars.next() {
+                        Some(']') => break,
+                        Some(next) => inside.push(next),
+                        None => return None,
+                    }
+                }
+                if let Some((unit, digits)) = elapsed_unit(&inside) {
+                    parts.push(Part::Unit(unit, digits, true));
+                    runs_on = true;
+                }
+            }
+            'h' | 'H' | 'm' | 'M' | 's' | 'S' => {
+                let unit = ch.to_ascii_lowercase();
+                let mut digits = 1usize;
+                while chars.peek().map_or(false, |next| next.to_ascii_lowercase() == unit) {
+                    chars.next();
+                    digits += 1;
+                }
+                parts.push(Part::Unit(unit, digits, false));
+            }
+            // A day, a year, the half of the day, a fraction of a second: a date, not ours.
+            other if other.is_ascii_alphabetic() || other == '0' || other == '#' || other == '?' => return None,
+            other => add(&mut parts, other),
+        }
+    }
+    if !runs_on {
+        return None;
+    }
+
+    let seconds = (value.abs() * 86_400.0).round() as u64;
+    let largest = parts
+        .iter()
+        .filter_map(|part| match part {
+            Part::Unit(unit, _, true) => Some(*unit),
+            _ => None,
+        })
+        .next()?;
+    let mut shown = String::new();
+    for part in &parts {
+        match part {
+            Part::Text(text) => shown.push_str(text),
+            Part::Unit(unit, digits, on) => {
+                let amount = match (unit, on) {
+                    ('h', true) => seconds / 3600,
+                    ('m', true) => seconds / 60,
+                    ('s', true) => seconds,
+                    ('h', false) => (seconds / 3600) % 24,
+                    ('m', false) => {
+                        if largest == 'm' {
+                            seconds / 60
+                        } else {
+                            (seconds / 60) % 60
+                        }
+                    }
+                    _ => seconds % 60,
+                };
+                shown.push_str(&format!("{amount:0width$}", width = (*digits).min(2)));
+            }
+        }
+    }
+    Some(if value < 0.0 && seconds > 0 {
+        format!("-{shown}")
+    } else {
+        shown
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn number_of(value: f64, section: &str) -> String {
+        number(value, section).unwrap_or_else(|| "not taken".to_string())
+    }
+
+    fn fraction_of(value: f64, section: &str) -> String {
+        fraction(value, section).unwrap_or_else(|| "not taken".to_string())
+    }
+
+    fn time_of(value: f64, section: &str) -> String {
+        elapsed_time(value, section).unwrap_or_else(|| "not taken".to_string())
+    }
+
+    #[test]
+    fn text_between_the_digits_stays_where_it_is() {
+        assert_eq!(number_of(123456789.0, "000-00-0000"), "123-45-6789");
+        assert_eq!(number_of(42.0, "000-00-0000"), "000-00-0042");
+        assert_eq!(number_of(1234567890.0, "000-00-0000"), "1234-56-7890");
+        assert_eq!(number_of(-12345.0, "000-000"), "-012-345");
+        assert_eq!(number_of(123456789.0, "00000-0000"), "12345-6789");
+        assert_eq!(number_of(5551234567.0, "(000) 000-0000"), "(555) 123-4567");
+        assert_eq!(number_of(1234567.0, "00-000-00"), "12-345-67");
+        assert_eq!(number_of(5551234.0, "###-####"), "555-1234");
+        assert_eq!(number_of(1234.0, "###-####"), "-1234");
+        assert_eq!(number_of(5551234567.0, "(###) ###-####"), "(555) 123-4567");
+        assert_eq!(number_of(123456781234.0, "0000 0000 0000"), "1234 5678 1234");
+        assert_eq!(number_of(1230.0, "00\"h\"00\"m\""), "12h30m");
+    }
+
+    #[test]
+    fn a_place_that_is_a_question_mark_stays_blank() {
+        assert_eq!(number_of(5.0, "???"), "  5");
+        assert_eq!(number_of(42.0, "?,???"), "   42");
+        assert_eq!(number_of(1234.0, "?,???"), "1,234");
+        assert_eq!(number_of(1.5, "0.0?"), "1.5 ");
+        assert_eq!(number_of(1.25, "0.0?"), "1.25");
+        assert_eq!(number_of(2.0, "0.??"), "2.  ");
+        assert_eq!(number_of(12.5, "???.???"), " 12.5  ");
+        assert_eq!(number_of(3.14159, "0.0??"), "3.142");
+        assert_eq!(number_of(0.0, " \"$\" \"-\"?? "), " $ -   ");
+    }
+
+    #[test]
+    fn decimals_that_are_zero_are_left_out_where_the_format_lets_them() {
+        assert_eq!(number_of(1.5, "0.##"), "1.5");
+        assert_eq!(number_of(2.0, "0.##"), "2.");
+        assert_eq!(number_of(1.256, "0.##"), "1.26");
+        assert_eq!(number_of(1234.5, "#,##0.##"), "1,234.5");
+        assert_eq!(number_of(1.5, "0.0#"), "1.5");
+        assert_eq!(number_of(1.25, "0.0#"), "1.25");
+        assert_eq!(number_of(0.5, "#.##"), ".5");
+        assert_eq!(number_of(0.5, "#.00"), ".50");
+        assert_eq!(number_of(12.5, ".00"), "12.50");
+        assert_eq!(number_of(1.5, "0.#0"), "1.50");
+        assert_eq!(number_of(0.12345, "#,##0.0#%"), "12.35%");
+        assert_eq!(number_of(0.5, "0.0#%"), "50.0%");
+    }
+
+    #[test]
+    fn what_the_plain_formatter_writes_is_left_to_it() {
+        assert_eq!(number(1234.5, "#,##0.00"), None);
+        assert_eq!(number(42.0, "00000"), None);
+        assert_eq!(number(815.0, "\"INV-\"00000"), None);
+        assert_eq!(number(0.5, "0%"), None);
+        assert_eq!(number(1234567.0, "#,##0,\"K\""), None);
+        assert_eq!(number(5.0, "General"), None);
+        assert_eq!(number(5.0, "yyyy-mm-dd"), None);
+        assert_eq!(number(5.0, "0.00E+00"), None);
+    }
+
+    #[test]
+    fn a_format_that_begins_and_ends_with_quoted_text_is_a_number_all_the_same() {
+        assert_eq!(number_of(1234.5, "\"EUR \"#,##0.00\" net\""), "EUR 1,234.50 net");
+        assert_eq!(number_of(-7.0, "\"No. \"000\" A\""), "-No. 007 A");
+    }
+
+    #[test]
+    fn fractions_are_those_excel_writes() {
+        assert_eq!(fraction_of(0.375, "# ?/?"), " 3/8");
+        assert_eq!(fraction_of(3.1416, "# ?/?"), "3 1/7");
+        assert_eq!(fraction_of(3.1416, "# ??/??"), "3  1/7 ");
+        assert_eq!(fraction_of(3.1416, "# ???/???"), "3  16/113");
+        assert_eq!(fraction_of(2.5, "# ?/2"), "2 1/2");
+        assert_eq!(fraction_of(2.3, "# ?/4"), "2 1/4");
+        assert_eq!(fraction_of(2.625, "# ?/8"), "2 5/8");
+        assert_eq!(fraction_of(1.4375, "# ??/16"), "1  7/16");
+        assert_eq!(fraction_of(2.345, "# ??/100"), "2 35/100");
+        assert_eq!(fraction_of(2.34, "# ?/10"), "2 3/10");
+        assert_eq!(fraction_of(2.625, "?/?"), "21/8");
+        assert_eq!(fraction_of(2.625, "??/??"), "21/8 ");
+        assert_eq!(fraction_of(3.0, "# ?/?"), "3    ");
+        assert_eq!(fraction_of(2.999, "# ?/?"), "3    ");
+        assert_eq!(fraction_of(-0.5, "# ?/?"), "- 1/2");
+        assert_eq!(fraction_of(0.5, "0 ?/?"), "0 1/2");
+        assert_eq!(fraction_of(1.0 / 3.0, "# ?/?"), " 1/3");
+        assert_eq!(fraction_of(0.1, "# ??/??"), "  1/10");
+        assert_eq!(fraction_of(-2.75, "# ??/??"), "-2  3/4 ");
+        assert_eq!(fraction_of(0.3125, "# ??/??"), "  5/16");
+        assert_eq!(fraction_of(0.0, "# ?/?"), "0    ");
+        assert_eq!(fraction(1.5, "0.00"), None);
+    }
+
+    #[test]
+    fn time_runs_past_a_day() {
+        assert_eq!(time_of(1.5104166666666667, "[h]:mm"), "36:15");
+        assert_eq!(time_of(1.5107638888888888, "[h]:mm:ss"), "36:15:30");
+        assert_eq!(time_of(0.21319444444444444, "[hh]:mm"), "05:07");
+        assert_eq!(time_of(0.09409722222222222, "[mm]:ss"), "135:30");
+        assert_eq!(time_of(0.0014467592592592592, "[m]:ss"), "2:05");
+        assert_eq!(time_of(0.0014467592592592592, "[s]"), "125");
+        assert_eq!(time_of(5.787037037037037e-05, "[ss]"), "05");
+        assert_eq!(time_of(1.525, "[h]"), "36");
+        assert_eq!(time_of(0.999988425925926, "[h]:mm"), "23:59");
+        assert_eq!(time_of(0.0006898148148148149, "[h]:mm:ss"), "0:01:00");
+        assert_eq!(time_of(2.0416666666666665, "[h]\" hours\""), "49 hours");
+        assert_eq!(time_of(0.06284722222222222, "[m]"), "90");
+        assert_eq!(elapsed_time(0.5, "h:mm"), None);
+        assert_eq!(elapsed_time(46090.0, "yyyy-mm-dd"), None);
+        assert_eq!(elapsed_time(5.0, "[Red]0.00"), None);
+    }
+}

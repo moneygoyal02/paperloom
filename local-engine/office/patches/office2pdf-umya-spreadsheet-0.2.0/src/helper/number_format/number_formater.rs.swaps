@@ -1,0 +1,351 @@
+# file: src/helper/number_format/number_formater.rs
+# why: Numbers in scientific notation were written as their mantissa format alone - 0.000012345
+# why: as "0.00", a large number as all its digits, which a cell then shows as "#####" - and a
+# why: format with leading zeros ("00000") lost them. Both are written as Excel writes them.
+# why: A number that is written as nothing but zeros kept its sign ("-0.00"); Excel writes none.
+# why: Every change is marked "Paperloom"; the tests are in the module paperloom_tests.
+# replaces: ec37e6011611ea9d1921b758a8432533f182f3213b530a8d50895b988e919158
+# gives: 75b03d67e2b78d6d551513f98475ef903d90a158596c723dd520fc029be12baf
+@@ before
+    let mut value = value.to_string();
+
+    // The "_" in this string has already been stripped out,
+@@ after
+    // Paperloom: the number itself, for the notation that needs more than its decimal text.
+    let number = *value;
+    let mut value = value.to_string();
+
+    // The "_" in this string has already been stripped out,
+@@ before
+    let mut format = format.replace(['"', '*'], "");
+
+    // Find out if we need thousands separator
+@@ after
+    let mut format = format.replace(['"', '*'], "");
+
+    // Paperloom: scientific notation ("0.00E+00", "##0.0E+0"). Without this the digits before
+    // the "E" were taken for the whole format: 0.000012345 came out as "0.00", and a large
+    // number as all its digits.
+    if let Some(shown) = scientific(number, &format) {
+        return Cow::Owned(shown);
+    }
+
+    // Find out if we need thousands separator
+@@ before
+        // scale number
+        value = (value.parse::<f64>().unwrap_or(0.0) / scale).to_string();
+        // Strip #
+        format = format.replace('#', "0");
+@@ after
+        // scale number
+        value = (value.parse::<f64>().unwrap_or(0.0) / scale).to_string();
+        // Paperloom: how many digits the format asks for before the decimal point at the
+        // least - its "0" placeholders there, counted before every "#" is turned into one.
+        // "00000" shows 42 as 00042.
+        let whole_digits = least_whole_digits(&format);
+        // Strip #
+        format = format.replace('#', "0");
+@@ before
+                &use_thousands,
+                r"(0+)(\.?)(0*)",
+            );
+
+@@ after
+                &use_thousands,
+                r"(0+)(\.?)(0*)",
+                whole_digits,
+            );
+
+@@ before
+    use_thousands: &bool,
+    _number_regex: &str,
+) -> String {
+    let empty = String::new();
+    let right = matches.get(3).unwrap_or(&empty);
+
+@@ after
+    use_thousands: &bool,
+    _number_regex: &str,
+    whole_digits: usize,
+) -> String {
+    let empty = String::new();
+    let right = matches.get(3).unwrap_or(&empty);
+
+@@ before
+    let value = round_decimal_string(value, right.len());
+
+    if *use_thousands {
+        return group_thousands(&value);
+    }
+    value
+
+@@ after
+    let value = round_decimal_string(value, right.len());
+    // Paperloom: leading zeros, before the digits are grouped ("0,000" shows 42 as 0,042).
+    let value = pad_whole_digits(&value, whole_digits);
+
+    if *use_thousands {
+        return group_thousands(&value);
+    }
+    value
+
+@@ before
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn format_as_number_rounds_half_away_from_zero() {
+@@ after
+
+/// Paperloom: the digits a format asks for before the decimal point at the least - the "0"
+/// placeholders of its first run of placeholders, up to the decimal point. Text in square
+/// brackets (a colour, a language) is no part of the number.
+pub(crate) fn least_whole_digits(format: &str) -> usize {
+    let mut zeros = 0;
+    let mut inside_brackets = false;
+    let mut started = false;
+    for ch in format.chars() {
+        if inside_brackets {
+            inside_brackets = ch != ']';
+            continue;
+        }
+        match ch {
+            '[' if !started => inside_brackets = true,
+            '0' => {
+                started = true;
+                zeros += 1;
+            }
+            '#' | '?' | ',' => started = true,
+            _ if started => break,
+            _ => {}
+        }
+    }
+    zeros
+}
+
+/// Paperloom: zeros in front of a plain decimal string until it has `least` digits before its
+/// decimal point. The sign stays in front.
+pub(crate) fn pad_whole_digits(value: &str, least: usize) -> String {
+    let (sign, digits) = match value.strip_prefix('-') {
+        Some(rest) => ("-", rest),
+        None => ("", value),
+    };
+    let whole = digits.split_once('.').map_or(digits, |(whole, _)| whole);
+    if whole.len() >= least || !whole.bytes().all(|byte| byte.is_ascii_digit()) {
+        return value.to_string();
+    }
+    format!("{sign}{}{digits}", "0".repeat(least - whole.len()))
+}
+
+/// Paperloom: a number in scientific notation, as a format such as `0.00E+00` or `##0.0E+0`
+/// asks for it; `None` for a format of another kind.
+///
+/// The digits before the "E" say how the mantissa is written: as many places before the
+/// decimal point as there are placeholders, at the most, and the exponent is then a multiple
+/// of that number - `##0.0E+0` writes 12345 as 12.3E+3. "E+" always writes the sign of the
+/// exponent, "E-" only a minus. The number is rounded half away from zero on its shortest
+/// decimal digits, like the plain formats of this file.
+pub(crate) fn scientific(value: f64, format: &str) -> Option<String> {
+    lazy_static! {
+        static ref SCIENTIFIC_REGEX: Regex =
+            Regex::new(r"([0#?]+)(?:\.([0#?]*))?E([+-])([0#?]+)").unwrap();
+        static ref BRACKETS_REGEX: Regex = Regex::new(r"\[[^\]]+\]").unwrap();
+    }
+    if !value.is_finite() {
+        return None;
+    }
+    let found = SCIENTIFIC_REGEX.captures(format).ok().flatten()?;
+    let whole_places = found.get(1)?.as_str();
+    let fraction_places = found.get(2).map_or("", |places| places.as_str());
+    let always_signed = found.get(3)?.as_str() == "+";
+    let exponent_places = found.get(4)?.as_str();
+    let pattern = found.get(0)?;
+    let literal = |text: &str| -> String {
+        replace_skip_width_placeholders(&BRACKETS_REGEX.replace_all(text, "")).replace('\\', "")
+    };
+    let prefix = literal(&format[..pattern.start()]);
+    let suffix = literal(&format[pattern.end()..]);
+
+    let places = whole_places.len().max(1) as i32;
+    let least_whole = whole_places.matches('0').count().max(1);
+    let decimals = fraction_places.len();
+    let least_decimals = fraction_places.rfind('0').map_or(0, |last| last + 1);
+    let least_exponent = exponent_places.matches('0').count().max(1);
+
+    // The shortest digits that give the number back: "1.2345e-5".
+    let shortest = format!("{:e}", value.abs());
+    let (mantissa, power) = shortest.split_once('e')?;
+    let mut digits: Vec<u8> = mantissa
+        .bytes()
+        .filter(u8::is_ascii_digit)
+        .map(|byte| byte - b'0')
+        .collect();
+    let mut power: i32 = power.parse().ok()?;
+
+    loop {
+        let exponent = power.div_euclid(places) * places;
+        let whole = (power - exponent + 1) as usize;
+        let keep = whole + decimals;
+        let mut kept: Vec<u8> = digits
+            .iter()
+            .copied()
+            .chain(std::iter::repeat(0))
+            .take(keep)
+            .collect();
+        if digits.get(keep).is_some_and(|next| *next >= 5) {
+            let mut carry = 1u8;
+            for digit in kept.iter_mut().rev() {
+                *digit += carry;
+                carry = *digit / 10;
+                *digit %= 10;
+                if carry == 0 {
+                    break;
+                }
+            }
+            if carry > 0 {
+                // 9.996 became 10.00: one place more, and the exponent goes with it.
+                digits = vec![1];
+                power += 1;
+                continue;
+            }
+        }
+        let text = |part: &[u8]| -> String { part.iter().map(|digit| char::from(b'0' + digit)).collect() };
+        let whole_text = text(&kept[..whole]);
+        let mut fraction_text = text(&kept[whole..]);
+        while fraction_text.len() > least_decimals && fraction_text.ends_with('0') {
+            fraction_text.pop();
+        }
+        let mut shown = String::new();
+        if value < 0.0 && kept.iter().any(|digit| *digit != 0) {
+            shown.push('-');
+        }
+        shown.push_str(&prefix);
+        shown.push_str(&"0".repeat(least_whole.saturating_sub(whole_text.len())));
+        shown.push_str(&whole_text);
+        if !fraction_text.is_empty() {
+            shown.push('.');
+            shown.push_str(&fraction_text);
+        }
+        shown.push('E');
+        if exponent < 0 {
+            shown.push('-');
+        } else if always_signed {
+            shown.push('+');
+        }
+        let exponent_text = exponent.unsigned_abs().to_string();
+        shown.push_str(&"0".repeat(least_exponent.saturating_sub(exponent_text.len())));
+        shown.push_str(&exponent_text);
+        shown.push_str(&suffix);
+        return Some(shown);
+    }
+}
+
+#[cfg(test)]
+mod paperloom_tests {
+    use super::*;
+
+    #[test]
+    fn scientific_notation_is_written_as_the_format_asks() {
+        assert_eq!(format_as_number(&0.000012345, "0.00E+00"), "1.23E-05");
+        assert_eq!(format_as_number(&602214076000000000000000.0, "0.000E+00"), "6.022E+23");
+        assert_eq!(format_as_number(&1234.5, "0.00E+00"), "1.23E+03");
+        assert_eq!(format_as_number(&-1234.5, "0.00E+00"), "-1.23E+03");
+        assert_eq!(format_as_number(&0.0, "0.00E+00"), "0.00E+00");
+        assert_eq!(format_as_number(&1.0, "0.00E+00"), "1.00E+00");
+        assert_eq!(format_as_number(&12345.0, "0E+0"), "1E+4");
+        assert_eq!(format_as_number(&0.00012, "0.0E-00"), "1.2E-04");
+        assert_eq!(format_as_number(&1200.0, "0.0E-00"), "1.2E03");
+    }
+
+    #[test]
+    fn scientific_notation_rounds_half_away_from_zero_and_carries() {
+        assert_eq!(format_as_number(&9.996, "0.00E+00"), "1.00E+01");
+        assert_eq!(format_as_number(&999999.0, "0.00E+00"), "1.00E+06");
+        assert_eq!(format_as_number(&1.125, "0.00E+00"), "1.13E+00");
+        assert_eq!(format_as_number(&0.0000099999, "0.00E+00"), "1.00E-05");
+    }
+
+    #[test]
+    fn engineering_notation_keeps_the_exponent_a_multiple_of_its_places() {
+        assert_eq!(format_as_number(&12345.0, "##0.0E+0"), "12.3E+3");
+        assert_eq!(format_as_number(&123456.0, "##0.0E+0"), "123.5E+3");
+        assert_eq!(format_as_number(&1234567.0, "##0.0E+0"), "1.2E+6");
+        assert_eq!(format_as_number(&0.00012, "##0.0E+0"), "120.0E-6");
+        assert_eq!(format_as_number(&999950.0, "##0.0E+0"), "1.0E+6");
+    }
+
+    #[test]
+    fn optional_decimals_of_the_mantissa_are_left_out_when_they_are_zero() {
+        assert_eq!(format_as_number(&1200.0, "0.0##E+00"), "1.2E+03");
+        assert_eq!(format_as_number(&1234.5, "0.0##E+00"), "1.235E+03");
+        assert_eq!(format_as_number(&1000.0, "0.###E+00"), "1E+03");
+    }
+
+    #[test]
+    fn leading_zeros_are_written() {
+        assert_eq!(format_as_number(&42.0, "00000"), "00042");
+        assert_eq!(format_as_number(&7.0, "00"), "07");
+        assert_eq!(format_as_number(&123456.0, "00000"), "123456");
+        assert_eq!(format_as_number(&-42.0, "00000"), "-00042");
+        assert_eq!(format_as_number(&4.5, "000.00"), "004.50");
+        assert_eq!(format_as_number(&42.0, "0,000"), "0,042");
+    }
+
+    #[test]
+    fn formats_that_ask_for_one_digit_are_written_as_before() {
+        assert_eq!(format_as_number(&1234567.891, "#,##0.00"), "1,234,567.89");
+        assert_eq!(format_as_number(&0.5, "0.00"), "0.50");
+        assert_eq!(format_as_number(&12.0, "#,##0"), "12");
+        assert_eq!(format_as_number(&39.1, "$0.00"), "$39.10");
+        assert_eq!(format_as_number(&5.0, "[Red]0.00"), "5.00");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn format_as_number_rounds_half_away_from_zero() {
+@@ before
+    let value = round_decimal_string(value, right.len());
+    // Paperloom: leading zeros, before the digits are grouped ("0,000" shows 42 as 0,042).
+@@ after
+    let value = without_sign_of_zero(round_decimal_string(value, right.len()));
+    // Paperloom: leading zeros, before the digits are grouped ("0,000" shows 42 as 0,042).
+@@ before
+/// Insert comma group separators into the integer part of a plain decimal
+/// string, preserving sign and fraction. String-based so values beyond the
+@@ after
+/// Paperloom: a number that is written as nothing but zeros has no sign - Excel writes
+/// -0.001 as "0.00".
+pub(crate) fn without_sign_of_zero(value: String) -> String {
+    match value.strip_prefix('-') {
+        Some(rest) if !rest.bytes().any(|byte| byte.is_ascii_digit() && byte != b'0') => {
+            rest.to_string()
+        }
+        _ => value,
+    }
+}
+
+/// Insert comma group separators into the integer part of a plain decimal
+/// string, preserving sign and fraction. String-based so values beyond the
+@@ before
+        assert_eq!(format_as_number(&5.0, "[Red]0.00"), "5.00");
+    }
+}
+@@ after
+        assert_eq!(format_as_number(&5.0, "[Red]0.00"), "5.00");
+    }
+
+    #[test]
+    fn a_number_written_as_zeros_has_no_sign() {
+        assert_eq!(format_as_number(&-0.001, "0.00"), "0.00");
+        assert_eq!(format_as_number(&-0.4, "0"), "0");
+        assert_eq!(format_as_number(&-0.005, "0.00"), "-0.01");
+        assert_eq!(format_as_number(&-12.5, "0"), "-13");
+    }
+}
+@@ end

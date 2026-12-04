@@ -1,0 +1,35 @@
+# file: src/parser/docx_context_bidi.rs
+# why: A paragraph with `<w:bidi w:val="0"/>` was taken for right to left: every paragraph of
+# why: a document saved by LibreOffice, which writes the element with its value in each, was
+# why: set against the right margin with its full stops at the left. Only the element
+# why: without a value, or with a true one, says right to left. Marked "Paperloom".
+# replaces: 98284cc3dc293e2f3166ee834c5c1ff7ca75380bbd844c2ae9869ccc1e629004
+# gives: e7a4cb1ab9f41cd9edc7b8db91232d6cec5edd1378b88d961d4d9b924e4f0914
+@@ before
+use super::paragraph_cursor::{ParagraphCursor, ScannedParagraph, scan_body_paragraphs};
+
+@@ after
+use super::paragraph_cursor::{
+    ParagraphCursor, ScannedParagraph, attribute_value, scan_body_paragraphs,
+};
+
+@@ before
+        scan_body_paragraphs(xml, |_reader, element, is_bidi| {
+            if element.local_name().as_ref() == b"bidi" {
+                *is_bidi = true;
+            }
+        })
+@@ after
+        scan_body_paragraphs(xml, |reader, element, is_bidi| {
+            if element.local_name().as_ref() == b"bidi" {
+                // Paperloom: `w:val="0"` says left to right; it was right to left whatever
+                // the value.
+                *is_bidi = !attribute_value(reader, element, b"val").is_some_and(|value| {
+                    matches!(
+                        value.trim().to_ascii_lowercase().as_str(),
+                        "0" | "false" | "off"
+                    )
+                });
+            }
+        })
+@@ end

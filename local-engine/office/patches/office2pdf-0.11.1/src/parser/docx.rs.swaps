@@ -1,0 +1,197 @@
+# file: src/parser/docx.rs
+# why: A table style can say how far apart the lines of its paragraphs are (w:spacing/@w:line with
+# why: @w:lineRule); only the space after a paragraph was read. The style "Table Grid" asks for single
+# why: spacing where the document's default is 1.15, so the rows of such a table came out taller than
+# why: in Word, and a long table a page longer. Every change is marked "Paperloom".
+# why: The space after an empty paragraph that carries a section mark is passed on to the first
+# why: paragraph of every next section, not of a continuous one only: Word takes it off that
+# why: paragraph's space before at the top of a new page too.
+# why: A document whose default paragraph suppresses automatic hyphenation - every document
+# why: LibreOffice saves - is not hyphenated; the setting that turns hyphenation on was read
+# why: and the one that turns it off again was not.
+# why: A floating picture that is aligned at the right or in the middle of its column keeps its side.
+# replaces: 8b760f4221dbeef18a9c4f93a8e4267115361c2b7ff17a236d988a055c91e5e1
+# gives: 6e2ddecbd149898e069523e4c4f7c0387be3e1156833339f26d5f0e07902241e
+@@ before
+    convert_paragraph_blocks(para, &mut blocks, images, hyperlinks, style_map, ctx, None);
+
+@@ after
+    convert_paragraph_blocks(
+        para,
+        &mut blocks,
+        images,
+        hyperlinks,
+        style_map,
+        ctx,
+        TableStyleParagraph::default(),
+    );
+
+@@ before
+                    style_map,
+                    ctx,
+                    None,
+                ),
+                docx_rs::DocumentChild::Table(table) => content.push(Block::Table(convert_table(
+@@ after
+                    style_map,
+                    ctx,
+                    TableStyleParagraph::default(),
+                ),
+                docx_rs::DocumentChild::Table(table) => content.push(Block::Table(convert_table(
+@@ before
+    /// The active table-style paragraph after spacing for this cell, before
+    /// document defaults are applied.
+    table_style_space_after: Option<f64>,
+}
+
+@@ after
+    /// The active table-style paragraph after spacing for this cell, before
+    /// document defaults are applied. Paperloom: with the line spacing.
+    table_style_space_after: TableStyleParagraph,
+}
+
+/// Paperloom: what the table style of a cell says about its paragraphs. Nothing, for a
+/// paragraph that is in no table.
+#[derive(Debug, Clone, Copy, Default)]
+struct TableStyleParagraph {
+    /// `w:spacing/@w:after`, in points.
+    space_after: Option<f64>,
+    /// `w:spacing/@w:line` with `@w:lineRule`.
+    line_spacing: Option<LineSpacing>,
+}
+
+@@ before
+    ctx: &DocxConversionContext,
+    table_style_space_after: Option<f64>,
+) {
+    let paragraph_block_start: usize = out.len();
+@@ after
+    ctx: &DocxConversionContext,
+    table_style_space_after: TableStyleParagraph,
+) {
+    let paragraph_block_start: usize = out.len();
+@@ before
+        && let Some(table_space_after) = flow.table_style_space_after
+    {
+        style.space_after = Some(table_space_after);
+    }
+
+@@ after
+        && let Some(table_space_after) = flow.table_style_space_after.space_after
+    {
+        style.space_after = Some(table_space_after);
+    }
+    // Paperloom: the line spacing of the table style, by the same rule - the paragraph's own
+    // and that of its paragraph style come first, the document's default last.
+    if explicit_para_style.line_spacing.is_none()
+        && !resolved_style.is_some_and(|resolved| resolved.paragraph_line_spacing_is_explicit)
+        && let Some(table_line_spacing) = flow.table_style_space_after.line_spacing
+    {
+        style.line_spacing = Some(table_line_spacing);
+    }
+
+@@ before
+                        if next_section_starts_continuously(
+                            &docx.document.children,
+                            idx,
+                            &docx.document.section_property,
+                        ) && !ends_with_layout_break(elements.last())
+                        {
+                            dropped_mark_after = blank_paragraph_space_after(&tagged);
+                        }
+@@ after
+                        // Paperloom: a section that starts a page has a gap to share as
+                        // well - what the `w:before` of its first paragraph has more than the
+                        // mark's `w:after` (render/typst_gen.rs, take_page_start_space) - so
+                        // the mark's `w:after` is passed on however the next section starts.
+                        // It was passed on to a continuous section only.
+                        if !ends_with_layout_break(elements.last()) {
+                            dropped_mark_after = blank_paragraph_space_after(&tagged);
+                        }
+@@ before
+    let hyphenates_automatically: bool = extract_auto_hyphenation(data);
+
+@@ after
+    // Paperloom: a document whose default paragraph asks for no automatic hyphenation is
+    // not hyphenated. LibreOffice writes `w:autoHyphenation` into the settings of every
+    // document it saves and `w:suppressAutoHyphens` into the default paragraph beside it;
+    // Word 16 breaks no word of such a document, and the converter broke them all.
+    let hyphenates_automatically: bool =
+        extract_auto_hyphenation(data) && !default_paragraph_suppresses_hyphens(data);
+
+@@ before
+/// Whether `word/settings.xml` turns automatic hyphenation on. Read from the
+/// raw part because docx-rs does not parse `w:autoHyphenation`.
+
+@@ after
+/// Paperloom: whether the default paragraph of `word/styles.xml`
+/// (`w:docDefaults/w:pPrDefault`) suppresses automatic hyphenation.
+fn default_paragraph_suppresses_hyphens(data: &[u8]) -> bool {
+    let Ok(mut archive) = crate::parser::open_zip(data) else {
+        return false;
+    };
+    let Some(styles_xml) = read_zip_text(&mut archive, "word/styles.xml") else {
+        return false;
+    };
+    use quick_xml::events::Event;
+
+    let mut reader = quick_xml::Reader::from_str(&styles_xml);
+    let mut in_default_paragraph: bool = false;
+    loop {
+        match reader.read_event() {
+            Ok(Event::Start(element)) if element.local_name().as_ref() == b"pPrDefault" => {
+                in_default_paragraph = true;
+            }
+            Ok(Event::End(element)) if element.local_name().as_ref() == b"pPrDefault" => {
+                return false;
+            }
+            Ok(Event::Start(element) | Event::Empty(element))
+                if in_default_paragraph
+                    && element.local_name().as_ref() == b"suppressAutoHyphens" =>
+            {
+                return !element.attributes().flatten().any(|attribute| {
+                    attribute.key.local_name().as_ref() == b"val"
+                        && matches!(
+                            attribute.value.as_ref().to_ascii_lowercase().as_slice(),
+                            b"0" | b"false" | b"off"
+                        )
+                });
+            }
+            Ok(Event::Eof) | Err(_) => return false,
+            _ => {}
+        }
+    }
+}
+
+/// Whether `word/settings.xml` turns automatic hyphenation on. Read from the
+/// raw part because docx-rs does not parse `w:autoHyphenation`.
+
+@@ before
+                    Some(img_block) => inline_images.push(img_block),
+                    None => {}
+                }
+                match extract_drawing_text_box_blocks(drawing, images, hyperlinks, style_map, ctx) {
+@@ after
+                    Some(mut img_block) => {
+                        // Paperloom: a floating picture that `wp:align` puts at the right of
+                        // its column, or in the middle, keeps its side. docx-rs reads an
+                        // offset only, so the picture stood at the left.
+                        if let Block::FloatingImage(floating) = &mut img_block
+                            && let Some(anchor) = metadata.anchor.as_ref()
+                        {
+                            match anchor.horizontal.align {
+                                Some(crate::ir::FrameAlign::End) => {
+                                    floating.image.alignment = Some(crate::ir::Alignment::Right);
+                                }
+                                Some(crate::ir::FrameAlign::Center) => {
+                                    floating.image.alignment = Some(crate::ir::Alignment::Center);
+                                }
+                                _ => {}
+                            }
+                        }
+                        inline_images.push(img_block);
+                    }
+                    None => {}
+                }
+                match extract_drawing_text_box_blocks(drawing, images, hyperlinks, style_map, ctx) {
+@@ end

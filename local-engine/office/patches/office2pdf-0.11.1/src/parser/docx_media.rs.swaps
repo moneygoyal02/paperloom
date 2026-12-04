@@ -1,0 +1,36 @@
+# file: src/parser/docx_media.rs
+# why: A paragraph of a text box is in no table: it is told so in the new way (see docx.rs).
+# why: 
+# why: A text box that is anchored keeps the insets it states (see render/typst_gen.rs).
+# replaces: f72650762930f2beb3d454087d398316d9796557fb2c6e7704cad0243512aa17
+# gives: 4648835ce511b96b7a843219705ad7f93045c64de1aac1cd1e7ad64ba1db0581
+@@ before
+                    style_map,
+                    ctx,
+                    None,
+                );
+            }
+            docx_rs::TextBoxContentChild::Table(table) => {
+@@ after
+                    style_map,
+                    ctx,
+                    Default::default(),
+                );
+            }
+            docx_rs::TextBoxContentChild::Table(table) => {
+@@ before
+        fill: layout.fill,
+        stroke: layout.stroke,
+        shape_rotation_deg: None,
+        padding: crate::ir::Insets::default(),
+
+@@ after
+        fill: layout.fill,
+        stroke: layout.stroke,
+        shape_rotation_deg: None,
+        // Paperloom: the insets the box states - a tenth of an inch at the sides and half of
+        // that above and below where it states none - as a box in a line of text has them.
+        // They were dropped, and the words of a box stood in its corner, across its frame.
+        padding: layout.padding,
+
+@@ end

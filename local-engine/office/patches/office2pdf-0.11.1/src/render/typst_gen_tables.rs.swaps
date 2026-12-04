@@ -1,0 +1,179 @@
+# file: src/render/typst_gen_tables.rs
+# why: The vertical borders of a cell are painted as two bands, one from its top and one from its
+# why: bottom, each as tall as one line - because the height of a row that sizes itself is not known
+# why: when the bands are written. A row of three lines or more kept a gap in the middle of its
+# why: vertical borders (named as a known limitation in this file). In such rows the vertical sides
+# why: are now strokes of the cell itself, which the typesetter draws from the top of the row to
+# why: its bottom whatever its height; a double rule and every row of a fixed height keep their
+# why: bands. Every change is marked "Paperloom".
+# why: 
+# why: A second correction: inside a table Word breaks a row that may continue on the next page
+# why: after any line - its rule against a single line at the foot or the head of a page does not
+# why: hold there (seen in Word's own PDF of the long table of the document set: paragraphs of two
+# why: lines, one line on each page). The typesetter's rule is switched off in the cells of such
+# why: rows, so that a page of a long table ends where Word ends it.
+# replaces: 7cc7d9b81beef4cfc26c362841839819d79bfec0e658615caeb9f84f2cdba160
+# gives: acff2f0dadfb414b4ee739e17afa126efe16f60b74e3b4207060dbf13517483a
+@@ before
+    let needs_cell_fn = clamped_colspan > 1
+        || cell.row_span > 1
+        || cell.border.is_some()
+        || cell.background.is_some()
+        || cell.vertical_align.is_some()
+        || cell.padding.is_some()
+        || seats_on_row_line;
+
+@@ after
+    // Paperloom: in a row whose height only the renderer knows, the vertical sides of a cell
+    // are strokes of the cell itself, which span the row whatever its height. As twin bands of
+    // one line's height each they left a gap in every row of three lines or more.
+    let native_vertical_stroke: String = boundary_band
+        .as_ref()
+        .filter(|band| !matches!(band.vertical_extent, VerticalBandExtent::FrameHeight(_)))
+        .and_then(|band| {
+            band.painted_border
+                .as_ref()
+                .map(|border| native_vertical_stroke(border, band.paint_model, band.paint_scale))
+        })
+        .unwrap_or_default();
+
+    let needs_cell_fn = clamped_colspan > 1
+        || cell.row_span > 1
+        || cell.border.is_some()
+        || cell.background.is_some()
+        || cell.vertical_align.is_some()
+        || cell.padding.is_some()
+        || seats_on_row_line
+        || !native_vertical_stroke.is_empty();
+
+@@ before
+            ctx.table_uses_powerpoint_line_box,
+            seats_on_row_line.then_some(CellVerticalAlign::Center),
+        );
+        out.push_str(")[");
+@@ after
+            ctx.table_uses_powerpoint_line_box,
+            seats_on_row_line.then_some(CellVerticalAlign::Center),
+            &native_vertical_stroke,
+        );
+        out.push_str(")[");
+@@ before
+        let inset: Insets = cell_inset_with_border(cell, default_cell_padding);
+        if let Some(border) = band.painted_border {
+            match band.paint_model {
+@@ after
+        let inset: Insets = cell_inset_with_border(cell, default_cell_padding);
+        if let Some(border) = band.painted_border {
+            // Paperloom: a side that is a stroke of the cell is not painted as bands as well.
+            let without_native_sides: CellBorder;
+            let border: &CellBorder = if native_vertical_stroke.is_empty() {
+                border
+            } else {
+                without_native_sides = without_single_vertical_sides(border);
+                &without_native_sides
+            };
+            match band.paint_model {
+@@ before
+    // bottom merges and cells inheriting centering from the table default.
+    forced_vertical_align: Option<CellVerticalAlign>,
+) {
+    let mut first = true;
+
+@@ after
+    // bottom merges and cells inheriting centering from the table default.
+    forced_vertical_align: Option<CellVerticalAlign>,
+    // Paperloom: the vertical sides of a boundary-band cell in a row of unknown height.
+    native_vertical_stroke: &str,
+) {
+    let mut first = true;
+
+@@ before
+        let stroke = format_cell_stroke(border);
+        if !stroke.is_empty() {
+            write_param(out, &mut first, &stroke);
+        }
+    }
+
+@@ after
+        let stroke = format_cell_stroke(border);
+        if !stroke.is_empty() {
+            write_param(out, &mut first, &stroke);
+        }
+    }
+    if !native_vertical_stroke.is_empty() {
+        write_param(out, &mut first, native_vertical_stroke);
+    }
+
+@@ before
+fn format_cell_stroke(border: &CellBorder) -> String {
+    let mut parts = Vec::with_capacity(4);
+
+@@ after
+/// Paperloom: the vertical sides of `border` as a stroke of the cell, for a row whose height
+/// only the renderer knows. A double rule is left to the bands, which draw its two lines.
+fn native_vertical_stroke(
+    border: &CellBorder,
+    model: TableBorderPaintModel,
+    paint_scale: f64,
+) -> String {
+    let stroke_of = |side: &BorderSide| -> Option<String> {
+        if side.style == BorderLineStyle::Double {
+            return None;
+        }
+        let painted: BorderSide = match model {
+            TableBorderPaintModel::WordPositiveAxisBands => word_pdf_border_side(side),
+            _ => scaled_band_side(side, paint_scale),
+        };
+        Some(format_border_side(&painted))
+    };
+    let mut parts: Vec<String> = Vec::with_capacity(2);
+    if let Some(stroke) = border.left.as_ref().and_then(&stroke_of) {
+        parts.push(format!("left: {stroke}"));
+    }
+    if let Some(stroke) = border.right.as_ref().and_then(&stroke_of) {
+        parts.push(format!("right: {stroke}"));
+    }
+    if parts.is_empty() {
+        String::new()
+    } else {
+        format!("stroke: ({})", parts.join(", "))
+    }
+}
+
+/// Paperloom: `border` without the vertical sides that `native_vertical_stroke` draws.
+fn without_single_vertical_sides(border: &CellBorder) -> CellBorder {
+    let kept = |side: &Option<BorderSide>| -> Option<BorderSide> {
+        side.clone()
+            .filter(|side| side.style == BorderLineStyle::Double)
+    };
+    CellBorder {
+        top: border.top.clone(),
+        bottom: border.bottom.clone(),
+        left: kept(&border.left),
+        right: kept(&border.right),
+    }
+}
+
+fn format_cell_stroke(border: &CellBorder) -> String {
+    let mut parts = Vec::with_capacity(4);
+
+@@ before
+    if ctx.table_box_is_aligned {
+        out.push_str("#set align(start)\n");
+    }
+
+@@ after
+    if ctx.table_box_is_aligned {
+        out.push_str("#set align(start)\n");
+    }
+
+    // Paperloom: Word's rule against a single line of a paragraph at the foot or the head of
+    // a page does not hold inside a table: a row that may go on on the next page is broken
+    // after any line, a paragraph of two lines too. The typesetter keeps the first two and
+    // the last two lines of a paragraph together unless it is told otherwise, and so ended
+    // every page of a long table a line before Word does.
+    if row_may_split {
+        out.push_str("#set text(costs: (orphan: 0%, widow: 0%))\n");
+    }
+
+@@ end

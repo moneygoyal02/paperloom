@@ -1,0 +1,67 @@
+# file: src/lib_pipeline.rs
+# why: For the feature `paperloom-inspect` (see Cargo.toml.swaps): the steps of a conversion in a
+# why: browser up to the typesetter, whose source is handed out instead of compiled. The
+# why: conversion itself is not touched.
+# replaces: 19c809d5ddc5f332994c5f61c8c431c0fcea4b547179fdf440d0ab8f219912cd
+# gives: 8b68dc2bfd06a4b0c9079c40666bbc3f12182089a66f73b52dbdb5dbdc6592ab
+@@ before
+pub(super) fn convert_bytes(
+    data: &[u8],
+    format: Format,
+    options: &ConvertOptions,
+) -> Result<ConvertResult, ConvertError> {
+    if is_ole2(data) {
+@@ after
+/// Paperloom: what `convert_bytes` hands the typesetter for a document - the steps it takes
+/// in a browser, in its order, up to the point where it compiles. Only in a build for looking
+/// into a conversion; kept beside `convert_bytes` so that the two are read together.
+#[cfg(all(feature = "paperloom-inspect", target_arch = "wasm32"))]
+pub(super) fn typst_source(
+    data: &[u8],
+    format: Format,
+    options: &ConvertOptions,
+) -> Result<String, ConvertError> {
+    if is_ole2(data) {
+        return Err(ConvertError::UnsupportedEncryption);
+    }
+    let mut additional_fonts = load_additional_fonts(options)?;
+    let embedded_font_data = parser::embedded_fonts::extract_embedded_font_data(data, format);
+    let embedded_fonts = embedded_font_data.as_ref().map_or_else(Vec::new, |fonts| {
+        render::pdf::load_fonts_from_bytes(fonts.font_bytes())
+    });
+    let parser: Box<dyn Parser> = match format {
+        Format::Docx => Box::new(parser::docx::DocxParser),
+        Format::Pptx => Box::new(parser::pptx::PptxParser),
+        Format::Xlsx => Box::new(parser::xlsx::XlsxParser),
+    };
+    let (doc, _) = parser.parse(data, options)?;
+    extend_document_fonts(&mut additional_fonts, &doc);
+    let in_memory_fonts: Vec<typst::text::Font> = embedded_fonts
+        .into_iter()
+        .chain(additional_fonts.iter().cloned())
+        .collect();
+    let font_context = (!in_memory_fonts.is_empty()
+        || effective_last_resort_family(options).is_some()
+        || render::font_subst::document_requests_font_families(&doc))
+    .then(|| {
+        render::font_context::resolve_font_search_context_from_fonts(&in_memory_fonts)
+            .with_last_resort_family(effective_last_resort_family(options))
+    });
+    let output = match font_context.as_ref() {
+        Some(font_context) => render::typst_gen::generate_typst_with_options_and_font_context(
+            &doc,
+            options,
+            Some(font_context),
+        )?,
+        None => render::typst_gen::generate_typst_with_options(&doc, options)?,
+    };
+    Ok(output.source)
+}
+
+pub(super) fn convert_bytes(
+    data: &[u8],
+    format: Format,
+    options: &ConvertOptions,
+) -> Result<ConvertResult, ConvertError> {
+    if is_ole2(data) {
+@@ end

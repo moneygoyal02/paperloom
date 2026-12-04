@@ -1,0 +1,33 @@
+# file: src/helper/number_format.rs
+# why: Time that runs past a day ("[h]:mm"), fractions, text between the digits of a number,
+# why: places that stay empty and decimals that are left out were not written the way Excel
+# why: writes them (52 of the 80 rows of excel-number-table.xlsx differed). They are written by
+# why: paperloom_formats.rs, a file this correction adds; every other format goes on as before.
+# replaces: 3a0254ad1a6a71f201a276cf23c817fd7ec0c3d3ef76b03295a900ba77d41821
+# gives: 8d5263c7c5c6ae28b020659bf47dcd6f93e5eff534d45913fac5755cebeec417
+@@ before
+mod number_formater;
+mod percentage_formater;
+
+@@ after
+mod number_formater;
+// Paperloom: the formats the files beside this one do not write the way Excel does.
+mod paperloom_formats;
+mod percentage_formater;
+
+@@ before
+    let reparsed = value.parse::<f64>().unwrap_or(0.0);
+
+    if DATE_TIME_REGEX.is_match(&format).unwrap_or(false) {
+@@ after
+    let reparsed = value.parse::<f64>().unwrap_or(0.0);
+
+    // Paperloom: time that runs past a day, fractions, and the numbers the plain formatter
+    // gets wrong; `None` from all three leaves everything as it was.
+    if let Some(shown) = paperloom_formats::elapsed_time(reparsed, &format)
+        .or_else(|| paperloom_formats::fraction(reparsed, &format))
+        .or_else(|| paperloom_formats::number(reparsed, &format))
+    {
+        value = Cow::Owned(shown);
+    } else if DATE_TIME_REGEX.is_match(&format).unwrap_or(false) {
+@@ end

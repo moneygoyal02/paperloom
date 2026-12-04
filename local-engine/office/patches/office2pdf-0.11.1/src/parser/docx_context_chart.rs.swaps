@@ -1,0 +1,45 @@
+# file: src/parser/docx_context_chart.rs
+# why: The frame of a chart in a Word document (ir/elements.rs) is read from the drawing that holds it. Marked "Paperloom".
+# replaces: 707d187bad791c476236e9b244a27f24e85ea6bec2349ffe23ee67ac3f8aeaef
+# gives: d2bac970b968638fe90fd4a0425ea1b0cd86b5379e21439916883461a025b75f
+@@ before
+            chart.host = crate::ir::ChartHost::WordProcessing;
+
+@@ after
+            chart.host = crate::ir::ChartHost::WordProcessing;
+            // Paperloom: the size the document gives the chart.
+            chart.frame_pt = chart_extent_pt(doc_xml, &relationship_id);
+
+@@ before
+pub(in super::super) fn build_chart_context_from_xml(
+
+@@ after
+/// Paperloom: the extent of the drawing that holds the chart with this relationship, in
+/// points: the `wp:extent` that stands before its `c:chart`.
+fn chart_extent_pt(doc_xml: &str, relationship_id: &str) -> Option<(f64, f64)> {
+    let reference: String = format!("r:id=\"{relationship_id}\"");
+    let mut from: usize = 0;
+    while let Some(found) = doc_xml[from..].find(&reference) {
+        let at: usize = from + found;
+        from = at + reference.len();
+        let tag_start: usize = doc_xml[..at].rfind('<')?;
+        if !doc_xml[tag_start..at].starts_with("<c:chart") {
+            continue;
+        }
+        let extent_start: usize = doc_xml[..tag_start].rfind("<wp:extent")?;
+        let extent_end: usize = extent_start + doc_xml[extent_start..].find('>')?;
+        let tag: &str = &doc_xml[extent_start..extent_end];
+        let points = |name: &str| -> Option<f64> {
+            let start: usize = tag.find(&format!("{name}=\""))? + name.len() + 2;
+            let end: usize = start + tag[start..].find('"')?;
+            tag[start..end].parse::<f64>().ok().map(|emu| emu / 12_700.0)
+        };
+        let (width, height): (f64, f64) = (points("cx")?, points("cy")?);
+        return (width > 0.0 && height > 0.0).then_some((width, height));
+    }
+    None
+}
+
+pub(in super::super) fn build_chart_context_from_xml(
+
+@@ end

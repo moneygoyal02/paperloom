@@ -1,0 +1,38 @@
+{
+  "about": "Corrections that are carried on top of crates of other authors (scripts/build-office.mjs). A crate is taken as it was published - its archive has to hash to `crate` - and unpacked to local-engine/office/target/patched/<name>, where the workspace looks for it ([patch.crates-io] in Cargo.toml). Every file `<path>.swaps` in the folder `<name>-<version>` beside this list then changes the file `<path>` of the crate: each text after \"@@ before\" stands in the file exactly once (or as often as \"x2\" says) and is replaced by the text after \"@@ after\". `# replaces` is the SHA-256 of the file as published and `# gives` that of the result: a new version of a crate does not get an old correction, and a correction that no longer fits fails the build. Every file `<path>.added` is a whole file of ours that is put at `<path>`; the crate must not have a file there.",
+  "crates": {
+    "office2pdf": {
+      "version": "0.11.1",
+      "licence": "Apache-2.0",
+      "crate": "e6b030b788368809dd3bed86cf9f760d01e4531b26680e07911d45f88c8b7341",
+      "corrections": [
+        "The line spacing a table style asks for reaches the paragraphs of its cells (src/parser/docx*.rs).",
+        "The vertical borders of a row of three lines or more have no gap (src/render/typst_gen_tables.rs).",
+        "A row of a table that may go on on the next page is broken after any line, as Word breaks it: a page of a long table ends where Word ends it (src/render/typst_gen_tables.rs).",
+        "A number without a number format is written the way Excel's General writes it in a cell of that width, instead of with every digit and cut off at the left (src/parser/xlsx_general.rs, added; src/parser/xlsx.rs, src/parser/xlsx_cells.rs).",
+        "TRUE, FALSE and the errors of formulas stand in the middle of their cells (src/parser/xlsx_cells.rs).",
+        "A paragraph that says `<w:bidi w:val=\"0\"/>` runs from left to right - every paragraph of a document saved by LibreOffice (src/parser/docx_context_bidi.rs, src/parser/docx_sections.rs).",
+        "A document whose default paragraph suppresses automatic hyphenation is not hyphenated (src/parser/docx.rs).",
+        "The gap above the first paragraph of a page is the one Word leaves: after a section break, before a paragraph that asks for a page break, and in a document that begins in columns (src/render/typst_gen.rs, src/parser/docx.rs).",
+        "A picture that text flows around stands beside its paragraph, at the side it is aligned to, and text is never printed over it (src/render/typst_gen.rs, src/render/typst_gen_float_wrap.rs, src/parser/docx.rs, src/parser/docx_context_wrap.rs, src/parser/docx_context_picture.rs).",
+        "A text box keeps the insets it states, and its words stand inside its frame; one with text above and below it stands as far below the top of its paragraph as the document says; one that text flows around stands beside its paragraph, wrapped as a picture is (src/parser/docx_media.rs, src/render/typst_gen.rs, src/render/typst_gen_float_wrap.rs).",
+        "A space between the number of a footnote and its text (src/render/typst_gen_text.rs).",
+        "A chart in a Word document is drawn into the frame the document gives it (src/ir/elements.rs, src/parser/chart.rs, src/parser/docx_context_chart.rs, src/render/typst_gen.rs).",
+        "A series without a name is called \"Series1\", as Office calls it (src/render/typst_gen_diagrams.rs).",
+        "What the converter remarks says what was done: a chart that was saved without its numbers is a frame with its title, and text that flows around a picture is narrowed by the paragraph (src/parser/xlsx.rs, src/parser/docx_sections.rs).",
+        "For looking into a conversion, never in the application: with the feature `paperloom-inspect` the crate hands out what it gives the typesetter for a document (Cargo.toml, src/lib.rs, src/lib_pipeline.rs; `node scripts/build-office.mjs --inspect`)."
+      ]
+    },
+    "office2pdf-umya-spreadsheet": {
+      "version": "0.2.0",
+      "licence": "MIT",
+      "crate": "86a43845ff7fcc646f7b69d1d252203c9eb7403201854661856275f78c990c65",
+      "corrections": [
+        "Scientific notation and leading zeros in number formats (src/helper/number_format/number_formater.rs).",
+        "\"PM\" in capitals (src/helper/number_format/date_formater.rs).",
+        "Time that runs past a day, fractions, text between the digits of a number, places that stay empty and decimals that are left out when they are zero (src/helper/number_format/paperloom_formats.rs, added; src/helper/number_format.rs).",
+        "No sign in front of a number that is written as nothing but zeros (number_formater.rs, percentage_formater.rs)."
+      ]
+    }
+  }
+}

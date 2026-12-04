@@ -1,0 +1,48 @@
+# file: src/parser/xlsx.rs
+# why: Names the file this correction adds, xlsx_general.rs: a number without a number format,
+# why: written the way Excel's General writes it. Marked "Paperloom".
+# why: A chart that was saved without the numbers it draws is a frame with its title; the
+# why: result of the conversion says so.
+# replaces: 61661428aa776c7b4b36c5b04f2495833491b709181737c56f775fa83bbe7325
+# gives: d815857eae32c1f7c66c4a9feadb8f567e24fcb4fd6f470dee851f8da31790bb
+@@ before
+#[path = "xlsx_fit_to_page.rs"]
+mod fit_to_page;
+
+@@ after
+#[path = "xlsx_fit_to_page.rs"]
+mod fit_to_page;
+// Paperloom: a number without a number format, as Excel writes it.
+#[path = "xlsx_general.rs"]
+mod general;
+
+@@ before x2
+                if !crate::render::typst_gen::chart_uses_data_table(&sheet_chart.chart) {
+                    continue;
+                }
+
+@@ after
+                // Paperloom: a chart saved without the numbers it draws - some programs
+                // that write workbooks leave them out - is a frame with its title, and
+                // the result says so.
+                if !sheet_chart
+                    .chart
+                    .series
+                    .iter()
+                    .any(|series| series.present_values().next().is_some())
+                {
+                    warnings.push(ConvertWarning::FallbackUsed {
+                        format: "XLSX".to_string(),
+                        from: format!(
+                            "chart ({})",
+                            sheet_chart.chart.title.as_deref().unwrap_or("untitled")
+                        ),
+                        to: "frame with its title".to_string(),
+                    });
+                    continue;
+                }
+                if !crate::render::typst_gen::chart_uses_data_table(&sheet_chart.chart) {
+                    continue;
+                }
+
+@@ end

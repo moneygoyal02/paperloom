@@ -1,0 +1,15 @@
+# file: Cargo.toml
+# why: A feature of ours, `paperloom-inspect`: with it the crate can hand out what it gives the
+# why: typesetter for a document (lib.rs, lib_pipeline.rs). It is switched on only in the module
+# why: that is built for looking into a conversion (`node scripts/build-office.mjs --inspect`);
+# why: the module the application ships is built without it and holds none of that code.
+# replaces: ec92369f3dff9523c8025e9758ea4a0c3809ef17bc3b3779e96936d8adde2c5d
+# gives: 2d3089a0fbec9b0a5c26ab43addd97f0eefa5d8ea371ac72c11d54cf429d233c
+@@ before
+wasm-cjk-font = ["wasm"]
+
+@@ after
+wasm-cjk-font = ["wasm"]
+paperloom-inspect = []
+
+@@ end

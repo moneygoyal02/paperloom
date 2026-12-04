@@ -1,0 +1,293 @@
+//! Paperloom: a number that has no number format, written the way Excel writes it.
+//!
+//! Excel's "General" has no fixed shape. It writes a number in full where the cell has room
+//! for it, with fewer decimals where it has not, and in scientific notation where the digits
+//! before the decimal point do not fit - never more than eleven characters beside the sign,
+//! and never a number with its first digits cut off. The converter wrote all the digits a
+//! number has and let the cell cut them at its left edge: a third in a column of the usual
+//! width was printed as "3333333333".
+//!
+//! What Excel writes was read from Excel 16 itself: the workbook excel-general.xlsx of
+//! scripts/make-office-samples.py, printed by scripts/experiments/office-reference-microsoft.ps1.
+//! The tests at the foot of this file are the cells of that workbook.
+
+/// The characters Excel's General writes for a number at the most, the sign aside.
+const LONGEST: usize = 11;
+
+/// The decimals of the mantissa in scientific notation at the most: 1.23457E+11.
+const MANTISSA_DECIMALS: usize = 5;
+
+/// How many digits a column has room for, from the width a workbook keeps for it: that width
+/// counts characters of the default font and includes the padding of a cell, 5 pixels beside
+/// characters 7 pixels wide.
+pub(super) fn general_room(stored_width_chars: f64) -> usize {
+    let room = (stored_width_chars - 5.0 / 7.0 + 1e-9).floor();
+    if room.is_finite() && room >= 1.0 {
+        (room as usize).min(255)
+    } else {
+        1
+    }
+}
+
+/// One way of writing a number: the text, how many of its digits count, and whether it says
+/// the number exactly.
+struct Written {
+    text: String,
+    digits_that_count: usize,
+    exact: bool,
+}
+
+/// A number without a number format in a cell with room for `room` characters.
+pub(super) fn general_number_text(value: f64, room: usize) -> String {
+    if !value.is_finite() {
+        return value.to_string();
+    }
+    let (digits, exponent) = fifteen_digits(value.abs());
+    if digits.is_empty() {
+        return "0".to_string();
+    }
+    let negative = value < 0.0;
+    let room = room.max(1);
+    let beside_the_sign = room.saturating_sub(usize::from(negative));
+    let plain = plain_writing(&digits, exponent, beside_the_sign);
+    let scientific = scientific_writing(&digits, exponent, beside_the_sign);
+    let text = match (plain, scientific) {
+        (Some(plain), Some(scientific)) => {
+            // The plain number where it is exact or says as much as the other writing.
+            if plain.exact || plain.digits_that_count >= scientific.digits_that_count {
+                plain.text
+            } else {
+                scientific.text
+            }
+        }
+        (Some(plain), None) => plain.text,
+        (None, Some(scientific)) => scientific.text,
+        (None, None) => return "#".repeat(room),
+    };
+    let nothing = !text.bytes().any(|byte| byte.is_ascii_digit() && byte != b'0');
+    if negative && !nothing {
+        format!("-{text}")
+    } else {
+        text
+    }
+}
+
+/// The digits of a number as Excel keeps it - fifteen that count, zeros at the end left out -
+/// and the power of ten of the first of them.
+fn fifteen_digits(magnitude: f64) -> (Vec<u8>, i32) {
+    if magnitude == 0.0 {
+        return (Vec::new(), 0);
+    }
+    let written = format!("{magnitude:.14e}");
+    let (mantissa, power) = written.split_once('e').unwrap_or((&written, "0"));
+    let mut digits: Vec<u8> = mantissa
+        .bytes()
+        .filter(u8::is_ascii_digit)
+        .map(|byte| byte - b'0')
+        .collect();
+    while digits.last() == Some(&0) {
+        digits.pop();
+    }
+    (digits, power.parse().unwrap_or(0))
+}
+
+/// One more in the last place of `digits`; true when that ran over the first place.
+fn one_more(digits: &mut [u8]) -> bool {
+    for digit in digits.iter_mut().rev() {
+        if *digit == 9 {
+            *digit = 0;
+        } else {
+            *digit += 1;
+            return false;
+        }
+    }
+    true
+}
+
+fn text_of(digits: &[u8]) -> String {
+    digits.iter().map(|digit| char::from(b'0' + digit)).collect()
+}
+
+/// The number with its digits before a decimal point, and as many after it as there is room
+/// for; `None` when the digits before the point do not fit.
+fn plain_writing(digits: &[u8], exponent: i32, room: usize) -> Option<Written> {
+    let (mut whole, mut fraction): (Vec<u8>, Vec<u8>) = if exponent >= 0 {
+        let before = exponent as usize + 1;
+        (
+            digits.iter().copied().chain(std::iter::repeat(0)).take(before).collect(),
+            digits.iter().copied().skip(before).collect(),
+        )
+    } else {
+        (
+            vec![0],
+            std::iter::repeat(0)
+                .take((-exponent - 1) as usize)
+                .chain(digits.iter().copied())
+                .collect(),
+        )
+    };
+    if whole.len() > LONGEST || whole.len() > room {
+        return None;
+    }
+    // One character is the decimal point.
+    let places = (LONGEST - whole.len())
+        .min(room - whole.len())
+        .saturating_sub(1);
+    let exact = fraction.len() <= places;
+    if !exact {
+        let up = fraction[places] >= 5;
+        fraction.truncate(places);
+        if up && one_more(&mut fraction) && one_more(&mut whole) {
+            whole.insert(0, 1);
+        }
+    }
+    while fraction.last() == Some(&0) {
+        fraction.pop();
+    }
+    if whole.len() > LONGEST || whole.len() > room {
+        return None;
+    }
+    let all: Vec<u8> = whole.iter().chain(fraction.iter()).copied().collect();
+    let digits_that_count = match all.iter().position(|digit| *digit != 0) {
+        Some(first) => all.iter().rposition(|digit| *digit != 0).unwrap_or(first) - first + 1,
+        None => 0,
+    };
+    let mut text = text_of(&whole);
+    if !fraction.is_empty() {
+        text.push('.');
+        text.push_str(&text_of(&fraction));
+    }
+    Some(Written {
+        text,
+        digits_that_count,
+        exact,
+    })
+}
+
+/// The number in scientific notation, with as many decimals - five at the most - as there is
+/// room for; `None` when not even one digit and the exponent fit.
+fn scientific_writing(digits: &[u8], exponent: i32, room: usize) -> Option<Written> {
+    let mut digits: Vec<u8> = digits.to_vec();
+    let mut exponent = exponent;
+    loop {
+        let power = format!(
+            "E{}{:02}",
+            if exponent < 0 { '-' } else { '+' },
+            exponent.unsigned_abs()
+        );
+        if room < 1 + power.len() {
+            return None;
+        }
+        let spare = room - 1 - power.len();
+        // One character is the decimal point.
+        let decimals = if spare >= 2 {
+            (spare - 1).min(MANTISSA_DECIMALS)
+        } else {
+            0
+        };
+        let mut kept: Vec<u8> = digits.iter().copied().take(1 + decimals).collect();
+        if digits.get(1 + decimals).is_some_and(|next| *next >= 5) && one_more(&mut kept) {
+            // 9.99 became 10.0: one digit, and the exponent goes up with it.
+            digits = vec![1];
+            exponent += 1;
+            continue;
+        }
+        while kept.len() > 1 && kept.last() == Some(&0) {
+            kept.pop();
+        }
+        let mut text = text_of(&kept[..1]);
+        if kept.len() > 1 {
+            text.push('.');
+            text.push_str(&text_of(&kept[1..]));
+        }
+        text.push_str(&power);
+        return Some(Written {
+            text,
+            digits_that_count: kept.len(),
+            exact: false,
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A column of the usual width has room for eight digits; the wide column of the
+    /// workbook, 26 characters, for twenty-five.
+    const USUAL: usize = 8;
+    const WIDE: usize = 25;
+
+    fn both(value: f64) -> (String, String) {
+        (general_number_text(value, USUAL), general_number_text(value, WIDE))
+    }
+
+    fn pair(narrow: &str, wide: &str) -> (String, String) {
+        (narrow.to_string(), wide.to_string())
+    }
+
+    #[test]
+    fn the_room_of_a_column_is_its_width_without_the_padding() {
+        assert_eq!(general_room(8.0 + 5.0 / 7.0), 8);
+        assert_eq!(general_room(9.140625), 8);
+        assert_eq!(general_room(26.0), 25);
+        assert_eq!(general_room(7.0), 6);
+        assert_eq!(general_room(0.0), 1);
+    }
+
+    #[test]
+    fn numbers_that_fit_are_written_in_full() {
+        assert_eq!(both(42.0), pair("42", "42"));
+        assert_eq!(both(1234.5), pair("1234.5", "1234.5"));
+        assert_eq!(both(12345678.0), pair("12345678", "12345678"));
+        assert_eq!(both(0.1), pair("0.1", "0.1"));
+        assert_eq!(both(0.0), pair("0", "0"));
+        assert_eq!(both(0.1 + 0.2), pair("0.3", "0.3"));
+    }
+
+    #[test]
+    fn decimals_are_rounded_to_the_room_there_is() {
+        assert_eq!(both(1.0 / 3.0), pair("0.333333", "0.333333333"));
+        assert_eq!(both(2.0 / 3.0), pair("0.666667", "0.666666667"));
+        assert_eq!(both(10.0 / 3.0), pair("3.333333", "3.333333333"));
+        assert_eq!(both(100.0 / 3.0), pair("33.33333", "33.33333333"));
+        assert_eq!(both(-1.0 / 3.0), pair("-0.33333", "-0.333333333"));
+        assert_eq!(both(3.141592653589793), pair("3.141593", "3.141592654"));
+        assert_eq!(both(1234567.891), pair("1234568", "1234567.891"));
+        assert_eq!(both(12345678.9), pair("12345679", "12345678.9"));
+        assert_eq!(both(0.99999999999), pair("1", "1"));
+        assert_eq!(both(12345678901.5), pair("1.23E+10", "12345678902"));
+    }
+
+    #[test]
+    fn digits_before_the_point_that_do_not_fit_make_it_scientific() {
+        assert_eq!(both(123456789012.0), pair("1.23E+11", "1.23457E+11"));
+        assert_eq!(both(1234567890123456.0), pair("1.23E+15", "1.23457E+15"));
+        assert_eq!(both(1.5e20), pair("1.5E+20", "1.5E+20"));
+        assert_eq!(both(123456789.0), pair("1.23E+08", "123456789"));
+        assert_eq!(both(12345678901.0), pair("1.23E+10", "12345678901"));
+        assert_eq!(both(-123456789012.0), pair("-1.2E+11", "-1.23457E+11"));
+        assert_eq!(both(123456789.1), pair("1.23E+08", "123456789.1"));
+        assert_eq!(both(99999999.5), pair("1E+08", "99999999.5"));
+        assert_eq!(both(100000000000.0), pair("1E+11", "1E+11"));
+    }
+
+    #[test]
+    fn small_numbers_are_scientific_where_that_says_more() {
+        assert_eq!(both(0.000001234), pair("1.23E-06", "0.000001234"));
+        assert_eq!(both(1.234e-12), pair("1.23E-12", "1.234E-12"));
+        assert_eq!(both(0.00012345), pair("0.000123", "0.00012345"));
+        assert_eq!(both(0.000012345), pair("1.23E-05", "0.000012345"));
+        assert_eq!(both(0.0012345), pair("0.001235", "0.0012345"));
+        assert_eq!(both(0.0000001), pair("1E-07", "0.0000001"));
+        assert_eq!(both(0.0000000001), pair("1E-10", "1E-10"));
+        assert_eq!(both(-0.000001234), pair("-1.2E-06", "-0.000001234"));
+    }
+
+    #[test]
+    fn a_number_that_fits_in_no_way_is_number_signs() {
+        assert_eq!(general_number_text(123456.0, 3), "###");
+        assert_eq!(general_number_text(-1234.0, 4), "####");
+        assert_eq!(general_number_text(0.5, 1), "1");
+    }
+}

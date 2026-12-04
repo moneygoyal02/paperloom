@@ -1,0 +1,20 @@
+# file: src/helper/number_format/percentage_formater.rs
+# why: A percentage that is written as nothing but zeros kept its sign ("-0%"); Excel writes
+# why: none. Marked "Paperloom".
+# replaces: ec2c14f441a36ef81590e31873ca9ecf651cfd7db1576360fa2942a2ff3e84df
+# gives: bb10cb735c96d97e7efba1625cf58e648c3c0cd232398d3a50836e49f3b5509e
+@@ before
+use super::number_formater::round_decimal_string;
+
+@@ after
+use super::number_formater::{round_decimal_string, without_sign_of_zero};
+
+@@ before
+    Cow::Owned(format!("{}%", round_decimal_string(&shifted, decimals)))
+@@ after
+    // Paperloom: no sign in front of nothing but zeros.
+    Cow::Owned(format!(
+        "{}%",
+        without_sign_of_zero(round_decimal_string(&shifted, decimals))
+    ))
+@@ end

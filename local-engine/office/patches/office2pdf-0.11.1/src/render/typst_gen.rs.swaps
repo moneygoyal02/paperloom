@@ -1,0 +1,662 @@
+# file: src/render/typst_gen.rs
+# why: The gap above the first paragraph of a page was not the one Word leaves in three cases,
+# why: read from Word 16 itself (word-page-tops.docx of scripts/make-office-samples.py):
+# why: a section that starts a page kept nothing of its first paragraph's space before, where
+# why: Word keeps what it has more than the space after the paragraph carrying the section
+# why: mark; a paragraph that asks for a page break before itself kept what its space before
+# why: has more than its own space after, where Word takes off that of the paragraph before
+# why: the break; and a document that begins in several columns lost the gap altogether.
+# why: Every change is marked "Paperloom".
+# why: A picture that text flows around was moved to the top of its page, above whatever stood
+# why: there, and no text stood beside it; one aligned at the right or in the middle of its
+# why: column stood at the left. It is placed where Word places it, and the paragraphs that begin
+# why: beside it keep clear of it, by the mechanism this file has for a floating table.
+# why: Pictures of one paragraph that take text above and below them stand side by side, as in Word, not one below the other.
+# why: A chart in a Word document is drawn into the frame the document gives it.
+# why: 
+# why: A text box as Word writes one (word-text-boxes.docx of scripts/make-office-samples.py, read
+# why: against Word 16 and LibreOffice, which agree): one that text flows around was moved to the
+# why: top of its page with no text beside it, and is placed and wrapped as a picture is; one with
+# why: text above and below it stood at the top of its paragraph whatever offset the document
+# why: gave it; and the words of every box that brings insets stood six points too high, across
+# why: its frame (see also parser/docx_media.rs, which dropped the insets).
+# replaces: 1d7b96c4d022a7e1ab2770911c122598fa002ed8485c1dc9bb8e926a4cf05d86
+# gives: 9515756a9ee64da5870c56f1fe495414ef9de74fb34afa49b860b946313781ea
+@@ before
+    flow_previous_after_spacing: f64,
+    block_depth: usize,
+
+@@ after
+    flow_previous_after_spacing: f64,
+    /// Paperloom: the `w:after` of the paragraph that ended the section before this one.
+    previous_section_after_pt: f64,
+    block_depth: usize,
+
+@@ before
+            flow_previous_after_spacing: 0.0,
+            block_depth: 0,
+
+@@ after
+            flow_previous_after_spacing: 0.0,
+            previous_section_after_pt: 0.0,
+            block_depth: 0,
+
+@@ before
+    if !begins_continuously {
+        write_flow_page_setup(out, page, &size, false, ctx)?;
+        out.push('\n');
+    }
+
+@@ after
+    if !begins_continuously {
+        // Paperloom: the gap above the first paragraph of a section that starts a page.
+        section_mark_space = take_page_start_space(
+            &mut section_content,
+            ctx.at_document_start,
+            page.columns.is_some(),
+            ctx.previous_section_after_pt,
+        );
+        write_flow_page_setup(out, page, &size, false, ctx)?;
+        out.push('\n');
+    }
+
+@@ before
+    ctx.flow_body_is_breakable = false;
+    ctx.in_flow_body = false;
+    ctx.preserve_page_after_spacing = false;
+    ctx.carried_float_text_area_pt = ctx.float_wrap_text_area_pt.take();
+
+@@ after
+    // Paperloom: what the first paragraph of the next section takes off its `w:before`.
+    ctx.previous_section_after_pt = page
+        .content
+        .iter()
+        .rev()
+        .find_map(paragraph_border_style)
+        .and_then(|style| style.space_after)
+        .unwrap_or(0.0);
+    ctx.flow_body_is_breakable = false;
+    ctx.in_flow_body = false;
+    ctx.preserve_page_after_spacing = false;
+    ctx.carried_float_text_area_pt = ctx.float_wrap_text_area_pt.take();
+
+@@ before
+/// Open the new section's horizontal text frame inside the page that is
+/// already using the previous section's page margins.
+
+@@ after
+/// Paperloom: the gap Word leaves above the first paragraph of a section that starts a
+/// page, with the index of the block it goes before. It is written as fixed space, as
+/// [`take_section_mark_space`]'s is, because Typst drops a block's own gap at a page top.
+///
+/// At the start of the document the gap is the paragraph's whole `w:before`; that is written
+/// elsewhere for a section of one column, and here for a section of several. In a later
+/// section it is what `w:before` has more than the `w:after` of the paragraph that carries
+/// the section mark: Word 16 puts a heading with 24 points before it 14 points below the top
+/// margin after a mark with 10 points after it, 24 below after a mark with none, and at the
+/// margin after a mark with 30.
+fn take_page_start_space(
+    content: &mut [Block],
+    at_document_start: bool,
+    has_columns: bool,
+    previous_section_after_pt: f64,
+) -> Option<(usize, f64)> {
+    if at_document_start && !has_columns {
+        return None;
+    }
+    let Some(Block::Paragraph(first)) = content.first_mut() else {
+        return None;
+    };
+    if first.runs.is_empty() || first.style.starts_after_layout_break {
+        return None;
+    }
+    let before: f64 = first.style.space_before.unwrap_or(0.0);
+    let taken: f64 = if at_document_start {
+        0.0
+    } else {
+        first
+            .style
+            .section_mark_after
+            .unwrap_or(previous_section_after_pt)
+    };
+    let gap: f64 = (before - taken).max(0.0);
+    if gap <= 0.0 {
+        return None;
+    }
+    first.style.space_before = Some(0.0);
+    Some((0, gap))
+}
+
+/// Open the new section's horizontal text frame inside the page that is
+/// already using the previous section's page margins.
+
+@@ before
+                    let space_before: f64 = take_layout_break_space_before(
+                        &mut page_content[first_content_index],
+                        has_content_before_page_break,
+                    )
+
+@@ after
+                    let space_before: f64 = take_layout_break_space_before(
+                        &mut page_content[first_content_index],
+                        has_content_before_page_break,
+                        None,
+                    )
+
+@@ before
+                    layout_break_space_before = take_layout_break_space_before(
+                        &mut page_content[first_content_index],
+                        has_content_before_page_break,
+                    )
+
+@@ after
+                    layout_break_space_before = take_layout_break_space_before(
+                        &mut page_content[first_content_index],
+                        has_content_before_page_break,
+                        None,
+                    )
+
+@@ before
+                emit_layout_break_space_before(out, first_block, has_content_before_column_break);
+
+@@ after
+                emit_layout_break_space_before(
+                    out,
+                    first_block,
+                    has_content_before_column_break,
+                    None,
+                );
+
+@@ before
+            generate_block_after_layout_break(out, &block, has_content_before_layout_break, ctx)?;
+
+@@ after
+            // Paperloom: a paragraph that begins a page of its own accord keeps what its
+            // `w:before` has more than the `w:after` of the paragraph before the break.
+            let previous_after_pt: Option<f64> = if follows_source_paragraph_page_break {
+                blocks[..index - 1]
+                    .iter()
+                    .rev()
+                    .find_map(paragraph_border_style)
+                    .map(|style| style.space_after.unwrap_or(0.0))
+            } else {
+                None
+            };
+            generate_block_after_layout_break(
+                out,
+                &block,
+                has_content_before_layout_break,
+                previous_after_pt,
+                ctx,
+            )?;
+
+@@ before
+fn generate_block_after_layout_break(
+    out: &mut String,
+    block: &Block,
+    should_collapse_with_after_spacing: bool,
+    ctx: &mut GenCtx,
+) -> Result<(), ConvertError> {
+    let mut continuation: Block = block.clone();
+    emit_layout_break_space_before(out, &mut continuation, should_collapse_with_after_spacing);
+    generate_block(out, &continuation, ctx)
+}
+
+fn emit_layout_break_space_before(
+    out: &mut String,
+    block: &mut Block,
+    should_collapse_with_after_spacing: bool,
+) {
+    if let Some(space_before) =
+        take_layout_break_space_before(block, should_collapse_with_after_spacing)
+    {
+        write_explicit_vertical_space(out, space_before);
+    }
+}
+
+fn take_layout_break_space_before(
+    block: &mut Block,
+    should_collapse_with_after_spacing: bool,
+) -> Option<f64> {
+
+@@ after
+fn generate_block_after_layout_break(
+    out: &mut String,
+    block: &Block,
+    should_collapse_with_after_spacing: bool,
+    previous_after_pt: Option<f64>,
+    ctx: &mut GenCtx,
+) -> Result<(), ConvertError> {
+    let mut continuation: Block = block.clone();
+    emit_layout_break_space_before(
+        out,
+        &mut continuation,
+        should_collapse_with_after_spacing,
+        previous_after_pt,
+    );
+    generate_block(out, &continuation, ctx)
+}
+
+fn emit_layout_break_space_before(
+    out: &mut String,
+    block: &mut Block,
+    should_collapse_with_after_spacing: bool,
+    previous_after_pt: Option<f64>,
+) {
+    if let Some(space_before) =
+        take_layout_break_space_before(block, should_collapse_with_after_spacing, previous_after_pt)
+    {
+        write_explicit_vertical_space(out, space_before);
+    }
+}
+
+/// Paperloom: `previous_after_pt` is the `w:after` of the paragraph before the break where
+/// the caller knows it; Word takes that off, and the block's own only stands in for it.
+fn take_layout_break_space_before(
+    block: &mut Block,
+    should_collapse_with_after_spacing: bool,
+    previous_after_pt: Option<f64>,
+) -> Option<f64> {
+
+@@ before
+    let collapsed_space: f64 = if should_collapse_with_after_spacing {
+        (raw_space_before - space_after.unwrap_or(0.0)).max(0.0)
+    } else {
+@@ after
+    let collapsed_space: f64 = if should_collapse_with_after_spacing {
+        (raw_space_before - previous_after_pt.unwrap_or(space_after.unwrap_or(0.0))).max(0.0)
+    } else {
+@@ before
+        Block::FloatingTable(table) => {
+            table.frame.anchored_to_text
+                && !floating_table_lays_out_in_flow(table, at_flow_root, ctx)
+        }
+        _ => false,
+    };
+    if !hangs_from_the_flow {
+        return None;
+    }
+@@ after
+        Block::FloatingTable(table) => {
+            table.frame.anchored_to_text
+                && !floating_table_lays_out_in_flow(table, at_flow_root, ctx)
+        }
+        // Paperloom: a picture that text flows around hangs from the flow as well.
+        Block::FloatingImage(image) => picture_moves_with_text(image),
+        _ => false,
+    };
+    if !hangs_from_the_flow {
+        return None;
+    }
+@@ before
+    let path = ctx.add_image(&fi.image);
+
+    match fi.wrap_mode {
+        WrapMode::TopAndBottom => {
+            // Emit a block-level image — text above and below only
+            out.push_str("#block(width: 100%)[\n");
+            let _ = write!(
+                out,
+                "  #place(top + left, dx: {}pt, dy: 0pt)[",
+                format_f64(fi.offset_x)
+            );
+@@ after
+    let path = ctx.add_image(&fi.image);
+    // Paperloom: where `wp:align` puts the picture in its column; it was the left edge.
+    let offset_x: f64 = aligned_picture_offset(fi, ctx);
+
+    match fi.wrap_mode {
+        WrapMode::TopAndBottom => {
+            // Emit a block-level image — text above and below only
+            out.push_str("#block(width: 100%)[\n");
+            let _ = write!(
+                out,
+                "  #place(top + left, dx: {}pt, dy: 0pt)[",
+                format_f64(offset_x)
+            );
+@@ before
+            // Place the image at absolute position, no text wrapping
+            let _ = write!(
+                out,
+                "#place(top + left, dx: {}pt, dy: {}pt)[",
+                format_f64(fi.offset_x),
+                format_f64(offset_y)
+            );
+@@ after
+            // Place the image at absolute position, no text wrapping
+            let _ = write!(
+                out,
+                "#place(top + left, dx: {}pt, dy: {}pt)[",
+                format_f64(offset_x),
+                format_f64(offset_y)
+            );
+@@ before
+        WrapMode::Square | WrapMode::Tight => {
+            // Best-effort text wrapping: use #place with float: true
+            let _ = write!(
+                out,
+                "#place(top + left, dx: {}pt, dy: {}pt, float: true)[",
+                format_f64(fi.offset_x),
+                format_f64(offset_y)
+            );
+            generate_floating_image_content(out, &fi.image, &path);
+            out.push_str("]\n");
+        }
+    }
+}
+
+@@ after
+        WrapMode::Square | WrapMode::Tight => {
+            // Paperloom: at the root of a flow of one column, a picture that moves with its
+            // paragraph stands where Word puts it, and the paragraphs that begin beside it
+            // keep clear of it as they do of a floating table. It was moved to the top of
+            // its page, above whatever stood there, with no text beside it.
+            if write_wrapped_picture(out, fi, &path, offset_x, offset_y, ctx) {
+                return;
+            }
+            // Best-effort text wrapping: use #place with float: true
+            let _ = write!(
+                out,
+                "#place(top + left, dx: {}pt, dy: {}pt, float: true)[",
+                format_f64(offset_x),
+                format_f64(offset_y)
+            );
+            generate_floating_image_content(out, &fi.image, &path);
+            out.push_str("]\n");
+        }
+    }
+}
+
+/// Paperloom: whether text flows around a floating picture that moves with its paragraph.
+fn picture_moves_with_text(image: &FloatingImage) -> bool {
+    matches!(image.wrap_mode, WrapMode::Square | WrapMode::Tight)
+        && matches!(
+            image.vertical_anchor,
+            FloatingImageVerticalAnchor::Paragraph | FloatingImageVerticalAnchor::Line
+        )
+        && image.offset_y > -1.0
+}
+
+/// Paperloom: how far from the left edge of its column a floating picture stands: where its
+/// `wp:align` puts it - at the right edge, or in the middle - or else at its offset.
+fn aligned_picture_offset(fi: &FloatingImage, ctx: &GenCtx) -> f64 {
+    match (fi.image.alignment, ctx.available_measure_pt, fi.image.width) {
+        (Some(crate::ir::Alignment::Right), Some(measure), Some(width)) => {
+            (measure - width).max(0.0)
+        }
+        (Some(crate::ir::Alignment::Center), Some(measure), Some(width)) => {
+            ((measure - width) / 2.0).max(0.0)
+        }
+        _ => fi.offset_x,
+    }
+}
+
+/// Paperloom: place a picture that text flows around where its paragraph begins, and note
+/// it as a float the paragraphs after it wrap around - the mechanism of a floating table
+/// ([`generate_floating_table`]): labels at its top and bottom edges, which a paragraph asks
+/// for when it is laid out. As there, a paragraph that begins beside the picture is narrowed
+/// as a whole, also where it runs on below the picture; Word narrows line by line.
+///
+/// `false`, and nothing written, where the picture is not at the root of a flow of one
+/// column or does not move with its paragraph.
+fn write_wrapped_picture(
+    out: &mut String,
+    fi: &FloatingImage,
+    path: &str,
+    offset_x: f64,
+    offset_y: f64,
+    ctx: &mut GenCtx,
+) -> bool {
+    let at_flow_root: bool = ctx.in_flow_body && ctx.block_depth == 1;
+    let (Some((column_pt, reach_pt)), Some(width_pt)) = (
+        ctx.float_wrap_text_area_pt
+            .filter(|_| at_flow_root && picture_moves_with_text(fi)),
+        fi.image.width,
+    ) else {
+        return false;
+    };
+    let anchor_gap: Option<f64> =
+        std::mem::take(&mut ctx.flow_anchor_gap_pt).filter(|_| !ctx.preserve_page_after_spacing);
+    let id: usize = ctx.next_body_float_id;
+    ctx.next_body_float_id += 1;
+    let float: float_wrap::BodyFloat = float_wrap::BodyFloat::new(
+        id,
+        float_wrap::FloatExtent::of_picture(offset_x, width_pt),
+        column_pt,
+        reach_pt,
+        false,
+    );
+    if anchor_gap.is_some() {
+        out.push_str("#v(0pt, weak: true)\n");
+    }
+    let _ = writeln!(
+        out,
+        "#place(left, dx: {}pt, dy: {}pt)[",
+        format_f64(offset_x),
+        format_f64(offset_y.max(0.0) + anchor_gap.unwrap_or(0.0))
+    );
+    float_wrap::write_float_top_label(out, id);
+    out.push_str("#block(above: 0pt, below: 0pt)[");
+    generate_floating_image_content(out, &fi.image, path);
+    out.push_str("]\n");
+    float_wrap::write_float_bottom_label(out, id);
+    ctx.body_floats.push(float);
+    out.push_str("]\n");
+    if let Some(gap) = anchor_gap {
+        let _ = writeln!(
+            out,
+            "#block(height: 0pt, above: 0pt, below: {}pt)",
+            format_f64(gap)
+        );
+    }
+    true
+}
+
+@@ before
+        if is_zero_size_floating_anchor(&blocks[index]) {
+            let consumed = generate_floating_anchor_group(out, &blocks[index..], ctx)?;
+            index += consumed;
+            continue;
+        }
+
+@@ after
+        if is_zero_size_floating_anchor(&blocks[index]) {
+            let consumed = generate_floating_anchor_group(out, &blocks[index..], ctx)?;
+            index += consumed;
+            continue;
+        }
+
+        // Paperloom: pictures of one paragraph that all take text above and below them.
+        let side_by_side: usize = blocks[index..]
+            .iter()
+            .take_while(|block| {
+                matches!(block, Block::FloatingImage(image) if image.wrap_mode == WrapMode::TopAndBottom)
+            })
+            .count();
+        if side_by_side > 1 {
+            generate_pictures_in_one_band(out, &blocks[index..index + side_by_side], ctx);
+            index += side_by_side;
+            continue;
+        }
+
+@@ before
+/// Paperloom: whether text flows around a floating picture that moves with its paragraph.
+
+@@ after
+/// Paperloom: pictures of one paragraph that all take text above and below them stand side
+/// by side in Word, each at its own offset, and the text goes on below the lowest of them.
+/// One block holds them all; each in a block of its own, they stood one below the other.
+fn generate_pictures_in_one_band(out: &mut String, pictures: &[Block], ctx: &mut GenCtx) {
+    let images: Vec<&FloatingImage> = pictures
+        .iter()
+        .filter_map(|block| match block {
+            Block::FloatingImage(image) => Some(image),
+            _ => None,
+        })
+        .collect();
+    let top: f64 = images
+        .iter()
+        .map(|image| image.offset_y)
+        .fold(f64::INFINITY, f64::min);
+    let mut height: f64 = 0.0;
+    out.push_str("#block(width: 100%)[\n");
+    for image in images {
+        let path = ctx.add_image(&image.image);
+        let down: f64 = image.offset_y - top;
+        let _ = write!(
+            out,
+            "  #place(top + left, dx: {}pt, dy: {}pt)[",
+            format_f64(aligned_picture_offset(image, ctx)),
+            format_f64(down)
+        );
+        generate_floating_image_content(out, &image.image, &path);
+        out.push_str("]\n");
+        height = height.max(down + image.image.height.unwrap_or(0.0));
+    }
+    let _ = writeln!(out, "  #v({}pt)", format_f64(height));
+    out.push_str("]\n");
+}
+
+/// Paperloom: whether text flows around a floating picture that moves with its paragraph.
+
+@@ before
+        Block::Chart(chart) => {
+            generate_chart(out, chart);
+            Ok(())
+        }
+@@ after
+        Block::Chart(chart) => {
+            // Paperloom: into the frame the document gives it, where it gives one.
+            generate_chart_in(out, chart, chart.frame_pt);
+            Ok(())
+        }
+@@ before
+        WrapMode::TopAndBottom => {
+            out.push_str("#block(width: 100%)[\n");
+            generate_floating_text_box_overlay(out, ftb, ctx, false, 0.0)?;
+            if ftb.height > 0.0 {
+                let _ = writeln!(out, "  #v({}pt)", format_f64(ftb.height));
+            }
+            out.push_str("]\n");
+        }
+
+@@ after
+        WrapMode::TopAndBottom => {
+            // Paperloom: a box that hangs on a paragraph stands as far below the top of that
+            // paragraph as the document says, and the text goes on below the box. It stood at
+            // the top of the paragraph whatever the document said.
+            let down: f64 = if ftb.vertical_anchor == FrameAnchor::Text {
+                ftb.offset_y.max(0.0)
+            } else {
+                0.0
+            };
+            out.push_str("#block(width: 100%)[\n");
+            generate_floating_text_box_overlay(out, ftb, ctx, false, down)?;
+            if ftb.height > 0.0 {
+                let _ = writeln!(out, "  #v({}pt)", format_f64(down + ftb.height));
+            }
+            out.push_str("]\n");
+        }
+
+@@ before
+        WrapMode::Square | WrapMode::Tight => {
+            generate_floating_text_box_overlay(out, ftb, ctx, true, ftb.offset_y)?;
+        }
+    }
+
+    Ok(())
+}
+
+@@ after
+        WrapMode::Square | WrapMode::Tight => {
+            // Paperloom: at the root of a flow of one column, a box that moves with its
+            // paragraph stands where Word puts it, and the paragraphs that begin beside it keep
+            // clear of it, as they do of a picture. It was moved to the top of its page, above
+            // whatever stood there, with no text beside it.
+            if write_wrapped_text_box(out, ftb, ctx)? {
+                return Ok(());
+            }
+            generate_floating_text_box_overlay(out, ftb, ctx, true, ftb.offset_y)?;
+        }
+    }
+
+    Ok(())
+}
+
+/// Paperloom: place a text box that text flows around where its paragraph begins, and note it
+/// as a float the paragraphs after it wrap around - what [`write_wrapped_picture`] does for a
+/// picture, with the same limit: a paragraph that begins beside the box is narrowed as a whole.
+///
+/// `false`, and nothing written, where the box is not at the root of a flow of one column or
+/// does not move with its paragraph.
+fn write_wrapped_text_box(
+    out: &mut String,
+    ftb: &FloatingTextBox,
+    ctx: &mut GenCtx,
+) -> Result<bool, ConvertError> {
+    let at_flow_root: bool = ctx.in_flow_body && ctx.block_depth == 1;
+    let moves_with_text: bool = ftb.vertical_anchor == FrameAnchor::Text && ftb.offset_y > -1.0;
+    let Some((column_pt, reach_pt)) = ctx
+        .float_wrap_text_area_pt
+        .filter(|_| at_flow_root && moves_with_text && ftb.width > 0.0)
+    else {
+        return Ok(false);
+    };
+    // Where the box stands in its column: at the side it is aligned to, or at its offset.
+    let x_pt: f64 = match (
+        floating_text_box_aligned_page_x(ftb, ctx),
+        ctx.active_page_margins,
+    ) {
+        (Some(page_x), Some(margins)) => page_x + ftb.offset_x - margins.left,
+        _ => ftb.offset_x,
+    };
+    let anchor_gap: Option<f64> =
+        std::mem::take(&mut ctx.flow_anchor_gap_pt).filter(|_| !ctx.preserve_page_after_spacing);
+    let id: usize = ctx.next_body_float_id;
+    ctx.next_body_float_id += 1;
+    let float: float_wrap::BodyFloat = float_wrap::BodyFloat::new(
+        id,
+        float_wrap::FloatExtent::of_picture(x_pt, ftb.width),
+        column_pt,
+        reach_pt,
+        false,
+    );
+    if anchor_gap.is_some() {
+        out.push_str("#v(0pt, weak: true)\n");
+    }
+    let _ = writeln!(
+        out,
+        "#place(left, dx: {}pt, dy: {}pt)[",
+        format_f64(x_pt),
+        format_f64(ftb.offset_y.max(0.0) + anchor_gap.unwrap_or(0.0))
+    );
+    float_wrap::write_float_top_label(out, id);
+    out.push_str("#block(above: 0pt, below: 0pt)[\n");
+    let written: Result<(), ConvertError> = generate_floating_text_box_content(out, ftb, ctx);
+    out.push_str("]\n");
+    float_wrap::write_float_bottom_label(out, id);
+    ctx.body_floats.push(float);
+    out.push_str("]\n");
+    if let Some(gap) = anchor_gap {
+        let _ = writeln!(
+            out,
+            "#block(height: 0pt, above: 0pt, below: {}pt)",
+            format_f64(gap)
+        );
+    }
+    written.map(|()| true)
+}
+
+@@ before
+        let needs_top_leading_compensation: bool =
+            matches!(ftb.content.first(), Some(Block::Paragraph(_)));
+
+@@ after
+        // Paperloom: a box that brings insets of its own seats its first line by them, as Word
+        // and LibreOffice do - one inset and one line below its upper edge. Six points taken
+        // off that put the words of such a box across its frame.
+        let needs_top_leading_compensation: bool =
+            matches!(ftb.content.first(), Some(Block::Paragraph(_)))
+                && ftb.padding == Insets::default();
+
+@@ end

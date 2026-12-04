@@ -1,0 +1,13 @@
+# file: src/render/typst_gen_text.rs
+# why: The number of a footnote stood against the first word of its text; Word leaves a space
+# why: between them, and so a reader of the PDF found "1The first note". Marked "Paperloom".
+# replaces: b57d002024baf505048ad78c9efec5e010012972c1ac8305174110d0da1f69e5
+# gives: 879debdaf10eec46d3d8f411e8771cb71e1a36631bf819c2ad7cf3a37afe48d7
+@@ before x2
+        out.push_str("#footnote[");
+
+@@ after
+        // Paperloom: the space Word leaves between the number of a note and its text.
+        out.push_str("#footnote[#h(0.2em)");
+
+@@ end

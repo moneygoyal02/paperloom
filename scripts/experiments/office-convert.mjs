@@ -4,8 +4,12 @@
 // (docs/17-phase-4-plan.md, section 5).
 //
 //   node scripts/experiments/office-convert.mjs <folder of the built module> <folder of fonts> <folder of documents> <folder for the PDFs>
+//       [--sizes] [--last-resort <family>]
 //
 // The folder of the module is what wasm-bindgen writes for the web: office.js and office_bg.wasm.
+// `--sizes` also measures the module compressed. `--last-resort` names the family that stands in
+// for a font no rule knows a stand-in for; without it, it is the one the application sets
+// (Liberation Serif), and "" leaves such text to the typesetter's own font.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { performance } from "node:perf_hooks";
@@ -35,6 +39,10 @@ if (process.argv.includes("--sizes")) {
 }
 
 const office = new bindings.Office();
+const lastResortAt = process.argv.indexOf("--last-resort");
+const lastResort = lastResortAt > 0 ? (process.argv[lastResortAt + 1] ?? "") : "Liberation Serif";
+office.setLastResort(lastResort);
+report.lastResort = lastResort;
 const fontNames = readdirSync(fontFolder)
   .filter((name) => /^(Liberation(Sans|Serif|Mono)-|Carlito-|Caladea-).*\.ttf$/.test(name))
   .sort();

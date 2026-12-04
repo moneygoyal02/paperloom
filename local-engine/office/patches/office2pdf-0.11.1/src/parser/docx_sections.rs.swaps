@@ -1,0 +1,99 @@
+# file: src/parser/docx_sections.rs
+# why: In a header or a footer, a paragraph with `<w:bidi w:val="0"/>` was taken for right to
+# why: left, as in the body (docx_context_bidi.rs). Marked "Paperloom".
+# why: A chart of a Word document was said to be written as a table of its numbers whether it
+# why: was or not; and a document with a picture that text flows around says what became of it.
+# why: The same is said of a text box that text flows around.
+# replaces: 1a6b0ef30091f42bb301b8a31d358650b7ac0ee2ff1ba5bd9181822a93cb26de
+# gives: 661d0fffb6000ddd33cffddd13cf4e4e80f6cfb2631ea1adf7db8b733867843d
+@@ before
+                b"bidi" if paragraph_depth == 1 => is_bidi = true,
+                _ => {}
+            },
+            Ok(quick_xml::events::Event::Empty(ref element))
+                if paragraph_depth == 1 && element.local_name().as_ref() == b"bidi" =>
+            {
+                is_bidi = true;
+            }
+@@ after
+                b"bidi" if paragraph_depth == 1 => is_bidi = bidi_is_on(element),
+                _ => {}
+            },
+            Ok(quick_xml::events::Event::Empty(ref element))
+                if paragraph_depth == 1 && element.local_name().as_ref() == b"bidi" =>
+            {
+                is_bidi = bidi_is_on(element);
+            }
+@@ before
+fn scan_bidi_paragraphs(xml: &str) -> Vec<bool> {
+
+@@ after
+/// Paperloom: `<w:bidi w:val="0"/>` says left to right - LibreOffice writes it in every
+/// paragraph - and only the element without a value, or with a true one, right to left.
+fn bidi_is_on(element: &quick_xml::events::BytesStart<'_>) -> bool {
+    !element.attributes().flatten().any(|attribute| {
+        attribute.key.local_name().as_ref() == b"val"
+            && matches!(
+                attribute.value.as_ref().to_ascii_lowercase().as_slice(),
+                b"0" | b"false" | b"off"
+            )
+    })
+}
+
+fn scan_bidi_paragraphs(xml: &str) -> Vec<bool> {
+
+@@ before
+    for block in &content {
+        if let Block::Chart(chart) = block {
+            let title = chart.title.as_deref().unwrap_or("untitled").to_string();
+            warnings.push(ConvertWarning::FallbackUsed {
+                format: "DOCX".to_string(),
+                from: format!("chart ({title})"),
+                to: "data table".to_string(),
+            });
+        }
+    }
+
+@@ after
+    for block in &content {
+        // Paperloom: only a chart that is written as a table of its numbers is said to be;
+        // every chart of a document was, drawn or not.
+        if let Block::Chart(chart) = block
+            && crate::render::typst_gen::chart_uses_data_table(chart)
+        {
+            let title = chart.title.as_deref().unwrap_or("untitled").to_string();
+            warnings.push(ConvertWarning::FallbackUsed {
+                format: "DOCX".to_string(),
+                from: format!("chart ({title})"),
+                to: "data table".to_string(),
+            });
+        }
+        // Paperloom: text flows around a picture paragraph by paragraph, not line by line
+        // (render/typst_gen.rs, write_wrapped_picture), and the result says so.
+        if let Block::FloatingImage(image) = block
+            && matches!(
+                image.wrap_mode,
+                crate::ir::WrapMode::Square | crate::ir::WrapMode::Tight
+            )
+        {
+            warnings.push(ConvertWarning::FallbackUsed {
+                format: "DOCX".to_string(),
+                from: "text that flows around a picture".to_string(),
+                to: "paragraphs narrowed as a whole".to_string(),
+            });
+        }
+        if let Block::FloatingTextBox(text_box) = block
+            && matches!(
+                text_box.wrap_mode,
+                crate::ir::WrapMode::Square | crate::ir::WrapMode::Tight
+            )
+        {
+            warnings.push(ConvertWarning::FallbackUsed {
+                format: "DOCX".to_string(),
+                from: "text that flows around a text box".to_string(),
+                to: "paragraphs narrowed as a whole".to_string(),
+            });
+        }
+    }
+
+@@ end

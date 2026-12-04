@@ -1,0 +1,21 @@
+# file: src/parser/docx_context_wrap.rs
+# why: `behindDoc="1"` put a picture behind the text whatever wrap its anchor stated, and the
+# why: text was printed over it. Word 16 lets the text flow around such a picture when the
+# why: anchor says `wp:wrapSquare` - what LibreOffice writes for every picture text flows
+# why: around - and puts it behind the text only for `wp:wrapNone`. Marked "Paperloom".
+# replaces: f0c663de582e5d5850d39b14d9741ca9bed3420ee5006cebe501e165a61bb9c6
+# gives: c9d5a535f945b59f92ca9edfd9aaa4dc3547bd4613531937147d6c275c9c4beb
+@@ before
+        if info.behind_doc {
+            WrapMode::Behind
+        } else {
+            info.wrap_mode
+        }
+@@ after
+        // Paperloom: behind the text only where the text does not make room for it.
+        if info.behind_doc && info.wrap_mode == WrapMode::None {
+            WrapMode::Behind
+        } else {
+            info.wrap_mode
+        }
+@@ end

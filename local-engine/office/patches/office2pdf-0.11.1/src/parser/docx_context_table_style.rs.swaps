@@ -1,0 +1,81 @@
+# file: src/parser/docx_context_table_style.rs
+# why: A table style can say how far apart the lines of its paragraphs are (w:spacing/@w:line with
+# why: @w:lineRule); only the space after a paragraph was read. The style "Table Grid" asks for single
+# why: spacing where the document's default is 1.15, so the rows of such a table came out taller than
+# why: in Word, and a long table a page longer. Every change is marked "Paperloom".
+# replaces: b014e8073e6eb2424c8a3e8b813fe0a23cbcc192d2f123882f2907718faebfc8
+# gives: a91128893ff94f43df45deaa0f9930531bdfeecf2235a5c9e3d7be6112a18705
+@@ before
+use crate::ir::{Alignment, BorderLineStyle, BorderSide, CellBorder, Insets, LineCap, LineJoin};
+@@ after
+use crate::ir::{
+    Alignment, BorderLineStyle, BorderSide, CellBorder, Insets, LineCap, LineJoin, LineSpacing,
+};
+@@ before
+    /// `w:spacing/@w:after` from the region's `w:pPr`.
+    space_after: Option<f64>,
+    cell_margins: PartialInsets,
+@@ after
+    /// `w:spacing/@w:after` from the region's `w:pPr`.
+    space_after: Option<f64>,
+    /// Paperloom: `w:spacing/@w:line` with `@w:lineRule` from the region's `w:pPr`.
+    line_spacing: Option<LineSpacing>,
+    cell_margins: PartialInsets,
+@@ before
+            space_after: other.space_after.or(self.space_after),
+
+@@ after
+            space_after: other.space_after.or(self.space_after),
+            line_spacing: other.line_spacing.or(self.line_spacing),
+
+@@ before
+        .space_after
+    }
+
+    pub(in super::super) fn cell_style(
+@@ after
+        .space_after
+    }
+
+    /// Paperloom: the line spacing the table style gives the paragraphs of a cell.
+    pub(in super::super) fn paragraph_line_spacing(
+        &self,
+        row_index: usize,
+        row_count: usize,
+        column_index: usize,
+        column_span: usize,
+        column_count: usize,
+    ) -> Option<LineSpacing> {
+        self.resolved_cell_region(
+            row_index,
+            row_count,
+            column_index,
+            column_span,
+            column_count,
+        )
+        .line_spacing
+    }
+
+    pub(in super::super) fn cell_style(
+@@ before
+                .map(twips_to_pt)
+                .or(target.space_after);
+        }
+
+@@ after
+                .map(twips_to_pt)
+                .or(target.space_after);
+            // Paperloom: the line spacing of the same element, read as a paragraph's own is.
+            if let Some(line) =
+                attribute_value(element, b"line").and_then(|value| value.parse::<f64>().ok())
+            {
+                target.line_spacing =
+                    Some(match attribute_value(element, b"lineRule").as_deref() {
+                        Some("exact") => LineSpacing::Exact(twips_to_pt(line)),
+                        Some("atLeast") => LineSpacing::AtLeast(twips_to_pt(line)),
+                        _ => LineSpacing::Proportional(line / 240.0),
+                    });
+            }
+        }
+
+@@ end

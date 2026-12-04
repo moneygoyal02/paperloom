@@ -7,6 +7,7 @@
 //! borrowed for the call, and the PDF is handed over.
 
 use office2pdf::config::{ConvertOptions, Format, PaperSize, XlsxUiScript};
+use office2pdf::error::{ConvertError, ConvertWarning};
 use wasm_bindgen::prelude::*;
 
 /// A converter with the fonts it was given and the options of one task.
@@ -89,13 +90,54 @@ impl Office {
     }
 
     /// Convert a document. `format` is "docx", "xlsx" or "pptx".
+    ///
+    /// A document that cannot be converted fails with a text that begins with the kind of the
+    /// failure and a colon - "protected", "unreadable", "unconvertible" or "unsupported" - and
+    /// goes on with what the converter said.
     pub fn convert(&self, data: &[u8], format: &str) -> Result<Converted, JsValue> {
-        let known = Format::from_extension(format).ok_or_else(|| JsValue::from_str(&format!("unsupported format: {format}")))?;
-        let result = office2pdf::convert_bytes(data, known, &self.options).map_err(|error| JsValue::from_str(&error.to_string()))?;
+        let known = Format::from_extension(format).ok_or_else(|| JsValue::from_str(&format!("unsupported: {format}")))?;
+        let result = office2pdf::convert_bytes(data, known, &self.options).map_err(|error| JsValue::from_str(&failure(&error)))?;
         Ok(Converted {
             pdf: result.pdf,
+            pages: result.metrics.as_ref().map_or(0, |metrics| metrics.page_count),
             warnings: result.warnings.iter().map(ToString::to_string).collect(),
+            remarks: result.warnings.iter().map(remark).collect(),
         })
+    }
+
+    /// What the converter hands the typesetter for this document, with the fonts and the options
+    /// of this task: its source, as text. Only in a module built for looking into a conversion
+    /// (the feature `inspect`), never in the application's.
+    #[cfg(feature = "inspect")]
+    #[wasm_bindgen(js_name = typstSource)]
+    pub fn typst_source(&self, data: &[u8], format: &str) -> Result<String, JsValue> {
+        let known = Format::from_extension(format).ok_or_else(|| JsValue::from_str(&format!("unsupported format: {format}")))?;
+        office2pdf::typst_source(data, known, &self.options).map_err(|error| JsValue::from_str(&error.to_string()))
+    }
+}
+
+/// The kind of a failure, and what the converter said of it.
+fn failure(error: &ConvertError) -> String {
+    let kind = match error {
+        // The converter says this of every file in the container that Office wrote before 2007:
+        // a document under a password is such a file, and so is an old .doc, .xls or .ppt.
+        ConvertError::UnsupportedEncryption => "protected",
+        ConvertError::Parse(_) | ConvertError::Io(_) => "unreadable",
+        ConvertError::Render(_) => "unconvertible",
+        ConvertError::UnsupportedFormat(_) => "unsupported",
+    };
+    format!("{kind}: {error}")
+}
+
+/// A remark as fields, for a page that puts it into its own words: the kind, the format of the
+/// document, and what the remark is about - with a tab between them.
+fn remark(warning: &ConvertWarning) -> String {
+    let plain = |text: &str| text.replace(['\t', '\n', '\r'], " ");
+    match warning {
+        ConvertWarning::FallbackUsed { format, from, to } => format!("fallback\t{}\t{}\t{}", plain(format), plain(from), plain(to)),
+        ConvertWarning::UnsupportedElement { format, element } => format!("unsupported\t{}\t{}", plain(format), plain(element)),
+        ConvertWarning::PartialElement { format, element, detail } => format!("partial\t{}\t{}\t{}", plain(format), plain(element), plain(detail)),
+        ConvertWarning::ParseSkipped { format, reason } => format!("skipped\t{}\t{}", plain(format), plain(reason)),
     }
 }
 
@@ -103,7 +145,9 @@ impl Office {
 #[wasm_bindgen]
 pub struct Converted {
     pdf: Vec<u8>,
+    pages: u32,
     warnings: Vec<String>,
+    remarks: Vec<String>,
 }
 
 #[wasm_bindgen]
@@ -120,11 +164,25 @@ impl Converted {
         std::mem::take(&mut self.pdf)
     }
 
-    /// What the converter remarked, one remark a line: a font that stood in for another, an
-    /// element it does not draw, a part it passed over.
+    /// The number of pages of the PDF, as the typesetter counted them; 0 where it did not say.
+    #[wasm_bindgen(getter)]
+    pub fn pages(&self) -> u32 {
+        self.pages
+    }
+
+    /// What the converter remarked, one remark a line, in its own words: a font that stood in
+    /// for another, an element it does not draw, a part it passed over.
     #[wasm_bindgen(getter)]
     pub fn warnings(&self) -> String {
         self.warnings.join("\n")
+    }
+
+    /// The same remarks as fields, one remark a line: "fallback", the format, what was asked for
+    /// and what stood in; "unsupported", the format and the element; "partial", the format, the
+    /// element and what is missing of it; "skipped", the format and the reason.
+    #[wasm_bindgen(getter)]
+    pub fn remarks(&self) -> String {
+        self.remarks.join("\n")
     }
 }
 

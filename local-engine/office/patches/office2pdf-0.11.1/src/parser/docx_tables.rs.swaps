@@ -1,0 +1,57 @@
+# file: src/parser/docx_tables.rs
+# why: A table style can say how far apart the lines of its paragraphs are (w:spacing/@w:line with
+# why: @w:lineRule); only the space after a paragraph was read. The style "Table Grid" asks for single
+# why: spacing where the document's default is 1.15, so the rows of such a table came out taller than
+# why: in Word, and a long table a page longer. Every change is marked "Paperloom".
+# replaces: ab1a7b52087bbffba9809f389c6a5d17e820a0d15645ab493f16711870195d8a
+# gives: 0a72cacc5c8c21de7006ea599b741e174066e194d4f241701d59183e9ef033da
+@@ before
+            let table_space_after: Option<f64> = table_style.and_then(|style| {
+                style.paragraph_space_after(
+                    row_index,
+                    table.rows.len(),
+                    col_index,
+                    grid_span as usize,
+                    column_count,
+                )
+            });
+
+@@ after
+            // Paperloom: what the table style says about the paragraphs of this cell - the
+            // space after them, and now their line spacing.
+            let table_space_after = super::TableStyleParagraph {
+                space_after: table_style.and_then(|style| {
+                    style.paragraph_space_after(
+                        row_index,
+                        table.rows.len(),
+                        col_index,
+                        grid_span as usize,
+                        column_count,
+                    )
+                }),
+                line_spacing: table_style.and_then(|style| {
+                    style.paragraph_line_spacing(
+                        row_index,
+                        table.rows.len(),
+                        col_index,
+                        grid_span as usize,
+                        column_count,
+                    )
+                }),
+            };
+
+@@ before
+    table_style_space_after: Option<f64>,
+) -> Vec<Block> {
+@@ after
+    table_style_space_after: super::TableStyleParagraph,
+) -> Vec<Block> {
+@@ before
+    table_style_space_after: Option<f64>,
+) {
+    let CellContentExtractionContext {
+@@ after
+    table_style_space_after: super::TableStyleParagraph,
+) {
+    let CellContentExtractionContext {
+@@ end

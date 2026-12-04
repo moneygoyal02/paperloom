@@ -542,6 +542,16 @@ Decisions before phase 4 (4 December 2026):
 | P2 | Languages of the text recognition | English only in version 1, with a clear notice in the tool. The loader stays structured so that further `.traineddata` files can be added as static files after version 1 without a change to the engine (`docs/04-deployment.md`, section 8) |
 | P3 | Phase 4 | Starts once P1 and P2 are verified and committed. PDF to Word, PDF to Excel and PDF to PDF/A stay out of version 1. Phones, Safari and the real host stay deferred |
 
+Decisions on the first run of the Office module (4 December 2026):
+
+| | Subject | Decision |
+| --- | --- | --- |
+| Q1 | Excel to PDF, and charts | The numbers in scientific notation and with leading zeros are fixed first. If they come out right and the other thresholds for workbooks hold, Excel to PDF ships in version 1, with one sentence on its page saying that charts in a workbook are not rendered; if the numbers cannot be fixed cleanly, it is held back |
+| Q2 | Word to PDF and PowerPoint to PDF | The document set is completed, the corrected measures are applied, and the long table that took a page too many in a Word document is put right |
+| Q3 | Scope and devices | PDF to Word, PDF to Excel and PDF to PDF/A stay out. Phones, Safari and the real host stay deferred |
+
+What the second run made of them (`docs/17-phase-4-plan.md`, section 12): the numbers are right, with a table of eighty formats printed by Excel itself behind them, and **all three tools ship**. **Q1 was carried out with one change, which is the owner's to confirm**: the charts of a workbook turned out to be drawn - the first run had looked at a workbook whose charts were saved without their numbers. A notice that charts are not rendered would be untrue, so the page says what is the case: a chart is drawn from the numbers saved with it, and one that was saved without them is shown as a frame with its title.
+
 ## 11. The prototype
 
 The prototype's source, scripts and raw results are kept outside the application, in

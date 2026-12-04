@@ -1,0 +1,56 @@
+# file: src/render/typst_gen_float_wrap.rs
+# why: A picture that text flows around is a float that paragraphs wrap around, like a floating
+# why: table or a text frame (render/typst_gen.rs, write_wrapped_picture). Marked "Paperloom".
+# why: 
+# why: A text box that text flows around is wrapped like a picture (see typst_gen.rs).
+# replaces: 47a5cf8abefb02b42edb8bd1a5fc938cff2198cdce4a1397eb66b0eb89e14569
+# gives: 041a01cb7ddee79c53b19788714237a4dc90ae93b52f1c162f528ea9b8258da2
+@@ before
+    /// A text frame's extent, its `x` already resolved against the column.
+    pub(super) fn of_text_frame(frame: &TextFrame) -> Self {
+@@ after
+    /// Paperloom: the extent of a picture that text flows around, its `x` already resolved
+    /// against the column. Text keeps 9 points from its sides, what Word gives a picture
+    /// when it is told to let text flow around it.
+    pub(super) fn of_picture(x_pt: f64, width_pt: f64) -> Self {
+        Self {
+            x_pt,
+            width_pt,
+            left_from_text_pt: 9.0,
+            right_from_text_pt: 9.0,
+        }
+    }
+
+    /// A text frame's extent, its `x` already resolved against the column.
+    pub(super) fn of_text_frame(frame: &TextFrame) -> Self {
+@@ before
+                Block::TextFrame(frame) => {
+                    frame.vertical_anchor == FrameAnchor::Text || frame.text_below
+                }
+                _ => false,
+            })
+        }
+        _ => false,
+    })
+}
+@@ after
+                Block::TextFrame(frame) => {
+                    frame.vertical_anchor == FrameAnchor::Text || frame.text_below
+                }
+                // Paperloom: a picture that text flows around is wrapped the same way.
+                Block::FloatingImage(image) => matches!(
+                    image.wrap_mode,
+                    crate::ir::WrapMode::Square | crate::ir::WrapMode::Tight
+                ),
+                // Paperloom: and so is a text box.
+                Block::FloatingTextBox(text_box) => matches!(
+                    text_box.wrap_mode,
+                    crate::ir::WrapMode::Square | crate::ir::WrapMode::Tight
+                ),
+                _ => false,
+            })
+        }
+        _ => false,
+    })
+}
+@@ end

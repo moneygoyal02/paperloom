@@ -1,0 +1,16 @@
+# file: src/ir/elements.rs
+# why: A chart in a Word document was drawn at a size of its own, taller and narrower than
+# why: the frame the document gives it: the frame is kept with the chart (parser/docx_context_chart.rs)
+# why: and the chart is drawn into it (render/typst_gen.rs). Marked "Paperloom".
+# replaces: b3e73e385f8f6e42ca172a886a2c07d0b0da3323cb8ae660ec6e639ac8e12066
+# gives: 23bbbde64340e45eaf86ea2b2e9e0842e6f33fa402f670f95a1c06dd52f7b678
+@@ before
+    pub host: ChartHost,
+
+@@ after
+    pub host: ChartHost,
+    /// Paperloom: the width and the height a Word document gives the drawing that holds
+    /// the chart (`wp:extent`), in points; `None` elsewhere.
+    pub frame_pt: Option<(f64, f64)>,
+
+@@ end

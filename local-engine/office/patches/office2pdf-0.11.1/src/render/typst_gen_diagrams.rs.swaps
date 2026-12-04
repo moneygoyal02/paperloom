@@ -1,0 +1,10 @@
+# file: src/render/typst_gen_diagrams.rs
+# why: A series without a name was called "Series 1"; Excel, Word and PowerPoint call it
+# why: "Series1". Marked by this note alone: the ten places differ in nothing else.
+# replaces: 7a38eb45bd7dbff7d08e0c9781c0ee20247561a323a2f433d3261d0199bfc917
+# gives: a1a40d5419d4c90226049034443e536782ec75a9f8902ed77a3196e0cdc92154
+@@ before x10
+format!("Series {}", 
+@@ after
+format!("Series{}", 
+@@ end
