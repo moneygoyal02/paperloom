@@ -114,6 +114,7 @@ export function nodeEngine(choices: { plainTextReader?: boolean } = {}): NodeEng
   let brotli: { bindings: Brotli; memory: BrotliMemory } | null = null;
   let saslprep: { bindings: Saslprep; memory: SaslprepMemory } | null = null;
   let reader: TextReader | null = null;
+  let readerLanguage: string | null = null;
   let qpdf: WebAssembly.Module | null = null;
   const fontFiles = new Map<string, Uint8Array>();
   const loaded: string[] = [];
@@ -186,7 +187,12 @@ export function nodeEngine(choices: { plainTextReader?: boolean } = {}): NodeEng
       }
       return bytes;
     },
-    async textReader() {
+    async textReader(language) {
+      // Like a worker: one reader, started anew for a job in another language.
+      if (reader && readerLanguage !== language.code) {
+        reader.end();
+        reader = null;
+      }
       if (!reader) {
         reader = await startTextReader(
           async (fast) => {
@@ -195,10 +201,11 @@ export function nodeEngine(choices: { plainTextReader?: boolean } = {}): NodeEng
             return new WebAssembly.Module(helperFromDisk(program));
           },
           async () => {
-            loaded.push("helper:tesseract-eng");
-            return new Uint8Array(helperFromDisk("tesseract-eng"));
+            loaded.push(`helper:${language.helper}`);
+            return new Uint8Array(helperFromDisk(language.helper));
           },
         );
+        readerLanguage = language.code;
       }
       return reader;
     },

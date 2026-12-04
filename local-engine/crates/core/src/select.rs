@@ -5,8 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use lopdf::{Document, ObjectId};
 
 use crate::error::{EngineError, Outcome};
-use crate::forms::Forms;
-use crate::merge::{assemble, take_over};
+use crate::merge::{assemble, take_over, Stated};
 use crate::options::{as_int, entries, find, opt_bool, Options};
 use crate::pages::{blank_page, copy_pages, page_copy, parse_pages, references_of, rotation, select_pages, visible_size};
 use crate::pdf::Lock;
@@ -174,8 +173,8 @@ pub struct Organize {
     next_id: u32,
     /// The pages of each file that was taken over, by the place of the file.
     taken: BTreeMap<usize, Vec<ObjectId>>,
-    /// The fields of those files that can be filled in.
-    forms: Forms,
+    /// What the catalogs of those files said: the fields that can be filled in, the layers that are shown.
+    stated: Stated,
     written: bool,
     pages: usize,
 }
@@ -213,7 +212,7 @@ impl Organize {
             result: Document::with_version("1.7"),
             next_id: 1,
             taken: BTreeMap::new(),
-            forms: Forms::default(),
+            stated: Stated::default(),
             written: false,
             pages: 0,
         })
@@ -283,7 +282,7 @@ impl Organize {
             }
             result.objects.remove(&page);
         }
-        assemble(&mut result, &pages, &[], std::mem::take(&mut self.forms), cx)?;
+        assemble(&mut result, &pages, &[], std::mem::take(&mut self.stated), cx)?;
         for (entry, &page) in self.plan.iter().zip(&pages) {
             let (Entry::Blank { rotate, .. } | Entry::Page { rotate, .. }) = entry;
             Self::rotate(&mut result, page, *rotate)?;
@@ -309,7 +308,7 @@ impl Tool for Organize {
         if self.in_place {
             self.first = Some(file);
         } else {
-            let pages = take_over(&mut self.result, &mut self.next_id, file.opened.document, &mut self.forms)?;
+            let pages = take_over(&mut self.result, &mut self.next_id, file.opened.document, &mut self.stated)?;
             self.taken.insert(index, pages);
         }
         let total = cx.expected.max(self.names.len());

@@ -223,7 +223,7 @@ A web page, a comparison, a redaction, a file made smaller, text as pages, a sca
 
 1. **East Asian text in fonts that are not part of the file**: the character tables as a file of their own, fetched only by a PDF that needs them. Step 3c. **Not built.** Such text is still neither drawn nor read, the tools say so, and Redact PDF refuses a mark on it.
 2. **The target of the pictures module** was raised from 250,000 to 255,000 bytes (limit 270,000, unchanged). The module is 251,886 bytes, unchanged in step 3c.
-3. **Text recognition ships with English at first**; other languages as files of their own, chosen in the tool. Step 3c. **English is built; other languages are not**, and the tool says that it reads English.
+3. **Text recognition ships with English at first**; other languages as files of their own, chosen in the tool. Step 3c. **English is built; other languages are not**, and the tool says that it reads English. *Decided on 4 December 2026: English only in the first version. The languages are a list of the build now: a file and one entry add a language, a choice appears in the tool by itself, and the engine is not built for it (`docs/16-two-faults-closed.md`, section 4).*
 4. **Faster drawing through SIMD instructions** is measured in step 3c and decided then. **Not measured.**
 5. **The limit of 40 million pixels for one picture** stays.
 
@@ -237,8 +237,8 @@ A web page, a comparison, a redaction, a file made smaller, text as pages, a sca
 **New from step 3c** (`docs/15-phase-3c-verification.md`, section 11, has the whole list):
 
 1. **The licence texts of the two helpers are to be compared with the files of their projects** before the application is published, and the helpers are older than what their projects publish; the look-up of their known faults was made by hand.
-2. **A form field or a remark that brings no picture of itself is neither drawn nor read** by the tools that see pages. Since step 3a, measured in step 3c. Recommended for the start of phase 4: give such a field its picture before a page is drawn, with the writer of step 3b.
-3. **Merge, Organize, Split, Extract pages and Remove pages do not carry over which layers a file hides.** Since phase 2, found in step 3c. Recommended for the start of phase 4; it changes the core module.
+2. **A form field or a remark that brings no picture of itself is neither drawn nor read** by the tools that see pages. Since step 3a, measured in step 3c. Recommended for the start of phase 4: give such a field its picture before a page is drawn, with the writer of step 3b. *Closed on 4 December 2026, before phase 4 (`docs/16-two-faults-closed.md`).*
+3. **Merge, Organize, Split, Extract pages and Remove pages do not carry over which layers a file hides.** Since phase 2, found in step 3c. Recommended for the start of phase 4; it changes the core module. *Closed on 4 December 2026, before phase 4, with the core at 298,771 bytes of its 300,000 (`docs/16-two-faults-closed.md`).*
 4. **A redaction is slow where it changes many pages or pages with large photographs**, because every changed page is drawn twice for its proof. Sharing what the two drawings need was not tried.
 5. **Compress PDF does not cut fonts down, and leaves pictures in print colours and of one bit a pixel as they are**; one worker works on a file.
 6. **The language data of the text recognition could be shipped compressed** and unpacked in the worker, so that its size on the wire does not depend on the host. To be decided with the real host.

@@ -3,7 +3,9 @@
 //! The core opens every file first: it knows the passwords, the kinds of damage and the answers
 //! a visitor gets for them, and a tool of this crate must not answer differently from the tools
 //! of the core. The renderer then reads the same file - the bytes as they came, or, for a file
-//! that was protected or had to be repaired, the document as the core has it.
+//! that was protected or had to be repaired, the document as the core has it. A file with
+//! fields or remarks that bring no picture of themselves is read with the pictures a reader
+//! would draw for them.
 
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -200,8 +202,13 @@ fn open_with_bytes(cx: &mut Context, input: InputFile, index: usize, keep: bool,
             repack(stream).map_err(|()| undrawable(&name, index))?;
         }
     }
+    // A field or a remark that brings no picture of itself is drawn by a reader as the reader
+    // sees fit. The renderer draws the pictures a file brings, so such a file is read with the
+    // pictures this engine draws for them - lent to the document while it is written out for
+    // the renderer, and taken back: what a tool writes afterwards is the file as it came.
+    let lent = paperloom_edit::looks::lend(&mut opened.document, &opened.pages);
     let mut kept: Option<Vec<u8>> = None;
-    let direct = if opened.was_protected || opened.repaired || !brotli.is_empty() {
+    let direct = if opened.was_protected || opened.repaired || !brotli.is_empty() || lent.is_some() {
         // The bytes are of no use to the renderer; unless someone wants them kept, they go
         // before the document is written out.
         if keep_bytes {
@@ -225,9 +232,13 @@ fn open_with_bytes(cx: &mut Context, input: InputFile, index: usize, keep: bool,
         Pdf::new(bytes).ok().filter(|pdf| pdf.pages().len() == pages)
     };
     let pdf = match direct {
-        Some(pdf) => pdf,
-        None => rewritten(&mut opened, &name, index)?,
+        Some(pdf) => Ok(pdf),
+        None => rewritten(&mut opened, &name, index),
     };
+    if let Some(lent) = lent {
+        lent.take_back(&mut opened.document);
+    }
+    let pdf = pdf?;
     if pdf.pages().len() != pages {
         return Err(undrawable(&name, index));
     }

@@ -611,6 +611,13 @@ pub fn select_pages(document: &mut Document, wanted: &[usize]) -> Outcome<Vec<Ob
     Ok(pages)
 }
 
+/// What a document says about its layers: which there are, and which of them a reader shows
+/// (`/OCProperties`). It stands in the catalog, so pages that go into another document leave it
+/// behind - and a layer their file keeps switched off would show.
+pub fn layers_of(document: &Document) -> Option<&Dictionary> {
+    document.dereference(document.catalog().ok()?.get(b"OCProperties").ok()?).ok()?.1.as_dict().ok()
+}
+
 /// A new document with copies of the given pages of `source` and of everything they use.
 ///
 /// Other pages are never followed, however a page may point at them: through a link, a form
@@ -637,6 +644,19 @@ pub fn copy_pages(source: &Document, pages: &[ObjectId], env: &mut Env) -> Outco
         }
     }
 
+    /// Copy what is waiting, and what that leads to.
+    fn follow(source: &Document, copy: &mut Document, seen: &mut BTreeSet<ObjectId>, waiting: &mut Vec<ObjectId>) {
+        while let Some(id) = waiting.pop() {
+            let Ok(object) = source.get_object(id) else { continue };
+            // Another page, or a node of the page tree: not part of this document.
+            if object.as_dict().is_ok_and(|dictionary| dictionary.has_type(b"Page") || dictionary.has_type(b"Pages")) {
+                continue;
+            }
+            collect(object, seen, waiting);
+            copy.objects.insert(id, object.clone());
+        }
+    }
+
     for &page in &chosen {
         let mut dictionary = self_contained_page(source, page)?;
         dictionary.remove(b"Parent");
@@ -644,15 +664,7 @@ pub fn copy_pages(source: &Document, pages: &[ObjectId], env: &mut Env) -> Outco
         collect(&page_object, &mut seen, &mut waiting);
         copy.objects.insert(page, page_object);
     }
-    while let Some(id) = waiting.pop() {
-        let Ok(object) = source.get_object(id) else { continue };
-        // Another page, or a node of the page tree: not part of this document.
-        if object.as_dict().is_ok_and(|dictionary| dictionary.has_type(b"Page") || dictionary.has_type(b"Pages")) {
-            continue;
-        }
-        collect(object, &mut seen, &mut waiting);
-        copy.objects.insert(id, object.clone());
-    }
+    follow(source, &mut copy, &mut seen, &mut waiting);
 
     // A page that is listed twice gets a second object.
     let mut used = BTreeSet::new();
@@ -675,17 +687,18 @@ pub fn copy_pages(source: &Document, pages: &[ObjectId], env: &mut Env) -> Outco
                 form.remove(b"CO");
                 let form = Object::Dictionary(form);
                 collect(&form, &mut seen, &mut waiting);
-                while let Some(id) = waiting.pop() {
-                    let Ok(object) = source.get_object(id) else { continue };
-                    if object.as_dict().is_ok_and(|dictionary| dictionary.has_type(b"Page") || dictionary.has_type(b"Pages")) {
-                        continue;
-                    }
-                    collect(object, &mut seen, &mut waiting);
-                    copy.objects.insert(id, object.clone());
-                }
+                follow(source, &mut copy, &mut seen, &mut waiting);
                 copy.catalog_mut().map_err(EngineError::internal)?.set("AcroForm", form);
             }
         }
+    }
+    // The layers: which of them a reader shows stands in the catalog, like the form. It comes
+    // along when a page has a layer - without it, a reader would show the hidden ones too.
+    if let Some(layers) = layers_of(source).filter(|layers| references_of(layers, b"OCGs", source).iter().any(|layer| copy.objects.contains_key(layer))) {
+        let layers = Object::Dictionary(layers.clone());
+        collect(&layers, &mut seen, &mut waiting);
+        follow(source, &mut copy, &mut seen, &mut waiting);
+        copy.catalog_mut().map_err(EngineError::internal)?.set("OCProperties", layers);
     }
     let identifier = new_file_id(env);
     copy.trailer.set("ID", identifier);

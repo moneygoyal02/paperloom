@@ -24,7 +24,7 @@
 // --no-control leaves it out and says so in the report).
 //
 // The report of each browser is written to the folder of the step that is being verified,
-// docs/verification/phase-3c/ (--out for another folder). The folders of earlier steps are
+// docs/verification/two-faults-closed/ (--out for another folder). The folders of earlier steps are
 // their records and are not written to again.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -50,7 +50,7 @@ function option(name, fallback) {
 const flag = (name) => process.argv.includes(`--${name}`);
 
 const wanted = option("browsers", "chrome,edge,brave").split(",").filter(Boolean);
-const target = option("out", join(projectRoot, "docs", "verification", "phase-3c"));
+const target = option("out", join(projectRoot, "docs", "verification", "two-faults-closed"));
 const port = Number(option("port", "4173"));
 const sinkPort = Number(option("sink-port", "4174"));
 const heavy = !flag("light");
@@ -641,8 +641,12 @@ const AFTER_THE_FILES = [
  */
 const WALK_WINDOW = { width: 1280, height: 720 };
 
-/** The files of the two helpers from other authors, by the names they have in public/engine. */
-const HELPER_FILES = ["qpdf", "tesseract", "tesseract-plain", "tesseract-eng"];
+/**
+ * The files of the two helpers from other authors, by the names they have in public/engine: as
+ * the manifest of the engine lists them, so that a language added to the reader of scanned
+ * pages is known here without a change.
+ */
+const HELPER_FILES = Object.keys(JSON.parse(readFileSync(join(projectRoot, "public", "engine", "manifest.json"), "utf8")).helpers);
 
 /** Where the picture of a page goes whose run failed: beside the other working files, not into the report. */
 const failures = join(projectRoot, "tests", ".tmp", "verify-failures");

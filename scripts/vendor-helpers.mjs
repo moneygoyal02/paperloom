@@ -2,11 +2,17 @@
 // the text of scanned pages, and qpdf, which arranges a PDF for fast web view. What they are and
 // where they come from is written down in scripts/engine-helpers.mjs.
 //
-//   npm run build:helpers      write the files from the packages in node_modules
+//   npm run build:helpers      write the files from the packages in node_modules, and then record
+//                              them in the manifest of the engine (scripts/build-engine.mjs --helpers)
 //   npm run check:helpers      compare what is committed with what the packages give (--check)
 //
 // `npm install`, `npm run dev` and `npm run build` do not need this: what is written here is
-// committed, like the modules of the engine.
+// committed, like the modules of the engine. Neither does it need Rust: the modules are not built.
+//
+// A language for the reader of scanned pages is added with this script and nothing else - see
+// scripts/engine-helpers.mjs. Only the file of the new language has to be on the computer: a file
+// that is committed, and is the one its checksum names, stays as it is where what it was copied
+// from is absent.
 //
 // Written:
 //   public/engine/<helper>-<checksum>.wasm|.traineddata   the programs and the language data,
@@ -41,7 +47,7 @@ function checksum(bytes) {
 function source(entry, what) {
   const path = join(projectRoot, entry.source);
   if (!existsSync(path)) {
-    throw new Error(`${entry.source} is missing (${what}). Run "npm install" - or, for the language data, scripts/setup-tools.ps1 -Tools tessdata.`);
+    throw new Error(`${entry.source} is missing (${what}). Run "npm install" - or, for language data, scripts/setup-tools.ps1 -Tools tessdata -OcrLanguages <code>.`);
   }
   const bytes = readFileSync(path);
   const found = checksum(bytes);
@@ -333,8 +339,12 @@ const written = [
 ];
 for (const helper of HELPER_FILES) {
   // When what is committed is only compared, the checksum says everything: the file it was
-  // copied from does not have to be there (the language data is not part of a package).
-  written.push({ path: join(publicFolder, helperFileName(helper)), content: checking ? null : source(helper, helper.what), sha256: helper.sha256 });
+  // copied from does not have to be there (the language data is not part of a package). The
+  // same holds when the files are written and this one is committed already: who adds a
+  // language needs the file of that language, not the files of the others.
+  const path = join(publicFolder, helperFileName(helper));
+  const stays = !checking && !existsSync(join(projectRoot, helper.source)) && existsSync(path) && checksum(readFileSync(path)) === helper.sha256;
+  written.push({ path, content: checking || stays ? null : source(helper, helper.what), sha256: helper.sha256, stays });
 }
 
 let failed = false;
@@ -350,6 +360,8 @@ for (const file of written) {
     const same = existsSync(file.path) && (typeof file.content === "string" ? readFileSync(file.path, "utf8").replaceAll("\r\n", "\n") === file.content : checksum(readFileSync(file.path)) === file.sha256);
     console.log(`[vendor-helpers] ${name}: ${same ? "as the packages give it" : "NOT what the packages give"}`);
     failed ||= !same;
+  } else if (file.stays) {
+    console.log(`[vendor-helpers] ${name}: as committed (what it was copied from is not on this computer)`);
   } else {
     writeFileSync(file.path, content);
     console.log(`[vendor-helpers] ${name}: ${content.length} bytes`);

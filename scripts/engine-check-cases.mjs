@@ -79,6 +79,10 @@ export const SAMPLES = [
   "form-drawn-by-reader.pdf",
   "form-xfa.pdf",
   "remarks.pdf",
+  // Two pages with a layer the file shows and one it keeps switched off, and a page without
+  // layers: what says which is which stands in the catalog, which pages leave behind (the
+  // same script).
+  "layers.pdf",
   // For the tools of step 3c. From the server engine's test suite: a record with a name, an
   // e-mail address, a phone and a card number and a photograph; the report in a second version
   // (two words changed, a page added); a table; and notes as plain text - with a line that has to
@@ -134,9 +138,10 @@ export const RENDER_SAMPLES = {
 /**
  * The samples that scripts/make-edit-samples.py writes: every kind of field a form can have; a
  * form whose fields have no pictures of themselves (and which exists a second time, as XFA); a
- * form in XFA only; and annotations that say what they are but not what they look like.
+ * form in XFA only; annotations that say what they are but not what they look like; and a
+ * file with a layer it shows and a layer it keeps switched off.
  */
-export const EDIT_SAMPLES = ["form-kinds.pdf", "form-drawn-by-reader.pdf", "form-xfa.pdf", "remarks.pdf"];
+export const EDIT_SAMPLES = ["form-kinds.pdf", "form-drawn-by-reader.pdf", "form-xfa.pdf", "remarks.pdf", "layers.pdf"];
 
 /** The samples that other programs protected, and that are written by scripts/make-other-writers-samples.py. */
 export const OTHER_WRITERS = ["locked-by-mupdf.pdf", "locked-by-mupdf-streams.pdf", "locked-by-mupdf-aes128.pdf", "locked-by-ghostscript.pdf", "locked-by-libreoffice.pdf"];
@@ -242,6 +247,9 @@ const DESCRIBED = [
   { id: "merge-mixed", tool: "merge-pdf", files: [file("mixed-sizes.pdf"), file("rotated.pdf"), file("form.pdf"), file("annotated.pdf")], options: {} },
   // The same form twice: every field is there twice, and the second of each gets a name of its own.
   { id: "merge-two-copies-of-a-form", tool: "merge-pdf", files: repeat("form.pdf", 2), options: {} },
+  // A layer that a file keeps switched off stays switched off in the merged file: what says so
+  // stands in the catalog of the file, which its pages leave behind.
+  { id: "merge-files-with-a-hidden-layer", tool: "merge-pdf", files: [file("layers.pdf"), file("report.pdf"), file("layers.pdf")], options: {} },
   { id: "merge-600-pages-x4", tool: "merge-pdf", files: repeat("large-600-pages.pdf", 4), options: {} },
   // Photos (JPEG, kept as they are) and a scan whose pictures are stored without compression (compressed on the way).
   { id: "merge-pictures", tool: "merge-pdf", files: [file("photos.pdf"), file("scanned.pdf")], options: {} },
@@ -304,6 +312,8 @@ const DESCRIBED = [
   },
   { id: "split-every-five", tool: "split-pdf", files: [file("mixed-sizes.pdf")], options: { mode: "fixed", every: 5 } },
   { id: "split-each-page", tool: "split-pdf", files: [file("mixed-sizes.pdf")], options: { mode: "each" } },
+  // Every part with a layer says which layers are off; the page without a layer says nothing about layers.
+  { id: "split-a-file-with-a-hidden-layer", tool: "split-pdf", files: [file("layers.pdf")], options: { mode: "each" } },
   { id: "split-600-pages-by-50", tool: "split-pdf", files: [file("large-600-pages.pdf")], options: { mode: "fixed", every: 50 } },
   // Four photos of about 2 MB each: two fit under the limit, three do not.
   { id: "split-by-size", tool: "split-pdf", files: [file("photos.pdf")], options: { mode: "size", maxSize: 4.5, sizeUnit: "MB" } },
@@ -318,6 +328,9 @@ const DESCRIBED = [
   // ------------------------------------------------------------------------- remove, extract, organize
   { id: "remove-pages", tool: "remove-pages", files: [file("mixed-sizes.pdf")], options: { pages: "2, 5-7, 12" } },
   { id: "remove-pages-with-bookmarks", tool: "remove-pages", files: [file("report.pdf")], options: { pages: "2" } },
+  { id: "remove-a-page-of-a-file-with-a-hidden-layer", tool: "remove-pages", files: [file("layers.pdf")], options: { pages: "1" } },
+  { id: "extract-pages-with-a-hidden-layer-apart", tool: "extract-pages", files: [file("layers.pdf")], options: { pages: "2, 3", separate: true } },
+  { id: "organize-files-with-a-hidden-layer", tool: "organize-pdf", files: [file("layers.pdf"), file("report.pdf")], options: { pages: [{ source: 1, page: 1 }, { source: 0, page: 2 }, { source: 0, page: 1, rotate: 90 }] } },
   { id: "remove-pages-protected", tool: "remove-pages", files: [file("locked.pdf", OPEN_PASSWORD)], options: { pages: "1" } },
   { id: "remove-every-page", tool: "remove-pages", files: [file("report.pdf")], options: { pages: "1-3" }, fails: "INVALID_OPTIONS" },
   { id: "remove-no-pages", tool: "remove-pages", files: [file("report.pdf")], options: { pages: "" }, fails: "INVALID_OPTIONS" },
@@ -512,6 +525,8 @@ const DESCRIBED = [
   { id: "png-pictures-of-every-kind", tool: "pdf-to-png", files: [file("pictures.pdf")], options: {} },
   // Annotations and form fields are part of what a page shows.
   { id: "png-annotations-and-a-form", tool: "pdf-to-png", files: [file("annotated.pdf"), file("form.pdf")], options: { quality: "screen" } },
+  // ... also where a file leaves drawing them to its reader: the pictures this engine draws for them.
+  { id: "png-fields-and-remarks-without-pictures", tool: "pdf-to-png", files: [file("form-drawn-by-reader.pdf"), file("form-kinds.pdf"), file("remarks.pdf")], options: { quality: "screen", pages: "1" } },
   { id: "png-pages-cut-and-turned", tool: "pdf-to-png", files: [file("page-boxes.pdf")], options: { quality: "screen" } },
   { id: "png-scripts", tool: "pdf-to-png", files: [file("scripts.pdf")], options: { quality: "screen" } },
   { id: "png-of-a-protected-file", tool: "pdf-to-png", files: [file("locked.pdf", OPEN_PASSWORD)], options: { quality: "screen", pages: "1" } },
@@ -542,6 +557,11 @@ const DESCRIBED = [
   { id: "txt-600-pages", tool: "pdf-to-txt", files: [file("large-600-pages.pdf")], options: { pageBreaks: "none" } },
   { id: "txt-two-files-one-protected", tool: "pdf-to-txt", files: [file("appendix.pdf"), file("locked.pdf", OPEN_PASSWORD)], options: {} },
   { id: "txt-of-a-form-and-its-fields", tool: "pdf-to-txt", files: [file("form.pdf")], options: {} },
+  // Fields and remarks that bring no picture of themselves are read as a reader shows them:
+  // what the fields hold, the words on a button, the words of a stamp.
+  { id: "txt-of-fields-and-remarks-without-pictures", tool: "pdf-to-txt", files: [file("form-drawn-by-reader.pdf"), file("form-kinds.pdf"), file("remarks.pdf")], options: {} },
+  // What a file keeps switched off is not part of its text.
+  { id: "txt-of-a-file-with-a-hidden-layer", tool: "pdf-to-txt", files: [file("layers.pdf")], options: {} },
   { id: "txt-brotli-content", tool: "pdf-to-txt", files: [file("brotli-content.pdf")], options: {}, modules: ["render", "brotli"] },
   { id: "txt-east-asian-text-is-reported", tool: "pdf-to-txt", files: [file("east-asian.pdf")], options: {} },
   { id: "txt-scan-has-no-text", tool: "pdf-to-txt", files: [file("scanned.pdf")], options: {}, fails: "NO_TEXT" },
@@ -887,6 +907,8 @@ const DESCRIBED = [
   // and a remark that was typed onto the page.
   { id: "html-of-a-form-and-its-fields", tool: "pdf-to-html", files: [file("form.pdf")], options: { mode: "layout" } },
   { id: "html-with-remarks-typed-on-the-page", tool: "pdf-to-html", files: [file("remarks.pdf")], options: { mode: "flow" } },
+  // What the fields of a form hold is in the web page, also where the form leaves drawing them to its reader.
+  { id: "html-of-a-form-drawn-by-its-reader", tool: "pdf-to-html", files: [file("form-drawn-by-reader.pdf")], options: { mode: "layout" } },
   { id: "html-needs-password", tool: "pdf-to-html", files: [file("locked.pdf")], options: {}, fails: "PASSWORD_REQUIRED" },
   { id: "html-not-a-pdf", tool: "pdf-to-html", files: [file("not-really.pdf")], options: {}, fails: "CORRUPT_FILE" },
 

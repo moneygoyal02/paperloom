@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-03T17:04:25.553Z",
+  "generated": "2026-12-04T05:26:20.818Z",
   "nativeEngine": "paperloom-core 0.1.0; paperloom-edit 0.1.0; paperloom-render 0.1.0 (hayro 0.9.0); paperloom-images 0.1.0; paperloom-fonts 0.1.0; paperloom-brotli 0.1.0; paperloom-saslprep 0.1.0",
   "bulkThreshold": 65536,
   "samples": [
@@ -219,6 +219,11 @@
       "sha256": "c314914bb541b1357f41e3d67f94c234e7263914e7beddf7ab372c97ecb5d84b"
     },
     {
+      "name": "layers.pdf",
+      "bytes": 1909,
+      "sha256": "df855d661d5a252b0de412e2c57053a5c719566c97004ae473ab7ca656cba945"
+    },
+    {
       "name": "customer-letter.pdf",
       "bytes": 61286,
       "sha256": "4080c64bef8cb0b41fa30d68f20db33d8a1c5d8e50e9c8b26624e8adefda1e8f"
@@ -286,7 +291,7 @@
           "files": 2
         },
         "notes": [],
-        "nativePeakBytes": 568278
+        "nativePeakBytes": 568302
       }
     },
     {
@@ -325,7 +330,7 @@
           "files": 3
         },
         "notes": [],
-        "nativePeakBytes": 4871135
+        "nativePeakBytes": 4871159
       }
     },
     {
@@ -365,7 +370,7 @@
           "files": 4
         },
         "notes": [],
-        "nativePeakBytes": 832418
+        "nativePeakBytes": 832442
       }
     },
     {
@@ -401,7 +406,44 @@
         "notes": [
           "Form fields with the same name in more than one file were given names of their own, so that each keeps what was filled in."
         ],
-        "nativePeakBytes": 739179
+        "nativePeakBytes": 739203
+      }
+    },
+    {
+      "id": "merge-files-with-a-hidden-layer",
+      "tool": "merge-pdf",
+      "files": [
+        {
+          "name": "layers.pdf"
+        },
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "layers.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:merge-files-with-a-hidden-layer",
+      "inputBytes": 7268,
+      "expected": {
+        "outputs": [
+          {
+            "name": "merged.pdf",
+            "size": 2460,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 9
+            },
+            "sha256": "69422f2cc9ee4a0ae9ac0c277e15e5777483cd0e6ed798889b2ab5ffdedd437d"
+          }
+        ],
+        "stats": {
+          "pages": 9,
+          "files": 3
+        },
+        "notes": [],
+        "nativePeakBytes": 607598
       }
     },
     {
@@ -441,7 +483,7 @@
           "files": 4
         },
         "notes": [],
-        "nativePeakBytes": 14137142
+        "nativePeakBytes": 14137166
       }
     },
     {
@@ -475,7 +517,7 @@
           "files": 2
         },
         "notes": [],
-        "nativePeakBytes": 31354365
+        "nativePeakBytes": 31354389
       }
     },
     {
@@ -512,7 +554,7 @@
         "notes": [
           "At least one input was protected. The merged file is not password protected - use Protect PDF to lock it."
         ],
-        "nativePeakBytes": 580175
+        "nativePeakBytes": 580199
       }
     },
     {
@@ -548,7 +590,7 @@
         "notes": [
           "At least one input was protected. The merged file is not password protected - use Protect PDF to lock it."
         ],
-        "nativePeakBytes": 568468
+        "nativePeakBytes": 568492
       }
     },
     {
@@ -584,7 +626,7 @@
         "notes": [
           "“broken-xref.pdf” had a damaged structure and was repaired automatically while being read. Check that the result is complete."
         ],
-        "nativePeakBytes": 576899
+        "nativePeakBytes": 576923
       }
     },
     {
@@ -620,7 +662,7 @@
         "notes": [
           "“truncated.pdf” had a damaged structure and was repaired automatically while being read. Check that the result is complete."
         ],
-        "nativePeakBytes": 616207
+        "nativePeakBytes": 616231
       }
     },
     {
@@ -1742,6 +1784,57 @@
       }
     },
     {
+      "id": "split-a-file-with-a-hidden-layer",
+      "tool": "split-pdf",
+      "files": [
+        {
+          "name": "layers.pdf"
+        }
+      ],
+      "options": {
+        "mode": "each"
+      },
+      "seed": "check:split-a-file-with-a-hidden-layer",
+      "inputBytes": 1909,
+      "expected": {
+        "outputs": [
+          {
+            "name": "layers-page-1.pdf",
+            "size": 898,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "e2e4efae7e9804b2e2699e07e5beae54b914f38a581670e839764272167a9296"
+          },
+          {
+            "name": "layers-page-2.pdf",
+            "size": 899,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "3f3bdcf069a5e1471f0aaf86669724a4a9feaa93104639c1076fca184dc9740e"
+          },
+          {
+            "name": "layers-page-3.pdf",
+            "size": 678,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "cc9ee48a3fa145d3a435311744ce444e2bb628f8a9fa1c8eb8ad87a3fe4057c9"
+          }
+        ],
+        "stats": {
+          "sourcePages": 3,
+          "files": 3
+        },
+        "notes": [],
+        "nativePeakBytes": 546494
+      }
+    },
+    {
       "id": "split-600-pages-by-50",
       "tool": "split-pdf",
       "files": [
@@ -2164,6 +2257,133 @@
       }
     },
     {
+      "id": "remove-a-page-of-a-file-with-a-hidden-layer",
+      "tool": "remove-pages",
+      "files": [
+        {
+          "name": "layers.pdf"
+        }
+      ],
+      "options": {
+        "pages": "1"
+      },
+      "seed": "check:remove-a-page-of-a-file-with-a-hidden-layer",
+      "inputBytes": 1909,
+      "expected": {
+        "outputs": [
+          {
+            "name": "layers-pages-removed.pdf",
+            "size": 1053,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "01b424a01e0e9f49f13168806994576a12ea5e8b87dc1f1717a68c58fb82345f"
+          }
+        ],
+        "stats": {
+          "sourcePages": 3,
+          "removed": 1,
+          "pages": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 533757
+      }
+    },
+    {
+      "id": "extract-pages-with-a-hidden-layer-apart",
+      "tool": "extract-pages",
+      "files": [
+        {
+          "name": "layers.pdf"
+        }
+      ],
+      "options": {
+        "pages": "2, 3",
+        "separate": true
+      },
+      "seed": "check:extract-pages-with-a-hidden-layer-apart",
+      "inputBytes": 1909,
+      "expected": {
+        "outputs": [
+          {
+            "name": "layers-page-2.pdf",
+            "size": 899,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "f076db87dc0d6afb283b305c33d1dc60252197f9abc567f9effb97c1fd99fe1b"
+          },
+          {
+            "name": "layers-page-3.pdf",
+            "size": 678,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "9e050b46dedb8400a3682f2857cf64b2927b584fa17c39cf53a5e3e16ca3f604"
+          }
+        ],
+        "stats": {
+          "sourcePages": 3,
+          "extracted": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 545497
+      }
+    },
+    {
+      "id": "organize-files-with-a-hidden-layer",
+      "tool": "organize-pdf",
+      "files": [
+        {
+          "name": "layers.pdf"
+        },
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "pages": [
+          {
+            "source": 1,
+            "page": 1
+          },
+          {
+            "source": 0,
+            "page": 2
+          },
+          {
+            "source": 0,
+            "page": 1,
+            "rotate": 90
+          }
+        ]
+      },
+      "seed": "check:organize-files-with-a-hidden-layer",
+      "inputBytes": 5359,
+      "expected": {
+        "outputs": [
+          {
+            "name": "layers-organized.pdf",
+            "size": 1736,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "588eba92316af5e0f076092b030892363b593ddd2a2925cdcd83f427d00908a8"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "files": 2
+        },
+        "notes": [],
+        "nativePeakBytes": 552144
+      }
+    },
+    {
       "id": "remove-pages-protected",
       "tool": "remove-pages",
       "files": [
@@ -2455,7 +2675,7 @@
           "files": 2
         },
         "notes": [],
-        "nativePeakBytes": 551297
+        "nativePeakBytes": 551321
       }
     },
     {
@@ -2502,7 +2722,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 560787
+        "nativePeakBytes": 560811
       }
     },
     {
@@ -2560,7 +2780,7 @@
           "files": 3
         },
         "notes": [],
-        "nativePeakBytes": 733404
+        "nativePeakBytes": 733428
       }
     },
     {
@@ -4716,7 +4936,7 @@
         "notes": [
           "At least one input was protected. The merged file is not password protected - use Protect PDF to lock it."
         ],
-        "nativePeakBytes": 749161
+        "nativePeakBytes": 749185
       }
     },
     {
@@ -4757,7 +4977,7 @@
           "files": 3
         },
         "notes": [],
-        "nativePeakBytes": 566670
+        "nativePeakBytes": 566694
       }
     },
     {
@@ -5272,6 +5492,92 @@
             "size": 18089,
             "sha256": "f27b56b8149ee1d234540dd07da67345f5786d90b24e855d32ecba3020964490",
             "largestDifference": 0,
+            "meanDifference": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "png-fields-and-remarks-without-pictures",
+      "tool": "pdf-to-png",
+      "files": [
+        {
+          "name": "form-drawn-by-reader.pdf"
+        },
+        {
+          "name": "form-kinds.pdf"
+        },
+        {
+          "name": "remarks.pdf"
+        }
+      ],
+      "options": {
+        "quality": "screen",
+        "pages": "1"
+      },
+      "pictures": true,
+      "seed": "check:png-fields-and-remarks-without-pictures",
+      "inputBytes": 14495,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-drawn-by-reader-page-01.png",
+            "size": 14321,
+            "mime": "image/png",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 1
+            },
+            "sha256": "45a8895b99339d93c23a5987a8384ee65ee0addc4a3f66b0cf07c9c3f58fa78d"
+          },
+          {
+            "name": "form-kinds-page-01.png",
+            "size": 29223,
+            "mime": "image/png",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 1
+            },
+            "sha256": "6a3b0731131947900840cc08745ccc9c84c92ad7112683f3eb860186afc04939"
+          },
+          {
+            "name": "remarks-page-01.png",
+            "size": 30310,
+            "mime": "image/png",
+            "facts": {
+              "width": 794,
+              "height": 1123,
+              "page": 1
+            },
+            "sha256": "4417a56024bfaa6e3fcb8388113f5d03ed3f409193b87be406657267da37f5d0"
+          }
+        ],
+        "stats": {
+          "images": 3,
+          "mode": "pages",
+          "dpi": 96
+        },
+        "notes": [],
+        "nativePeakBytes": 4733106,
+        "native": [
+          {
+            "size": 14321,
+            "sha256": "45a8895b99339d93c23a5987a8384ee65ee0addc4a3f66b0cf07c9c3f58fa78d",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 29223,
+            "sha256": "6a3b0731131947900840cc08745ccc9c84c92ad7112683f3eb860186afc04939",
+            "largestDifference": 0,
+            "meanDifference": 0
+          },
+          {
+            "size": 30310,
+            "sha256": "67f5c3e85de18f503c6ed05594384a26b63439540737949e15e84bc162be7a37",
+            "largestDifference": 1,
             "meanDifference": 0
           }
         ]
@@ -6635,6 +6941,102 @@
         },
         "notes": [],
         "nativePeakBytes": 144679
+      }
+    },
+    {
+      "id": "txt-of-fields-and-remarks-without-pictures",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "form-drawn-by-reader.pdf"
+        },
+        {
+          "name": "form-kinds.pdf"
+        },
+        {
+          "name": "remarks.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:txt-of-fields-and-remarks-without-pictures",
+      "inputBytes": 14495,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-drawn-by-reader.txt",
+            "size": 158,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 1,
+              "characters": 142,
+              "ocrPages": 0
+            },
+            "sha256": "c243395fa1f962fb8a062f808b428d73ae23f3bbe44a0b354fa4ebf711f41164"
+          },
+          {
+            "name": "form-kinds.txt",
+            "size": 333,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 2,
+              "characters": 300,
+              "ocrPages": 0
+            },
+            "sha256": "438de518f3207a99b46871cb5124c7246d2c2bd634b65fc630c49cc14cadd282"
+          },
+          {
+            "name": "remarks.txt",
+            "size": 228,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 1,
+              "characters": 212,
+              "ocrPages": 0
+            },
+            "sha256": "3ceea099993a660dc2dfedc05f77277d979eef55c3ded06d1c78948529a24898"
+          }
+        ],
+        "stats": {
+          "characters": 212,
+          "ocrPages": 0,
+          "files": 3
+        },
+        "notes": [],
+        "nativePeakBytes": 897691
+      }
+    },
+    {
+      "id": "txt-of-a-file-with-a-hidden-layer",
+      "tool": "pdf-to-txt",
+      "files": [
+        {
+          "name": "layers.pdf"
+        }
+      ],
+      "options": {},
+      "seed": "check:txt-of-a-file-with-a-hidden-layer",
+      "inputBytes": 1909,
+      "expected": {
+        "outputs": [
+          {
+            "name": "layers.txt",
+            "size": 157,
+            "mime": "text/plain",
+            "facts": {
+              "pages": 3,
+              "characters": 107,
+              "ocrPages": 0
+            },
+            "sha256": "0bfd73692ed28c6e0c4efeabcab642af1acf966ac4634fa22c51184e17b9b076"
+          }
+        ],
+        "stats": {
+          "characters": 107,
+          "ocrPages": 0,
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 125090
       }
     },
     {
@@ -9927,12 +10329,12 @@
         "outputs": [
           {
             "name": "form-kinds-filled.pdf",
-            "size": 6829,
+            "size": 7159,
             "mime": "application/pdf",
             "facts": {
               "pages": 2
             },
-            "sha256": "95e347a260b1b170a0080ba20b8deda38285c59cac19687c7ad2cb727f3539de"
+            "sha256": "5bf6c01a71eaeb1e8988b41e504b5b2f1eaded76c36bd2625cf238b80f72509a"
           }
         ],
         "stats": {
@@ -9945,7 +10347,7 @@
           "1 read-only field could not be changed.",
           "The form was flattened: the values are now part of the page and can no longer be edited."
         ],
-        "nativePeakBytes": 609071
+        "nativePeakBytes": 612020
       }
     },
     {
@@ -10052,12 +10454,12 @@
         "outputs": [
           {
             "name": "form-drawn-by-reader-filled.pdf",
-            "size": 1796,
+            "size": 1913,
             "mime": "application/pdf",
             "facts": {
               "pages": 1
             },
-            "sha256": "326b722376f87ebc816cc9b423e297b56dff3af32eeecb3c20309aa86ffae45f"
+            "sha256": "359955593eb21f049a24974cf114735745a52cc8942f4f8407a99ebe24ff5ea2"
           }
         ],
         "stats": {
@@ -10067,7 +10469,7 @@
           "flattened": false
         },
         "notes": [],
-        "nativePeakBytes": 566621
+        "nativePeakBytes": 570336
       }
     },
     {
@@ -10300,14 +10702,14 @@
           },
           {
             "name": "form-kinds-flattened.pdf",
-            "size": 2757,
+            "size": 4951,
             "mime": "application/pdf",
             "facts": {
               "pages": 2,
               "annotations": 0,
               "formFields": 23
             },
-            "sha256": "1f5666a1303ce5410b8da71da748629c49295c0bc9cb317b3300319abc85c5d4"
+            "sha256": "4a2e337d52fe4a0bc4ec15d7b91ee87311470cac8343b776e57b56704d849f70"
           }
         ],
         "stats": {
@@ -10319,7 +10721,7 @@
         "notes": [
           "Nothing to flatten, so left out of the result: report.pdf"
         ],
-        "nativePeakBytes": 552936
+        "nativePeakBytes": 578479
       }
     },
     {
@@ -10391,7 +10793,7 @@
           "rasterized": false
         },
         "notes": [],
-        "nativePeakBytes": 536831
+        "nativePeakBytes": 536825
       }
     },
     {
@@ -10900,7 +11302,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 163923
+        "nativePeakBytes": 163225
       }
     },
     {
@@ -10932,7 +11334,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 162383
+        "nativePeakBytes": 162289
       }
     },
     {
@@ -10964,7 +11366,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 364739
+        "nativePeakBytes": 364763
       }
     },
     {
@@ -10996,7 +11398,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 224314
+        "nativePeakBytes": 224338
       }
     },
     {
@@ -11028,7 +11430,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 3537060
+        "nativePeakBytes": 3537084
       }
     },
     {
@@ -11060,7 +11462,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 221683
+        "nativePeakBytes": 218708
       }
     },
     {
@@ -11092,7 +11494,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 504745
+        "nativePeakBytes": 374954
       }
     },
     {
@@ -11125,7 +11527,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 364206
+        "nativePeakBytes": 364230
       }
     },
     {
@@ -11158,7 +11560,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 4855912,
+        "nativePeakBytes": 4855936,
         "native": [
           {
             "size": 351856,
@@ -11199,7 +11601,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 28137509,
+        "nativePeakBytes": 28064417,
         "native": [
           {
             "size": 111844,
@@ -11284,7 +11686,7 @@
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 242683
+        "nativePeakBytes": 242707
       }
     },
     {
@@ -11304,19 +11706,51 @@
         "outputs": [
           {
             "name": "remarks.html",
-            "size": 917,
+            "size": 935,
             "mime": "text/html",
             "facts": {
               "pages": 1
             },
-            "sha256": "93b8edafca23e99a32994c91bdd0a4b5f5e8f7d93ecb60a068530e09a9de37d1"
+            "sha256": "060825c83cf61c3d1a649398c4dbf9868c280256039ea345d4f62dfa82e2caef"
           }
         ],
         "stats": {
           "files": 1
         },
         "notes": [],
-        "nativePeakBytes": 233251
+        "nativePeakBytes": 721970
+      }
+    },
+    {
+      "id": "html-of-a-form-drawn-by-its-reader",
+      "tool": "pdf-to-html",
+      "files": [
+        {
+          "name": "form-drawn-by-reader.pdf"
+        }
+      ],
+      "options": {
+        "mode": "layout"
+      },
+      "seed": "check:html-of-a-form-drawn-by-its-reader",
+      "inputBytes": 1813,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-drawn-by-reader.html",
+            "size": 1511,
+            "mime": "text/html",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "c464285ad0e96d83bc1e6e743096b2df3d13040b7a181ba298f66ef62f74eec8"
+          }
+        ],
+        "stats": {
+          "files": 1
+        },
+        "notes": [],
+        "nativePeakBytes": 585470
       }
     },
     {

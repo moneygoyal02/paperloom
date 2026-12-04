@@ -253,9 +253,9 @@ What `out/engine/` holds, and when a browser fetches it:
 
 | File | Size, compressed at the highest Brotli setting | Fetched |
 | --- | ---: | --- |
-| `core-<checksum>.wasm` | 0.298 MB | by the first task of a tool that neither puts something on pages nor has to see them: the 16 tools of phase 2, and Crop PDF by frame or fixed margins |
-| `edit-<checksum>.wasm` | 0.356 MB (1.1 MB as it is) | instead of the core, by the first task of a tool that puts something on pages: the editor and its seven tools, Fill PDF forms, Flatten PDF, TXT to PDF. It holds the core |
-| `render-<checksum>.wasm` | 1.58 MB (5.6 MB as it is) | instead of either, by the first task that has to see the pages: PDF to JPG, PDF to PNG, PDF to TXT, PDF to HTML, Crop PDF with automatic margins, a mark that follows the lines of the text or a phrase that is looked for, Flatten PDF when it turns pages into pictures, Compress PDF, Optimize PDF, Compare PDF, Redact PDF and the eraser of an editor. It holds the core and the tools of the module above |
+| `core-<checksum>.wasm` | 0.299 MB | by the first task of a tool that neither puts something on pages nor has to see them: the 16 tools of phase 2, and Crop PDF by frame or fixed margins |
+| `edit-<checksum>.wasm` | 0.358 MB (1.1 MB as it is) | instead of the core, by the first task of a tool that puts something on pages: the editor and its seven tools, Fill PDF forms, Flatten PDF, TXT to PDF. It holds the core |
+| `render-<checksum>.wasm` | 1.59 MB (5.7 MB as it is) | instead of either, by the first task that has to see the pages: PDF to JPG, PDF to PNG, PDF to TXT, PDF to HTML, Crop PDF with automatic margins, a mark that follows the lines of the text or a phrase that is looked for, Flatten PDF when it turns pages into pictures, Compress PDF, Optimize PDF, Compare PDF, Redact PDF and the eraser of an editor. It holds the core and the tools of the module above |
 | `images-<checksum>.wasm` | 0.252 MB | by the first picture that is not a JPEG |
 | `fonts-<checksum>.wasm` | 0.060 MB | by the first text outside the Latin alphabet, with one of the font files |
 | `brotli-<checksum>.wasm` | 0.059 MB | by the first file whose streams are compressed with Brotli |
@@ -264,7 +264,7 @@ What `out/engine/` holds, and when a browser fetches it:
 | `DroidSansFallback-<checksum>.ttf` | 1.32 MB | by text in Chinese, Japanese or Korean |
 | `qpdf-<checksum>.wasm` | 0.355 MB (1.3 MB as it is) | by the first file that Optimize PDF is to arrange for fast web view. qpdf, a program from other authors |
 | `tesseract-<checksum>.wasm`, `tesseract-plain-<checksum>.wasm` | 0.569 and 0.564 MB (1.8 MB each as they are) | one of the two, by the first page without text of its own when PDF to TXT is asked to recognise text: the first in a browser that has the SIMD instructions of WebAssembly, the second in one that has not. Tesseract, a program from other authors |
-| `tesseract-eng-<checksum>.traineddata` | 1.63 MB (4.11 MB as it is) | together with it: what Tesseract has learned about English |
+| `tesseract-eng-<checksum>.traineddata` | 1.63 MB (4.11 MB as it is) | together with it: what Tesseract has learned about English, the one language of this build ("A language for the text recognition", below) |
 | `manifest.json`, `FONT-LICENSES.txt`, `THIRD-PARTY-LICENSES.txt`, `HELPER-LICENSES.txt` | | never by a page; the terms page links to the three licence files |
 
 Things a host has to do right, none of which has been checked on a real host yet (`docs/11-phase-2b-verification.md`, section 10; `docs/13-phase-3a-verification.md`, section 11; `docs/14-phase-3b-verification.md`, section 11; `docs/15-phase-3c-verification.md`, section 11):
@@ -272,7 +272,7 @@ Things a host has to do right, none of which has been checked on a real host yet
 - Send the headers. On a host that cannot (plain file storage), pages still carry their own policy, but the engine's worker is then protected by the lock-down alone.
 - Label `.wasm` files as `application/wasm`. Without it the engine still loads, more slowly.
 - Serve `.ttf` files. Their label does not matter: the worker reads them as bytes and compares them with their checksum.
-- Compress, `.wasm` and `.ttf` included. The core module is 0.298 MB at the highest Brotli setting; the test server, which compresses while it serves as hosts do (Brotli setting 9), sent 0.332 MB. For the module of the tools that put something on pages the two figures are 0.356 and 0.401 MB, for the module that draws pages 1.58 and 1.79 MB - and 5.6 MB from a host that does not compress `.wasm` files, or leaves large files as they are. The font files are 0.46 MB each and 3.56 MB as they are; a host that compresses them sends 0.19 MB and 1.32 MB.
+- Compress, `.wasm` and `.ttf` included. The core module is 0.299 MB at the highest Brotli setting; the test server, which compresses while it serves as hosts do (Brotli setting 9), sends 0.333 MB. For the module of the tools that put something on pages the two figures are 0.358 and 0.403 MB, for the module that draws pages 1.59 and 1.80 MB - and 5.7 MB from a host that does not compress `.wasm` files, or leaves large files as they are. The font files are 0.46 MB each and 3.56 MB as they are; a host that compresses them sends 0.19 MB and 1.32 MB.
 - **Compress the language data of the text recognition, `.traineddata`.** It is 4.11 MB as it is and 1.63 MB compressed, and it is the largest file a visitor can be made to fetch. Hosts decide what they compress by the kind of a file, and this ending has no kind that a host knows: the test server of this project sends it whole, and so will a host that is not told otherwise. Where the host lets a file be given a content type that it compresses, give it one - the worker reads the file as bytes and compares it with its checksum, so its label does not matter. Where it does not, the file can be shipped compressed and unpacked in the worker; that is not built (`docs/15-phase-3c-verification.md`, section 11). The tool tells a visitor that it fetches "a few megabytes" the first time, which is true either way.
 - Serve `/tools` for `tools.html`. Cloudflare Pages and Netlify do; `vercel.json` asks Vercel to.
 - `Connection-Allowlist: (response-origin)` makes Chromium 152 and later refuse every connection to another origin, links included. The site has no such link. If one is ever added, it has to be allowed in that header (`scripts/harden-static.ts`).
@@ -284,4 +284,37 @@ Two things to know when building:
 
 To look at the build locally with the same headers: `npm run serve:static`, then http://localhost:4173.
 
-The sample files of the engine check (23 MB) are part of a build only while `public/check-samples/` exists. `npm run check:prepare` creates that folder from `tests/engine/reference/`; it is needed for a build that is to be verified, as in steps 2a, 2b, 3a, 3b and 3c. A build for visitors does not need the samples: delete `public/check-samples/` before making one.
+The sample files of the engine check (23 MB) are part of a build only while `public/check-samples/` exists. `npm run check:prepare` creates that folder from `tests/engine/reference/`; it is needed for a build that is to be verified, as in steps 2a, 2b, 3a, 3b and 3c and in the step after them. A build for visitors does not need the samples: delete `public/check-samples/` before making one.
+
+### A language for the text recognition
+
+The first version reads English and nothing else, and the switch of PDF to TXT says so (decided on 4 December 2026: `docs/16-two-faults-closed.md`, section 4). The languages are a list of the build. A language is added to that list with a file and one entry; the engine is not built for it, and its modules stay the files they are.
+
+1. **Fetch the language data.** `pwsh scripts/setup-tools.ps1 -Tools tessdata -OcrLanguages deu` writes `tools/tessdata/deu.traineddata`: the file of [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast), the kind the English data is, under the Apache License 2.0. The codes are Tesseract's - `deu`, `fra`, `spa`, `ita`, `hin`.
+2. **Add one entry** to `HELPER_FILES` in `scripts/engine-helpers.mjs`, after the entry of English. The first entry with a `language` is the language of a task that names none.
+
+   ```js
+   {
+     name: "tesseract-deu",
+     extension: "traineddata",
+     source: "tools/tessdata/deu.traineddata",
+     // PowerShell: (Get-FileHash tools\tessdata\deu.traineddata -Algorithm SHA256).Hash.ToLower()
+     sha256: "19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d",
+     what: "what Tesseract has learned about German text (tessdata_fast)",
+     language: { code: "deu", name: "German" },
+   },
+   ```
+
+3. **`npm run build:helpers`.** It copies the file to `public/engine/` under a name that carries its checksum and records it in `public/engine/manifest.json` and `src/engine/generated/manifest.ts`. It needs Node and nothing else: no Rust, and not the files the other languages were once copied from.
+4. **Name the file** in `public/engine/HELPER-LICENSES.txt`, where the English data is named, and tell the two tests that hold the decision of the first version: `tests/engine/registry.test.ts` ("text recognition reads the languages of the build") and the sentence the browser test looks for in `tests/ui/smoke.mjs` ("reads English only").
+5. `npm run test:local`, `npm run build:static`, and commit: the new file in `public/engine/`, the two manifest files, the entry.
+
+What follows by itself: the switch says "It reads the language you choose", and a choice "Language of the scanned pages" stands below it once it is on; a task fetches the data of the language it reads in, and of no other; a task that asks for a language the build has no data for is refused before anything is fetched; the checks of the static build, the engine check and the desktop verification take the files from the manifest.
+
+What is to be looked at with a new language:
+
+- **Size.** A visitor fetches the data of a language once: German is 1.53 MB as it is and 0.75 MB compressed, English 4.11 and 1.63 MB - where the host compresses `.traineddata` (above).
+- **Memory.** The estimate for a scanned page (`src/engine/limits.ts`) was measured with the English data. Languages with far larger data - Chinese, Japanese - are to be measured before they are shipped (`node scripts/measure-engine-memory.mjs`).
+- **One language for a task.** Tesseract can read a page in two languages at once; the tool does not offer that.
+
+Done once with German, in a copy of the project that was deleted afterwards - without Rust on the computer and without the English file the data was copied from: five lines of German with umlauts were read exactly, in Node and in Chrome, where the same page read as English gave none of them; the English data was not fetched for the German task; and the seven modules were the same files before and after. The record is `docs/verification/two-faults-closed/second-language-check.json`.

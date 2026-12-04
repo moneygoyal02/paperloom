@@ -21,6 +21,7 @@ import { test } from "node:test";
 
 import { knownFailure } from "../../src/engine/failures";
 import { decodeBase64, mostPixels, runJob, takeInlinePictures } from "../../src/engine/jobs";
+import { ocrLanguageNames, ocrLanguages } from "../../src/engine/languages";
 import { ENGINE_TOOLS, engineKindOf, needsPages, type JobRequest, type JobResult } from "../../src/engine/protocol";
 import { nodeEngine, PROJECT_ROOT, readCheckManifest, sampleFile, sha256, type CheckCase } from "./node-host";
 
@@ -158,6 +159,21 @@ test("the helpers from other authors are named by the cases that need them, and 
   }
   // Cases that say they need none: one that asks for recognition and has text on every page, and one that optimizes without fast web view.
   assert.ok(manifest.cases.filter((entry) => entry.helpers?.length === 0).length >= 2);
+});
+
+test("recognition in a language this build has no data for is refused before anything is fetched or read", async () => {
+  const fresh = nodeEngine();
+  const scan = manifest.cases.find((entry) => !entry.fails && entry.helpers?.includes("tesseract"));
+  assert.ok(scan, "the reference has a case that reads scanned pages");
+  // "zzz" is no language Tesseract has data for, and never will be.
+  await assert.rejects(
+    runJob({ ...request(scan), options: { ...scan.options, ocrLanguage: "zzz" } }, fresh.host),
+    (error: unknown) => knownFailure(error)?.code === "INVALID_OPTIONS" && (knownFailure(error)?.message ?? "").includes(`reads ${ocrLanguageNames()} in this application`),
+  );
+  assert.deepEqual(fresh.loaded, [], "no module and no helper was fetched for it");
+  // The first language of the build, named, is the language a job gets that names none: the same text.
+  const named = await runJob({ ...request(scan), options: { ...scan.options, ocrLanguage: ocrLanguages[0].code } }, engine.host);
+  await compare(scan, named);
 });
 
 test("the build of Tesseract for browsers without SIMD instructions reads what the other build reads", () => {

@@ -1,0 +1,595 @@
+{
+  "what": "What MuPDF and qpdf make of the results of Merge PDF, Split PDF, Extract pages, Remove pages and Organize PDF on a file with a hidden layer (scripts/experiments/layers-second-reader.py).",
+  "readers": "PyMuPDF 2.2 (MuPDF 1.28.6), pikepdf 10.18.3 (qpdf 12.4.2)",
+  "engine": "the native build of local-engine, whose results the WebAssembly build has to give byte for byte (tests/engine/reference)",
+  "sample": {
+    "asItIs": {
+      "catalog": {
+        "statement": true,
+        "layers": [
+          "Final wording",
+          "Draft remarks"
+        ],
+        "switchedOff": [
+          "Draft remarks"
+        ],
+        "listedForAReader": 2,
+        "qpdfProblems": []
+      },
+      "offeredByMuPDF": [
+        {
+          "name": "Final wording",
+          "on": true
+        },
+        {
+          "name": "Draft remarks",
+          "on": false
+        }
+      ],
+      "pages": [
+        {
+          "text": [
+            "Page 1 of the plan",
+            "Final wording of page 1"
+          ],
+          "redPixels": 0
+        },
+        {
+          "text": [
+            "Page 2 of the plan",
+            "Final wording of page 2"
+          ],
+          "redPixels": 0
+        },
+        {
+          "text": [
+            "Page 3 has no layer"
+          ],
+          "redPixels": 0
+        }
+      ]
+    },
+    "withoutWhatItSaysAboutLayers": {
+      "catalog": {
+        "statement": false,
+        "layers": [],
+        "switchedOff": [],
+        "qpdfProblems": []
+      },
+      "offeredByMuPDF": [],
+      "pages": [
+        {
+          "text": [
+            "Page 1 of the plan",
+            "Final wording of page 1",
+            "Draft remark on page 1: not for release"
+          ],
+          "redPixels": 339
+        },
+        {
+          "text": [
+            "Page 2 of the plan",
+            "Final wording of page 2",
+            "Draft remark on page 2: not for release"
+          ],
+          "redPixels": 343
+        },
+        {
+          "text": [
+            "Page 3 has no layer"
+          ],
+          "redPixels": 0
+        }
+      ]
+    }
+  },
+  "jobs": {
+    "merge-files-with-a-hidden-layer": {
+      "tool": "merge-pdf",
+      "files": [
+        "layers.pdf",
+        "report.pdf",
+        "layers.pdf"
+      ],
+      "options": {},
+      "results": {
+        "merged.pdf": {
+          "catalog": {
+            "statement": true,
+            "layers": [
+              "Final wording",
+              "Draft remarks",
+              "Final wording",
+              "Draft remarks"
+            ],
+            "switchedOff": [
+              "Draft remarks",
+              "Draft remarks"
+            ],
+            "listedForAReader": 4,
+            "qpdfProblems": []
+          },
+          "offeredByMuPDF": [
+            {
+              "name": "Final wording",
+              "on": true
+            },
+            {
+              "name": "Draft remarks",
+              "on": false
+            },
+            {
+              "name": "Final wording",
+              "on": true
+            },
+            {
+              "name": "Draft remarks",
+              "on": false
+            }
+          ],
+          "pages": [
+            {
+              "text": [
+                "Page 1 of the plan",
+                "Final wording of page 1"
+              ],
+              "redPixels": 0
+            },
+            {
+              "text": [
+                "Page 2 of the plan",
+                "Final wording of page 2"
+              ],
+              "redPixels": 0
+            },
+            {
+              "text": [
+                "Page 3 has no layer"
+              ],
+              "redPixels": 0
+            },
+            {
+              "text": [
+                "Alpha page 1",
+                "Paperloom keeps every document tidy. Quarterly revenue grew by twelve percent while",
+                "costs stayed flat. The committee approved the proposal after a short discussion and asked",
+                "for a follow-up report in March."
+              ],
+              "redPixels": 0
+            },
+            {
+              "text": [
+                "Alpha page 2",
+                "Paperloom keeps every document tidy. Quarterly revenue grew by twelve percent while",
+                "costs stayed flat. The committee approved the proposal after a short discussion and asked",
+                "for a follow-up report in March."
+              ],
+              "redPixels": 0
+            },
+            {
+              "text": [
+                "Alpha page 3",
+                "Paperloom keeps every document tidy. Quarterly revenue grew by twelve percent while",
+                "costs stayed flat. The committee approved the proposal after a short discussion and asked",
+                "for a follow-up report in March."
+              ],
+              "redPixels": 0
+            },
+            {
+              "text": [
+                "Page 1 of the plan",
+                "Final wording of page 1"
+              ],
+              "redPixels": 0
+            },
+            {
+              "text": [
+                "Page 2 of the plan",
+                "Final wording of page 2"
+              ],
+              "redPixels": 0
+            },
+            {
+              "text": [
+                "Page 3 has no layer"
+              ],
+              "redPixels": 0
+            }
+          ]
+        }
+      }
+    },
+    "split-a-file-with-a-hidden-layer": {
+      "tool": "split-pdf",
+      "files": [
+        "layers.pdf"
+      ],
+      "options": {
+        "mode": "each"
+      },
+      "results": {
+        "layers-page-1.pdf": {
+          "catalog": {
+            "statement": true,
+            "layers": [
+              "Final wording",
+              "Draft remarks"
+            ],
+            "switchedOff": [
+              "Draft remarks"
+            ],
+            "listedForAReader": 2,
+            "qpdfProblems": []
+          },
+          "offeredByMuPDF": [
+            {
+              "name": "Final wording",
+              "on": true
+            },
+            {
+              "name": "Draft remarks",
+              "on": false
+            }
+          ],
+          "pages": [
+            {
+              "text": [
+                "Page 1 of the plan",
+                "Final wording of page 1"
+              ],
+              "redPixels": 0
+            }
+          ]
+        },
+        "layers-page-2.pdf": {
+          "catalog": {
+            "statement": true,
+            "layers": [
+              "Final wording",
+              "Draft remarks"
+            ],
+            "switchedOff": [
+              "Draft remarks"
+            ],
+            "listedForAReader": 2,
+            "qpdfProblems": []
+          },
+          "offeredByMuPDF": [
+            {
+              "name": "Final wording",
+              "on": true
+            },
+            {
+              "name": "Draft remarks",
+              "on": false
+            }
+          ],
+          "pages": [
+            {
+              "text": [
+                "Page 2 of the plan",
+                "Final wording of page 2"
+              ],
+              "redPixels": 0
+            }
+          ]
+        },
+        "layers-page-3.pdf": {
+          "catalog": {
+            "statement": false,
+            "layers": [],
+            "switchedOff": [],
+            "qpdfProblems": []
+          },
+          "offeredByMuPDF": [],
+          "pages": [
+            {
+              "text": [
+                "Page 3 has no layer"
+              ],
+              "redPixels": 0
+            }
+          ]
+        }
+      }
+    },
+    "remove-a-page-of-a-file-with-a-hidden-layer": {
+      "tool": "remove-pages",
+      "files": [
+        "layers.pdf"
+      ],
+      "options": {
+        "pages": "1"
+      },
+      "results": {
+        "layers-pages-removed.pdf": {
+          "catalog": {
+            "statement": true,
+            "layers": [
+              "Final wording",
+              "Draft remarks"
+            ],
+            "switchedOff": [
+              "Draft remarks"
+            ],
+            "listedForAReader": 2,
+            "qpdfProblems": []
+          },
+          "offeredByMuPDF": [
+            {
+              "name": "Final wording",
+              "on": true
+            },
+            {
+              "name": "Draft remarks",
+              "on": false
+            }
+          ],
+          "pages": [
+            {
+              "text": [
+                "Page 2 of the plan",
+                "Final wording of page 2"
+              ],
+              "redPixels": 0
+            },
+            {
+              "text": [
+                "Page 3 has no layer"
+              ],
+              "redPixels": 0
+            }
+          ]
+        }
+      }
+    },
+    "extract-pages-with-a-hidden-layer-apart": {
+      "tool": "extract-pages",
+      "files": [
+        "layers.pdf"
+      ],
+      "options": {
+        "pages": "2, 3",
+        "separate": true
+      },
+      "results": {
+        "layers-page-2.pdf": {
+          "catalog": {
+            "statement": true,
+            "layers": [
+              "Final wording",
+              "Draft remarks"
+            ],
+            "switchedOff": [
+              "Draft remarks"
+            ],
+            "listedForAReader": 2,
+            "qpdfProblems": []
+          },
+          "offeredByMuPDF": [
+            {
+              "name": "Final wording",
+              "on": true
+            },
+            {
+              "name": "Draft remarks",
+              "on": false
+            }
+          ],
+          "pages": [
+            {
+              "text": [
+                "Page 2 of the plan",
+                "Final wording of page 2"
+              ],
+              "redPixels": 0
+            }
+          ]
+        },
+        "layers-page-3.pdf": {
+          "catalog": {
+            "statement": false,
+            "layers": [],
+            "switchedOff": [],
+            "qpdfProblems": []
+          },
+          "offeredByMuPDF": [],
+          "pages": [
+            {
+              "text": [
+                "Page 3 has no layer"
+              ],
+              "redPixels": 0
+            }
+          ]
+        }
+      }
+    },
+    "extract-pages-with-a-hidden-layer-into-one-file": {
+      "tool": "extract-pages",
+      "files": [
+        "layers.pdf"
+      ],
+      "options": {
+        "pages": "2, 3"
+      },
+      "results": {
+        "layers-extracted.pdf": {
+          "catalog": {
+            "statement": true,
+            "layers": [
+              "Final wording",
+              "Draft remarks"
+            ],
+            "switchedOff": [
+              "Draft remarks"
+            ],
+            "listedForAReader": 2,
+            "qpdfProblems": []
+          },
+          "offeredByMuPDF": [
+            {
+              "name": "Final wording",
+              "on": true
+            },
+            {
+              "name": "Draft remarks",
+              "on": false
+            }
+          ],
+          "pages": [
+            {
+              "text": [
+                "Page 2 of the plan",
+                "Final wording of page 2"
+              ],
+              "redPixels": 0
+            },
+            {
+              "text": [
+                "Page 3 has no layer"
+              ],
+              "redPixels": 0
+            }
+          ]
+        }
+      }
+    },
+    "organize-files-with-a-hidden-layer": {
+      "tool": "organize-pdf",
+      "files": [
+        "layers.pdf",
+        "report.pdf"
+      ],
+      "options": {
+        "pages": [
+          {
+            "source": 1,
+            "page": 1
+          },
+          {
+            "source": 0,
+            "page": 2
+          },
+          {
+            "source": 0,
+            "page": 1,
+            "rotate": 90
+          }
+        ]
+      },
+      "results": {
+        "layers-organized.pdf": {
+          "catalog": {
+            "statement": true,
+            "layers": [
+              "Final wording",
+              "Draft remarks"
+            ],
+            "switchedOff": [
+              "Draft remarks"
+            ],
+            "listedForAReader": 2,
+            "qpdfProblems": []
+          },
+          "offeredByMuPDF": [
+            {
+              "name": "Final wording",
+              "on": true
+            },
+            {
+              "name": "Draft remarks",
+              "on": false
+            }
+          ],
+          "pages": [
+            {
+              "text": [
+                "Alpha page 1",
+                "Paperloom keeps every document tidy. Quarterly revenue grew by twelve percent while",
+                "costs stayed flat. The committee approved the proposal after a short discussion and asked",
+                "for a follow-up report in March."
+              ],
+              "redPixels": 0
+            },
+            {
+              "text": [
+                "Page 2 of the plan",
+                "Final wording of page 2"
+              ],
+              "redPixels": 0
+            },
+            {
+              "text": [
+                "Page 1 of the plan",
+                "Final wording of page 1"
+              ],
+              "redPixels": 0
+            }
+          ]
+        }
+      }
+    },
+    "organize-within-a-file-with-a-hidden-layer": {
+      "tool": "organize-pdf",
+      "files": [
+        "layers.pdf"
+      ],
+      "options": {
+        "pages": [
+          {
+            "source": 0,
+            "page": 2
+          },
+          {
+            "source": 0,
+            "page": 1
+          }
+        ]
+      },
+      "results": {
+        "layers-organized.pdf": {
+          "catalog": {
+            "statement": true,
+            "layers": [
+              "Final wording",
+              "Draft remarks"
+            ],
+            "switchedOff": [
+              "Draft remarks"
+            ],
+            "listedForAReader": 2,
+            "qpdfProblems": []
+          },
+          "offeredByMuPDF": [
+            {
+              "name": "Final wording",
+              "on": true
+            },
+            {
+              "name": "Draft remarks",
+              "on": false
+            }
+          ],
+          "pages": [
+            {
+              "text": [
+                "Page 2 of the plan",
+                "Final wording of page 2"
+              ],
+              "redPixels": 0
+            },
+            {
+              "text": [
+                "Page 1 of the plan",
+                "Final wording of page 1"
+              ],
+              "redPixels": 0
+            }
+          ]
+        }
+      }
+    }
+  },
+  "verdict": "as expected"
+}

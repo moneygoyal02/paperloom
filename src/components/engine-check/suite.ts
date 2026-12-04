@@ -12,6 +12,7 @@
  */
 import { EngineClient } from "@/engine/client";
 import { ENGINE_MANIFEST, type EngineHelperName } from "@/engine/generated/manifest";
+import { ocrLanguages } from "@/engine/languages";
 import {
   applyLearnedLimit,
   assess,
@@ -577,24 +578,27 @@ const loading: SectionRun = async (context, record) => {
 
     const notNeeded = await runCase(context, helped, context.samples.find("txt-recognition-asked-for-and-not-needed"));
     record.expect("Recognising text that is asked for and not needed - every page has its text - fetches nothing", notNeeded.metrics.modulesLoaded.length === 0, JSON.stringify(notNeeded.metrics.modulesLoaded));
+    // The case names no language, so it is read in the first of the build (src/engine/languages.ts):
+    // one file of language data is fetched, however many the build has.
+    const language = ocrLanguages[0];
     const recognised = await runCase(context, helped, context.samples.find("txt-recognised-from-scans"));
     const readerFiles = recognised.metrics.modulesLoaded;
     const program = (["tesseract", "tesseract-plain"] as const).find((name) => readerFiles.includes(helperFile(name)));
     record.expect(
-      "The first page without text of its own fetches Tesseract and what it has learned about English, and only those",
-      readerFiles.length === 2 && program !== undefined && readerFiles.includes(helperFile("tesseract-eng")),
+      `The first page without text of its own fetches Tesseract and what it has learned about ${language.name}, and only those`,
+      readerFiles.length === 2 && program !== undefined && readerFiles.includes(helperFile(language.helper)),
       JSON.stringify(readerFiles),
       {
         ...what(recognised),
         build: program === "tesseract" ? "with SIMD instructions" : program === "tesseract-plain" ? "without SIMD instructions (this browser cannot run the other)" : "none",
         program: program ? sizeOf(program) : null,
-        languageData: sizeOf("tesseract-eng"),
+        languageData: sizeOf(language.helper),
         totalMilliseconds: Math.round(recognised.metrics.milliseconds),
       },
     );
     const recognisedAgain = await runCase(context, helped, context.samples.find("txt-recognised-where-there-is-no-text"));
     record.expect("The next scan fetches nothing", recognisedAgain.metrics.modulesLoaded.length === 0, JSON.stringify(recognisedAgain.metrics.modulesLoaded), { totalMilliseconds: Math.round(recognisedAgain.metrics.milliseconds) });
-    const expected = [moduleFile("render"), helperFile("qpdf"), helperFile("tesseract-eng"), ...(program ? [helperFile(program)] : [])].sort();
+    const expected = [moduleFile("render"), helperFile("qpdf"), helperFile(language.helper), ...(program ? [helperFile(program)] : [])].sort();
     record.expect(
       "That worker ends with the module that draws pages and the files of both helpers, each fetched once",
       JSON.stringify(recognisedAgain.metrics.modules.slice().sort()) === JSON.stringify(expected) && helped.snapshot().created === 1,

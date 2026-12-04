@@ -11,6 +11,7 @@
  * (tests/engine/conformance.test.ts), against the same modules.
  */
 import { arrangeForWeb, type TextReader } from "./helpers";
+import { ocrLanguageOf, type OcrLanguage } from "./languages";
 import { EngineError, LOCAL_CODES, engineKindOf, isEngineQuestion, isSwitchedOn, type EngineKind, type JobAsset, type JobFile, type JobMetrics, type JobOutput, type JobRequest, type JobResult, type WantedModule } from "./protocol";
 
 /**
@@ -47,8 +48,8 @@ export interface JobHost {
   saslprep(): Promise<{ bindings: Saslprep; memory: SaslprepMemory }>;
   /** A font file, by its name in the manifest of the build. */
   fontFile(name: string): Promise<Uint8Array>;
-  /** The reader of scanned pages (Tesseract, a helper from other authors): for a page without text of its own. */
-  textReader(): Promise<TextReader>;
+  /** The reader of scanned pages (Tesseract, a helper from other authors), with what it has learned about a language: for a page without text of its own. */
+  textReader(language: OcrLanguage): Promise<TextReader>;
   /** The reader failed: it must not be used again, and the next job that needs one gets a new one. */
   dropTextReader(): void;
   /** qpdf (a helper from other authors), compiled: for a file that is to be arranged for fast web view. */
@@ -565,7 +566,7 @@ async function answerQuestion(engine: Core, memory: CoreMemory, job: JobRequest,
  * calls it in the middle of a job, without waiting: so the reader has to be there before the
  * job starts, and has to give its signs of life to the job that is running now.
  */
-const scans: { host: JobHost | null; reader: TextReader | null; given: boolean } = { host: null, reader: null, given: false };
+const scans: { host: JobHost | null; reader: TextReader | null; language: string | null; given: boolean } = { host: null, reader: null, language: null, given: false };
 
 /** The text of the picture of a page, for the engine. */
 function readPage(pixels: Uint8Array, width: number, height: number, dpi: number): string {
@@ -588,7 +589,7 @@ function readPage(pixels: Uint8Array, width: number, height: number, dpi: number
  * file (Brotli), the password (SASLprep) or a page without text (the reader of scanned pages).
  * They are fetched, given to the engine, and the job is run again from its first file.
  */
-async function giveWanted(engine: Core, wanted: WantedModule[], host: JobHost): Promise<void> {
+async function giveWanted(engine: Core, wanted: WantedModule[], host: JobHost, language: OcrLanguage): Promise<void> {
   for (const name of wanted) {
     if (name === "brotli") {
       const decoder = (await host.brotli()).bindings;
@@ -597,7 +598,8 @@ async function giveWanted(engine: Core, wanted: WantedModule[], host: JobHost): 
       const preparer = (await host.saslprep()).bindings;
       engine.setPasswordPreparer((password: string) => preparer.saslprep(password));
     } else if (name === "ocr") {
-      scans.reader = await host.textReader();
+      scans.reader = await host.textReader(language);
+      scans.language = language.code;
       // Asked for by the module that draws pages only, which is the module that can take it.
       (engine as unknown as Render).setTextReader(readPage);
       scans.given = true;
@@ -636,6 +638,9 @@ async function arrangeResult(outcome: { summary: Summary; blobs: Blob[] }, job: 
 
 export async function runJob(job: JobRequest, host: JobHost): Promise<JobResult> {
   const started = performance.now();
+  // The language scanned pages are read in. One this build has no data for is refused here,
+  // before the engine is fetched and before a file is opened.
+  const language = ocrLanguageOf(job.tool === "pdf-to-txt" && isSwitchedOn(job.options.ocr) ? job.options : {});
   const { bindings: engine, memory } = await host.engine(engineKindOf(job.tool, job.options));
   engine.setMemoryLimit(job.memoryLimit > 0 ? job.memoryLimit : 0);
   engine.resetMemoryPeak();
@@ -643,9 +648,11 @@ export async function runJob(job: JobRequest, host: JobHost): Promise<JobResult>
   // What an earlier job may have left behind is of no interest to this one.
   engine.modulesWanted();
   scans.host = host;
-  if (scans.given && !scans.reader && job.tool === "pdf-to-txt" && isSwitchedOn(job.options.ocr)) {
-    // The engine of this worker has been given the reader, and the reader has failed since.
-    scans.reader = await host.textReader();
+  if (scans.given && (!scans.reader || scans.language !== language.code) && job.tool === "pdf-to-txt" && isSwitchedOn(job.options.ocr)) {
+    // The engine of this worker has been given the reader, and the reader has failed since -
+    // or it reads another language than this job asks for.
+    scans.reader = await host.textReader(language);
+    scans.language = language.code;
   }
 
   for (let attempt = 0; ; attempt += 1) {
@@ -672,7 +679,7 @@ export async function runJob(job: JobRequest, host: JobHost): Promise<JobResult>
     }
     // A job can turn out to need each of the three once.
     if (wanted.length > 0 && attempt < 3) {
-      await giveWanted(engine, wanted, host);
+      await giveWanted(engine, wanted, host, language);
       continue;
     }
     if (failure) {

@@ -1234,7 +1234,7 @@ async function localTools() {
     await page.waitForFunction(() => document.querySelector('aside input[role="switch"]:checked') !== null);
     // The reader works on this device like the engine: the note does not change, and nothing is sent.
     assert.equal(await place(), "device");
-    assert.match(await page.$eval("aside", (aside) => aside.textContent), /reads English.*fetches a few megabytes the first time/, "the choice says what it reads and what it fetches");
+    assert.match(await page.$eval("aside", (aside) => aside.textContent), /reads English only.*fetches a few megabytes the first time/, "the choice says that it reads English only, and what it fetches");
     await shot(page, "desktop-text-recognition");
     await runTool(page, 300_000);
     await assertMadeOnThisDevice(page, "the text of a scan");

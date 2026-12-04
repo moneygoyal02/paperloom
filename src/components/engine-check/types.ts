@@ -21,8 +21,9 @@ export interface CheckCase {
   modules?: string[];
   /**
    * The files of the helpers from other authors the case needs - "tesseract" (or
-   * "tesseract-plain" in a browser without SIMD), "tesseract-eng", "qpdf": it ends with all of
-   * them fetched, and fetches no other. An empty list says that it must fetch none.
+   * "tesseract-plain" in a browser without SIMD), the language data ("tesseract-eng"), "qpdf":
+   * it ends with all of them fetched, and fetches no other. An empty list says that it must
+   * fetch none.
    */
   helpers?: string[];
   /**

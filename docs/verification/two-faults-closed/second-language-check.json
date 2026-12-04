@@ -1,0 +1,360 @@
+{
+  "what": "A second language for the reader of scanned pages, added the way docs/04-deployment.md (section 8) says, to see that the list of languages is all that has to change. Done in a copy of the working files of 4 December 2026, which was deleted afterwards: the build ships English only.",
+  "date": "2026-12-04",
+  "copy": {
+    "madeFrom": "every file of the working copy that git tracks or would track (568 files), without node_modules, without the Rust build folder and without tools/ - so without tools/tessdata/eng.traineddata, the file the English data was once copied from",
+    "rustOnThePath": false,
+    "steps": [
+      "npm ci",
+      "scripts/setup-tools.ps1 -Tools tessdata -OcrLanguages deu  (fetches deu.traineddata of tessdata_fast: 1,525,436 bytes)",
+      "one entry added to HELPER_FILES in scripts/engine-helpers.mjs: tesseract-deu, its file, its SHA-256, { code: \"deu\", name: \"German\" }",
+      "npm run build:helpers"
+    ],
+    "filesThatDifferFromTheWorkingCopyAfterwards": [
+      "public/engine/manifest.json",
+      "scripts/engine-helpers.mjs",
+      "src/engine/generated/manifest.ts"
+    ],
+    "filesAdded": [
+      "public/engine/tesseract-deu-19d219bbb6672c86.traineddata"
+    ],
+    "log": [
+      "cargo on the path: False\r",
+      "rustc on the path: False\r",
+      "wasm-bindgen on the path: False\r",
+      "language data of the first language on the computer: False\r",
+      "npm ci | exit 0 | 43 s | 11:48:00\r",
+      "setup-tools tessdata deu | exit 0 | 2 s | 11:48:02\r",
+      "done | 11:48:02",
+      "cargo on the path: False\r",
+      "build:helpers | exit 0 | 35 s | 11:49:44\r",
+      "check:engine | exit 0 | 34 s | 11:50:19\r",
+      "check:helpers | exit 0 | 1 s | 11:50:20\r",
+      "tsc | exit 0 | 17 s | 11:50:36\r",
+      "the jobs in the tests' host | exit 0 | 9 s | 11:50:45\r",
+      "done | 11:50:45",
+      "build:static | exit 0 | 102 s | 11:55:13\r",
+      "the page in Chrome | exit 0 | 16 s | 11:55:29\r",
+      "done | 11:55:29"
+    ]
+  },
+  "languageData": {
+    "file": "tesseract-deu-19d219bbb6672c86.traineddata",
+    "sha256": "19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d",
+    "bytes": 1525436,
+    "brotliBytes": 754235
+  },
+  "modules": {
+    "core": {
+      "file": "core-2d241c799a7888ba.wasm",
+      "sha256": "2d241c799a7888ba09f67cdcdc377719818b50655dd14d0630ffbca0b856561e",
+      "sameAsBefore": true
+    },
+    "images": {
+      "file": "images-6b82a85a9fe7f418.wasm",
+      "sha256": "6b82a85a9fe7f41810401e253b40514184f44289a7c437bd09cde2203e303940",
+      "sameAsBefore": true
+    },
+    "fonts": {
+      "file": "fonts-6b7068265dee4f25.wasm",
+      "sha256": "6b7068265dee4f25cabd666b7cb45049d259f0b2f0cb8271391e62fcea2e5dbb",
+      "sameAsBefore": true
+    },
+    "brotli": {
+      "file": "brotli-5fd846e33e61948e.wasm",
+      "sha256": "5fd846e33e61948ef9625132322a06bc965c024271d8cb6307a9022c43b81784",
+      "sameAsBefore": true
+    },
+    "saslprep": {
+      "file": "saslprep-b4e162475a47ac35.wasm",
+      "sha256": "b4e162475a47ac35ef33eafa66b5b5334e0dbe3eaddf0c17db8dd9235c446b96",
+      "sameAsBefore": true
+    },
+    "edit": {
+      "file": "edit-4aa822649f963b11.wasm",
+      "sha256": "4aa822649f963b11a2836e4bdd062922aa7d4122d36cfbc658f8690eaa545136",
+      "sameAsBefore": true
+    },
+    "render": {
+      "file": "render-8ec893321da81f16.wasm",
+      "sha256": "8ec893321da81f169d28cf279165ab9d21108cff33fd5a74d13a68aac8255c5e",
+      "sameAsBefore": true
+    }
+  },
+  "languagesOfTheBuild": [
+    {
+      "code": "eng",
+      "name": "English",
+      "helper": "tesseract-eng"
+    },
+    {
+      "code": "deu",
+      "name": "German",
+      "helper": "tesseract-deu"
+    }
+  ],
+  "fieldsOfPdfToTxt": [
+    {
+      "key": "ocr",
+      "type": "toggle",
+      "label": "Recognise text in scanned pages (OCR)",
+      "help": "Use for scans and photos: pages without text of their own are read from their picture. It reads the language you choose, takes a few seconds a page, and fetches a few megabytes the first time. Accuracy depends on the scan.",
+      "default": false,
+      "requires": "ocr"
+    },
+    {
+      "key": "ocrLanguage",
+      "type": "select",
+      "label": "Language of the scanned pages",
+      "choices": [
+        {
+          "value": "eng",
+          "label": "English"
+        },
+        {
+          "value": "deu",
+          "label": "German"
+        }
+      ],
+      "default": "eng",
+      "showWhen": {
+        "field": "ocr",
+        "is": true
+      }
+    }
+  ],
+  "scan": {
+    "what": "one page: five lines of German set in Helvetica 17 pt, drawn at 200 dpi and put on a page as a picture - a page without text of its own",
+    "lines": [
+      "Die Größe der Äpfel überrascht die Mädchen.",
+      "Übung macht den Meister, heißt es in der Straße.",
+      "Fünf Füchse grüßen höflich über den Zaun.",
+      "Öl, Müsli und Käse gehören zum Frühstück.",
+      "Die Prüfung der Wärmeübertrager dauert zwölf Stunden."
+    ]
+  },
+  "inTheHostOfTheTests": {
+    "what": "the jobs of the application (src/engine/jobs.ts) with the modules and helpers of the copy, in Node; one host for the four runs, as one worker",
+    "runs": {
+      "German": {
+        "options": {
+          "ocr": true,
+          "ocrLanguage": "deu"
+        },
+        "milliseconds": 1740,
+        "fetchedForIt": [
+          "render",
+          "helper:tesseract",
+          "helper:tesseract-deu"
+        ],
+        "linesReadExactly": "5 of 5",
+        "text": [
+          "--- Page 1 ---",
+          "Die Größe der Äpfel überrascht die Mädchen.",
+          "Übung macht den Meister, heißt es in der Straße.",
+          "Fünf Füchse grüßen höflich über den Zaun.",
+          "Öl, Müsli und Käse gehören zum Frühstück.",
+          "Die Prüfung der Wärmeübertrager dauert zwölf Stunden."
+        ],
+        "stats": {
+          "characters": 232,
+          "ocrPages": 1,
+          "files": 1
+        },
+        "notes": []
+      },
+      "English, in the same worker": {
+        "options": {
+          "ocr": true,
+          "ocrLanguage": "eng"
+        },
+        "milliseconds": 1102,
+        "fetchedForIt": [
+          "helper:tesseract",
+          "helper:tesseract-eng"
+        ],
+        "linesReadExactly": "0 of 5",
+        "text": [
+          "--- Page 1 ---",
+          "Die GréBe der Apfel tiberrascht die Madchen.",
+          "Ubung macht den Meister, hei®Bt es in der StraBe.",
+          "Funf Fuchse gruBen hoflich Uber den Zaun.",
+          "Ol, Misli und Kase gehoren zum Frihstiick.",
+          "Die Prifung der WarmeUbertrager dauert zwolf Stunden."
+        ],
+        "stats": {
+          "characters": 235,
+          "ocrPages": 1,
+          "files": 1
+        },
+        "notes": []
+      },
+      "no language named": {
+        "options": {
+          "ocr": true
+        },
+        "milliseconds": 994,
+        "fetchedForIt": [],
+        "linesReadExactly": "0 of 5",
+        "text": [
+          "--- Page 1 ---",
+          "Die GréBe der Apfel tiberrascht die Madchen.",
+          "Ubung macht den Meister, hei®Bt es in der StraBe.",
+          "Funf Fuchse gruBen hoflich Uber den Zaun.",
+          "Ol, Misli und Kase gehoren zum Frihstiick.",
+          "Die Prifung der WarmeUbertrager dauert zwolf Stunden."
+        ],
+        "stats": {
+          "characters": 235,
+          "ocrPages": 1,
+          "files": 1
+        },
+        "notes": []
+      },
+      "German again": {
+        "options": {
+          "ocr": true,
+          "ocrLanguage": "deu"
+        },
+        "milliseconds": 1060,
+        "fetchedForIt": [
+          "helper:tesseract",
+          "helper:tesseract-deu"
+        ],
+        "linesReadExactly": "5 of 5",
+        "text": [
+          "--- Page 1 ---",
+          "Die Größe der Äpfel überrascht die Mädchen.",
+          "Übung macht den Meister, heißt es in der Straße.",
+          "Fünf Füchse grüßen höflich über den Zaun.",
+          "Öl, Müsli und Käse gehören zum Frühstück.",
+          "Die Prüfung der Wärmeübertrager dauert zwölf Stunden."
+        ],
+        "stats": {
+          "characters": 232,
+          "ocrPages": 1,
+          "files": 1
+        },
+        "notes": []
+      }
+    },
+    "aLanguageTheBuildLacks": {
+      "code": "INVALID_OPTIONS",
+      "message": "Text recognition reads English or German in this application. Choose that language, or turn text recognition off.",
+      "fetched": []
+    }
+  },
+  "inABrowser": {
+    "what": "the static build of the copy (npm run build:static: all its checks passed, 5 helper files), served by scripts/serve-static.mjs with the headers of a host; the page of PDF to TXT used as a visitor uses it. engineFilesFetched is what reached the file server: a file the browser had already is not asked for again",
+    "browser": "Chrome/139.0.7258.139",
+    "runs": {
+      "german": {
+        "languageChosen": "deu",
+        "whatTheSwitchSays": "It reads the language you choose, takes a few seconds a page, and fetches a few megabytes the first time.",
+        "choiceShownBeforeTheSwitchIsOn": false,
+        "choicesOffered": [
+          {
+            "value": "eng",
+            "label": "English",
+            "selected": true
+          },
+          {
+            "value": "deu",
+            "label": "German",
+            "selected": false
+          }
+        ],
+        "milliseconds": 3868,
+        "place": "Made on this device. The file exists in this tab only: download it before you close or reload the page.",
+        "engineFilesFetched": [
+          "GET render-8ec893321da81f16.wasm 200",
+          "GET tesseract-3822dc6ee83d507f.wasm 200",
+          "GET tesseract-deu-19d219bbb6672c86.traineddata 200"
+        ],
+        "requestsThatWereNotAPlainGet": 0,
+        "linesReadExactly": "5 of 5",
+        "text": [
+          "--- Page 1 ---",
+          "Die Größe der Äpfel überrascht die Mädchen.",
+          "Übung macht den Meister, heißt es in der Straße.",
+          "Fünf Füchse grüßen höflich über den Zaun.",
+          "Öl, Müsli und Käse gehören zum Frühstück.",
+          "Die Prüfung der Wärmeübertrager dauert zwölf Stunden."
+        ],
+        "errorsOfThePage": []
+      },
+      "as-the-page-shows-it": {
+        "languageChosen": "none: the choice was left as the page showed it",
+        "whatTheSwitchSays": "It reads the language you choose, takes a few seconds a page, and fetches a few megabytes the first time.",
+        "choiceShownBeforeTheSwitchIsOn": false,
+        "choicesOffered": [
+          {
+            "value": "eng",
+            "label": "English",
+            "selected": true
+          },
+          {
+            "value": "deu",
+            "label": "German",
+            "selected": false
+          }
+        ],
+        "milliseconds": 1702,
+        "place": "Made on this device. The file exists in this tab only: download it before you close or reload the page.",
+        "engineFilesFetched": [
+          "GET tesseract-eng-7d4322bd2a774972.traineddata 200"
+        ],
+        "requestsThatWereNotAPlainGet": 0,
+        "linesReadExactly": "0 of 5",
+        "text": [
+          "--- Page 1 ---",
+          "Die GréBe der Apfel tiberrascht die Madchen.",
+          "Ubung macht den Meister, hei®Bt es in der StraBe.",
+          "Funf Fuchse gruBen hoflich Uber den Zaun.",
+          "Ol, Misli und Kase gehoren zum Frihstiick.",
+          "Die Prifung der WarmeUbertrager dauert zwolf Stunden."
+        ],
+        "errorsOfThePage": []
+      },
+      "english": {
+        "languageChosen": "eng",
+        "whatTheSwitchSays": "It reads the language you choose, takes a few seconds a page, and fetches a few megabytes the first time.",
+        "choiceShownBeforeTheSwitchIsOn": false,
+        "choicesOffered": [
+          {
+            "value": "eng",
+            "label": "English",
+            "selected": true
+          },
+          {
+            "value": "deu",
+            "label": "German",
+            "selected": false
+          }
+        ],
+        "milliseconds": 1692,
+        "place": "Made on this device. The file exists in this tab only: download it before you close or reload the page.",
+        "engineFilesFetched": [
+          "GET tesseract-eng-7d4322bd2a774972.traineddata 200"
+        ],
+        "requestsThatWereNotAPlainGet": 0,
+        "linesReadExactly": "0 of 5",
+        "text": [
+          "--- Page 1 ---",
+          "Die GréBe der Apfel tiberrascht die Madchen.",
+          "Ubung macht den Meister, hei®Bt es in der StraBe.",
+          "Funf Fuchse gruBen hoflich Uber den Zaun.",
+          "Ol, Misli und Kase gehoren zum Frihstiick.",
+          "Die Prifung der WarmeUbertrager dauert zwolf Stunden."
+        ],
+        "errorsOfThePage": []
+      }
+    },
+    "verdict": "as expected"
+  },
+  "notChecked": [
+    "Firefox and the WebKit build: the check ran in Chrome only",
+    "a language whose letters are not Latin",
+    "more than one language on one page: a job reads in one language"
+  ]
+}

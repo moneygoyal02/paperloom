@@ -178,7 +178,7 @@ pub fn mark(document: &mut Document, states: &mut States, page: ObjectId, mark: 
 /// The side of the picture of a note, in points.
 pub const NOTE_SIDE: f64 = 20.0;
 
-fn note_drawing(frame: &Rect, colour: [f64; 3]) -> String {
+pub(crate) fn note_drawing(frame: &Rect, colour: [f64; 3]) -> String {
     let (x, y) = (frame.x0, frame.y0);
     let dark = colour.map(|part| part * 0.45);
     let mut drawing = paint::fill_colour(colour);
@@ -294,7 +294,7 @@ pub fn ink(document: &mut Document, states: &mut States, page: ObjectId, strokes
 
 // --------------------------------------------------------------------------- annotations of other programs
 
-fn numbers_of(document: &Document, entries: &Dictionary, key: &[u8]) -> Option<Vec<f64>> {
+pub(crate) fn numbers_of(document: &Document, entries: &Dictionary, key: &[u8]) -> Option<Vec<f64>> {
     let (_, list) = document.dereference(entries.get(key).ok()?).ok()?;
     list.as_array().ok()?.iter().map(|part| document.dereference(part).ok().and_then(|(_, part)| number(part))).collect()
 }
@@ -307,7 +307,7 @@ pub fn rect_of(document: &Document, entries: &Dictionary, key: &[u8]) -> Option<
 
 /// A colour as an annotation names it: one number for grey, three for red, green and blue,
 /// four for the inks of a printer. Nothing for an empty list, which means "no colour".
-fn colour_of(document: &Document, entries: &Dictionary, key: &[u8]) -> Option<[f64; 3]> {
+pub(crate) fn colour_of(document: &Document, entries: &Dictionary, key: &[u8]) -> Option<[f64; 3]> {
     let parts = numbers_of(document, entries, key)?;
     match parts.as_slice() {
         [grey] => Some([*grey; 3]),
@@ -333,7 +333,9 @@ fn corners(points: &[Point]) -> Corners {
 }
 
 /// The picture of an annotation that was written without one, for the kinds whose look
-/// follows from what they say about themselves. Nothing for any other annotation.
+/// follows from what they say about themselves. Nothing for any other annotation: a note, a
+/// stamp or a typed comment looks as a reader chooses, and what this engine chooses for the
+/// pages it draws is in `looks.rs`.
 pub fn picture_for(document: &mut Document, states: &mut States, entries: &Dictionary) -> Outcome<Option<ObjectId>> {
     let Some(frame) = rect_of(document, entries, b"Rect") else { return Ok(None) };
     let subtype = entries.get(b"Subtype").and_then(Object::as_name).unwrap_or_default().to_vec();
@@ -412,11 +414,34 @@ pub fn picture_for(document: &mut Document, states: &mut States, entries: &Dicti
             }
             (false, paint::ink(&strokes, colour.unwrap_or([0.0; 3]), width.max(0.1)))
         }
+        b"Polygon" | b"PolyLine" => {
+            let corners = pairs(&numbers_of(document, entries, b"Vertices").unwrap_or_default());
+            if corners.len() < 2 {
+                return Ok(None);
+            }
+            let closed = subtype.as_slice() == b"Polygon";
+            let mut drawing = paint::stroke_colour(colour.unwrap_or([0.0; 3]));
+            drawing.push_str(&paint::pen(width.max(0.1)));
+            drawing.push_str(&inside.filter(|_| closed).map(paint::fill_colour).unwrap_or_default());
+            drawing.push_str(&paint::polyline(&corners));
+            drawing.push_str(match (closed, inside.is_some()) {
+                (true, true) => "h B\n",
+                (true, false) => "h S\n",
+                (false, _) => "S\n",
+            });
+            (false, drawing)
+        }
         _ => return Ok(None),
     };
     let mut whole = states.apply(document, &mut names, opacity, marker)?;
     whole.push_str(&drawing);
     Ok(Some(picture(document, &frame, whole, names)))
+}
+
+/// Whether an annotation of this kind is given a picture by `picture_for`: its look follows
+/// from what it says about itself.
+pub fn can_be_drawn(subtype: &[u8]) -> bool {
+    matches!(subtype, b"Highlight" | b"Underline" | b"Squiggly" | b"StrikeOut" | b"Square" | b"Circle" | b"Line" | b"Ink" | b"Polygon" | b"PolyLine")
 }
 
 #[cfg(test)]

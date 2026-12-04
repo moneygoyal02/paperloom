@@ -5,6 +5,9 @@
 //! - Fill PDF forms writes the values of the fields of a form, with the picture every field
 //!   shows of its value (`forms.rs`).
 //! - Flatten PDF makes annotations and form fields part of the page (`bake.rs`).
+//! - A field or a remark that brings no picture of itself is given the one a reader would draw
+//!   (`forms.rs`, `annotations.rs`) - for Flatten PDF, and for the tools that draw and read
+//!   pages (`looks.rs`).
 //! - TXT to PDF makes pages out of a text file (`txt.rs`).
 //!
 //! Like the core, nothing here knows what a page looks like. Two things do need that - a mark
@@ -19,6 +22,7 @@ pub mod elements;
 pub mod forms;
 pub mod inline;
 pub mod letters;
+pub mod looks;
 pub mod marks;
 pub mod paint;
 pub mod place;

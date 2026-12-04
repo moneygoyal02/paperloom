@@ -5,6 +5,7 @@
  * reference are all generated from this file. Field keys are the option names
  * the processing engine reads.
  */
+import { ocrLanguageNames, ocrLanguages } from "../../engine/languages";
 import { STATIC_BUILD } from "../build-target";
 import type { OptionField, ToolCategory, ToolCategoryId, ToolDefinition, ToolEntry } from "./types";
 
@@ -62,12 +63,30 @@ const ocrField: OptionField = {
 
 /**
  * The same switch for a tool that recognises text on the device: the reader is fetched once,
- * when the first page needs it, and reads English.
+ * when the first page needs it, with what it has learned about one language. Which languages
+ * there are is a list of the build (src/engine/languages.ts): English only today, and the
+ * switch says so. With a second language in that list a choice appears below the switch.
  */
-const localOcrField: OptionField = {
-  ...ocrField,
-  help: "Use for scans and photos: pages without text of their own are read from their picture. It reads English, takes a few seconds a page, and fetches a few megabytes the first time. Accuracy depends on the scan.",
-};
+const localOcrFields: OptionField[] = [
+  {
+    ...ocrField,
+    help: `Use for scans and photos: pages without text of their own are read from their picture. It reads ${
+      ocrLanguages.length === 1 ? `${ocrLanguageNames()} only` : "the language you choose"
+    }, takes a few seconds a page, and fetches a few megabytes the first time. Accuracy depends on the scan.`,
+  },
+  ...(ocrLanguages.length > 1
+    ? [
+        {
+          key: "ocrLanguage",
+          type: "select",
+          label: "Language of the scanned pages",
+          choices: ocrLanguages.map((language) => ({ value: language.code, label: language.name })),
+          default: ocrLanguages[0].code,
+          showWhen: { field: "ocr", is: true },
+        } satisfies OptionField,
+      ]
+    : []),
+];
 
 const permissionFields = (group: string, defaults: boolean): OptionField[] => [
   {
@@ -1232,7 +1251,7 @@ const ENTRIES: ToolEntry[] = [
         default: "marker",
       },
       { key: "pages", type: "pages", label: "Pages", help: "Leave empty for all pages.", default: "", placeholder: "e.g. 1-3, 7" },
-      localOcrField,
+      ...localOcrFields,
     ],
     actionLabel: "Convert to TXT",
     busyLabel: "Extracting text",

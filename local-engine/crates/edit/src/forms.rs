@@ -42,7 +42,7 @@ const DEPTH: usize = 32;
 /// The value of a text field is at most this long.
 const MAX_VALUE: usize = 20_000;
 /// From one line to the next in a field of several lines, as a part of the font size.
-const LEADING: f64 = 1.2;
+pub(crate) const LEADING: f64 = 1.2;
 /// The face that values are written in where a field does not say, and the one whose added
 /// fonts serve every field of a job.
 const FORM_FACE: Face = Face { family: Family::Sans, bold: false, italic: false };
@@ -105,7 +105,7 @@ fn inherited<'a>(document: &'a Document, id: ObjectId, key: &[u8]) -> Option<&'a
     None
 }
 
-fn text_of(object: &Object) -> Option<String> {
+pub(crate) fn text_of(object: &Object) -> Option<String> {
     match object {
         Object::String(..) => decode_text_string(object).ok(),
         Object::Name(name) => Some(String::from_utf8_lossy(name).into_owned()),
@@ -235,14 +235,14 @@ fn max_length(document: &Document, field: ObjectId) -> usize {
 /// What a field says about the text it shows: the font, its size (0 for "as large as fits"),
 /// and the numbers of its colour.
 #[derive(Debug, PartialEq)]
-struct Typed {
-    font: Option<String>,
-    size: f64,
-    colour: Vec<f64>,
+pub(crate) struct Typed {
+    pub(crate) font: Option<String>,
+    pub(crate) size: f64,
+    pub(crate) colour: Vec<f64>,
 }
 
 /// Read the few instructions a field uses to say how its text looks: `/Helv 11 Tf 0 g`.
-fn typed(appearance: &str) -> Typed {
+pub(crate) fn typed(appearance: &str) -> Typed {
     let mut typed = Typed { font: None, size: 0.0, colour: vec![0.0] };
     let mut operands: Vec<&str> = Vec::new();
     for token in appearance.split_ascii_whitespace() {
@@ -274,7 +274,7 @@ fn typed(appearance: &str) -> Typed {
 }
 
 /// The instruction that sets a colour given by one, three or four numbers.
-fn colour_instruction(parts: &[f64], line: bool) -> Option<String> {
+pub(crate) fn colour_instruction(parts: &[f64], line: bool) -> Option<String> {
     let name = match (parts.len(), line) {
         (1, false) => "g",
         (1, true) => "G",
@@ -288,7 +288,7 @@ fn colour_instruction(parts: &[f64], line: bool) -> Option<String> {
 }
 
 /// The built-in face that is closest to a font of this name.
-fn face_named(name: &str) -> Face {
+pub(crate) fn face_named(name: &str) -> Face {
     // A font that holds only part of its characters carries six letters in front of its name.
     let name = name.split_once('+').map_or(name, |(_, rest)| rest).to_ascii_lowercase();
     // The short names forms use for the built-in fonts: Helv, HeBo, TiRo, TiBI, Cour, CoOb ...
@@ -345,6 +345,8 @@ enum Shown<'a> {
     Comb(&'a str, usize),
     /// The choices of a list, and the one that is chosen.
     List(&'a [String], Option<usize>),
+    /// The words on a button: one line, in its middle.
+    Caption(&'a str),
 }
 
 /// The box of a widget and what is drawn around its value.
@@ -392,6 +394,34 @@ fn layout_of(document: &Document, widget: &Dictionary, rect: &Rect) -> Layout {
     Layout { width, height, matrix, border, style, background, border_colour }
 }
 
+/// What stands behind the value of a widget: its ground and its border, as the widget asks
+/// for them. A radio button has them `round`.
+fn frame(layout: &Layout, round: bool) -> String {
+    let (width, height) = (layout.width, layout.height);
+    let half = layout.border / 2.0;
+    // The path around the widget, `inset` away from its edge.
+    let path = |inset: f64| {
+        if round {
+            paint::ellipse_path(&Rect { x0: inset, y0: inset, x1: width - inset, y1: height - inset })
+        } else {
+            format!("{} {} {} {} re ", n(inset), n(inset), n(width - 2.0 * inset), n(height - 2.0 * inset))
+        }
+    };
+    let mut drawing = String::new();
+    if let Some(background) = &layout.background {
+        drawing.push_str(&format!("{background}{}f\n", path(0.0)));
+    }
+    if let (Some(colour), true) = (&layout.border_colour, layout.border > 0.0) {
+        drawing.push_str(&format!("{colour}{} w\n", n(layout.border)));
+        match layout.style {
+            b'U' if !round => drawing.push_str(&format!("0 {} m {} {} l S\n", n(half), n(width), n(half))),
+            b'D' => drawing.push_str(&format!("[3] 0 d {}S [] 0 d\n", path(half))),
+            _ => drawing.push_str(&format!("{}S\n", path(half))),
+        }
+    }
+    drawing
+}
+
 /// The text-look of a field: what it says itself, or what the form says for all its fields.
 fn typed_of(document: &Document, widget: ObjectId) -> (Typed, i64) {
     let form = form_of(document);
@@ -419,27 +449,16 @@ fn write_look(document: &mut Document, fonts: &mut FieldFonts, widget: ObjectId,
     let Some(rect) = rect_of(document, &entries, b"Rect").filter(|rect| !rect.is_empty()) else { return Ok(()) };
     let layout = layout_of(document, &entries, &rect);
     let (typed, alignment) = typed_of(document, widget);
+    let alignment = if matches!(shown, Shown::Caption(_)) { 1 } else { alignment };
     let face = face_of(document, typed.font.as_deref());
     let (width, height) = (layout.width, layout.height);
 
-    let mut drawing = String::new();
-    if let Some(background) = &layout.background {
-        drawing.push_str(&format!("{background}0 0 {} {} re f\n", n(width), n(height)));
-    }
-    if let (Some(colour), true) = (&layout.border_colour, layout.border > 0.0) {
-        let half = layout.border / 2.0;
-        drawing.push_str(&format!("{colour}{} w\n", n(layout.border)));
-        match layout.style {
-            b'U' => drawing.push_str(&format!("0 {} m {} {} l S\n", n(half), n(width), n(half))),
-            b'D' => drawing.push_str(&format!("[3] 0 d {} {} {} {} re S [] 0 d\n", n(half), n(half), n(width - layout.border), n(height - layout.border))),
-            _ => drawing.push_str(&format!("{} {} {} {} re S\n", n(half), n(half), n(width - layout.border), n(height - layout.border))),
-        }
-        // A field in cells shows the cells: a line between each two of them.
-        if let Shown::Comb(_, cells) = &shown {
-            for cell in 1..*cells {
-                let x = width * cell as f64 / *cells as f64;
-                drawing.push_str(&format!("{} {} m {} {} l S\n", n(x), n(layout.border), n(x), n(height - layout.border)));
-            }
+    let mut drawing = frame(&layout, false);
+    // A field in cells shows the cells: a line between each two of them.
+    if let (Shown::Comb(_, cells), true) = (&shown, layout.border_colour.is_some() && layout.border > 0.0) {
+        for cell in 1..*cells {
+            let x = width * cell as f64 / *cells as f64;
+            drawing.push_str(&format!("{} {} m {} {} l S\n", n(x), n(layout.border), n(x), n(height - layout.border)));
         }
     }
     // What the value may fill: inside the border, and a little away from it.
@@ -464,7 +483,7 @@ fn write_look(document: &mut Document, fonts: &mut FieldFonts, widget: ObjectId,
     // A line that stands in the middle of the height of the field.
     let level = |size: f64| inset + (inner_height - (ascent + descent) * size) / 2.0 + descent * size;
     match shown {
-        Shown::Line(value) => {
+        Shown::Line(value) | Shown::Caption(value) => {
             let value: String = value.chars().map(|character| if character == '\n' || character == '\r' { ' ' } else { character }).collect();
             let mut size = if typed.size > 0.0 { typed.size } else { (inner_height / 1.35).max(4.0) };
             if typed.size == 0.0 {
@@ -607,9 +626,11 @@ fn button_looks(document: &mut Document, widget: ObjectId, kind: Kind) -> Outcom
         let tick = [(width * 0.22, height * 0.52), (width * 0.42, height * 0.28), (width * 0.8, height * 0.76)];
         format!("q\n{}{} w 1 J 1 j\n{}S\nQ\n", colour_instruction(&typed.colour, true).unwrap_or_default(), n((smaller * 0.12).max(1.0)), paint::polyline(&tick))
     };
+    // Behind the mark, and where there is none: the ground and the border the widget asks for.
+    let behind = frame(&layout_of(document, &entries, &rect), kind == Kind::Radio);
     let head = || dictionary! { "Type" => "XObject", "Subtype" => "Form", "BBox" => vec![real(0.0), real(0.0), real(width), real(height)] };
-    let off = document.add_object(paint::stream(head(), Vec::new()));
-    let on = document.add_object(paint::stream(head(), mark.into_bytes()));
+    let off = document.add_object(paint::stream(head(), behind.clone().into_bytes()));
+    let on = document.add_object(paint::stream(head(), (behind + &mark).into_bytes()));
     Ok((off, on))
 }
 
@@ -637,27 +658,60 @@ fn set_state(document: &mut Document, widget: ObjectId, kind: Kind, state: &str)
     Ok(())
 }
 
-/// Before the fields of a form are made part of their pages: give a picture to every widget
-/// that has none of its own - a form may leave drawing its fields to the reader - so that
-/// what the field holds is what the page shows.
+/// Whether an annotation brings a picture of itself: one picture, or one for each of its states.
+pub fn has_look(document: &Document, entries: &Dictionary) -> bool {
+    dictionary_in(document, entries, b"AP").and_then(|looks| looks.get(b"N").ok()).and_then(|look| document.dereference(look).ok()).is_some_and(|(_, look)| match look {
+        Object::Stream(_) => true,
+        Object::Dictionary(states) => !states.is_empty(),
+        _ => false,
+    })
+}
+
+/// Whether a reader would have to draw this widget itself: it brings no picture, or its form
+/// asks readers to draw what its fields hold.
+pub(crate) fn wants_look(document: &Document, widget: &Widget, reader_draws: bool) -> bool {
+    let has_look = document.get_dictionary(widget.id).is_ok_and(|entries| has_look(document, entries));
+    match widget.kind {
+        Kind::Text | Kind::Select | Kind::List => reader_draws || !has_look,
+        Kind::Checkbox | Kind::Radio | Kind::Button => !has_look,
+        Kind::Signature => false,
+    }
+}
+
+/// Give a picture to every widget that a reader would have to draw itself: one that has none
+/// of its own, and - where the form leaves drawing its fields to the reader - every field that
+/// holds text. What the field holds is then what the page shows: its value, and the ground,
+/// the border and the words its description asks for. Done before the fields of a form are
+/// made part of their pages, and before a page is drawn or read.
 pub fn ensure_looks(document: &mut Document, pages: &[ObjectId], fonts: &mut FieldFonts) -> Outcome<()> {
     let reader_draws = reader_draws(document);
     for widget in widgets(document, pages) {
+        if !wants_look(document, &widget, reader_draws) && !matches!(widget.kind, Kind::Checkbox | Kind::Radio) {
+            continue;
+        }
         let Ok(entries) = document.get_dictionary(widget.id) else { continue };
         match widget.kind {
-            Kind::Text | Kind::Select | Kind::List => {
-                let has_look = dictionary_in(document, entries, b"AP").and_then(|looks| looks.get(b"N").ok()).and_then(|look| document.dereference(look).ok()).is_some_and(|(_, look)| matches!(look, Object::Stream(_)));
-                if reader_draws || (!has_look && value_of(document, widget.field).is_some_and(|value| !value.is_empty())) {
-                    refresh(document, fonts, &widget)?;
-                }
-            }
+            Kind::Text | Kind::Select | Kind::List => refresh(document, fonts, &widget)?,
             Kind::Checkbox | Kind::Radio => {
                 let state = entries.get(b"AS").ok().and_then(text_of).or_else(|| if widget.kind == Kind::Checkbox { value_of(document, widget.field) } else { None });
-                if let Some(state) = state.filter(|state| state != "Off" && !state.is_empty()) {
-                    set_state(document, widget.id, widget.kind, &state)?;
+                match state.filter(|state| state != "Off" && !state.is_empty()) {
+                    Some(state) => set_state(document, widget.id, widget.kind, &state)?,
+                    // Off, and without a picture of itself: it shows its ground and its border.
+                    None if !has_look(document, entries) => {
+                        let (off, _) = button_looks(document, widget.id, widget.kind)?;
+                        let entries = document.get_dictionary_mut(widget.id).map_err(EngineError::internal)?;
+                        entries.set("AP", dictionary! { "N" => dictionary! { "Off" => off } });
+                        entries.set("AS", "Off");
+                    }
+                    None => {}
                 }
             }
-            _ => {}
+            Kind::Button => {
+                // The words on a button stand in its description, not in a value.
+                let words = dictionary_in(document, entries, b"MK").and_then(|described| described.get(b"CA").ok()).and_then(text_of).unwrap_or_default();
+                write_look(document, fonts, widget.id, Shown::Caption(&words))?;
+            }
+            Kind::Signature => {}
         }
     }
     Ok(())
@@ -780,7 +834,7 @@ fn form_mut(document: &mut Document) -> Option<&mut Dictionary> {
 }
 
 /// Whether the form leaves drawing its fields to the reader.
-fn reader_draws(document: &Document) -> bool {
+pub(crate) fn reader_draws(document: &Document) -> bool {
     form_of(document).and_then(|form| form.get(b"NeedAppearances").ok()).and_then(|flag| flag.as_bool().ok()).unwrap_or(false)
 }
 

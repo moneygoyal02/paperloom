@@ -20,6 +20,7 @@ import { fetchEngineFont, fetchEngineHelper, fetchEngineHelperData, fetchEngineM
 import { installHostReports, knownFailure, unexpectedFailure } from "./failures";
 import { ENGINE_MANIFEST, type EngineHelperName } from "./generated/manifest";
 import { startTextReader, type TextReader } from "./helpers";
+import { ocrLanguages, type OcrLanguage } from "./languages";
 import {
   hasPlatformCipher,
   runJob,
@@ -127,8 +128,11 @@ async function needSaslprep(): Promise<{ bindings: Saslprep; memory: SaslprepMem
 
 // --------------------------------------------------------------------------- the helpers from other authors
 
-/** What this worker holds of the two helpers: the reader of scanned pages once it is started, and qpdf compiled. */
-const helpers: { reader?: TextReader; qpdf?: WebAssembly.Module; files: string[] } = { files: [] };
+/**
+ * What this worker holds of the two helpers: the reader of scanned pages once it is started -
+ * with the language it was started for -, and qpdf compiled.
+ */
+const helpers: { reader?: TextReader; language?: string; qpdf?: WebAssembly.Module; files: string[] } = { files: [] };
 
 /** Fetch a file of a helper, and note that it was fetched. */
 async function helperFile<Fetched extends { file: string; milliseconds: number; transferBytes: number | null }>(fetching: Promise<Fetched>): Promise<Fetched> {
@@ -140,17 +144,25 @@ async function helperFile<Fetched extends { file: string; milliseconds: number; 
   return fetched;
 }
 
-/** Tesseract, started with what it has learned about English. Kept for the next page and the next job. */
-async function needTextReader(): Promise<TextReader> {
+/**
+ * Tesseract, started with what it has learned about one language: the one a job asks for, or
+ * the first this build has (src/engine/languages.ts). Kept for the next page and the next job;
+ * a job in another language starts it anew, with the file of that language.
+ */
+async function needTextReader(language: OcrLanguage = ocrLanguages[0]): Promise<TextReader> {
+  if (helpers.reader && helpers.language !== language.code) {
+    dropTextReader();
+  }
   helpers.reader ??= await startTextReader(
     async (fast) => (await helperFile(fetchEngineHelper(fast ? "tesseract" : "tesseract-plain"))).module,
-    async () => (await helperFile(fetchEngineHelperData("tesseract-eng"))).bytes,
+    async () => (await helperFile(fetchEngineHelperData(language.helper))).bytes,
   );
+  helpers.language = language.code;
   return helpers.reader;
 }
 
 function dropTextReader(): void {
-  const names: EngineHelperName[] = ["tesseract", "tesseract-plain", "tesseract-eng"];
+  const names: EngineHelperName[] = ["tesseract", "tesseract-plain", ...ocrLanguages.map((language) => language.helper)];
   const files = names.map((name) => ENGINE_MANIFEST.helpers[name].file as string);
   try {
     helpers.reader?.end();
@@ -175,7 +187,7 @@ const LOADERS: Record<EngineModule | EngineHelper, () => Promise<unknown>> = {
   fonts: needFonts,
   brotli: needBrotli,
   saslprep: needSaslprep,
-  ocr: needTextReader,
+  ocr: () => needTextReader(),
   qpdf: needQpdf,
 };
 

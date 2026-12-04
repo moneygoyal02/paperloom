@@ -6,8 +6,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { ENGINE_MANIFEST } from "../../src/engine/generated/manifest";
+import { ocrLanguageNames, ocrLanguageOf, ocrLanguages } from "../../src/engine/languages";
 import { MEMORY_MODELS } from "../../src/engine/limits";
-import { EDITOR_TOOLS, engineKindOf, ENGINE_QUESTIONS, ENGINE_TOOLS, LOCAL_TOOLS as ENGINE_LOCAL_TOOLS, needsPages } from "../../src/engine/protocol";
+import { EDITOR_TOOLS, EngineError, engineKindOf, ENGINE_QUESTIONS, ENGINE_TOOLS, LOCAL_TOOLS as ENGINE_LOCAL_TOOLS, needsPages } from "../../src/engine/protocol";
 import { ALL_TOOLS, LOCAL_TOOLS, NEVER_LOCAL_TOOLS, registryProblems, staticBuildProblems, TOOLS } from "../../src/lib/tools/registry";
 
 /** The 16 tools of phase 2, in the order of the plan. They are local since step 2b. */
@@ -228,4 +230,39 @@ test("a static build refuses a tool that needs the server, and the three tools i
   assert.deepEqual(staticBuildProblems(ALL_TOOLS.filter((tool) => tool.execution === "local")), []);
   assert.equal(staticBuildProblems(ALL_TOOLS).length, 11);
   assert.equal(staticBuildProblems(ALL_TOOLS).filter((problem) => problem.includes("never becomes local")).length, 3);
+});
+
+test("text recognition reads the languages of the build - English only - and the tool says so", () => {
+  // English and nothing else in the first version: decided (docs/16-two-faults-closed.md,
+  // section 4). This test and the browser test (tests/ui/smoke.mjs) are the two places that hold
+  // the decision; who adds a language to scripts/engine-helpers.mjs tells them, and nothing else.
+  assert.deepEqual(ocrLanguages.map((language) => language.code), ["eng"]);
+  assert.equal(ocrLanguageNames(), "English");
+  // Every language is a file of language data that the manifest of the build records as that language's.
+  for (const language of ocrLanguages) {
+    const entry: { file: string; language?: { code: string; name: string } } = ENGINE_MANIFEST.helpers[language.helper];
+    assert.ok(entry.file.endsWith(".traineddata"), language.helper);
+    assert.deepEqual(entry.language, { code: language.code, name: language.name });
+  }
+  const toText = ALL_TOOLS.find((tool) => tool.slug === "pdf-to-txt");
+  assert.match(toText?.fields.find((field) => field.key === "ocr")?.help ?? "", /It reads English only,/);
+  // With one language there is nothing to choose. A second one in the list of the build brings
+  // the choice with it: nothing else has to be written for it.
+  assert.equal(toText?.fields.some((field) => field.key === "ocrLanguage"), ocrLanguages.length > 1);
+});
+
+test("a job is read in the language it names, in the first of the build when it names none, and refused for one the build lacks", () => {
+  // Nothing here names a language of its own: the test holds for whatever list a build has.
+  const [first] = ocrLanguages;
+  assert.equal(ocrLanguageOf({}), first);
+  assert.equal(ocrLanguageOf({ ocrLanguage: "" }), first);
+  for (const language of ocrLanguages) {
+    assert.equal(ocrLanguageOf({ ocrLanguage: language.code }), language);
+    assert.equal(language.helper, `tesseract-${language.code}`);
+  }
+  // "zzz" is no language Tesseract has data for, and never will be.
+  assert.throws(
+    () => ocrLanguageOf({ ocrLanguage: "zzz" }),
+    (error: unknown) => error instanceof EngineError && error.code === "INVALID_OPTIONS" && error.message.includes(`reads ${ocrLanguageNames()} in this application`),
+  );
 });

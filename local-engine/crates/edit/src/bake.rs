@@ -19,7 +19,7 @@ use crate::forms::{ensure_looks, FieldFonts};
 use crate::paint::{n, States};
 
 /// Hidden, or not shown on a screen: an annotation with one of these flags has no place on the page.
-const NOT_SHOWN: i64 = 2 | 32;
+pub(crate) const NOT_SHOWN: i64 = 2 | 32;
 
 fn subtype_of(entries: &Dictionary) -> &[u8] {
     entries.get(b"Subtype").and_then(Object::as_name).unwrap_or_default()

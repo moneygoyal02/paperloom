@@ -28,6 +28,24 @@ export const HELPER_PACKAGES = {
 /**
  * The files a browser fetches, each under a name that carries its checksum. `source` is where
  * scripts/vendor-helpers.mjs copies the file from; the file is served unchanged.
+ *
+ * A file with `language` is what Tesseract has learned about one language (a `.traineddata`
+ * file of https://github.com/tesseract-ocr/tessdata_fast). The first of them is the language of
+ * a job that names none. To add a language:
+ *
+ *   1. put its file on this computer: `scripts/setup-tools.ps1 -Tools tessdata -OcrLanguages deu`
+ *      fetches tools/tessdata/deu.traineddata (any other place will do: `source` names it);
+ *   2. add an entry here - the name `tesseract-<code>`, the file, its SHA-256 checksum, the
+ *      code Tesseract knows the language by and its name for a visitor;
+ *   3. run `npm run build:helpers`, which copies the file to public/engine under a name that
+ *      carries its checksum and records it in the manifest of the engine.
+ *
+ * Nothing else has to change: the manifest lists the languages, the page offers them where there
+ * is more than one, and the worker fetches the file of the language a job asks for
+ * (src/engine/languages.ts). The engine is not built again - no Rust is needed, and its modules
+ * stay the files they were: it hands the picture of a page to whatever reader it is given.
+ * docs/04-deployment.md, section 8, says what else is to be looked at (the licence note, the
+ * size a visitor fetches, the test that holds which languages a build has).
  */
 export const HELPER_FILES = [
   {
@@ -52,6 +70,7 @@ export const HELPER_FILES = [
     source: "tools/tessdata/eng.traineddata",
     sha256: "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
     what: "what Tesseract has learned about English text (tessdata_fast)",
+    language: { code: "eng", name: "English" },
   },
   {
     name: "qpdf",

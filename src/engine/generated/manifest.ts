@@ -10,12 +10,12 @@ export const ENGINE_MANIFEST = {
   },
   "modules": {
     "core": {
-      "file": "core-8047f3dde103c095.wasm",
-      "bytes": 923430,
-      "gzipBytes": 379736,
-      "brotliBytes": 297571,
-      "sha256": "8047f3dde103c0959bfe71730c3a740526a69da1172a5b24887a7d6dc2b0767a",
-      "integrity": "sha256-gEfz3eEDwJWb/nFzDDp0BSamnaEXKlskiHp9bcKwdno=",
+      "file": "core-2d241c799a7888ba.wasm",
+      "bytes": 927242,
+      "gzipBytes": 381334,
+      "brotliBytes": 298771,
+      "sha256": "2d241c799a7888ba09f67cdcdc377719818b50655dd14d0630ffbca0b856561e",
+      "integrity": "sha256-LSQceZp4iLoJ9nzc3Dd3GYGLUGVd0U0GMP+8oLhWVh4=",
       "budget": {
         "targetBrotliBytes": 300000,
         "limitBrotliBytes": 330000
@@ -70,24 +70,24 @@ export const ENGINE_MANIFEST = {
       }
     },
     "edit": {
-      "file": "edit-e95a08abfee4cac9.wasm",
-      "bytes": 1109520,
-      "gzipBytes": 457714,
-      "brotliBytes": 356099,
-      "sha256": "e95a08abfee4cac9628d203f2f9ac281e47d02106644c9490daf1263412156a1",
-      "integrity": "sha256-6VoIq/7kyslijSA/L5rCgeR9AhBmRMlJDa8SY0EhVqE=",
+      "file": "edit-4aa822649f963b11.wasm",
+      "bytes": 1116106,
+      "gzipBytes": 460849,
+      "brotliBytes": 358383,
+      "sha256": "4aa822649f963b11a2836e4bdd062922aa7d4122d36cfbc658f8690eaa545136",
+      "integrity": "sha256-SqgiZJ+WOxGig25L3QYpIqp9QSLTbPvGWPhpDqpUUTY=",
       "budget": {
         "targetBrotliBytes": 360000,
         "limitBrotliBytes": 396000
       }
     },
     "render": {
-      "file": "render-66649255590bb36b.wasm",
-      "bytes": 5649771,
-      "gzipBytes": 2141050,
-      "brotliBytes": 1584232,
-      "sha256": "66649255590bb36b8160bc7a6904b07ee5cfac624e577170116af5ea349e7366",
-      "integrity": "sha256-ZmSSVVkLs2uBYLx6aQSwfuXPrGJOV3FwEWr16jSec2Y=",
+      "file": "render-8ec893321da81f16.wasm",
+      "bytes": 5667557,
+      "gzipBytes": 2150542,
+      "brotliBytes": 1590380,
+      "sha256": "8ec893321da81f169d28cf279165ab9d21108cff33fd5a74d13a68aac8255c5e",
+      "integrity": "sha256-jsiTMh2oHxadKM8nkWWrnSEQjP8z/Vp00TpoqsglXF4=",
       "budget": {
         "targetBrotliBytes": 1600000,
         "limitBrotliBytes": 1760000
@@ -159,7 +159,11 @@ export const ENGINE_MANIFEST = {
       "gzipBytes": 1962155,
       "brotliBytes": 1633293,
       "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
-      "integrity": "sha256-fUMivSp3SXJIeWg/w5EstULxmQbIO8waUhMlVkJxcLI="
+      "integrity": "sha256-fUMivSp3SXJIeWg/w5EstULxmQbIO8waUhMlVkJxcLI=",
+      "language": {
+        "code": "eng",
+        "name": "English"
+      }
     },
     "qpdf": {
       "file": "qpdf-69a17eecb26ef73e.wasm",
@@ -179,3 +183,16 @@ export type EngineFontName = keyof typeof ENGINE_MANIFEST.fonts;
 
 /** The files of the helpers from other authors: Tesseract with its language data, and qpdf. */
 export type EngineHelperName = keyof typeof ENGINE_MANIFEST.helpers;
+
+/**
+ * The languages the reader of scanned pages can be given in this build: one file of language data
+ * each, under its name among the helpers. A job that names no language is read in the first.
+ * The list is made from scripts/engine-helpers.mjs; a language is added there, and nowhere else.
+ */
+export const OCR_LANGUAGES = [
+  {
+    "code": "eng",
+    "name": "English",
+    "helper": "tesseract-eng"
+  }
+] as const;

@@ -18,7 +18,7 @@
     "build:engine": "node scripts/build-engine.mjs",
     "build:static": "node scripts/build-static.mjs",
     "serve:static": "node scripts/serve-static.mjs",
-    "build:helpers": "node scripts/vendor-helpers.mjs",
+    "build:helpers": "node scripts/vendor-helpers.mjs && node scripts/build-engine.mjs --helpers",
     "check:engine": "node scripts/build-engine.mjs --check",
     "check:helpers": "node scripts/vendor-helpers.mjs --check",
     "check:prepare": "node scripts/prepare-engine-check.mjs",

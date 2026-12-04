@@ -10,9 +10,8 @@ use std::io::Write;
 
 use hayro::hayro_interpret::{InterpreterCache, RenderContent};
 use hayro::RenderCache;
-use paperloom_core::forms::Forms;
 use paperloom_core::lopdf::{dictionary, text_string, Dictionary, Document, Object, ObjectId, Stream};
-use paperloom_core::merge::take_over;
+use paperloom_core::merge::{join_layers, take_over, Stated};
 use paperloom_core::options::{opt_str, Options};
 use paperloom_core::pages::{crop_box, make_upright, Rect, Shared};
 use paperloom_core::pdf::{new_file_id, real, OpenedPdf};
@@ -496,69 +495,6 @@ fn page_as_form(document: &mut Document, page: ObjectId) -> Outcome<(ObjectId, R
     Ok((form, shown))
 }
 
-/// The entry under which what a file says about its layers travels into the report.
-const LAYERS: &str = "PaperloomLayers";
-
-/// What a file says about its layers - which there are, which are switched off - stands in its
-/// catalog, and the catalog does not come along into the report. It is put into an object of its
-/// own that does, with the numbers in it kept right. True when the file has layers.
-fn hold_layers(source: &mut Document) -> bool {
-    let stated = match source.catalog().ok().and_then(|catalog| catalog.get(b"OCProperties").ok()) {
-        Some(Object::Reference(id)) => source.get_object(*id).ok().cloned(),
-        Some(other) => Some(other.clone()),
-        None => None,
-    };
-    let Some(Object::Dictionary(stated)) = stated else { return false };
-    let held = source.add_object(dictionary! { LAYERS => stated });
-    // Numbers are only kept right in what the file's first entry leads to.
-    source.trailer.set(LAYERS, held);
-    true
-}
-
-/// ... and taken out of that object again, once the file is part of the report.
-fn held_layers(document: &mut Document) -> Option<Dictionary> {
-    // The object was the last of its file.
-    let id = document.objects.iter().rev().find(|(_, object)| object.as_dict().is_ok_and(|entries| entries.has(LAYERS.as_bytes()))).map(|(id, _)| *id)?;
-    match document.objects.remove(&id)?.as_dict_mut().ok()?.remove(LAYERS.as_bytes())? {
-        Object::Dictionary(stated) => Some(stated),
-        _ => None,
-    }
-}
-
-/// What both files say about their layers, as the one statement of the report: every layer of
-/// both, and switched off those that their file does not show. A sheet of the report then shows
-/// a page as its file shows it - without it, a reader would show the hidden layers too.
-fn join_layers(document: &Document, stated: &[Dictionary]) -> Option<Dictionary> {
-    fn entry<'a>(document: &'a Document, entries: &'a Dictionary, key: &[u8]) -> Option<&'a Object> {
-        match entries.get(key).ok()? {
-            Object::Reference(id) => document.get_object(*id).ok(),
-            other => Some(other),
-        }
-    }
-    fn list(value: Option<&Object>) -> Vec<Object> {
-        value.and_then(|value| value.as_array().ok()).map(|items| items.iter().filter(|item| matches!(item, Object::Reference(_))).cloned().collect()).unwrap_or_default()
-    }
-    let mut all = Vec::new();
-    let mut hidden = Vec::new();
-    for layers in stated {
-        let of_file = list(entry(document, layers, b"OCGs"));
-        if let Some(usual) = entry(document, layers, b"D").and_then(|value| value.as_dict().ok()) {
-            // A file either names the layers that are off, or says that all are off but those it names.
-            if entry(document, usual, b"BaseState").and_then(|value| value.as_name().ok()) == Some(&b"OFF"[..]) {
-                let shown = list(entry(document, usual, b"ON"));
-                hidden.extend(of_file.iter().filter(|layer| !shown.contains(layer)).cloned());
-            } else {
-                hidden.extend(list(entry(document, usual, b"OFF")));
-            }
-        }
-        all.extend(of_file);
-    }
-    if all.is_empty() {
-        return None;
-    }
-    Some(dictionary! { "OCGs" => all, "D" => dictionary! { "OFF" => hidden } })
-}
-
 impl Compare {
     /// The report of a comparison by text: its first page, then every pair of pages side by side.
     fn text_report(&mut self, cx: &mut Context, found: &Found) -> Outcome<Document> {
@@ -573,7 +509,8 @@ impl Compare {
         let mut next_id = document.max_id + 1;
         // The pages of both documents come into the report as things it can draw.
         let mut forms: Vec<Vec<(ObjectId, Rect)>> = Vec::new();
-        let mut layers: Vec<Dictionary> = Vec::new();
+        // What the two files say about their layers: without it, a sheet would show what a file hides.
+        let mut stated = Stated::default();
         for version in &mut self.versions {
             // The file as the renderer holds it has served.
             let opened = version.opened.take().ok_or_else(|| EngineError::internal("the document was not kept open"))?;
@@ -582,11 +519,7 @@ impl Compare {
             for &page in &opened.pages {
                 make_upright(&mut source, &mut shared, page)?;
             }
-            let layered = hold_layers(&mut source);
-            let pages = take_over(&mut document, &mut next_id, source, &mut Forms::default())?;
-            if layered {
-                layers.extend(held_layers(&mut document));
-            }
+            let pages = take_over(&mut document, &mut next_id, source, &mut stated)?;
             let mut drawn = Vec::with_capacity(pages.len());
             for page in pages {
                 drawn.push(page_as_form(&mut document, page)?);
@@ -599,7 +532,7 @@ impl Compare {
         }
         document.max_id = document.max_id.max(next_id.saturating_sub(1));
 
-        let layers = join_layers(&document, &layers);
+        let layers = join_layers(&document, &stated.layers);
         let mut report = Report { document, tree, pages: Vec::new(), states: States::default(), inked: Inked::default(), layers };
         report.summary(&self.letters, &found.headings)?;
         for index in 0..found.pairs {

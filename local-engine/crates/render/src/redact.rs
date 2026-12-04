@@ -1640,20 +1640,27 @@ impl Redactor {
         // The pages by themselves, with everything they use: written and read like a file.
         let pages: Vec<ObjectId> = batch.iter().map(|waiting| waiting.page).collect();
         let Ok(mut alone) = copy_pages(document, &pages, &mut cx.env) else { return unread("the page could not be set apart to be checked") };
+        // A field or a remark that brings no picture of itself was read and drawn, as the file
+        // came, with the picture a reader draws for it (`doc.rs`). So it is now.
+        let listed: Vec<ObjectId> = alone.get_pages().into_values().collect();
+        let _ = paperloom_edit::looks::lend(&mut alone, &listed);
         let read_again = |alone: &mut Document| -> Option<Pdf> {
             let mut bytes = Vec::new();
             save_pdf(alone, &mut bytes).ok()?;
             Pdf::new(bytes).ok().filter(|written| written.pages().len() == batch.len())
         };
-        // Set apart like this, the pages have no layers that are switched off: their text is
-        // read with everything on them showing, also what a reader would have to switch on.
+        // What the file says about its layers came along with the pages. Their text is read
+        // without it: with everything on them showing, also what a reader would have to switch on.
+        let layers = alone.catalog_mut().ok().and_then(|catalog| catalog.remove(b"OCProperties"));
         let Some(written) = read_again(&mut alone) else { return unread("the page could not be read again") };
-        // To be drawn as the file draws them, they need what the file says about its layers.
-        let layered = if bring_layers(document, &mut alone) {
-            let Some(layered) = read_again(&mut alone) else { return unread("the page could not be read again") };
-            Some(layered)
-        } else {
-            None
+        // To be drawn as the file draws them, they need it again.
+        let layered = match (layers, alone.catalog_mut()) {
+            (Some(layers), Ok(catalog)) => {
+                catalog.set("OCProperties", layers);
+                let Some(layered) = read_again(&mut alone) else { return unread("the page could not be read again") };
+                Some(layered)
+            }
+            _ => None,
         };
         drop(alone);
 
@@ -1780,49 +1787,15 @@ impl Redactor {
 
 // --------------------------------------------------------------------------- the document as a whole
 
-/// What a document says about its layers - which are shown, which are switched off - put into
-/// a document that holds some of its pages, with everything that takes. True when the document
-/// has layers.
-fn bring_layers(source: &Document, copy: &mut Document) -> bool {
-    let Some(layers) = source.catalog().ok().and_then(|catalog| catalog.get(b"OCProperties").ok()).cloned() else { return false };
-    fn collect(value: &Object, waiting: &mut Vec<ObjectId>) {
-        match value {
-            Object::Reference(id) => waiting.push(*id),
-            Object::Array(items) => items.iter().for_each(|item| collect(item, waiting)),
-            Object::Dictionary(entries) => entries.iter().for_each(|(_, value)| collect(value, waiting)),
-            Object::Stream(stream) => stream.dict.iter().for_each(|(_, value)| collect(value, waiting)),
-            _ => {}
-        }
-    }
-    let mut waiting = Vec::new();
-    collect(&layers, &mut waiting);
-    while let Some(id) = waiting.pop() {
-        if copy.objects.contains_key(&id) {
-            continue;
-        }
-        let Ok(object) = source.get_object(id) else { continue };
-        // A page is not part of what a document says about its layers.
-        if object.as_dict().is_ok_and(|entries| entries.has_type(b"Page") || entries.has_type(b"Pages")) {
-            continue;
-        }
-        collect(object, &mut waiting);
-        copy.objects.insert(id, object.clone());
-    }
-    match copy.catalog_mut() {
-        Ok(catalog) => {
-            catalog.set("OCProperties", layers);
-            true
-        }
-        Err(_) => false,
-    }
-}
-
 /// The file with every layer showing, for a search that must not miss what a reader would
 /// have to switch on to see: nothing for a file without layers.
 pub fn with_all_layers(document: &Document) -> Option<Pdf> {
     document.catalog().ok().filter(|catalog| catalog.has(b"OCProperties"))?;
     let mut shown = document.clone();
     shown.catalog_mut().ok()?.remove(b"OCProperties");
+    // Read like the file itself: with the pictures a reader draws for what brings none.
+    let pages: Vec<ObjectId> = shown.get_pages().into_values().collect();
+    let _ = paperloom_edit::looks::lend(&mut shown, &pages);
     let mut bytes = Vec::new();
     save_pdf(&mut shown, &mut bytes).ok()?;
     drop(shown);

@@ -170,8 +170,9 @@ visitor's browser. This section describes that path as it is built. The plans be
 `docs/10-phase-2-verification.md` (the foundation, step 2a), `docs/11-phase-2b-verification.md`
 (the 16 tools of phase 2, step 2b), `docs/13-phase-3a-verification.md` (pages as pictures and
 as text, step 3a), `docs/14-phase-3b-verification.md` (the editor, forms and Flatten, step
-3b) and `docs/15-phase-3c-verification.md` (redaction, comparison, smaller files, web pages,
-text as pages and the two borrowed programs, step 3c).
+3b), `docs/15-phase-3c-verification.md` (redaction, comparison, smaller files, web pages,
+text as pages and the two borrowed programs, step 3c) and `docs/16-two-faults-closed.md` (two
+older faults closed before phase 4, section 9.9).
 
 ### 9.1 Overview
 
@@ -471,3 +472,42 @@ src/engine
   pictures it cut until the file is written; a web page holds its pages as texts of their own
   and is put together once, at exactly its size; the reader of scanned pages has a memory of
   its own beside the engine's.
+
+### 9.9 What travels with pages, and what a reader has to draw (between phases 3 and 4)
+
+```
+local-engine/crates/core/src
+  pages.rs      layers_of: what a document says about its layers; copy_pages brings it along
+                when a copied page uses a layer
+  merge.rs      Stated: what the catalog of a file said before the file was taken into another
+                document - the fields of its form, its layers; join_layers makes one statement of
+                the layers of several files
+local-engine/crates/edit/src
+  looks.rs      lend: every field and remark of a file that brings no picture of itself is given
+                the one this engine draws; take_back puts the file back as it came
+  forms.rs, annotations.rs   the pictures themselves, as Flatten PDF and Fill PDF forms write them
+src/engine
+  languages.ts  the languages the reader of scanned pages can be given: a list of the build
+```
+
+- **Some of what a page shows is said once for the whole file.** Which layers a reader shows
+  stands in the catalog, like the fields of a form. A tool that builds a document from the pages
+  of another builds a catalog of its own, so each such statement has to be carried over by name:
+  the fields since step 2b, the layers since this step (`Stated`). Tools that change a file in
+  place - Remove pages, Extract pages into one file, Organize PDF within one file - keep the
+  catalog and never had the fault.
+- **The renderer draws the picture an annotation brings and nothing else.** That is a strength
+  where a file brings its pictures - most do - and was a gap where a file leaves them to its
+  reader. The gap is closed before the renderer, not in it: when a file is opened for a tool
+  that sees pages, the writer of section 9.7 lends the missing pictures, the renderer is given
+  the document with them, and they are taken back - so a tool that looks at pages and then writes
+  the file writes it as it came. The pictures whose look is a reader's own choice - a note, a
+  stamp, a typed comment - are drawn for the reading only, by code that is not part of the
+  module of section 9.7: Flatten PDF does not write a choice of its own into a file.
+- **The proof of a redaction is given the same pictures on both sides**, or a page with such a
+  field would differ from itself and fail.
+- **The languages of the text recognition are data, not code.** `scripts/engine-helpers.mjs`
+  lists the files of language data; `npm run build:helpers` records them in the manifest; the
+  page, the worker and the checks of a build follow the manifest. The engine never sees a
+  language: it draws a page for whatever reader its surroundings give it (`ocr.rs`). The build
+  ships English, by decision; `docs/04-deployment.md`, section 8, says how a language is added.

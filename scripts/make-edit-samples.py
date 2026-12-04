@@ -17,6 +17,8 @@ that they hold exactly that - and every kind of field a form can have.
 - form-xfa.pdf              a form in that other language only: no field a page shows
 - remarks.pdf               annotations without pictures of themselves, a hidden one, the window
                             of a note, an attached file, a link
+- layers.pdf                two pages that draw one line on a layer the file shows and one on a
+                            layer it keeps switched off, and a page without any layer
 
 A development tool: pikepdf is not part of the product.
 """
@@ -222,11 +224,34 @@ def remarks(target: Path) -> None:
     pdf.save(target, static_id=True)
 
 
+def layers(target: Path) -> None:
+    """Layers, one of them switched off: what says so stands in the catalog of the file, not on its pages."""
+    pdf = pikepdf.new()
+    font = pdf.make_indirect(Dictionary(Type=Name.Font, Subtype=Name.Type1, BaseFont=Name.Helvetica, Encoding=Name.WinAnsiEncoding))
+    shown = pdf.make_indirect(Dictionary(Type=Name.OCG, Name=String("Final wording")))
+    hidden = pdf.make_indirect(Dictionary(Type=Name.OCG, Name=String("Draft remarks")))
+    for number in (1, 2, 3):
+        if number < 3:
+            drawing = (
+                f"BT /F1 12 Tf 72 760 Td (Page {number} of the plan) Tj ET\n"
+                f"/OC /Shown BDC BT /F1 12 Tf 72 720 Td (Final wording of page {number}) Tj ET EMC\n"
+                f"/OC /Hidden BDC 0.8 0 0 rg BT /F1 12 Tf 72 690 Td (Draft remark on page {number}: not for release) Tj ET EMC\n"
+            )
+            resources = Dictionary(Font=Dictionary(F1=font), Properties=Dictionary(Shown=shown, Hidden=hidden))
+        else:
+            drawing = "BT /F1 12 Tf 72 760 Td (Page 3 has no layer) Tj ET\n"
+            resources = Dictionary(Font=Dictionary(F1=font))
+        pdf.pages.append(pikepdf.Page(Dictionary(Type=Name.Page, MediaBox=[0, 0, *A4], Resources=resources, Contents=pdf.make_stream(drawing.encode("latin-1")))))
+    pdf.Root.OCProperties = Dictionary(OCGs=[shown, hidden], D=Dictionary(Name=String("As it is published"), Order=[shown, hidden], OFF=[hidden]))
+    pdf.save(target, static_id=True)
+
+
 WRITERS = {
     "form-kinds.pdf": form_kinds,
     "form-drawn-by-reader.pdf": form_drawn_by_reader,
     "form-xfa.pdf": form_xfa,
     "remarks.pdf": remarks,
+    "layers.pdf": layers,
 }
 
 
