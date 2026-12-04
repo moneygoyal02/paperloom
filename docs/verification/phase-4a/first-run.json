@@ -1,0 +1,1342 @@
+{
+  "what": "The Office module against LibreOffice on the document set, by the measures of docs/17-phase-4-plan.md, section 5.3 (scripts/experiments/compare-office.py).",
+  "readers": "PyMuPDF 2.2 (MuPDF 1.28.6)",
+  "thresholds": {
+    "wordsOfTheDocument": 0.98,
+    "wordsOfAPage": 0.9,
+    "ink": 0.03,
+    "grid": [
+      34,
+      24
+    ],
+    "layoutOfText": 0.8,
+    "layoutOfPictures": 0.7
+  },
+  "summary": {
+    "excel": {
+      "documents": 7,
+      "pass": 2,
+      "pagesThatPass": "4 of 16"
+    },
+    "powerpoint": {
+      "documents": 7,
+      "pass": 6,
+      "pagesThatPass": "12 of 12"
+    },
+    "word": {
+      "documents": 8,
+      "pass": 5,
+      "pagesThatPass": "10 of 14"
+    }
+  },
+  "documents": [
+    {
+      "file": "word-text.docx",
+      "family": "word",
+      "feature": "character formatting, alignment, indents and spacing, three levels of headings",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          595.3,
+          841.9,
+          595.3,
+          841.9
+        ]
+      ],
+      "words": {
+        "ours": 290,
+        "reference": 291,
+        "ratio": 0.9948
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.995,
+          "ink": [
+            0.0669,
+            0.0675
+          ],
+          "layout": 0.996,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {
+        "a face that is bold": true,
+        "a face that is italic": true
+      },
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "word-lists.docx",
+      "family": "word",
+      "feature": "bulleted and numbered lists, nested",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          595.3,
+          841.9,
+          595.3,
+          841.9
+        ]
+      ],
+      "words": {
+        "ours": 114,
+        "reference": 114,
+        "ratio": 0.9474
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.947,
+          "ink": [
+            0.0218,
+            0.0221
+          ],
+          "layout": 0.841,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.947, below 0.98"
+      ],
+      "passes": false
+    },
+    {
+      "file": "word-tables.docx",
+      "family": "word",
+      "feature": "tables: borders, shading, cells merged across columns and rows",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          595.3,
+          841.9,
+          595.3,
+          841.9
+        ]
+      ],
+      "words": {
+        "ours": 85,
+        "reference": 85,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0405,
+            0.0386
+          ],
+          "layout": 0.956,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {
+        "the fill BDD7EE (0.0104 of a page; the reference 0.0081)": true,
+        "the fill FFE699 (0.0026 of a page; the reference 0.0026)": true
+      },
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "word-long-table.docx",
+      "family": "word",
+      "feature": "a table of 70 rows across page breaks, with its first row repeated",
+      "pages": {
+        "ours": 5,
+        "reference": 4
+      },
+      "pageSizes": [
+        [
+          595.3,
+          841.9,
+          595.3,
+          841.9
+        ],
+        [
+          595.3,
+          841.9,
+          595.3,
+          841.9
+        ],
+        [
+          595.3,
+          841.9,
+          595.3,
+          841.9
+        ],
+        [
+          595.3,
+          841.9,
+          595.3,
+          841.9
+        ]
+      ],
+      "words": {
+        "ours": 799,
+        "reference": 796,
+        "ratio": 0.9868
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.925,
+          "ink": [
+            0.0586,
+            0.0709
+          ],
+          "layout": 0.846,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 2,
+          "words": 0.758,
+          "ink": [
+            0.0611,
+            0.0752
+          ],
+          "layout": 0.808,
+          "passes": false,
+          "findings": [
+            "D 0.76"
+          ]
+        },
+        {
+          "page": 3,
+          "words": 0.596,
+          "ink": [
+            0.0637,
+            0.0753
+          ],
+          "layout": 0.822,
+          "passes": false,
+          "findings": [
+            "D 0.60"
+          ]
+        },
+        {
+          "page": 4,
+          "words": 0.516,
+          "ink": [
+            0.0611,
+            0.0491
+          ],
+          "layout": 0.663,
+          "passes": false,
+          "findings": [
+            "D 0.52",
+            "F 0.66 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "A: 5 pages, the reference has 4",
+        "page 2: D 0.76",
+        "page 3: D 0.60",
+        "page 4: D 0.52, F 0.66 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "word-pictures.docx",
+      "family": "word",
+      "feature": "pictures in the text: a PNG, a JPEG, one centred",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          595.3,
+          841.9,
+          595.3,
+          841.9
+        ]
+      ],
+      "words": {
+        "ours": 70,
+        "reference": 70,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.1605,
+            0.1604
+          ],
+          "layout": 0.984,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {
+        "its pictures (3 with 81156 square points; the reference 3 with 81154)": true
+      },
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "word-header-footer.docx",
+      "family": "word",
+      "feature": "a header on every page and a footer with the page number",
+      "pages": {
+        "ours": 2,
+        "reference": 2
+      },
+      "pageSizes": [
+        [
+          595.3,
+          841.9,
+          595.3,
+          841.9
+        ],
+        [
+          595.3,
+          841.9,
+          595.3,
+          841.9
+        ]
+      ],
+      "words": {
+        "ours": 703,
+        "reference": 703,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.1078,
+            0.1088
+          ],
+          "layout": 0.995,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 2,
+          "words": 1.0,
+          "ink": [
+            0.05,
+            0.0504
+          ],
+          "layout": 0.999,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {
+        "its header at the top of every page": true,
+        "its footer at the bottom of every page": true
+      },
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "word-sections.docx",
+      "family": "word",
+      "feature": "a page break, and a section in landscape after two in portrait",
+      "pages": {
+        "ours": 3,
+        "reference": 3
+      },
+      "pageSizes": [
+        [
+          595.3,
+          841.9,
+          595.3,
+          841.9
+        ],
+        [
+          595.3,
+          841.9,
+          595.3,
+          841.9
+        ],
+        [
+          841.9,
+          595.3,
+          841.9,
+          595.3
+        ]
+      ],
+      "words": {
+        "ours": 119,
+        "reference": 119,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0096,
+            0.0097
+          ],
+          "layout": 0.999,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 2,
+          "words": 1.0,
+          "ink": [
+            0.0021,
+            0.0021
+          ],
+          "layout": 0.999,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 3,
+          "words": 1.0,
+          "ink": [
+            0.0153,
+            0.0154
+          ],
+          "layout": 0.677,
+          "passes": false,
+          "findings": [
+            "F 0.68 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {
+        "the number of pages it should have": true
+      },
+      "findings": [
+        "page 3: F 0.68 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "word-fonts.docx",
+      "family": "word",
+      "feature": "the five families that have stand-ins, each regular, bold and italic, and a font nobody has",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          595.3,
+          841.9,
+          595.3,
+          841.9
+        ]
+      ],
+      "words": {
+        "ours": 205,
+        "reference": 205,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0541,
+            0.0529
+          ],
+          "layout": 0.938,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {
+        "a face that is bold": true,
+        "a face that is italic": true
+      },
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "excel-numbers.xlsx",
+      "family": "excel",
+      "feature": "number, date and time formats",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          595.0,
+          842.0,
+          595.3,
+          841.9
+        ]
+      ],
+      "words": {
+        "ours": 70,
+        "reference": 70,
+        "ratio": 0.9429
+      },
+      "numbersAndDates": {
+        "onlyInTheReference": [
+          "00042",
+          "1.23E-05",
+          "6.022E+23"
+        ],
+        "onlyInOurs": [
+          "0.00",
+          "42"
+        ]
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.943,
+          "ink": [
+            0.0168,
+            0.0162
+          ],
+          "layout": 0.788,
+          "passes": false,
+          "findings": [
+            "F 0.79 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.943, below 0.98",
+        "C: 3 numbers or dates of the reference are written differently",
+        "page 1: F 0.79 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "excel-formatting.xlsx",
+      "family": "excel",
+      "feature": "fonts, fills, borders, alignment, wrapped text, merged cells, column widths and row heights",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          595.0,
+          842.0,
+          595.3,
+          841.9
+        ]
+      ],
+      "words": {
+        "ours": 171,
+        "reference": 169,
+        "ratio": 0.7824
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.782,
+          "ink": [
+            0.085,
+            0.084
+          ],
+          "layout": 0.801,
+          "passes": false,
+          "findings": [
+            "D 0.78"
+          ]
+        }
+      ],
+      "feature_checks": {
+        "the fill 1F4E79 (0.0202 of a page; the reference 0.0214)": true,
+        "the fill BDD7EE (0.0078 of a page; the reference 0.0080)": true,
+        "the fill FFE699 (0.0036 of a page; the reference 0.0038)": true
+      },
+      "findings": [
+        "C: the words agree to 0.782, below 0.98",
+        "page 1: D 0.78"
+      ],
+      "passes": false
+    },
+    {
+      "file": "excel-sheets.xlsx",
+      "family": "excel",
+      "feature": "three sheets that are printed and one that is hidden",
+      "pages": {
+        "ours": 3,
+        "reference": 3
+      },
+      "pageSizes": [
+        [
+          595.0,
+          842.0,
+          595.3,
+          841.9
+        ],
+        [
+          595.0,
+          842.0,
+          595.3,
+          841.9
+        ],
+        [
+          595.0,
+          842.0,
+          595.3,
+          841.9
+        ]
+      ],
+      "words": {
+        "ours": 90,
+        "reference": 90,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0047,
+            0.0046
+          ],
+          "layout": 0.92,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 2,
+          "words": 1.0,
+          "ink": [
+            0.0043,
+            0.0043
+          ],
+          "layout": 0.916,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 3,
+          "words": 1.0,
+          "ink": [
+            0.0049,
+            0.0048
+          ],
+          "layout": 0.926,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {
+        "the number of pages it should have": true,
+        "what is hidden stays out": true
+      },
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "excel-wide.xlsx",
+      "family": "excel",
+      "feature": "a sheet of 24 columns and 69 rows that spills over pages",
+      "pages": {
+        "ours": 6,
+        "reference": 6
+      },
+      "pageSizes": [
+        [
+          595.0,
+          842.0,
+          595.3,
+          841.9
+        ],
+        [
+          595.0,
+          842.0,
+          595.3,
+          841.9
+        ],
+        [
+          595.0,
+          842.0,
+          595.3,
+          841.9
+        ],
+        [
+          595.0,
+          842.0,
+          595.3,
+          841.9
+        ],
+        [
+          595.0,
+          842.0,
+          595.3,
+          841.9
+        ],
+        [
+          595.0,
+          842.0,
+          595.3,
+          841.9
+        ]
+      ],
+      "words": {
+        "ours": 1680,
+        "reference": 1659,
+        "ratio": 0.8583
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.894,
+          "ink": [
+            0.0527,
+            0.0561
+          ],
+          "layout": -0.039,
+          "passes": false,
+          "findings": [
+            "D 0.89",
+            "F -0.04 below 0.8"
+          ]
+        },
+        {
+          "page": 2,
+          "words": 0.878,
+          "ink": [
+            0.0244,
+            0.0314
+          ],
+          "layout": 0.144,
+          "passes": false,
+          "findings": [
+            "D 0.88",
+            "F 0.14 below 0.8"
+          ]
+        },
+        {
+          "page": 3,
+          "words": 0.793,
+          "ink": [
+            0.0627,
+            0.066
+          ],
+          "layout": 0.018,
+          "passes": false,
+          "findings": [
+            "D 0.79",
+            "F 0.02 below 0.8"
+          ]
+        },
+        {
+          "page": 4,
+          "words": 0.78,
+          "ink": [
+            0.0274,
+            0.0363
+          ],
+          "layout": 0.26,
+          "passes": false,
+          "findings": [
+            "D 0.78",
+            "F 0.26 below 0.8"
+          ]
+        },
+        {
+          "page": 5,
+          "words": 0.751,
+          "ink": [
+            0.0438,
+            0.0273
+          ],
+          "layout": 0.161,
+          "passes": false,
+          "findings": [
+            "D 0.75",
+            "F 0.16 below 0.8"
+          ]
+        },
+        {
+          "page": 6,
+          "words": 0.755,
+          "ink": [
+            0.0211,
+            0.0162
+          ],
+          "layout": 0.337,
+          "passes": false,
+          "findings": [
+            "D 0.75",
+            "F 0.34 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.858, below 0.98",
+        "page 1: D 0.89, F -0.04 below 0.8",
+        "page 2: D 0.88, F 0.14 below 0.8",
+        "page 3: D 0.79, F 0.02 below 0.8",
+        "page 4: D 0.78, F 0.26 below 0.8",
+        "page 5: D 0.75, F 0.16 below 0.8",
+        "page 6: D 0.75, F 0.34 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "excel-print.xlsx",
+      "family": "excel",
+      "feature": "landscape, fitted to the width of a page, the first row repeated on every page",
+      "pages": {
+        "ours": 3,
+        "reference": 4
+      },
+      "pageSizes": [
+        [
+          842.0,
+          595.0,
+          841.9,
+          595.3
+        ],
+        [
+          842.0,
+          595.0,
+          841.9,
+          595.3
+        ],
+        [
+          842.0,
+          595.0,
+          841.9,
+          595.3
+        ]
+      ],
+      "words": {
+        "ours": 1316,
+        "reference": 1344,
+        "ratio": 0.9474
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.969,
+          "ink": [
+            0.0863,
+            0.0834
+          ],
+          "layout": 0.594,
+          "passes": false,
+          "findings": [
+            "F 0.59 below 0.8"
+          ]
+        },
+        {
+          "page": 2,
+          "words": 0.906,
+          "ink": [
+            0.0931,
+            0.0903
+          ],
+          "layout": 0.604,
+          "passes": false,
+          "findings": [
+            "F 0.60 below 0.8"
+          ]
+        },
+        {
+          "page": 3,
+          "words": 0.915,
+          "ink": [
+            0.0793,
+            0.091
+          ],
+          "layout": 0.504,
+          "passes": false,
+          "findings": [
+            "F 0.50 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {
+        "its header at the top of every page": true
+      },
+      "findings": [
+        "A: 3 pages, the reference has 4",
+        "C: the words agree to 0.947, below 0.98",
+        "page 1: F 0.59 below 0.8",
+        "page 2: F 0.60 below 0.8",
+        "page 3: F 0.50 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "excel-chart.xlsx",
+      "family": "excel",
+      "feature": "a bar chart beside its numbers",
+      "pages": {
+        "ours": 1,
+        "reference": 2
+      },
+      "pageSizes": [
+        [
+          595.0,
+          842.0,
+          595.3,
+          841.9
+        ]
+      ],
+      "words": {
+        "ours": 15,
+        "reference": 27,
+        "ratio": 0.5238
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.537,
+          "ink": [
+            0.006,
+            0.0439
+          ],
+          "layout": 0.109,
+          "passes": false,
+          "findings": [
+            "D 0.54",
+            "E 0.006 against 0.044",
+            "F 0.11 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {
+        "its chart is drawn (0.003 of the page is ink that is not text; the reference 0.039)": false
+      },
+      "findings": [
+        "A: 1 pages, the reference has 2",
+        "C: the words agree to 0.524, below 0.98",
+        "page 1: D 0.54, E 0.006 against 0.044, F 0.11 below 0.8",
+        "G: its chart is drawn (0.003 of the page is ink that is not text; the reference 0.039)"
+      ],
+      "passes": false
+    },
+    {
+      "file": "excel-conditional.xlsx",
+      "family": "excel",
+      "feature": "conditional formatting: a rule that fills cells above a value, and a scale of colours",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          595.0,
+          842.0,
+          595.3,
+          841.9
+        ]
+      ],
+      "words": {
+        "ours": 43,
+        "reference": 43,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0274,
+            0.0257
+          ],
+          "layout": 0.872,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "ppt-titles.pptx",
+      "family": "powerpoint",
+      "feature": "a title slide, bullets on three levels, a slide with only a title",
+      "pages": {
+        "ours": 3,
+        "reference": 3
+      },
+      "pageSizes": [
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ]
+      ],
+      "words": {
+        "ours": 43,
+        "reference": 43,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0149,
+            0.0144
+          ],
+          "layout": 0.968,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 2,
+          "words": 1.0,
+          "ink": [
+            0.0397,
+            0.039
+          ],
+          "layout": 0.921,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 3,
+          "words": 1.0,
+          "ink": [
+            0.0106,
+            0.0103
+          ],
+          "layout": 0.938,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {
+        "the number of pages it should have": true
+      },
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "ppt-shapes.pptx",
+      "family": "powerpoint",
+      "feature": "shapes with fills and outlines, a line, a group, a text box",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ]
+      ],
+      "words": {
+        "ours": 27,
+        "reference": 27,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.2259,
+            0.2352
+          ],
+          "layout": 0.995,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {
+        "the fill 1F4E79 (0.0354 of a page; the reference 0.0354)": true,
+        "the fill C00000 (0.0275 of a page; the reference 0.0275)": true,
+        "the fill 70AD47 (0.0348 of a page; the reference 0.0348)": true,
+        "the fill FFC000 (0.0171 of a page; the reference 0.0166)": true
+      },
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "ppt-pictures.pptx",
+      "family": "powerpoint",
+      "feature": "three pictures on a slide, one of them cropped at both sides",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ]
+      ],
+      "words": {
+        "ours": 1,
+        "reference": 1,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.3158,
+            0.315
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {
+        "its pictures (3 with 131103 square points; the reference 3 with 169187)": false
+      },
+      "findings": [
+        "G: its pictures (3 with 131103 square points; the reference 3 with 169187)"
+      ],
+      "passes": false
+    },
+    {
+      "file": "ppt-table.pptx",
+      "family": "powerpoint",
+      "feature": "a table of five rows with the style a new table gets",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ]
+      ],
+      "words": {
+        "ours": 21,
+        "reference": 21,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.3556,
+            0.3601
+          ],
+          "layout": 0.999,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "ppt-backgrounds.pptx",
+      "family": "powerpoint",
+      "feature": "backgrounds: one colour, a gradient, a picture over the whole slide",
+      "pages": {
+        "ours": 3,
+        "reference": 3
+      },
+      "pageSizes": [
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ]
+      ],
+      "words": {
+        "ours": 23,
+        "reference": 23,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            1.0,
+            1.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 2,
+          "words": 1.0,
+          "ink": [
+            0.976,
+            0.9733
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 3,
+          "words": 1.0,
+          "ink": [
+            1.0,
+            1.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {
+        "the number of pages it should have": true
+      },
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "ppt-chart.pptx",
+      "family": "powerpoint",
+      "feature": "a column chart with two series",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ]
+      ],
+      "words": {
+        "ours": 16,
+        "reference": 16,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.1832,
+            0.1872
+          ],
+          "layout": 0.982,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {
+        "its chart is drawn (0.171 of the page is ink that is not text; the reference 0.175)": true
+      },
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "ppt-wide-hidden.pptx",
+      "family": "powerpoint",
+      "feature": "slides of 16 by 9, the second of three hidden",
+      "pages": {
+        "ours": 2,
+        "reference": 2
+      },
+      "pageSizes": [
+        [
+          960.0,
+          540.0,
+          960.0,
+          540.0
+        ],
+        [
+          960.0,
+          540.0,
+          960.0,
+          540.0
+        ]
+      ],
+      "words": {
+        "ours": 22,
+        "reference": 22,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0119,
+            0.0116
+          ],
+          "layout": 0.971,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 2,
+          "words": 1.0,
+          "ink": [
+            0.0163,
+            0.016
+          ],
+          "layout": 0.966,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {
+        "the number of pages it should have": true,
+        "what is hidden stays out": true
+      },
+      "findings": [],
+      "passes": true
+    }
+  ]
+}

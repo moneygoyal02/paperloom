@@ -1,0 +1,36 @@
+# The Office module: Word, Excel and PowerPoint documents to PDF in the browser
+# (docs/17-phase-4-plan.md).
+#
+# A workspace of its own, apart from local-engine/Cargo.toml, for three reasons. It is built for
+# WebAssembly only: the converter and the typesetter inside it are not part of the native program
+# the other modules are compared with, and `cargo test --workspace` there must not build them.
+# Its 400 packages have nothing in common with the engine but the compiler. And it is fetched by
+# the three tools that convert Office documents and by nothing else, so nothing of it may find
+# its way into a module that other tools fetch.
+[workspace]
+
+[package]
+name = "paperloom-office"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Paperloom's Office module: the browser interface of the office2pdf converter"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# The converter, at exactly the version that was measured. Its own browser interface (the
+# feature "wasm") is not used: the interface of this module is src/lib.rs.
+office2pdf = "=0.11.1"
+wasm-bindgen = "=0.2.130"
+
+# Built for size: the module is the largest file a visitor can be made to fetch.
+[profile.wasm-office]
+inherits = "release"
+opt-level = "s"
+lto = "thin"
+panic = "abort"
+# wasm-bindgen reads the module's feature section and then removes names and debug data itself.
+strip = false
+debug = false

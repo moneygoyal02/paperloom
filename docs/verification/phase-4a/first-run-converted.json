@@ -1,0 +1,325 @@
+{
+  "module": {
+    "bytes": 46119806,
+    "startMilliseconds": 77,
+    "version": "paperloom-office 0.1.0 (office2pdf 0.11.1)",
+    "brotliBytes": 12682576,
+    "memoryAfterFontsMegabytes": 33.75
+  },
+  "fonts": [
+    {
+      "name": "Caladea-Bold.ttf",
+      "bytes": 58892
+    },
+    {
+      "name": "Caladea-BoldItalic.ttf",
+      "bytes": 61828
+    },
+    {
+      "name": "Caladea-Italic.ttf",
+      "bytes": 61860
+    },
+    {
+      "name": "Caladea-Regular.ttf",
+      "bytes": 58964
+    },
+    {
+      "name": "Carlito-Bold.ttf",
+      "bytes": 690516
+    },
+    {
+      "name": "Carlito-BoldItalic.ttf",
+      "bytes": 816716
+    },
+    {
+      "name": "Carlito-Italic.ttf",
+      "bytes": 623416
+    },
+    {
+      "name": "Carlito-Regular.ttf",
+      "bytes": 635996
+    },
+    {
+      "name": "LiberationMono-Bold.ttf",
+      "bytes": 307996
+    },
+    {
+      "name": "LiberationMono-BoldItalic.ttf",
+      "bytes": 284068
+    },
+    {
+      "name": "LiberationMono-Italic.ttf",
+      "bytes": 281536
+    },
+    {
+      "name": "LiberationMono-Regular.ttf",
+      "bytes": 319508
+    },
+    {
+      "name": "LiberationSans-Bold.ttf",
+      "bytes": 414456
+    },
+    {
+      "name": "LiberationSans-BoldItalic.ttf",
+      "bytes": 408996
+    },
+    {
+      "name": "LiberationSans-Italic.ttf",
+      "bytes": 415816
+    },
+    {
+      "name": "LiberationSans-Regular.ttf",
+      "bytes": 410712
+    },
+    {
+      "name": "LiberationSerif-Bold.ttf",
+      "bytes": 370096
+    },
+    {
+      "name": "LiberationSerif-BoldItalic.ttf",
+      "bytes": 376772
+    },
+    {
+      "name": "LiberationSerif-Italic.ttf",
+      "bytes": 375632
+    },
+    {
+      "name": "LiberationSerif-Regular.ttf",
+      "bytes": 393576
+    }
+  ],
+  "documents": [
+    {
+      "file": "excel-chart.xlsx",
+      "bytes": 6581,
+      "milliseconds": 261,
+      "warnings": [
+        "[XLSX] fallback: Calibri rendered as Carlito"
+      ],
+      "pdfBytes": 22555,
+      "memoryMegabytes": 40.96
+    },
+    {
+      "file": "excel-conditional.xlsx",
+      "bytes": 5258,
+      "milliseconds": 40,
+      "warnings": [
+        "[XLSX] fallback: Calibri rendered as Carlito"
+      ],
+      "pdfBytes": 10789,
+      "memoryMegabytes": 43.58
+    },
+    {
+      "file": "excel-formatting.xlsx",
+      "bytes": 5749,
+      "milliseconds": 91,
+      "warnings": [
+        "[XLSX] fallback: Arial rendered as Liberation Sans",
+        "[XLSX] fallback: Calibri rendered as Carlito"
+      ],
+      "pdfBytes": 34515,
+      "memoryMegabytes": 46.53
+    },
+    {
+      "file": "excel-numbers.xlsx",
+      "bytes": 5634,
+      "milliseconds": 161,
+      "warnings": [
+        "[XLSX] fallback: Calibri rendered as Carlito"
+      ],
+      "pdfBytes": 16264,
+      "memoryMegabytes": 48.23
+    },
+    {
+      "file": "excel-print.xlsx",
+      "bytes": 9357,
+      "milliseconds": 514,
+      "warnings": [
+        "[XLSX] fallback: Calibri rendered as Carlito"
+      ],
+      "pdfBytes": 21515,
+      "memoryMegabytes": 77.2
+    },
+    {
+      "file": "excel-sheets.xlsx",
+      "bytes": 6981,
+      "milliseconds": 23,
+      "warnings": [
+        "[XLSX] fallback: Calibri rendered as Carlito"
+      ],
+      "pdfBytes": 11902,
+      "memoryMegabytes": 77.2
+    },
+    {
+      "file": "excel-wide.xlsx",
+      "bytes": 12476,
+      "milliseconds": 653,
+      "warnings": [
+        "[XLSX] fallback: Calibri rendered as Carlito"
+      ],
+      "pdfBytes": 27998,
+      "memoryMegabytes": 103.94
+    },
+    {
+      "file": "ppt-backgrounds.pptx",
+      "bytes": 42867,
+      "milliseconds": 169,
+      "warnings": [
+        "[PPTX] fallback: Calibri rendered as Carlito"
+      ],
+      "pdfBytes": 48207,
+      "memoryMegabytes": 106.36
+    },
+    {
+      "file": "ppt-chart.pptx",
+      "bytes": 34637,
+      "milliseconds": 40,
+      "warnings": [
+        "[PPTX] fallback: Calibri rendered as Carlito"
+      ],
+      "pdfBytes": 11351,
+      "memoryMegabytes": 106.36
+    },
+    {
+      "file": "ppt-pictures.pptx",
+      "bytes": 36222,
+      "milliseconds": 86,
+      "warnings": [
+        "[PPTX] fallback: Calibri rendered as Carlito"
+      ],
+      "pdfBytes": 146892,
+      "memoryMegabytes": 106.36
+    },
+    {
+      "file": "ppt-shapes.pptx",
+      "bytes": 28927,
+      "milliseconds": 924,
+      "warnings": [
+        "[PPTX] fallback: Calibri rendered as Carlito"
+      ],
+      "pdfBytes": 47905,
+      "memoryMegabytes": 115.74
+    },
+    {
+      "file": "ppt-table.pptx",
+      "bytes": 28534,
+      "milliseconds": 48,
+      "warnings": [
+        "[PPTX] fallback: Calibri rendered as Carlito"
+      ],
+      "pdfBytes": 11806,
+      "memoryMegabytes": 115.74
+    },
+    {
+      "file": "ppt-titles.pptx",
+      "bytes": 30031,
+      "milliseconds": 88,
+      "warnings": [
+        "[PPTX] fallback: Calibri rendered as Carlito"
+      ],
+      "pdfBytes": 17787,
+      "memoryMegabytes": 115.74
+    },
+    {
+      "file": "ppt-wide-hidden.pptx",
+      "bytes": 30039,
+      "milliseconds": 79,
+      "warnings": [
+        "[PPTX] fallback: Calibri rendered as Carlito"
+      ],
+      "pdfBytes": 15630,
+      "memoryMegabytes": 115.74
+    },
+    {
+      "file": "word-fonts.docx",
+      "bytes": 36878,
+      "milliseconds": 151,
+      "warnings": [
+        "[DOCX] fallback: Arial rendered as Liberation Sans",
+        "[DOCX] fallback: Calibri rendered as Carlito",
+        "[DOCX] fallback: Cambria rendered as Caladea",
+        "[DOCX] fallback: Courier New rendered as Liberation Mono",
+        "[DOCX] fallback: Times New Roman rendered as Liberation Serif"
+      ],
+      "pdfBytes": 144001,
+      "memoryMegabytes": 115.74
+    },
+    {
+      "file": "word-header-footer.docx",
+      "bytes": 38049,
+      "milliseconds": 119,
+      "warnings": [
+        "[DOCX] fallback: Calibri rendered as Carlito",
+        "[DOCX] fallback: Cambria rendered as Caladea"
+      ],
+      "pdfBytes": 16443,
+      "memoryMegabytes": 115.74
+    },
+    {
+      "file": "word-lists.docx",
+      "bytes": 36896,
+      "milliseconds": 62,
+      "warnings": [
+        "[DOCX] fallback: Calibri rendered as Carlito",
+        "[DOCX] fallback: Cambria rendered as Caladea"
+      ],
+      "pdfBytes": 14238,
+      "memoryMegabytes": 115.74
+    },
+    {
+      "file": "word-long-table.docx",
+      "bytes": 37603,
+      "milliseconds": 490,
+      "warnings": [
+        "[DOCX] fallback: Calibri rendered as Carlito",
+        "[DOCX] fallback: Cambria rendered as Caladea"
+      ],
+      "pdfBytes": 26602,
+      "memoryMegabytes": 137.95
+    },
+    {
+      "file": "word-pictures.docx",
+      "bytes": 44957,
+      "milliseconds": 108,
+      "warnings": [
+        "[DOCX] fallback: Calibri rendered as Carlito",
+        "[DOCX] fallback: Cambria rendered as Caladea"
+      ],
+      "pdfBytes": 240692,
+      "memoryMegabytes": 139.07
+    },
+    {
+      "file": "word-sections.docx",
+      "bytes": 36917,
+      "milliseconds": 54,
+      "warnings": [
+        "[DOCX] fallback: Calibri rendered as Carlito",
+        "[DOCX] fallback: Cambria rendered as Caladea"
+      ],
+      "pdfBytes": 16754,
+      "memoryMegabytes": 139.72
+    },
+    {
+      "file": "word-tables.docx",
+      "bytes": 37152,
+      "milliseconds": 76,
+      "warnings": [
+        "[DOCX] fallback: Calibri rendered as Carlito",
+        "[DOCX] fallback: Cambria rendered as Caladea"
+      ],
+      "pdfBytes": 18838,
+      "memoryMegabytes": 152.37
+    },
+    {
+      "file": "word-text.docx",
+      "bytes": 37174,
+      "milliseconds": 68,
+      "warnings": [
+        "[DOCX] fallback: Calibri rendered as Carlito",
+        "[DOCX] fallback: Cambria rendered as Caladea"
+      ],
+      "pdfBytes": 23735,
+      "memoryMegabytes": 152.37
+    }
+  ]
+}
