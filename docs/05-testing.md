@@ -359,6 +359,8 @@ What `npm run test:local` holds for them:
 
 **The browser test** has four checks more (101): these three runs, and one that only it makes - a Word document with a text box and two shapes is told what `docs/18-phase-4a-verification.md`, section 5, found of such documents: in a line on its card and in full beside the button, before anything of the converter is fetched, and again as the first note of its result.
 
+**A fresh clone.** The commit of step 4a (`88e4559`) was cloned into another folder and installed with `npm ci`, with no Rust toolchain on the path and no Python environment of the project: type check and lint clean, `npm run test:local` 504 of 504, the engine files, the Office module and the two helpers as they are recorded, `npm run build:helpers` leaves no file changed, and `npm run build:static` gave the build that went through the browsers - 354 of its 626 files byte for byte, 225 more once the name of the build is set aside, its 46 pages equal apart from that name and the checksums of the inline scripts that carry it, and the build report apart from its date. After `npm run build` the server of the clone started and answered, the two files of the Office module at their full length among what it served. The suites that need the server's engine, and the browsers, were not repeated there.
+
 **Not tested**: the three tools on a phone, in Safari, on a live host; documents larger than those of `docs/18-phase-4a-verification.md`, section 3; and the server path of these tools in a build with a server was run by the HTTP tests only.
 
 ## 16. A copy of Firefox kept for tests
