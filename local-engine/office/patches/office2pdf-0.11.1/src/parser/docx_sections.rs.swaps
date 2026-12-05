@@ -4,8 +4,9 @@
 # why: A chart of a Word document was said to be written as a table of its numbers whether it
 # why: was or not; and a document with a picture that text flows around says what became of it.
 # why: The same is said of a text box that text flows around.
+# why: A JPEG picture of a header or a footer goes on as the file it is (see docx.rs).
 # replaces: 1a6b0ef30091f42bb301b8a31d358650b7ac0ee2ff1ba5bd9181822a93cb26de
-# gives: 661d0fffb6000ddd33cffddd13cf4e4e80f6cfb2631ea1adf7db8b733867843d
+# gives: 4687fb66a58465edc88d30a3e3e0badc6ab76927e99fde3a4aa0d85e880d7c1a
 @@ before
                 b"bidi" if paragraph_depth == 1 => is_bidi = true,
                 _ => {}
@@ -95,5 +96,37 @@ fn scan_bidi_paragraphs(xml: &str) -> Vec<bool> {
             });
         }
     }
+
+@@ before
+            let mut png = Cursor::new(Vec::new());
+            image.write_to(&mut png, image::ImageFormat::Png).ok()?;
+            Some((
+                id,
+                super::DocxImageAsset {
+                    data: png.into_inner(),
+                    format: crate::ir::ImageFormat::Png,
+                },
+            ))
+
+@@ after
+            // Paperloom: a JPEG picture goes on as the file it is (docx.rs, build_image_map).
+            if matches!(image::guess_format(&bytes), Ok(image::ImageFormat::Jpeg)) {
+                return Some((
+                    id,
+                    super::DocxImageAsset {
+                        data: bytes,
+                        format: crate::ir::ImageFormat::Jpeg,
+                    },
+                ));
+            }
+            let mut png = Cursor::new(Vec::new());
+            image.write_to(&mut png, image::ImageFormat::Png).ok()?;
+            Some((
+                id,
+                super::DocxImageAsset {
+                    data: png.into_inner(),
+                    format: crate::ir::ImageFormat::Png,
+                },
+            ))
 
 @@ end

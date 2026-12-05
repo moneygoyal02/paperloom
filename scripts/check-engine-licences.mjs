@@ -15,6 +15,12 @@
 // The texts of the licences travel with the modules: public/engine/THIRD-PARTY-LICENSES.txt
 // (scripts/make-engine-notices.mjs) and public/engine/FONT-LICENSES.txt.
 //
+// The Office module is a workspace of its own with some 350 packages of other authors
+// (scripts/office-packages.mjs; needs its two corrected crates unpacked: `node
+// scripts/build-office.mjs --prepare`). Its packages are held to the same list, with two
+// licences only it brings, and their texts travel in public/engine/OFFICE-LICENSES.txt
+// (scripts/make-office-notices.mjs); its twenty fonts are named in FONT-LICENSES.txt.
+//
 // The two helpers from other authors - Tesseract and qpdf, compiled to WebAssembly by two npm
 // packages - are no Rust packages. They are listed with the packages they come from and what is
 // compiled into them (scripts/engine-helpers.mjs), and their texts travel in
@@ -24,6 +30,8 @@ import { join } from "node:path";
 
 import { HELPER_FILES, HELPER_LICENCES, HELPER_PACKAGES } from "./engine-helpers.mjs";
 import { COPIES, enginePackages, projectRoot } from "./engine-packages.mjs";
+import { OFFICE_LICENCES } from "./office-files.mjs";
+import { officePackages } from "./office-packages.mjs";
 
 /** Licences that allow the engine to be shipped inside an AGPL-licensed application, with what they ask for. */
 const ACCEPTED = new Set([
@@ -53,14 +61,22 @@ const FONT_LICENCES = [
 const FONT_TEXTS = "public/engine/FONT-LICENSES.txt";
 const PACKAGE_TEXTS = "public/engine/THIRD-PARTY-LICENSES.txt";
 
-function accepted(expression) {
+/**
+ * Two licences that only packages of the Office module name. MIT-0 is MIT without the duty to
+ * keep the notice. MPL-2.0 (one package, option-ext) keeps the files of that package under it and
+ * asks that their source stays available: they are compiled in unchanged, their source is the
+ * published package, and the licence allows them inside a larger work under the AGPL.
+ */
+const OFFICE_ALSO_ACCEPTED = new Set(["MIT-0", "MPL-2.0"]);
+
+function accepted(expression, also = new Set()) {
   // Stricter than necessary on purpose: every licence a package names has to be on the list, also
   // where the package offers a choice. A package that offers "GPL-3.0 OR MIT" then fails and is
   // looked at by a person.
   return expression
     .replace(/[()]/g, "")
     .split(/\s+OR\s+|\s+AND\s+|\s*\/\s*/)
-    .every((licence) => ACCEPTED.has(licence.trim()));
+    .every((licence) => ACCEPTED.has(licence.trim()) || also.has(licence.trim()));
 }
 
 let failed = false;
@@ -161,6 +177,51 @@ const fonts = Object.entries(manifest.fonts ?? {}).map(([name, font]) => {
 });
 console.log(`[check:licences] ${fonts.length} font files: ${fonts.map((font) => `${font.name} (${font.licence})`).join(", ")}`);
 
+// The Office module: the licences of the packages that are compiled into it, the text that
+// travels with it, and its fonts.
+const OFFICE_TEXTS = `public/engine/${OFFICE_LICENCES}`;
+const OFFICE_FONTS = [
+  { test: /^Liberation(Sans|Serif|Mono)-/, family: "Liberation Fonts", licence: "OFL-1.1", mustRead: "Reserved Font Name Liberation" },
+  { test: /^Carlito-/, family: "Carlito", licence: "OFL-1.1", mustRead: 'Reserved Font Name "Carlito"' },
+  { test: /^Caladea-/, family: "Caladea", licence: "Apache-2.0", mustRead: "Copyright (c) 2012 Huerta Tipografia" },
+];
+const office = officePackages();
+const officeForeign = office.shipped.filter((entry) => !entry.own);
+const officeTexts = existsSync(join(projectRoot, OFFICE_TEXTS)) ? readFileSync(join(projectRoot, OFFICE_TEXTS), "utf8") : null;
+if (officeTexts === null) {
+  fail(`${OFFICE_TEXTS} is missing (node scripts/build-office.mjs writes it)`);
+}
+const officeLicences = new Map();
+for (const entry of [...officeForeign, ...office.building.filter((candidate) => !candidate.own)]) {
+  if (!accepted(entry.licence, OFFICE_ALSO_ACCEPTED)) {
+    fail(`NOT ACCEPTED: ${entry.name} ${entry.version} of the Office module (${entry.licence})`);
+  }
+}
+for (const entry of officeForeign) {
+  officeLicences.set(entry.licence, (officeLicences.get(entry.licence) ?? 0) + 1);
+  if (officeTexts !== null && !officeTexts.includes(`${entry.name} ${entry.version}`)) {
+    fail(`${OFFICE_TEXTS} does not name ${entry.name} ${entry.version}`);
+  }
+}
+const published = JSON.parse(readFileSync(join(projectRoot, "local-engine", "office", "published.json"), "utf8"));
+const officeFonts = published.fonts.parts.map((part) => {
+  const rule = OFFICE_FONTS.find((entry) => entry.test.test(part.name));
+  if (!rule) {
+    fail(`no licence is recorded for the font ${part.name} of the Office module`);
+    return { name: part.name, licence: "unknown" };
+  }
+  if (fontTexts !== null && !fontTexts.includes(rule.mustRead)) {
+    fail(`${FONT_TEXTS} does not hold the notice of ${rule.family}`);
+  }
+  return { name: part.name, family: rule.family, licence: rule.licence, sha256: part.sha256, text: FONT_TEXTS };
+});
+const uncommon = [...officeLicences.entries()].filter(([licence]) => !accepted(licence));
+console.log(
+  `[check:licences] Office module: ${officeForeign.length} packages compiled into ${published.module.file}, ${office.building.length} more only while it is built; all on the list` +
+    `${uncommon.length ? `, with ${uncommon.map(([licence, count]) => `${count} x ${licence}`).join(", ")}` : ""}; ${OFFICE_TEXTS} names them all`,
+);
+console.log(`[check:licences] Office module: ${officeFonts.length} font files in ${published.fonts.file}: ${[...new Set(officeFonts.map((font) => `${font.family} (${font.licence})`))].join(", ")}`);
+
 // The helpers from other authors: every file the manifest lists comes from a package that is
 // named with its licences, and the text that travels with the files names package and version.
 const HELPER_TEXTS = `public/engine/${HELPER_LICENCES}`;
@@ -193,7 +254,8 @@ if (target > 0 && process.argv[target + 1]) {
       {
         checked: new Date().toISOString(),
         accepted: [...ACCEPTED],
-        licenceTexts: [PACKAGE_TEXTS, FONT_TEXTS, HELPER_TEXTS],
+        alsoAcceptedInTheOfficeModule: [...OFFICE_ALSO_ACCEPTED],
+        licenceTexts: [PACKAGE_TEXTS, FONT_TEXTS, HELPER_TEXTS, OFFICE_TEXTS],
         modules,
         shippedInTheBrowserModules: lists[0],
         onlyWhileTheModulesAreBuilt: lists[1],
@@ -201,6 +263,13 @@ if (target > 0 && process.argv[target + 1]) {
         copiesOfCodeFromElsewhere: copies,
         fonts,
         helpersFromOtherAuthors: { packages: helperPackages, files: helperFiles },
+        officeModule: {
+          file: published.module.file,
+          version: published.version,
+          compiledIn: officeForeign.map((entry) => ({ name: entry.name, version: entry.version, licence: entry.licence, repository: entry.repository, ...(entry.corrected ? { builtWithCorrections: true } : {}) })),
+          onlyWhileItIsBuilt: office.building.filter((entry) => !entry.own).map((entry) => ({ name: entry.name, version: entry.version, licence: entry.licence })),
+          fonts: officeFonts,
+        },
       },
       null,
       2,

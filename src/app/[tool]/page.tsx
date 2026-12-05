@@ -96,6 +96,21 @@ export default async function ToolPage({ params }: Params) {
         </div>
       </section>
 
+      {tool.notes?.length ? (
+        <section className="container-page mt-10" aria-labelledby="notes-heading">
+          <div className="mx-auto max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 shadow-card" data-testid="tool-notes">
+            <h2 id="notes-heading" className="text-lg font-bold tracking-tight text-slate-950">
+              What {tool.title} does, and what it does not
+            </h2>
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
+              {tool.notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
+
       <section className="container-page mt-20" aria-labelledby="how-heading">
         <div className="mx-auto max-w-4xl">
           <h2 id="how-heading" className="text-2xl font-bold tracking-tight text-slate-950">

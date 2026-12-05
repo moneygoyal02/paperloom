@@ -5,6 +5,7 @@
  * reference are all generated from this file. Field keys are the option names
  * the processing engine reads.
  */
+import { ENGINE_MANIFEST } from "../../engine/generated/manifest";
 import { ocrLanguageNames, ocrLanguages } from "../../engine/languages";
 import { STATIC_BUILD } from "../build-target";
 import type { OptionField, ToolCategory, ToolCategoryId, ToolDefinition, ToolEntry } from "./types";
@@ -129,6 +130,27 @@ const authorField: OptionField = {
   maxLength: 80,
   placeholder: "Optional",
 };
+
+/**
+ * What a task of the three Office tools fetches before its first document: the converter and
+ * the fonts that stand in for those of Office documents, in megabytes as they travel. The
+ * numbers are those of the build (public/engine/manifest.json).
+ */
+export const OFFICE_DOWNLOAD_MB = Math.round((ENGINE_MANIFEST.office.module.bytes + ENGINE_MANIFEST.office.fonts.bytes + ENGINE_MANIFEST.modules.brotli.brotliBytes) / 1_000_000);
+
+/** What the three Office tools say about fonts: which are replaced by what, and what that means for the layout. */
+const OFFICE_FONTS_NOTE =
+  "Fonts are replaced by free ones. Calibri, Cambria, Arial, Times New Roman and Courier New get stand-ins of the same widths (Carlito, Caladea and the Liberation fonts), so their lines break where they broke. Any other font is replaced by the one of its kind - with serifs, without, or typewriter type - that is nearest to it in width; lines can then break at other places, and the result names every font that was replaced.";
+
+/**
+ * What the three Office tools say about charts. Charts are drawn - from the numbers a document
+ * saves with them, which every program of Office saves; one that comes without them cannot be.
+ */
+const OFFICE_CHARTS_NOTE = "A chart is drawn from the numbers saved with it. One that was saved without them - as some programs other than Office leave it - is shown as a frame with its title, and the result says so.";
+
+/** What the three Office tools say about writing systems. */
+const OFFICE_SCRIPTS_NOTE =
+  "Latin, Greek and Cyrillic text is drawn, and so is Chinese, Japanese and Korean text - in one font, whatever font the document names, which is fetched when a document needs it. Other writing systems, such as Arabic, Devanagari or Thai, are not drawn yet: such text appears as empty boxes, and the result says so.";
 
 const flattenAnnotationsField: OptionField = {
   key: "flatten",
@@ -798,8 +820,8 @@ const ENTRIES: ToolEntry[] = [
     title: "Word to PDF",
     category: "to-pdf",
     icon: "FileText",
-    tagline: "Convert DOCX and DOC documents to PDF.",
-    description: "Turn Word documents into PDFs that look the same everywhere.",
+    tagline: "Convert Word documents (.docx) to PDF.",
+    description: "Turn Word documents into PDFs on your own device: text and lists, tables, pictures, headers and footers, footnotes and charts.",
     accepts: ["word"],
     minFiles: 1,
     maxFiles: 10,
@@ -810,8 +832,23 @@ const ENTRIES: ToolEntry[] = [
     actionLabel: "Convert to PDF",
     busyLabel: "Converting Word to PDF",
     doneTitle: "Your document has been converted to PDF",
-    steps: ["Select the Word files (DOCX, DOC, ODT or RTF).", "Press Convert to PDF.", "Download the PDF."],
-    faq: [{ question: "Will the layout stay the same?", answer: "Conversion uses LibreOffice when it is installed on the server, which reproduces fonts, tables and images faithfully. Without it, a simpler built-in converter is used and the result says so." }],
+    steps: ["Select the Word documents (.docx).", "Press Convert to PDF. The converter is fetched the first time; after that your browser has it.", "Download the PDF, and read what the result says about fonts."],
+    notes: [
+      "Reads .docx, the format Word has written since 2007. An older .doc file, an .odt or an .rtf file has to be saved as .docx first, and a document that is protected with a password has to be saved without it.",
+      "Made for documents whose text runs from line to line and from page to page: letters, reports, contracts and papers, with their tables, pictures, lists, headers and footnotes. A document that is laid out like a poster - with shapes, text boxes, a designed cover or a sidebar that are placed on the page - does not always come out as Word shows it: a shape can lose its fill or its place, and text can run over it. The tool says so when you choose such a document, and again with the result.",
+      OFFICE_FONTS_NOTE,
+      "Text that flows around a picture is narrowed by the whole paragraph, not line by line, so the pages after it can break at other places than in Word. The result says when a document has such text.",
+      OFFICE_CHARTS_NOTE,
+      OFFICE_SCRIPTS_NOTE,
+    ],
+    faq: [
+      {
+        question: "Will the PDF look like the document does in Word?",
+        answer:
+          "For the documents this tool was measured with - text, lists, tables that run over pages, pictures, text boxes, columns, sections, headers, footers, footnotes, a table of contents and charts - the pages matched those of Word closely, with the same page breaks. Three things move a layout: a font that has no stand-in of the same widths, text that flows around a picture, and shapes or text boxes that are placed on the page - of the designed templates that come with Word, few came out as Word prints them. The tool names all three when they occur. Compare the PDF with the document before you pass it on.",
+      },
+      { question: "Why is a converter fetched?", answer: `Converting Office documents needs far more program than the other tools: about ${OFFICE_DOWNLOAD_MB} MB, fetched when the first document is converted and kept by your browser after that. Your document is not sent anywhere: the converter comes to your device, not the document to a server.` },
+    ],
     popular: true,
     next: ["compress-pdf", "protect-pdf"],
   },
@@ -820,20 +857,48 @@ const ENTRIES: ToolEntry[] = [
     title: "Excel to PDF",
     category: "to-pdf",
     icon: "FileSpreadsheet",
-    tagline: "Convert spreadsheets to PDF.",
-    description: "Turn Excel workbooks and CSV files into easy-to-share PDFs.",
+    tagline: "Convert workbooks (.xlsx) and tables (.csv) to PDF.",
+    description: "Turn Excel workbooks and CSV files into PDFs on your own device, each sheet printed the way the workbook sets it up.",
     accepts: ["excel"],
     minFiles: 1,
     maxFiles: 10,
     batch: true,
     sizeClass: "office",
     workspace: { type: "files" },
-    fields: [{ key: "fitSheetOnPage", type: "toggle", label: "Fit each sheet on one page", help: "Scales wide sheets down instead of splitting them over several pages.", default: false }],
+    fields: [
+      {
+        key: "paper",
+        type: "select",
+        label: "Paper for .csv files",
+        help: "A workbook says what paper each of its sheets is printed on. A .csv file does not, so it is said here.",
+        choices: [
+          { value: "auto", label: "A4 or Letter, by the language of your browser" },
+          { value: "a4", label: "A4 (210 x 297 mm)" },
+          { value: "letter", label: "US Letter (8.5 x 11 in)" },
+        ],
+        default: "auto",
+      },
+    ],
     actionLabel: "Convert to PDF",
     busyLabel: "Converting Excel to PDF",
     doneTitle: "Your spreadsheet has been converted to PDF",
-    steps: ["Select the spreadsheets (XLSX, XLS, ODS or CSV).", "Decide whether each sheet should fit on one page.", "Press Convert to PDF and download the result."],
-    faq: [{ question: "Are formulas recalculated?", answer: "The values saved in the workbook are used. Save the file in your spreadsheet program first if formulas have changed." }],
+    steps: ["Select the workbooks (.xlsx) or tables (.csv).", "Press Convert to PDF. The converter is fetched the first time; after that your browser has it.", "Download the PDFs, one for every file."],
+    notes: [
+      OFFICE_CHARTS_NOTE,
+      "Reads .xlsx, the format Excel has written since 2007, and .csv. An older .xls file or an .ods file has to be saved as .xlsx first, and a workbook that is protected with a password has to be saved without it.",
+      "A sheet is printed the way the workbook sets it up: its paper and orientation, its print area, its scaling and page breaks, the rows it repeats. Sheets the workbook hides are not printed. To change how a sheet prints, change its page setup in Excel and save.",
+      "Columns are as wide as Excel for Windows prints them. A row can be a few hundredths higher or lower than Excel prints it, so a long sheet can end a page a row or two earlier or later.",
+      "What a workbook works out with a formula when it prints is not worked out here: a conditional format that depends on a formula is not always applied, and a print area that is calculated is taken as the whole sheet. Such a sheet can print cells that Excel leaves out.",
+      "The values saved in the workbook are printed; no formula is calculated again. Numbers, dates and currencies are written the way Excel writes them with English (United States) settings, whatever the language of your device.",
+      "A .csv file is a table of text: every field is printed as it is written - nothing is taken for a number or a date and written another way - on the paper you choose, turned or made smaller where the table is wide.",
+      OFFICE_FONTS_NOTE,
+      OFFICE_SCRIPTS_NOTE,
+    ],
+    faq: [
+      { question: "Are formulas recalculated?", answer: "No. The values saved in the workbook are used. If formulas have changed since the workbook was saved, open it in your spreadsheet program and save it again first." },
+      { question: "A column shows number signs (####) in the PDF. Why?", answer: "The column is too narrow for the number in it, and Excel prints number signs in that case - so does this tool. Widen the column in the workbook and save it." },
+      { question: "Why is a converter fetched?", answer: `Converting Office documents needs far more program than the other tools: about ${OFFICE_DOWNLOAD_MB} MB, fetched when the first workbook is converted and kept by your browser after that. Your workbook is not sent anywhere: the converter comes to your device, not the workbook to a server.` },
+    ],
     next: ["compress-pdf", "merge-pdf"],
   },
   {
@@ -841,20 +906,33 @@ const ENTRIES: ToolEntry[] = [
     title: "PowerPoint to PDF",
     category: "to-pdf",
     icon: "Presentation",
-    tagline: "Convert slide decks to PDF.",
-    description: "Turn PowerPoint presentations into PDFs, one slide per page.",
+    tagline: "Convert presentations (.pptx) to PDF.",
+    description: "Turn PowerPoint presentations into PDFs on your own device, one slide a page.",
     accepts: ["powerpoint"],
     minFiles: 1,
     maxFiles: 10,
     batch: true,
     sizeClass: "office",
     workspace: { type: "files" },
-    fields: [],
+    fields: [{ key: "hiddenSlides", type: "toggle", label: "Include hidden slides", help: "A presentation can hide slides from its show. They are left out unless you switch this on.", default: false }],
     actionLabel: "Convert to PDF",
     busyLabel: "Converting PowerPoint to PDF",
     doneTitle: "Your presentation has been converted to PDF",
-    steps: ["Select the presentations (PPTX, PPT or ODP).", "Press Convert to PDF.", "Download the PDF, one slide per page."],
-    faq: [{ question: "Are animations kept?", answer: "No. A PDF is static, so each slide is shown in its final state." }],
+    steps: ["Select the presentations (.pptx or .ppsx).", "Press Convert to PDF. The converter is fetched the first time; after that your browser has it.", "Download the PDF, one slide a page."],
+    notes: [
+      "Reads .pptx and .ppsx, the formats PowerPoint has written since 2007. An older .ppt file or an .odp file has to be saved as .pptx first, and a presentation that is protected with a password has to be saved without it.",
+      "Every slide becomes a page of its own size, complete: a PDF has no animations and no transitions. Speaker notes are not printed.",
+      "A background that runs from one colour into another keeps its colours, but they can be spread differently than PowerPoint spreads them.",
+      "Decoration is drawn in part: text that is filled with a gradient or mirrored below itself is drawn in one colour, a picture does not get the frame its layout gives it, and a SmartArt diagram is written as a list of its text - the result says where that happened.",
+      OFFICE_FONTS_NOTE,
+      OFFICE_CHARTS_NOTE,
+      OFFICE_SCRIPTS_NOTE,
+    ],
+    faq: [
+      { question: "Are animations kept?", answer: "No. A PDF is static, so each slide is shown in its final state." },
+      { question: "How long may a presentation be?", answer: "Every slide takes memory while it is laid out - about 6 MB a slide of text, more with photographs. How many slides your device can take is shown above the button; a presentation beyond that is turned away before anything is fetched, with the reason." },
+      { question: "Why is a converter fetched?", answer: `Converting Office documents needs far more program than the other tools: about ${OFFICE_DOWNLOAD_MB} MB, fetched when the first presentation is converted and kept by your browser after that. Your presentation is not sent anywhere: the converter comes to your device, not the presentation to a server.` },
+    ],
     next: ["compress-pdf", "add-page-numbers"],
   },
   {
@@ -1701,11 +1779,13 @@ const ENTRIES: ToolEntry[] = [
  * Every other tool uses the server of a development build until its phase has moved it.
  *
  * These are the 16 tools of phase 2 of the local-processing plan (docs/09-phase-2-plan.md,
- * section 3.1) - everything that rearranges, marks or protects a PDF without having to draw it -
- * and the 19 tools of phase 3 (docs/12-phase-3-plan.md): those that draw pages and read their
+ * section 3.1) - everything that rearranges, marks or protects a PDF without having to draw it -,
+ * the 19 tools of phase 3 (docs/12-phase-3-plan.md): those that draw pages and read their
  * text, those that put something on pages - the editor, the form filler and Flatten PDF - and
  * those of its last step: TXT to PDF, PDF to HTML, Compress PDF, Optimize PDF, Compare PDF and
- * Redact PDF. 35 of the 46 tools.
+ * Redact PDF - and the three of step 4a (docs/17-phase-4-plan.md) that convert Office
+ * documents with a module of their own: Word to PDF, Excel to PDF and PowerPoint to PDF.
+ * 38 of the 46 tools.
  */
 export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([
   "merge-pdf",
@@ -1743,6 +1823,9 @@ export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([
   "optimize-pdf",
   "compare-pdf",
   "redact-pdf",
+  "word-to-pdf",
+  "excel-to-pdf",
+  "powerpoint-to-pdf",
 ]);
 
 /**

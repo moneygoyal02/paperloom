@@ -7,8 +7,10 @@ The workspace was empty (no existing repository or framework), so the recommende
 > and every visitor is anonymous. The server is transitional - phases 2 to 5 of that plan move
 > the processing into the browser and remove it. Since phase 2, sixteen tools run in the browser
 > and no longer use the server, since the first step of phase 3 nineteen, since its second step
-> twenty-nine, and since its third thirty-five; that path is described in section 9. The other 11
-> tools use the design of sections 1 to 8 unchanged.
+> twenty-nine, and since its third thirty-five; that path is described in section 9. Since the
+> first step of phase 4 three more - Word, Excel and PowerPoint to PDF - are converted in the
+> browser by a module of other authors (section 9.10): thirty-eight. The other 8 tools use the
+> design of sections 1 to 8 unchanged.
 
 ## 1. Overview
 
@@ -164,8 +166,10 @@ The tests behind each item are listed in `docs/05-testing.md`.
 
 ## 9. The local engine (phases 2 and 3 of the local-processing plan)
 
-Thirty-five of the 46 tools no longer use anything of sections 1 to 7: they run in the
-visitor's browser. This section describes that path as it is built. The plans behind it are
+Thirty-eight of the 46 tools no longer use anything of sections 1 to 7: they run in the
+visitor's browser - thirty-five on the engine this section describes, and Word, Excel and
+PowerPoint to PDF on a converter of other authors that is fetched for them (section 9.10).
+This section describes that path as it is built. The plans behind it are
 `docs/09-phase-2-plan.md` and `docs/12-phase-3-plan.md`; what was measured is in
 `docs/10-phase-2-verification.md` (the foundation, step 2a), `docs/11-phase-2b-verification.md`
 (the 16 tools of phase 2, step 2b), `docs/13-phase-3a-verification.md` (pages as pictures and
@@ -289,7 +293,7 @@ next to them (`public/engine/FONT-LICENSES.txt`).
 
 ### 9.4 The page side
 
-- `src/lib/tools/registry.ts` gives every tool the field `execution`. Thirty-five tools are
+- `src/lib/tools/registry.ts` gives every tool the field `execution`. Thirty-eight tools are
   `local`, and no choice of any of them needs the server: the mark for such a choice
   (`needsServer`) went with step 3c, when the recognition of scanned text and the eraser of
   Edit PDF became local.
@@ -321,8 +325,8 @@ next to them (`public/engine/FONT-LICENSES.txt`).
 
 | Build | Command | Contains |
 | --- | --- | --- |
-| Development and server | `npm run dev`, `npm run build` | All 46 tools: 35 through the local engine, 11 through the server, each marked on its page |
-| Static | `npm run build:static` | The 35 local tools only, as files for any static host. `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a server tool, a server text, an address of another origin or an engine file outside the manifest is in it |
+| Development and server | `npm run dev`, `npm run build` | All 46 tools: 38 on the device, 8 through the server, each marked on its page |
+| Static | `npm run build:static` | The 38 local tools only, as files for any static host. `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a server tool, a server text, an address of another origin or an engine file outside the manifest is in it |
 
 The engine modules are committed under names that carry their checksums, with a manifest
 (`public/engine/manifest.json`), so installing and building need no Rust toolchain.
@@ -511,3 +515,30 @@ src/engine
   page, the worker and the checks of a build follow the manifest. The engine never sees a
   language: it draws a page for whatever reader its surroundings give it (`ocr.rs`). The build
   ships English, by decision; `docs/04-deployment.md`, section 8, says how a language is added.
+
+### 9.10 Converting Office documents (phase 4, step 4a)
+
+Word to PDF, Excel to PDF and PowerPoint to PDF are the one place where the work is not the engine's. A converter of another author (`office2pdf` 0.11.1) reads the document and writes it for a typesetter (Typst 0.15), which lays it out and writes the PDF: some 350 packages, in a module of its own that only a task of these three tools fetches. The plan and its measures are `docs/17-phase-4-plan.md`; what was built and found is `docs/18-phase-4a-verification.md`.
+
+```
+local-engine/office/          a Rust workspace of its own - nothing of it is in the engine's modules
+  src/lib.rs                  the interface: fonts in, a document in, a PDF and remarks out
+  src/alloc.rs                counts what the module is asked for: a limit, the most it held, a sign of life
+  patches/                    corrections carried on top of two published crates, as exact
+                              replacements of text with the checksum of the file before and after
+  advisories.json             what the database of known faults says of its packages, looked at one by one
+src/engine/
+  package.ts                  what a document is and holds, read from its archive without the module
+  csv.ts                      a table of text, read and written as a workbook of text
+  office.ts                   the task: look into the document, refuse what cannot be converted or
+                              cannot fit, fetch the module, convert, put the remarks into words
+scripts/
+  build-office.mjs            unpack the crates, apply the corrections, build, publish
+  office-files.mjs            the two published files: parts, each compressed with Brotli
+```
+
+- **The module is built apart and published as data.** It is 46 MB; compressed whole it would have to be unpacked whole. It is published in three parts of 16 MiB, each compressed with Brotli, in one file (`office-<checksum>.bin`, 12.8 MB), and the engine's own Brotli decoder unpacks each part straight into its place - the browser's `DecompressionStream` does not know Brotli everywhere. The twenty fonts travel the same way in a second file.
+- **Nothing of a document is trusted to the converter that the engine can find out first.** The archive is read by the engine: the kind of document, the checksum of every part, what it holds. So the tools can refuse an old format, a password, a damaged part and a document that cannot fit before the 16 MB are fetched, and the same reading answers the page when a file is chosen (`describe-document`).
+- **Memory has two guards**: the estimate from what a document holds (`limits.ts`), asked before the task starts, and the module's own count, which ends a conversion that takes more than the task was given. A worker whose module has grown is let go by the rule that holds for every worker.
+- **What the converter cannot do is said, not hidden.** Its remarks are put into the words of the application; a slide it had to leave out ends the task; a Word document that places shapes or text boxes on its pages is told so before and after (`placed`).
+- **The corrections are not a fork.** A crate is taken as it was published - its archive has to hash to what `patches.json` records - and every correction replaces a text that must stand in a file exactly once. A new version of a crate does not get an old correction silently: the build fails where one no longer fits.

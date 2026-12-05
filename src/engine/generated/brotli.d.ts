@@ -3,6 +3,21 @@
 /* eslint-disable */
 
 /**
+ * Brotli data that is decoded piece by piece (`read`), for data too large to be held
+ * decoded beside its source. Given back with `free` when it is done with.
+ */
+export class BrotliReader {
+    free(): void;
+    [Symbol.dispose](): void;
+    constructor(input: Uint8Array | number[]);
+    /**
+     * The next piece, of at most `most` bytes; empty once all of the data was read. Fails
+     * with the text `undecodable`.
+     */
+    read(most: number): Uint8Array;
+}
+
+/**
  * Decode Brotli data of at most `limit` decoded bytes. Fails with the text `undecodable`.
  */
 export function brotliDecode(input: Uint8Array | number[], limit: number): Uint8Array;
@@ -11,8 +26,11 @@ export function brotliVersion(): string;
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly __wbg_brotlireader_free: (a: number, b: number) => void;
     readonly brotliDecode: (a: number, b: number, c: number) => [number, number, number, number];
     readonly brotliVersion: () => [number, number];
+    readonly brotlireader_new: (a: number, b: number) => number;
+    readonly brotlireader_read: (a: number, b: number) => [number, number, number, number];
     readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_free: (a: number, b: number, c: number) => void;

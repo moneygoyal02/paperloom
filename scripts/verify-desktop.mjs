@@ -24,7 +24,7 @@
 // --no-control leaves it out and says so in the report).
 //
 // The report of each browser is written to the folder of the step that is being verified,
-// docs/verification/two-faults-closed/ (--out for another folder). The folders of earlier steps are
+// docs/verification/phase-4a/ (--out for another folder). The folders of earlier steps are
 // their records and are not written to again.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -38,6 +38,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import puppeteer from "puppeteer-core";
 
 import { LOCAL_TOOL_SLUGS, prepareLocalFiles, resultFolders, SCENARIOS, Ui } from "../tests/ui/local-tools.mjs";
+import { removeNewTraces, tracesInWindows } from "./browser-traces.mjs";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(projectRoot, "out");
@@ -50,7 +51,7 @@ function option(name, fallback) {
 const flag = (name) => process.argv.includes(`--${name}`);
 
 const wanted = option("browsers", "chrome,edge,brave").split(",").filter(Boolean);
-const target = option("out", join(projectRoot, "docs", "verification", "two-faults-closed"));
+const target = option("out", join(projectRoot, "docs", "verification", "phase-4a"));
 const port = Number(option("port", "4173"));
 const sinkPort = Number(option("sink-port", "4174"));
 const heavy = !flag("light");
@@ -291,6 +292,25 @@ function machine() {
 
 // --------------------------------------------------------------------------- one browser, driven through a small common interface
 
+/**
+ * A new profile of Firefox takes its first run as an installation, and a driver sets aside the notices
+ * that would hold it back: from the profiles of this test Firefox 161 added "Firefox" and "Firefox Private
+ * Browsing" to the visitor's Start menu, within seconds of every start. With these settings a profile
+ * takes the start with Windows and the entry for private windows as done already, and does not weigh the
+ * messages of its first run - which is what wrote the other entry: without the third setting it is back
+ * five seconds after a start. What a browser adds all the same is taken away when it is closed
+ * (scripts/browser-traces.mjs).
+ *
+ * A copy of Firefox kept only for tests should also carry the file distribution/policies.json that keeps
+ * it from fetching updates (docs/05-testing.md, section 16), or the browser a record names is not the
+ * browser of the next run.
+ */
+const FIREFOX_LEAVES_WINDOWS_ALONE = {
+  "browser.startup.windowsLaunchOnLogin.alreadyApplied": true,
+  "browser.privacySegmentation.createdShortcut": true,
+  "browser.newtabpage.activity-stream.asrouter.providers.onboarding": JSON.stringify({ id: "onboarding", type: "local", localProvider: "OnboardingMessageProvider", enabled: false }),
+};
+
 /** Chromium browsers and Firefox through Puppeteer; the Windows build of WebKit through Playwright. */
 async function launch(id) {
   const spec = BROWSERS[id];
@@ -327,6 +347,9 @@ async function launch(id) {
   // A profile of its own in a temporary folder: the visitor's own browser and its windows are not touched.
   const profile = mkdtempSync(join(tmpdir(), `paperloom-${id}-`));
   const downloads = mkdtempSync(join(tmpdir(), `paperloom-downloads-${id}-`));
+  // Only for Firefox: the other browsers are installed ones, which the person at the computer may be
+  // using while the test runs, and what they write then is not the test's to remove.
+  const tracesBefore = id === "firefox" ? tracesInWindows(spec.path) : null;
   const browser = await puppeteer.launch({
     browser: id === "firefox" ? "firefox" : "chrome",
     executablePath: spec.path,
@@ -334,7 +357,7 @@ async function launch(id) {
     userDataDir: profile,
     // Firefox: save downloads into the test's folder without asking.
     ...(id === "firefox"
-      ? { extraPrefsFirefox: { "browser.download.folderList": 2, "browser.download.dir": downloads, "browser.download.useDownloadDir": true, "browser.download.always_ask_before_handling_new_types": false, "browser.helperApps.neverAsk.saveToDisk": "application/zip,application/json,application/pdf" } }
+      ? { extraPrefsFirefox: { "browser.download.folderList": 2, "browser.download.dir": downloads, "browser.download.useDownloadDir": true, "browser.download.always_ask_before_handling_new_types": false, "browser.helperApps.neverAsk.saveToDisk": "application/zip,application/json,application/pdf", ...FIREFOX_LEAVES_WINDOWS_ALONE } }
       : {}),
     args: id === "firefox" ? [] : ["--no-first-run", "--no-default-browser-check", "--disable-extensions"],
     // Every call into a page is short (long steps are waited for by asking again), so a call that
@@ -381,6 +404,11 @@ async function launch(id) {
       }
       rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
       rmSync(downloads, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      if (tracesBefore) {
+        for (const what of removeNewTraces(tracesBefore, tracesInWindows(spec.path))) {
+          console.log(`[verify] ${id}: note While it ran, the browser ${what}; this was taken away again`);
+        }
+      }
     },
   };
 }
@@ -626,7 +654,8 @@ async function controlOnAServerTool(browserId) {
  * (docs/11-phase-2b-verification.md). Anything else after that moment fails the walk.
  */
 const AFTER_THE_FILES = [
-  { what: "engine module, font or helper", test: /^\/engine\/[A-Za-z]+(-[A-Za-z]+)?-[0-9a-f]{16}\.(wasm|ttf|traineddata)$/ },
+  // The two files of the Office module end in .bin: each holds its parts compressed already.
+  { what: "engine module, font or helper", test: /^\/engine\/[A-Za-z]+(-[A-Za-z]+)?-[0-9a-f]{16}\.(wasm|ttf|traineddata|bin)$/ },
   { what: "script of the build", test: /^\/_next\/static\/[^?]+\.js$/ },
   { what: "part of the pages' typeface", test: /^\/_next\/static\/media\/inter-[a-z-]+\.[\w-]+\.woff2$/ },
   { what: "PDF.js and its data", test: /^\/pdfjs\/[^?]+$/ },
@@ -642,11 +671,18 @@ const AFTER_THE_FILES = [
 const WALK_WINDOW = { width: 1280, height: 720 };
 
 /**
+ * The two files of the Office module - the converter of another author, and its fonts - by the
+ * names they have in public/engine. Like the helpers they are no modules of the engine: a
+ * scenario names them when its task fetches them, and no other task may.
+ */
+const OFFICE_FILES = ["office", "office-fonts"];
+
+/**
  * The files of the two helpers from other authors, by the names they have in public/engine: as
  * the manifest of the engine lists them, so that a language added to the reader of scanned
- * pages is known here without a change.
+ * pages is known here without a change. The files of the Office module are listed with them.
  */
-const HELPER_FILES = Object.keys(JSON.parse(readFileSync(join(projectRoot, "public", "engine", "manifest.json"), "utf8")).helpers);
+const HELPER_FILES = [...Object.keys(JSON.parse(readFileSync(join(projectRoot, "public", "engine", "manifest.json"), "utf8")).helpers), ...OFFICE_FILES];
 
 /** Where the picture of a page goes whose run failed: beside the other working files, not into the report. */
 const failures = join(projectRoot, "tests", ".tmp", "verify-failures");
@@ -707,7 +743,7 @@ async function walkTheTools(driver, id) {
     outcome.fetchedAfterTheFilesWereChosen = [...new Set(later)].sort();
     // The modules of the engine the page asked for, by either record, during the whole scenario -
     // and the files of the two helpers from other authors, which are no modules of the engine.
-    const engineFiles = [...new Set([...record.requests.map((request) => new URL(request.url).pathname), ...log.map((entry) => entry.path)].map((address) => /^\/engine\/([a-z]+(?:-[a-z]+)?)-[0-9a-f]{16}\.(?:wasm|traineddata)$/.exec(address)?.[1]).filter(Boolean))].sort();
+    const engineFiles = [...new Set([...record.requests.map((request) => new URL(request.url).pathname), ...log.map((entry) => entry.path)].map((address) => /^\/engine\/([a-z]+(?:-[a-z]+)?)-[0-9a-f]{16}\.(?:wasm|traineddata|bin)$/.exec(address)?.[1]).filter(Boolean))].sort();
     outcome.engineModules = engineFiles.filter((name) => !HELPER_FILES.includes(name));
     // A browser fetches one of the two builds of Tesseract: the one without SIMD instructions stands for the other.
     outcome.helpersFetched = [...new Set(engineFiles.filter((name) => HELPER_FILES.includes(name)).map((name) => (name === "tesseract-plain" ? "tesseract" : name)))].sort();
@@ -772,7 +808,7 @@ async function verify(id) {
     const linkedTools = [...links].map((href) => new URL(href, site).pathname.slice(1)).filter((slug) => /^[a-z0-9]+(-[a-z0-9]+)+$/.test(slug) && !["engine-check", "verification-build"].includes(slug));
     const foreignTools = [...new Set(linkedTools)].filter((slug) => !LOCAL_TOOL_SLUGS.includes(slug));
     const missingTools = LOCAL_TOOL_SLUGS.filter((slug) => !builtFiles.has(`/${slug}.html`) || !linkedTools.includes(slug));
-    const serverTools = ["pdf-to-word", "pdf-to-excel", "pdf-to-powerpoint", "pdf-to-pdfa", "word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf", "epub-to-pdf", "html-to-pdf", "sign-pdf", "linearize-pdf"].filter((slug) => builtFiles.has(`/${slug}.html`));
+    const serverTools = ["pdf-to-word", "pdf-to-excel", "pdf-to-powerpoint", "pdf-to-pdfa", "epub-to-pdf", "html-to-pdf", "sign-pdf", "linearize-pdf"].filter((slug) => builtFiles.has(`/${slug}.html`));
     step(`The build holds the ${LOCAL_TOOL_SLUGS.length} local tools and no other tool`, foreignTools.length === 0 && missingTools.length === 0 && serverTools.length === 0, `not local: ${[...foreignTools, ...serverTools].join(", ")}; missing: ${missingTools.join(", ")}`, { tools: LOCAL_TOOL_SLUGS });
     // PDF to TXT had a choice that needed a server until step 3c (recognising the text of scans). The
     // page says that this, too, happens on the device - and nothing on it speaks of a server.
@@ -943,6 +979,18 @@ async function verify(id) {
         .filter((outcome) => JSON.stringify(outcome.helpersFetched) !== JSON.stringify([...outcome.helpers].sort()))
         .map((outcome) => `${outcome.id}: fetched ${outcome.helpersFetched.join(", ") || "none"}, needs ${outcome.helpers.join(", ") || "none"}`);
       const helped = outcomes.filter((outcome) => outcome.helpers.length > 0);
+      // The Office module is the largest file of the build by far: fetched by a task of the three
+      // tools that convert Office documents, with the decoder that unpacks it, and by no other.
+      const converting = outcomes.filter((outcome) => OFFICE_FILES.some((name) => outcome.helpers.includes(name)));
+      const officeProblems = outcomes
+        .filter((outcome) => OFFICE_FILES.some((name) => outcome.helpersFetched.includes(name) !== outcome.helpers.includes(name)))
+        .map((outcome) => `${outcome.id}: fetched ${outcome.helpersFetched.join(", ") || "none"}, needs ${outcome.helpers.join(", ") || "none"}`);
+      step(
+        "The Office module and its fonts are fetched by the tasks that convert a Word, an Excel and a PowerPoint document, and by no other",
+        officeProblems.length === 0 && ["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf"].every((tool) => converting.some((outcome) => outcome.tool === tool && outcome.status === "pass")),
+        officeProblems.join(" | ") || `runs that converted: ${converting.map((outcome) => `${outcome.id} (${outcome.status})`).join(", ") || "none"}`,
+        { byScenario: Object.fromEntries(converting.map((outcome) => [outcome.id, { fetched: outcome.helpersFetched, modules: outcome.engineModules }])) },
+      );
       step(
         "The two helpers from other authors are fetched by the tasks that need them - qpdf for fast web view, Tesseract for the text of a scan - and by no other",
         helperProblems.length === 0 && helped.some((outcome) => outcome.helpers.includes("qpdf")) && helped.some((outcome) => outcome.helpers.includes("tesseract")),

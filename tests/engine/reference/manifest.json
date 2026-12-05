@@ -1,6 +1,12 @@
 {
-  "generated": "2026-12-04T05:26:20.818Z",
+  "generated": "2026-12-04T20:22:28.695Z",
   "nativeEngine": "paperloom-core 0.1.0; paperloom-edit 0.1.0; paperloom-render 0.1.0 (hayro 0.9.0); paperloom-images 0.1.0; paperloom-fonts 0.1.0; paperloom-brotli 0.1.0; paperloom-saslprep 0.1.0",
+  "officeModule": {
+    "version": "paperloom-office 0.1.0 (office2pdf 0.11.1)",
+    "file": "office-35660587bd85bcaa.bin",
+    "sha256": "35660587bd85bcaa15368f8288b2d1052f9b093f6f10e3e0e8d9e8c3ff17373a",
+    "fonts": "office-fonts-ccdf8343394dd679.bin"
+  },
   "bulkThreshold": 65536,
   "samples": [
     {
@@ -257,6 +263,151 @@
       "name": "empty.txt",
       "bytes": 0,
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "word-fonts.docx",
+      "bytes": 36878,
+      "sha256": "7a69fdaf670f8d9858182a94562264e9f659fc6dadf4c7b071add60c1e004dc9"
+    },
+    {
+      "name": "word-footnotes.docx",
+      "bytes": 6884,
+      "sha256": "8224286b4db6503f5de82dd115272f474dab5a142405bc1e37777275cc61cbde"
+    },
+    {
+      "name": "word-wrapped-picture.docx",
+      "bytes": 14477,
+      "sha256": "a5fe951d08a6fa5e3a56ea5ecd722f99ded4c4b3ddc8349e0ad9b1345c96f15a"
+    },
+    {
+      "name": "word-chart.docx",
+      "bytes": 37966,
+      "sha256": "0b22b55a9fa684b8e4a8c2ca95e19634c5ce9f44b2f8966e41cef994111bb3a9"
+    },
+    {
+      "name": "word-tables.docx",
+      "bytes": 37152,
+      "sha256": "cc20ac617deda7bac048ec71e2f581cbca3199f9fb06cffacc5e2d0350855108"
+    },
+    {
+      "name": "word-boxes.docx",
+      "bytes": 7154,
+      "sha256": "1cf175e82573a513459988c261d7d57d37959688e235fb9607dc6e783ff7bfca"
+    },
+    {
+      "name": "excel-numbers-more.xlsx",
+      "bytes": 6686,
+      "sha256": "300b25e4751a83b5f926daeed4829cb06b9a0e5264902da05666efab6180f1a2"
+    },
+    {
+      "name": "excel-chart.xlsx",
+      "bytes": 20715,
+      "sha256": "949bfd1be0311e11a73e5347ef2fad7b3464cb63bfb97ce23ebe96b1f96dfa5e"
+    },
+    {
+      "name": "excel-chart-bare.xlsx",
+      "bytes": 6581,
+      "sha256": "691420d92fd06faf70986f15c29ef0cbbdcd632e19cb8510b1b6b65dd7facf05"
+    },
+    {
+      "name": "excel-sheets.xlsx",
+      "bytes": 6980,
+      "sha256": "8f32eabdc811362ae8940424d62b371284394553b0871a0749d576de123b1aa8"
+    },
+    {
+      "name": "excel-print.xlsx",
+      "bytes": 9353,
+      "sha256": "e8f5ccc2f98b66dfe9a927f86e9715f7a46b46d8d8b5cdb5ef864a35d5d2a74c"
+    },
+    {
+      "name": "ppt-wide-hidden.pptx",
+      "bytes": 30039,
+      "sha256": "e5ec1d75b3685cc8a72970a1c9cda45c3f51ebf61656b070ed4f09510c358d1b"
+    },
+    {
+      "name": "ppt-show.ppsx",
+      "bytes": 29180,
+      "sha256": "1b901fd00193be6ef635f95c217dc3b17860d30e6cadd4ed0b48a49277769a88"
+    },
+    {
+      "name": "ppt-pictures.pptx",
+      "bytes": 36222,
+      "sha256": "98264ab9e188a15dae039a4562d4dc12e74eda91b157faf7815176d4ba7b7c6d"
+    },
+    {
+      "name": "ppt-chart.pptx",
+      "bytes": 34637,
+      "sha256": "2fe0903d2c38178aedf1990ddb5bb2422f5631b6126d561d03938bd4c1704325"
+    },
+    {
+      "name": "table.csv",
+      "bytes": 229,
+      "sha256": "4e589de7990d9481f2535cbc4861892624f9513bb4c00239d84a35ff3281faa3"
+    },
+    {
+      "name": "prices-windows.csv",
+      "bytes": 89,
+      "sha256": "eb6c35c7a3d0f387316b20ad61e29ba1df462c02768d4f25ee32b06957290942"
+    },
+    {
+      "name": "names-utf16.csv",
+      "bytes": 130,
+      "sha256": "7f49d866defc8d23eab0172f612f0cdf8166d9e26a559731c11c8d49c4923d74"
+    },
+    {
+      "name": "east-asian.csv",
+      "bytes": 155,
+      "sha256": "ae6e1e359827fb58624eee348c59f1ee6b24d772fb32b833f50f71fb2c4b5ea6"
+    },
+    {
+      "name": "east-asian.docx",
+      "bytes": 1805,
+      "sha256": "6274daa25a7f4c89127248ec321a823ad226742a98c61314fdd458280e633114"
+    },
+    {
+      "name": "old-format.doc",
+      "bytes": 1536,
+      "sha256": "fa057a01184d897ceb21d6970e509fd4c3bd7371cfa38d2b4a2882c761b648fa"
+    },
+    {
+      "name": "under-a-password.xlsx",
+      "bytes": 1536,
+      "sha256": "360edce4012171c208e5e05b0325bc4d3d241a06ba6f3bb208fd845438a7c9ee"
+    },
+    {
+      "name": "not-a-workbook.xlsx",
+      "bytes": 60,
+      "sha256": "5a918ae823ba37017583fcc019875aeecc21fe98b46ebf017e0d0409a8f8b600"
+    },
+    {
+      "name": "an-archive.pptx",
+      "bytes": 156,
+      "sha256": "8fd2a33210d20451adf486fa20d877653d393db15d094bdac03e4887edaa56bc"
+    },
+    {
+      "name": "damaged.docx",
+      "bytes": 1589,
+      "sha256": "805c078d9ccc9781ea3047872bbc17827d406aea84ffb78c5f935d04ff6e7dc5"
+    },
+    {
+      "name": "sheet-missing.xlsx",
+      "bytes": 1904,
+      "sha256": "a07ba3d5a0f07b710606995407450ab784283a8043407db0a1d68ba6399cf140"
+    },
+    {
+      "name": "word-looks.docx",
+      "bytes": 6952,
+      "sha256": "6dcea7240ce19be002943eb0c5f6a36926e26d25d1bc2b1c7a85abb5c640709f"
+    },
+    {
+      "name": "excel-currencies.xlsx",
+      "bytes": 4897,
+      "sha256": "f9a346b2085318e68aa48c6af0a4cbf0ed81ed1ddba701d7be353167ab06c0d8"
+    },
+    {
+      "name": "ppt-master-hidden.pptx",
+      "bytes": 16659,
+      "sha256": "a01e23f8c14788d3dea2dde8ed17e8bde458520a3b01dbae5578ae58fe8e8a83"
     }
   ],
   "cases": [
@@ -7890,7 +8041,7 @@
           "applied": 2
         },
         "notes": [],
-        "nativePeakBytes": 2036694
+        "nativePeakBytes": 2036702
       }
     },
     {
@@ -7938,7 +8089,7 @@
           "applied": 1
         },
         "notes": [],
-        "nativePeakBytes": 2626475,
+        "nativePeakBytes": 2626483,
         "native": [
           {
             "size": 30421,
@@ -13271,7 +13422,7 @@
         "notes": [
           "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
         ],
-        "nativePeakBytes": 2659442
+        "nativePeakBytes": 2659450
       }
     },
     {
@@ -13329,7 +13480,7 @@
         "notes": [
           "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
         ],
-        "nativePeakBytes": 2555484,
+        "nativePeakBytes": 2555492,
         "native": [
           {
             "size": 30277,
@@ -13405,7 +13556,7 @@
         "notes": [
           "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
         ],
-        "nativePeakBytes": 2120293
+        "nativePeakBytes": 2120317
       }
     },
     {
@@ -13477,7 +13628,7 @@
         "notes": [
           "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
         ],
-        "nativePeakBytes": 2297946
+        "nativePeakBytes": 2297978
       }
     },
     {
@@ -13520,7 +13671,7 @@
         "notes": [
           "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
         ],
-        "nativePeakBytes": 2762577
+        "nativePeakBytes": 2762609
       }
     },
     {
@@ -13634,7 +13785,7 @@
         "notes": [
           "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
         ],
-        "nativePeakBytes": 1941807
+        "nativePeakBytes": 1941815
       }
     },
     {
@@ -13682,7 +13833,7 @@
         "notes": [
           "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
         ],
-        "nativePeakBytes": 1982966
+        "nativePeakBytes": 1982974
       }
     },
     {
@@ -13731,7 +13882,7 @@
         "notes": [
           "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
         ],
-        "nativePeakBytes": 540651
+        "nativePeakBytes": 540659
       }
     },
     {
@@ -13780,7 +13931,7 @@
         "notes": [
           "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
         ],
-        "nativePeakBytes": 3302775,
+        "nativePeakBytes": 3302783,
         "native": [
           {
             "size": 108753,
@@ -13889,7 +14040,7 @@
         "notes": [
           "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it."
         ],
-        "nativePeakBytes": 10183591
+        "nativePeakBytes": 10183687
       }
     },
     {
@@ -13933,7 +14084,7 @@
           "Redacted text and image areas were deleted from the file, not just covered. Review the result before sharing it.",
           "The result is protected with the same password as the original file."
         ],
-        "nativePeakBytes": 2120409
+        "nativePeakBytes": 2120433
       }
     },
     {
@@ -14021,6 +14172,1273 @@
       "expected": {
         "error": "UNSUPPORTED_FILE",
         "message": "Page 1 of “east-asian.pdf” has text or pictures this application cannot read, at or near a marked area. The page can neither be taken apart safely nor be drawn completely, so no file was produced."
+      }
+    },
+    {
+      "id": "word-fonts-and-their-stand-ins",
+      "tool": "word-to-pdf",
+      "files": [
+        {
+          "name": "word-fonts.docx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:word-fonts-and-their-stand-ins",
+      "inputBytes": 36878,
+      "expected": {
+        "outputs": [
+          {
+            "name": "word-fonts.pdf",
+            "size": 128165,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "word-fonts.docx"
+            },
+            "sha256": "013ff759dbcce789dff96e5622c6c11dc0b64cc6b49e23ea3a0a3be906f91229"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Arial by Liberation Sans, Calibri by Carlito, Cambria by Caladea, Courier New by Liberation Mono and Times New Roman by Liberation Serif.",
+          "Replaced by a font with other widths, so lines may break at other places: Papyrus Fancy by Liberation Serif."
+        ]
+      }
+    },
+    {
+      "id": "word-footnotes",
+      "tool": "word-to-pdf",
+      "files": [
+        {
+          "name": "word-footnotes.docx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:word-footnotes",
+      "inputBytes": 6884,
+      "expected": {
+        "outputs": [
+          {
+            "name": "word-footnotes.pdf",
+            "size": 23478,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "word-footnotes.docx"
+            },
+            "sha256": "e4494f192e96426769b401ba55913c07e735eed0110a2c5d0f76fd28b7d5df6e"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Arial by Liberation Sans and Times New Roman by Liberation Serif."
+        ]
+      }
+    },
+    {
+      "id": "word-text-around-a-picture",
+      "tool": "word-to-pdf",
+      "files": [
+        {
+          "name": "word-wrapped-picture.docx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:word-text-around-a-picture",
+      "inputBytes": 14477,
+      "expected": {
+        "outputs": [
+          {
+            "name": "word-wrapped-picture.pdf",
+            "size": 208101,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "word-wrapped-picture.docx"
+            },
+            "sha256": "5c4155c796555fcc7dccc483ac606d23979e09307ca773cc94ad455a510d9bda"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "This document places 2 shapes, text boxes or tables freely on its pages. What is placed like that does not always come out as Word shows it - a shape can lose its fill or stand somewhere else, and text can run over it. Please compare the PDF with the document.",
+          "Replaced by fonts of the same widths, so lines break where they broke: Arial by Liberation Sans and Times New Roman by Liberation Serif.",
+          "Text that flows around a picture is narrowed by the whole paragraph, not line by line: pages can break at other places than in Word."
+        ]
+      }
+    },
+    {
+      "id": "word-chart",
+      "tool": "word-to-pdf",
+      "files": [
+        {
+          "name": "word-chart.docx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:word-chart",
+      "inputBytes": 37966,
+      "expected": {
+        "outputs": [
+          {
+            "name": "word-chart.pdf",
+            "size": 15035,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "word-chart.docx"
+            },
+            "sha256": "054ec460f017f13597cd8279def1095fb505e334c55f2cd08116fcb416b60d0b"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito and Cambria by Caladea."
+        ]
+      }
+    },
+    {
+      "id": "word-headings-small-capitals-and-fonts",
+      "tool": "word-to-pdf",
+      "files": [
+        {
+          "name": "word-looks.docx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:word-headings-small-capitals-and-fonts",
+      "inputBytes": 6952,
+      "expected": {
+        "outputs": [
+          {
+            "name": "word-looks.pdf",
+            "size": 53907,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "word-looks.docx"
+            },
+            "sha256": "de552cf826364cb28abae47502a0fb3d815b271435353db4a08e5c922a0caa9b"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito and Courier by Liberation Mono.",
+          "Replaced by a font with other widths, so lines may break at other places: Arial Black by Liberation Sans, Calibri Light by Carlito, Constantia by Caladea, Gill Sans MT by Carlito, Marlowe Text by Liberation Serif, Quillon by Liberation Sans and Tickertape by Liberation Mono."
+        ]
+      }
+    },
+    {
+      "id": "word-text-boxes-placed-on-the-page",
+      "tool": "word-to-pdf",
+      "files": [
+        {
+          "name": "word-boxes.docx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:word-text-boxes-placed-on-the-page",
+      "inputBytes": 7154,
+      "expected": {
+        "outputs": [
+          {
+            "name": "word-boxes.pdf",
+            "size": 22628,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "word-boxes.docx"
+            },
+            "sha256": "b80b38ca29b4ca65c206a145e148f33451142155f498fb617ceb3146bfaa66eb"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "This document places 3 shapes, text boxes or tables freely on its pages. What is placed like that does not always come out as Word shows it - a shape can lose its fill or stand somewhere else, and text can run over it. Please compare the PDF with the document.",
+          "Replaced by fonts of the same widths, so lines break where they broke: Arial by Liberation Sans and Times New Roman by Liberation Serif."
+        ]
+      }
+    },
+    {
+      "id": "word-several-documents",
+      "tool": "word-to-pdf",
+      "files": [
+        {
+          "name": "word-tables.docx"
+        },
+        {
+          "name": "word-footnotes.docx"
+        },
+        {
+          "name": "word-tables.docx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:word-several-documents",
+      "inputBytes": 81188,
+      "expected": {
+        "outputs": [
+          {
+            "name": "word-tables.pdf",
+            "size": 18622,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "word-tables.docx"
+            },
+            "sha256": "97baf62bbaff75adbf68126c1c6ca55e897a82f9a9756168d1522c45f45373a8"
+          },
+          {
+            "name": "word-footnotes.pdf",
+            "size": 23478,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "word-footnotes.docx"
+            },
+            "sha256": "e4494f192e96426769b401ba55913c07e735eed0110a2c5d0f76fd28b7d5df6e"
+          },
+          {
+            "name": "word-tables (2).pdf",
+            "size": 18622,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "word-tables.docx"
+            },
+            "sha256": "97baf62bbaff75adbf68126c1c6ca55e897a82f9a9756168d1522c45f45373a8"
+          }
+        ],
+        "stats": {
+          "documents": 3,
+          "pages": 3
+        },
+        "notes": [
+          "word-tables.docx: Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito and Cambria by Caladea.",
+          "word-footnotes.docx: Replaced by fonts of the same widths, so lines break where they broke: Arial by Liberation Sans and Times New Roman by Liberation Serif."
+        ]
+      }
+    },
+    {
+      "id": "word-east-asian-text",
+      "tool": "word-to-pdf",
+      "files": [
+        {
+          "name": "east-asian.docx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:word-east-asian-text",
+      "inputBytes": 1805,
+      "expected": {
+        "outputs": [
+          {
+            "name": "east-asian.pdf",
+            "size": 11719,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "east-asian.docx"
+            },
+            "sha256": "6cd44750a2d216d2461bdc65c5180b85e8d6f40fa42d76f76ef8d4e99b9aff26"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "Replaced by a font with other widths, so lines may break at other places: Aptos by Noto Sans.",
+          "Text in Chinese, Japanese or Korean is set in Droid Sans Fallback, whatever font the document names; a script beyond those and the Latin, Greek and Cyrillic alphabets appears as empty boxes."
+        ]
+      }
+    },
+    {
+      "id": "word-in-the-format-before-2007",
+      "tool": "word-to-pdf",
+      "files": [
+        {
+          "name": "old-format.doc"
+        }
+      ],
+      "options": {},
+      "fails": "UNSUPPORTED_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:word-in-the-format-before-2007",
+      "inputBytes": 1536,
+      "expected": {
+        "error": "UNSUPPORTED_FILE",
+        "message": "“old-format.doc” is in the format Word wrote before 2007 (.doc), whatever its name says. Open it in Word, save it as .docx, and convert that file."
+      }
+    },
+    {
+      "id": "word-with-a-damaged-part",
+      "tool": "word-to-pdf",
+      "files": [
+        {
+          "name": "damaged.docx"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:word-with-a-damaged-part",
+      "inputBytes": 1589,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“damaged.docx” is a damaged Word document: a part of it (word/document.xml) cannot be read. Nothing was converted. If you have another copy, use that; otherwise Word may be able to repair the file when it opens it - save it again then, and convert that file."
+      }
+    },
+    {
+      "id": "word-given-a-workbook",
+      "tool": "word-to-pdf",
+      "files": [
+        {
+          "name": "excel-sheets.xlsx"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:word-given-a-workbook",
+      "inputBytes": 6980,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“excel-sheets.xlsx” is not a Word document: it is an Excel workbook."
+      }
+    },
+    {
+      "id": "word-without-a-document",
+      "tool": "word-to-pdf",
+      "files": [],
+      "options": {},
+      "fails": "INVALID_OPTIONS",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:word-without-a-document",
+      "inputBytes": 0,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Choose at least one document."
+      }
+    },
+    {
+      "id": "excel-number-formats",
+      "tool": "excel-to-pdf",
+      "files": [
+        {
+          "name": "excel-numbers-more.xlsx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:excel-number-formats",
+      "inputBytes": 6686,
+      "expected": {
+        "outputs": [
+          {
+            "name": "excel-numbers-more.pdf",
+            "size": 18862,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2,
+              "source": "excel-numbers-more.xlsx"
+            },
+            "sha256": "b03da1b543195901758b8164094916c67445de80ffe58b1dc5419f6aaf938b0e"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 2
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "excel-charts",
+      "tool": "excel-to-pdf",
+      "files": [
+        {
+          "name": "excel-chart.xlsx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:excel-charts",
+      "inputBytes": 20715,
+      "expected": {
+        "outputs": [
+          {
+            "name": "excel-chart.pdf",
+            "size": 20798,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "source": "excel-chart.xlsx"
+            },
+            "sha256": "13c6f8ee4be2adb7f562f1064f8262ea1f6aec37e9851df9778e97d5007dd596"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 3
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "excel-currencies-of-countries",
+      "tool": "excel-to-pdf",
+      "files": [
+        {
+          "name": "excel-currencies.xlsx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:excel-currencies-of-countries",
+      "inputBytes": 4897,
+      "expected": {
+        "outputs": [
+          {
+            "name": "excel-currencies.pdf",
+            "size": 11202,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "excel-currencies.xlsx"
+            },
+            "sha256": "77a938ab5a1eb2ec83d531641a6a8588868345e18c19ae7c82eaf0e38e6df257"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "excel-chart-without-its-numbers",
+      "tool": "excel-to-pdf",
+      "files": [
+        {
+          "name": "excel-chart-bare.xlsx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:excel-chart-without-its-numbers",
+      "inputBytes": 6581,
+      "expected": {
+        "outputs": [
+          {
+            "name": "excel-chart-bare.pdf",
+            "size": 23143,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "excel-chart-bare.xlsx"
+            },
+            "sha256": "056c111f4b2c563daa0f2508dd4f917741da49b2b2200c7135dee17ad0f79493"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito.",
+          "A chart that was saved without the numbers it draws is shown as a frame with its title."
+        ]
+      }
+    },
+    {
+      "id": "excel-hidden-sheet-not-printed",
+      "tool": "excel-to-pdf",
+      "files": [
+        {
+          "name": "excel-sheets.xlsx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:excel-hidden-sheet-not-printed",
+      "inputBytes": 6980,
+      "expected": {
+        "outputs": [
+          {
+            "name": "excel-sheets.pdf",
+            "size": 11900,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "source": "excel-sheets.xlsx"
+            },
+            "sha256": "bec206daa4960a439d8d9282ebf049f4ebe6fe635974446fc5c8081f6932e6c3"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 3
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "excel-as-the-sheet-sets-up-its-print",
+      "tool": "excel-to-pdf",
+      "files": [
+        {
+          "name": "excel-print.xlsx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:excel-as-the-sheet-sets-up-its-print",
+      "inputBytes": 9353,
+      "expected": {
+        "outputs": [
+          {
+            "name": "excel-print.pdf",
+            "size": 21662,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "source": "excel-print.xlsx"
+            },
+            "sha256": "f3cfa37961d716cfc43fa14ff2c85d9e5cce1e5048754981bd380dcba4aefb55"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 3
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "excel-table-of-text",
+      "tool": "excel-to-pdf",
+      "files": [
+        {
+          "name": "table.csv"
+        }
+      ],
+      "options": {
+        "paper": "a4"
+      },
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:excel-table-of-text",
+      "inputBytes": 229,
+      "expected": {
+        "outputs": [
+          {
+            "name": "table.pdf",
+            "size": 15199,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "table.csv"
+            },
+            "sha256": "92f14fa1649cc98855b343517e3230b0de9b52fd6d145bd57a0f0a5512bda765"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "A .csv file is a table of text: its 4 rows are laid out as a sheet on A4 paper, every field as it is written.",
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "excel-table-in-the-code-page-of-windows",
+      "tool": "excel-to-pdf",
+      "files": [
+        {
+          "name": "prices-windows.csv"
+        }
+      ],
+      "options": {
+        "paper": "letter"
+      },
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:excel-table-in-the-code-page-of-windows",
+      "inputBytes": 89,
+      "expected": {
+        "outputs": [
+          {
+            "name": "prices-windows.pdf",
+            "size": 13673,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "prices-windows.csv"
+            },
+            "sha256": "90df6f0a84b31d207578baa10d48853f1f153237a0850c71504fdfc37d437428"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "A .csv file is a table of text: its 4 rows are laid out as a sheet on Letter paper, every field as it is written.",
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "excel-table-of-two-bytes-a-letter",
+      "tool": "excel-to-pdf",
+      "files": [
+        {
+          "name": "names-utf16.csv"
+        }
+      ],
+      "options": {
+        "paper": "a4"
+      },
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:excel-table-of-two-bytes-a-letter",
+      "inputBytes": 130,
+      "expected": {
+        "outputs": [
+          {
+            "name": "names-utf16.pdf",
+            "size": 12939,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "names-utf16.csv"
+            },
+            "sha256": "5d283aa9931bfe1f8fe3422d81db1d393911bc07baf1a7e46f86a5420d8b64df"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "A .csv file is a table of text: its 3 rows are laid out as a sheet on A4 paper, every field as it is written.",
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "excel-table-in-east-asian-scripts",
+      "tool": "excel-to-pdf",
+      "files": [
+        {
+          "name": "east-asian.csv"
+        }
+      ],
+      "options": {
+        "paper": "a4"
+      },
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:excel-table-in-east-asian-scripts",
+      "inputBytes": 155,
+      "expected": {
+        "outputs": [
+          {
+            "name": "east-asian.pdf",
+            "size": 15476,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "east-asian.csv"
+            },
+            "sha256": "9ec45da44bb192d42445b759951e2f18ec013814406d0ed60922839b302cc543"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "A .csv file is a table of text: its 4 rows are laid out as a sheet on A4 paper, every field as it is written.",
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito.",
+          "Text in Chinese, Japanese or Korean is set in Droid Sans Fallback, whatever font the document names; a script beyond those and the Latin, Greek and Cyrillic alphabets appears as empty boxes."
+        ]
+      }
+    },
+    {
+      "id": "excel-a-workbook-and-a-table",
+      "tool": "excel-to-pdf",
+      "files": [
+        {
+          "name": "excel-sheets.xlsx"
+        },
+        {
+          "name": "table.csv"
+        }
+      ],
+      "options": {
+        "paper": "a4"
+      },
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:excel-a-workbook-and-a-table",
+      "inputBytes": 7209,
+      "expected": {
+        "outputs": [
+          {
+            "name": "excel-sheets.pdf",
+            "size": 11900,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "source": "excel-sheets.xlsx"
+            },
+            "sha256": "bec206daa4960a439d8d9282ebf049f4ebe6fe635974446fc5c8081f6932e6c3"
+          },
+          {
+            "name": "table.pdf",
+            "size": 15199,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "table.csv"
+            },
+            "sha256": "92f14fa1649cc98855b343517e3230b0de9b52fd6d145bd57a0f0a5512bda765"
+          }
+        ],
+        "stats": {
+          "documents": 2,
+          "pages": 4
+        },
+        "notes": [
+          "excel-sheets.xlsx: Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito.",
+          "table.csv: A .csv file is a table of text: its 4 rows are laid out as a sheet on A4 paper, every field as it is written.",
+          "table.csv: Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "excel-under-a-password",
+      "tool": "excel-to-pdf",
+      "files": [
+        {
+          "name": "under-a-password.xlsx"
+        }
+      ],
+      "options": {},
+      "fails": "UNSUPPORTED_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:excel-under-a-password",
+      "inputBytes": 1536,
+      "expected": {
+        "error": "UNSUPPORTED_FILE",
+        "message": "“under-a-password.xlsx” is protected with a password. Open it in Excel, remove the password, save it, and convert that file."
+      }
+    },
+    {
+      "id": "excel-text-under-the-name-of-a-workbook",
+      "tool": "excel-to-pdf",
+      "files": [
+        {
+          "name": "not-a-workbook.xlsx"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:excel-text-under-the-name-of-a-workbook",
+      "inputBytes": 60,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“not-a-workbook.xlsx” is not a readable Excel workbook. It may be damaged, or be another kind of file than its name says."
+      }
+    },
+    {
+      "id": "excel-a-sheet-is-missing",
+      "tool": "excel-to-pdf",
+      "files": [
+        {
+          "name": "sheet-missing.xlsx"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:excel-a-sheet-is-missing",
+      "inputBytes": 1904,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“sheet-missing.xlsx” is a damaged Excel workbook: a part of it (xl/worksheets/sheet1.xml) cannot be read. Nothing was converted. If you have another copy, use that; otherwise Excel may be able to repair the file when it opens it - save it again then, and convert that file."
+      }
+    },
+    {
+      "id": "powerpoint-hidden-slide-left-out",
+      "tool": "powerpoint-to-pdf",
+      "files": [
+        {
+          "name": "ppt-wide-hidden.pptx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:powerpoint-hidden-slide-left-out",
+      "inputBytes": 30039,
+      "expected": {
+        "outputs": [
+          {
+            "name": "ppt-wide-hidden.pdf",
+            "size": 15630,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2,
+              "source": "ppt-wide-hidden.pptx"
+            },
+            "sha256": "d207a9aeced0e8ce98e3990b93fc6690f4d2aeec0c4e9df64c58776a5ff65851"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 2
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "powerpoint-hidden-slide-included",
+      "tool": "powerpoint-to-pdf",
+      "files": [
+        {
+          "name": "ppt-wide-hidden.pptx"
+        }
+      ],
+      "options": {
+        "hiddenSlides": true
+      },
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:powerpoint-hidden-slide-included",
+      "inputBytes": 30039,
+      "expected": {
+        "outputs": [
+          {
+            "name": "ppt-wide-hidden.pdf",
+            "size": 17466,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "source": "ppt-wide-hidden.pptx"
+            },
+            "sha256": "8074d25bf8f99dba9bfb2721640d6c63a8a4452ba19f61f820b1a08d0a9fdafe"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 3
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "powerpoint-saved-as-a-show",
+      "tool": "powerpoint-to-pdf",
+      "files": [
+        {
+          "name": "ppt-show.ppsx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:powerpoint-saved-as-a-show",
+      "inputBytes": 29180,
+      "expected": {
+        "outputs": [
+          {
+            "name": "ppt-show.pdf",
+            "size": 15941,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2,
+              "source": "ppt-show.ppsx"
+            },
+            "sha256": "ed99e5d17b57201bc39d17bcd91ea1196aac4d39ed8ddf7eec1b0622460388cc"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 2
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "powerpoint-layout-that-hides-its-master",
+      "tool": "powerpoint-to-pdf",
+      "files": [
+        {
+          "name": "ppt-master-hidden.pptx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:powerpoint-layout-that-hides-its-master",
+      "inputBytes": 16659,
+      "expected": {
+        "outputs": [
+          {
+            "name": "ppt-master-hidden.pdf",
+            "size": 16614,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2,
+              "source": "ppt-master-hidden.pptx"
+            },
+            "sha256": "2da4595a88fbc26e2b5f71889f3926f6b51fa194fb9608df920994794e7e67ff"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 2
+        },
+        "notes": [
+          "Replaced by a font with other widths, so lines may break at other places: Gill Sans MT by Carlito and Tw Cen MT by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "powerpoint-pictures",
+      "tool": "powerpoint-to-pdf",
+      "files": [
+        {
+          "name": "ppt-pictures.pptx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:powerpoint-pictures",
+      "inputBytes": 36222,
+      "expected": {
+        "outputs": [
+          {
+            "name": "ppt-pictures.pdf",
+            "size": 146892,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "ppt-pictures.pptx"
+            },
+            "sha256": "aa9fe06d6f382d127565b0c121633e2949737720a706499eb4821215a1bb5369"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "powerpoint-chart",
+      "tool": "powerpoint-to-pdf",
+      "files": [
+        {
+          "name": "ppt-chart.pptx"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:powerpoint-chart",
+      "inputBytes": 34637,
+      "expected": {
+        "outputs": [
+          {
+            "name": "ppt-chart.pdf",
+            "size": 11351,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "ppt-chart.pptx"
+            },
+            "sha256": "98a67ffe18a2cf684f872a508950ba4d943db9e3d0ca6d2731a101498ad2e21e"
+          }
+        ],
+        "stats": {
+          "documents": 1,
+          "pages": 1
+        },
+        "notes": [
+          "Replaced by fonts of the same widths, so lines break where they broke: Calibri by Carlito."
+        ]
+      }
+    },
+    {
+      "id": "powerpoint-an-archive-of-something-else",
+      "tool": "powerpoint-to-pdf",
+      "files": [
+        {
+          "name": "an-archive.pptx"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:powerpoint-an-archive-of-something-else",
+      "inputBytes": 156,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“an-archive.pptx” is not a readable PowerPoint presentation. It may be damaged, or be another kind of file than its name says."
+      }
+    },
+    {
+      "id": "powerpoint-in-the-format-before-2007",
+      "tool": "powerpoint-to-pdf",
+      "files": [
+        {
+          "name": "old-format.doc"
+        }
+      ],
+      "options": {},
+      "fails": "UNSUPPORTED_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:powerpoint-in-the-format-before-2007",
+      "inputBytes": 1536,
+      "expected": {
+        "error": "UNSUPPORTED_FILE",
+        "message": "“old-format.doc” is in the format PowerPoint wrote before 2007 (.ppt), whatever its name says. Open it in PowerPoint, save it as .pptx, and convert that file."
       }
     },
     {
@@ -15354,6 +16772,255 @@
       "expected": {
         "error": "PASSWORD_REQUIRED",
         "message": "“locked.pdf” is password protected. Enter its password to continue."
+      }
+    },
+    {
+      "id": "document-what-a-word-document-holds",
+      "tool": "describe-document",
+      "files": [
+        {
+          "name": "word-tables.docx"
+        }
+      ],
+      "options": {
+        "tool": "word-to-pdf"
+      },
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:document-what-a-word-document-holds",
+      "inputBytes": 37152,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "kind": "docx",
+          "slides": 0,
+          "sheets": 0,
+          "effects": 0,
+          "cells": 27,
+          "textBytes": 5763,
+          "pictures": 0,
+          "picturePixels": 0,
+          "otherPictureBytes": 0,
+          "wideText": false,
+          "placed": 0,
+          "estimateBytes": 183375718,
+          "holds": "27 table cells",
+          "caution": ""
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "document-what-a-workbook-holds",
+      "tool": "describe-document",
+      "files": [
+        {
+          "name": "excel-chart.xlsx"
+        }
+      ],
+      "options": {
+        "tool": "excel-to-pdf"
+      },
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:document-what-a-workbook-holds",
+      "inputBytes": 20715,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "kind": "xlsx",
+          "slides": 0,
+          "sheets": 3,
+          "effects": 0,
+          "cells": 30,
+          "textBytes": 411,
+          "pictures": 0,
+          "picturePixels": 0,
+          "otherPictureBytes": 0,
+          "wideText": false,
+          "placed": 0,
+          "estimateBytes": 206836471,
+          "holds": "30 cells",
+          "caution": ""
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "document-what-a-presentation-holds",
+      "tool": "describe-document",
+      "files": [
+        {
+          "name": "ppt-pictures.pptx"
+        }
+      ],
+      "options": {
+        "tool": "powerpoint-to-pdf"
+      },
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:document-what-a-presentation-holds",
+      "inputBytes": 36222,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "kind": "pptx",
+          "slides": 1,
+          "sheets": 0,
+          "effects": 0,
+          "cells": 0,
+          "textBytes": 1894,
+          "pictures": 3,
+          "picturePixels": 602000,
+          "otherPictureBytes": 0,
+          "wideText": false,
+          "placed": 0,
+          "estimateBytes": 193545702,
+          "holds": "1 slide, pictures of 1 megapixel",
+          "caution": ""
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "document-what-a-table-of-text-holds",
+      "tool": "describe-document",
+      "files": [
+        {
+          "name": "table.csv"
+        }
+      ],
+      "options": {
+        "tool": "excel-to-pdf"
+      },
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:document-what-a-table-of-text-holds",
+      "inputBytes": 229,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "kind": "xlsx",
+          "slides": 0,
+          "sheets": 1,
+          "effects": 0,
+          "cells": 20,
+          "textBytes": 229,
+          "pictures": 0,
+          "picturePixels": 0,
+          "otherPictureBytes": 0,
+          "wideText": false,
+          "placed": 0,
+          "estimateBytes": 189574137,
+          "holds": "20 cells",
+          "caution": ""
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "document-east-asian-text-is-seen",
+      "tool": "describe-document",
+      "files": [
+        {
+          "name": "east-asian.docx"
+        }
+      ],
+      "options": {
+        "tool": "word-to-pdf"
+      },
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:document-east-asian-text-is-seen",
+      "inputBytes": 1805,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "kind": "docx",
+          "slides": 0,
+          "sheets": 0,
+          "effects": 0,
+          "cells": 0,
+          "textBytes": 733,
+          "pictures": 0,
+          "picturePixels": 0,
+          "otherPictureBytes": 0,
+          "wideText": true,
+          "placed": 0,
+          "estimateBytes": 180455777,
+          "holds": "",
+          "caution": ""
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "document-in-an-old-format",
+      "tool": "describe-document",
+      "files": [
+        {
+          "name": "old-format.doc"
+        }
+      ],
+      "options": {
+        "tool": "word-to-pdf"
+      },
+      "fails": "UNSUPPORTED_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:document-in-an-old-format",
+      "inputBytes": 1536,
+      "expected": {
+        "error": "UNSUPPORTED_FILE",
+        "message": "“old-format.doc” is in the format Word wrote before 2007 (.doc), whatever its name says. Open it in Word, save it as .docx, and convert that file."
+      }
+    },
+    {
+      "id": "document-with-a-damaged-part",
+      "tool": "describe-document",
+      "files": [
+        {
+          "name": "damaged.docx"
+        }
+      ],
+      "options": {
+        "tool": "word-to-pdf"
+      },
+      "fails": "CORRUPT_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:document-with-a-damaged-part",
+      "inputBytes": 1589,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“damaged.docx” is a damaged Word document: a part of it (word/document.xml) cannot be read. Nothing was converted. If you have another copy, use that; otherwise Word may be able to repair the file when it opens it - save it again then, and convert that file."
+      }
+    },
+    {
+      "id": "document-asked-about-without-a-tool",
+      "tool": "describe-document",
+      "files": [
+        {
+          "name": "word-tables.docx"
+        }
+      ],
+      "options": {},
+      "fails": "INVALID_OPTIONS",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:document-asked-about-without-a-tool",
+      "inputBytes": 37152,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "A question about a document names the tool that is to convert it, and one file."
       }
     }
   ]

@@ -1,0 +1,16 @@
+# file: src/parser/pptx_compatibility.rs
+# why: A slide that holds alternate content - most presentations PowerPoint itself has saved do - asked the platform for its clock, to time the choice of a branch.
+# why: WebAssembly in a browser has no such clock: the program stopped there, and with it the conversion of the whole presentation.
+# why: The clock is now the one the crate's other timings take in a browser.
+# replaces: 0f096c4bb6ff93ded913b44ab81c569e3fda5941e8d5a48529f67c11ea6f6fd6
+# gives: fc2ef8130001e61878061e429572da88a54b850fab4f8f40c608ca48a2fc4980
+@@ before
+    let started = std::time::Instant::now();
+@@ after
+    // Paperloom: the clock of the platform does not exist in a browser's WebAssembly, and
+    // asking for it stopped the conversion. The crate's other timings already take this one.
+    #[cfg(not(target_arch = "wasm32"))]
+    let started = std::time::Instant::now();
+    #[cfg(target_arch = "wasm32")]
+    let started = web_time::Instant::now();
+@@ end

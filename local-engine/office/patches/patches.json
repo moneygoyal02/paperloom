@@ -16,10 +16,20 @@
         "The gap above the first paragraph of a page is the one Word leaves: after a section break, before a paragraph that asks for a page break, and in a document that begins in columns (src/render/typst_gen.rs, src/parser/docx.rs).",
         "A picture that text flows around stands beside its paragraph, at the side it is aligned to, and text is never printed over it (src/render/typst_gen.rs, src/render/typst_gen_float_wrap.rs, src/parser/docx.rs, src/parser/docx_context_wrap.rs, src/parser/docx_context_picture.rs).",
         "A text box keeps the insets it states, and its words stand inside its frame; one with text above and below it stands as far below the top of its paragraph as the document says; one that text flows around stands beside its paragraph, wrapped as a picture is (src/parser/docx_media.rs, src/render/typst_gen.rs, src/render/typst_gen_float_wrap.rs).",
+        "A JPEG picture of a Word document goes into the PDF as the file it is, as it does from a presentation or a workbook: it was stored again without loss, four to five times its size, and took 26 bytes of memory a pixel on the way (src/parser/docx.rs, src/parser/docx_sections.rs).",
+        "A photograph whose file says which way is up is drawn the way its pixels are stored, as Word, Excel and PowerPoint draw it: the typesetter turned it, and squeezed it into its frame (src/render/paperloom_jpeg.rs, added; src/render/mod.rs, src/render/typst_gen.rs).",
         "A space between the number of a footnote and its text (src/render/typst_gen_text.rs).",
         "A chart in a Word document is drawn into the frame the document gives it (src/ir/elements.rs, src/parser/chart.rs, src/parser/docx_context_chart.rs, src/render/typst_gen.rs).",
         "A series without a name is called \"Series1\", as Office calls it (src/render/typst_gen_diagrams.rs).",
         "What the converter remarks says what was done: a chart that was saved without its numbers is a frame with its title, and text that flows around a picture is narrowed by the paragraph (src/parser/xlsx.rs, src/parser/docx_sections.rs).",
+        "A slide whose markup offers an alternative (`mc:AlternateContent`) is converted in the browser as well: the time the choice takes was read from a clock that a browser does not give a module, and every such slide stopped the conversion (src/parser/pptx_compatibility.rs).",
+        "A font that is not at hand is replaced by one of its own kind - without serifs, with serifs, typewriter type -, by the one of that kind that is nearest in width, and by its bold member where the font is heavy by its name. The kind is the one Word's font table states, then the one the name is known for: `Arial Black`, `Tw Cen MT` and `Segoe` were set in a serif face, `Gill Sans MT` in one a twelfth wider. The remark about a replacement names the face that was used (src/render/font_subst.rs, src/render/typst_gen_text.rs, src/parser/docx.rs).",
+        "A heading has the size and the weight its style states, as in Word: nothing is added to a heading style that states none, and the typesetter's own bold is taken off. The headings of a document made with Word since 2013 are not bold (src/parser/docx_styles.rs, src/render/typst_gen_text.rs).",
+        "Small capitals are drawn - the small letters as capitals of four fifths of the size, to the half point in Word - where a run or a style asks for them. They were set as plain text: the typesetter draws them only with a font that has them (src/render/typst_gen_text.rs, src/parser/docx_styles.rs, src/parser/docx.rs).",
+        "A layout or a slide that hides the shapes of its master (`showMasterSp=\"0\"`, \"Hide background graphics\") hides them (src/parser/pptx_slides.rs).",
+        "A placeholder nobody wrote into is not drawn, and neither is a shape without fill and without a line: both stood on the slide as a black frame (src/parser/pptx_slides.rs).",
+        "An amount in the accounting format of a country - `[$$-409]`, `[$€-407]` - keeps the sign of its currency, at the left of its cell (src/parser/xlsx_cells.rs, with the number formats of office2pdf-umya-spreadsheet).",
+        "A column is as wide as Excel for Windows prints it: the width of a digit of the workbook's font at the 600 dots per inch of a printer, measured on Excel 16 with six fonts, instead of the whole points of Excel for Mac. Every column was a sixteenth too wide, and a sheet that fills the width of its paper lost its last column to a page of its own (src/parser/xlsx_cells.rs).",
         "For looking into a conversion, never in the application: with the feature `paperloom-inspect` the crate hands out what it gives the typesetter for a document (Cargo.toml, src/lib.rs, src/lib_pipeline.rs; `node scripts/build-office.mjs --inspect`)."
       ]
     },
@@ -31,7 +41,9 @@
         "Scientific notation and leading zeros in number formats (src/helper/number_format/number_formater.rs).",
         "\"PM\" in capitals (src/helper/number_format/date_formater.rs).",
         "Time that runs past a day, fractions, text between the digits of a number, places that stay empty and decimals that are left out when they are zero (src/helper/number_format/paperloom_formats.rs, added; src/helper/number_format.rs).",
-        "No sign in front of a number that is written as nothing but zeros (number_formater.rs, percentage_formater.rs)."
+        "No sign in front of a number that is written as nothing but zeros (number_formater.rs, percentage_formater.rs).",
+        "A chart sheet that carries the settings of a printer is read: it stopped the conversion (src/structs/page_setup.rs).",
+        "The sign of a currency that a format writes as `[$sign-language]` is written with the number - the whole bracket was dropped -, and the minus sign of a number stands before it, as Excel writes it (src/helper/number_format.rs, number_formater.rs, paperloom_formats.rs)."
       ]
     }
   }

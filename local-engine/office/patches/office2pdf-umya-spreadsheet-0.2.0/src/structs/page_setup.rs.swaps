@@ -1,0 +1,29 @@
+# file: src/structs/page_setup.rs
+# why: A sheet that names the settings of a printer, and whose list of related parts this reader does not find, stopped the program.
+# why: That is every sheet that is only a chart and was once printed: its list lies in another folder than the one that is looked in.
+# why: The settings of a printer are of no use to a conversion: where they cannot be found they are left out.
+# replaces: cff4749aac2ef8e7e16cf648da3f841f828dcb347502b533e81c71cbad3520ab
+# gives: 529433cf3a876ec360b5cc38f8dd79cec9bcc7d06bdbfe7c8eebd704a6253ae5
+@@ before
+        if let Some(r_id) = get_attribute(e, b"r:id") {
+            let attached_file = relationships
+                .unwrap()
+                .get_relationship_by_rid(&r_id)
+                .get_raw_file();
+            self.set_object_data(attached_file.get_file_data().clone());
+        }
+@@ after
+        // Paperloom: the settings of a printer are of no use to a conversion. Where the list
+        // that says where they are is not found - a sheet that is only a chart keeps it in
+        // another folder than this reader looks in - or does not name them, they are left
+        // out. As published, such a sheet stopped the program.
+        if let (Some(r_id), Some(relationships)) = (get_attribute(e, b"r:id"), relationships) {
+            if let Some(relationship) = relationships
+                .get_relationship_list()
+                .iter()
+                .find(|relationship| relationship.get_id() == r_id)
+            {
+                self.set_object_data(relationship.get_raw_file().get_file_data().clone());
+            }
+        }
+@@ end

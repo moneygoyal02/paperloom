@@ -1,0 +1,105 @@
+# file: src/parser/pptx_slides.rs
+# why: A layout or a slide that hides the shapes of its master (showMasterSp="0", "Hide
+# why: background graphics") hides them, and a placeholder nobody wrote into is not drawn.
+# why: A shape without fill and without a line is not drawn.
+# replaces: f29d187043aafece34c09a088699995eb930949bc619e2a528568a79a75a2856
+# gives: 837ac48f9e22f8e95eb8c5d37ab401d54ee61842df4a4ecf6c358e0287246036
+@@ before
+/// Build the full inheritance chain by reading master/layout/slide XML and
+/// resolving each layer's effective color map from a single master base.
+@@ after
+/// Paperloom: whether the first element of a slide or a layout lets the shapes of the layers
+/// beneath it show: it does unless it says `showMasterSp="0"`.
+fn paperloom_shows_master_shapes(xml: &str) -> bool {
+    let mut rest: &str = xml;
+    while let Some(start) = rest.find('<') {
+        rest = &rest[start + 1..];
+        if rest.starts_with('?') || rest.starts_with('!') {
+            continue;
+        }
+        let head: &str = &rest[..rest.find('>').unwrap_or(rest.len())];
+        return !(head.contains("showMasterSp=\"0\"") || head.contains("showMasterSp=\"false\""));
+    }
+    true
+}
+
+/// Build the full inheritance chain by reading master/layout/slide XML and
+/// resolving each layer's effective color map from a single master base.
+@@ before
+    // Master layer (bottom)
+    if let Some(ref path) = chain.master_path
+        && let Some(ref xml) = chain.master_xml
+    {
+@@ after
+    // Paperloom: "Hide background graphics". A layout that says `showMasterSp="0"` keeps the
+    // shapes of its master off the slides made with it - the title layouts of most themes do -
+    // and a slide that says so keeps off the shapes of its layout as well. Both were drawn:
+    // the bar of the master ran through the title slides.
+    let slide_shows_layers: bool = paperloom_shows_master_shapes(&chain.slide_xml);
+    let layout_shows_master: bool = chain
+        .layout_xml
+        .as_deref()
+        .is_none_or(paperloom_shows_master_shapes);
+
+    // Master layer (bottom)
+    if slide_shows_layers
+        && layout_shows_master
+        && let Some(ref path) = chain.master_path
+        && let Some(ref xml) = chain.master_xml
+    {
+@@ before
+    // Layout layer (middle)
+    if let Some(ref path) = chain.layout_path
+        && let Some(ref xml) = chain.layout_xml
+        && let Some(ref color_map) = chain.layout_color_map
+    {
+@@ after
+    // Layout layer (middle)
+    if slide_shows_layers
+        && let Some(ref path) = chain.layout_path
+        && let Some(ref xml) = chain.layout_xml
+        && let Some(ref color_map) = chain.layout_color_map
+    {
+@@ before
+                    if !(self.skip_placeholders && self.shape.has_placeholder) {
+                        let elements = finalize_shape(
+@@ after
+                    // Paperloom: a placeholder nobody wrote into is not on the slide. PowerPoint
+                    // neither shows nor prints it - not its prompt, not its outline and not its
+                    // fill - and the frame of an empty subtitle was drawn here. One that holds
+                    // as much as a space is drawn, as PowerPoint draws it.
+                    let empty_placeholder: bool = self.shape.has_placeholder
+                        && self.shape.blip_embed.is_none()
+                        && self.paragraphs.iter().all(|entry| {
+                            pptx_paragraph_is_blank_list_item(&entry.paragraph)
+                                || entry
+                                    .paragraph
+                                    .runs
+                                    .iter()
+                                    .all(|run| run.text.is_empty() && run.footnote.is_none())
+                        });
+                    if !(self.skip_placeholders && self.shape.has_placeholder) && !empty_placeholder {
+                        let elements = finalize_shape(
+@@ before
+    } else if let Some(ref geom) = shape.prst_geom {
+        let width: f64 = emu_to_pt(shape.cx);
+        let height: f64 = emu_to_pt(shape.cy);
+        let kind: ShapeKind = custom_geometry_kind(shape).unwrap_or_else(|| {
+@@ after
+    } else if effective_fill.is_none()
+        && effective_gradient_fill.is_none()
+        && effective_pattern_fill.is_none()
+        && stroke
+            .as_ref()
+            .is_none_or(|side| side.style == BorderLineStyle::None)
+    {
+        // Paperloom: a shape that has no fill and no line is not seen - a frame somebody left
+        // on a layout, the box that only says where text may go. The typesetter draws a shape
+        // it is given no stroke for with a black line of its own, and such a frame stood on
+        // every slide of the layout.
+        Vec::new()
+    } else if let Some(ref geom) = shape.prst_geom {
+        let width: f64 = emu_to_pt(shape.cx);
+        let height: f64 = emu_to_pt(shape.cy);
+        let kind: ShapeKind = custom_geometry_kind(shape).unwrap_or_else(|| {
+@@ end

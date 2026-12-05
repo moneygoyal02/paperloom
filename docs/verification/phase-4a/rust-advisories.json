@@ -1,0 +1,84 @@
+{
+  "checked": "2026-12-04T20:42:30.873Z",
+  "database": "https://api.osv.dev (includes the RustSec advisory database)",
+  "packages": 148,
+  "officePackages": 343,
+  "helperPackages": [
+    "tesseract-wasm 0.11.0",
+    "@neslinesli93/qpdf-wasm 0.3.1"
+  ],
+  "findings": [
+    {
+      "package": "bincode",
+      "version": "1.3.3",
+      "id": "RUSTSEC-2025-0141",
+      "summary": "Bincode is unmaintained",
+      "kind": "unmaintained",
+      "decision": "accepted"
+    },
+    {
+      "package": "chrono",
+      "version": "0.4.45",
+      "id": "RUSTSEC-2026-0543",
+      "summary": "chrono is unmaintained",
+      "kind": "unmaintained",
+      "decision": "accepted"
+    },
+    {
+      "package": "paste",
+      "version": "1.0.15",
+      "id": "RUSTSEC-2024-0436",
+      "summary": "paste - no longer maintained",
+      "kind": "unmaintained",
+      "decision": "accepted"
+    },
+    {
+      "package": "quick-xml",
+      "version": "0.38.4",
+      "id": "RUSTSEC-2026-0194",
+      "summary": "Quadratic run time when checking a start tag for duplicate attribute names",
+      "kind": "vulnerability",
+      "decision": "accepted"
+    },
+    {
+      "package": "quick-xml",
+      "version": "0.38.4",
+      "id": "RUSTSEC-2026-0195",
+      "summary": "Unbounded namespace-declaration allocation in `NsReader` enables memory-exhaustion denial of service",
+      "kind": "vulnerability",
+      "decision": "accepted"
+    },
+    {
+      "package": "rustybuzz",
+      "version": "0.20.1",
+      "id": "RUSTSEC-2026-0206",
+      "summary": "`rustybuzz` is unmaintained",
+      "kind": "unmaintained",
+      "decision": "accepted"
+    },
+    {
+      "package": "ttf-parser",
+      "version": "0.25.1",
+      "id": "RUSTSEC-2026-0192",
+      "summary": "`ttf-parser` is unmaintained",
+      "kind": "unmaintained",
+      "decision": "accepted"
+    },
+    {
+      "package": "unsafe-libyaml",
+      "version": "0.2.11",
+      "id": "RUSTSEC-2024-0449",
+      "summary": "unsafe-libyaml is unmaintained",
+      "kind": "unmaintained",
+      "decision": "accepted"
+    },
+    {
+      "package": "yaml-rust",
+      "version": "0.4.5",
+      "id": "RUSTSEC-2024-0320",
+      "summary": "yaml-rust is unmaintained.",
+      "kind": "unmaintained",
+      "decision": "accepted"
+    }
+  ]
+}

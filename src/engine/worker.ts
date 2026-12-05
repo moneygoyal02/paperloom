@@ -7,17 +7,18 @@
  *   the module that draws pages with the first job that has to see a page, the picture decoders
  *   with the first picture that is not a JPEG, a font with the first text outside the Latin
  *   alphabet, the Brotli decoder and the password preparation with the first file or password
- *   that needs them - and the two helpers from other authors likewise: the reader of scanned
- *   pages with the first page that has no text of its own, qpdf with the first file that is to
- *   be arranged for fast web view.
+ *   that needs them - and what comes from other authors likewise: the reader of scanned pages
+ *   with the first page that has no text of its own, qpdf with the first file that is to be
+ *   arranged for fast web view, and the Office module - by far the largest file of all - with
+ *   the first Word, Excel or PowerPoint document that is about to be converted.
  * - One job at a time; the pool sees to that.
  * - An error the engine reports on purpose is passed on as it is. Anything else - a trap, a panic,
  *   memory that ran out - marks this worker as unusable (`fatal`), and the pool replaces it.
  */
 import "./lockdown-worker";
 
-import { fetchEngineFont, fetchEngineHelper, fetchEngineHelperData, fetchEngineModule, isEngineFont } from "./assets";
-import { installHostReports, knownFailure, unexpectedFailure } from "./failures";
+import { fetchEngineFont, fetchEngineHelper, fetchEngineHelperData, fetchEngineModule, fetchOfficeFile, isEngineFont } from "./assets";
+import { failureOf, installHostReports } from "./failures";
 import { ENGINE_MANIFEST, type EngineHelperName } from "./generated/manifest";
 import { startTextReader, type TextReader } from "./helpers";
 import { ocrLanguages, type OcrLanguage } from "./languages";
@@ -36,6 +37,7 @@ import {
   type Saslprep,
   type SaslprepMemory,
 } from "./jobs";
+import { partDecoder, startOffice, unpackParts, type OfficeConverter } from "./office";
 import { EngineError, LOCAL_CODES, type DiagnosticCommand, type EngineHelper, type EngineKind, type EngineModule, type WorkerAnswer, type WorkerRequest } from "./protocol";
 import { buildZip } from "./zip";
 
@@ -68,11 +70,26 @@ let loadLog = { milliseconds: 0, loaded: [] as string[], transferBytes: [] as Ar
 let broken = false;
 
 /**
+ * A worker that waits for a file is alive, and says so once a second: a large file on a slow
+ * connection takes longer than the pool waits for a sign of life (pool.ts), and a visitor who
+ * waits for it must not be told that the engine stopped answering. A request that never ends is
+ * ended by the browser, or by the visitor.
+ */
+async function waiting<Value>(work: Promise<Value>): Promise<Value> {
+  const sign = setInterval(() => reports.alive?.(), 1000);
+  try {
+    return await work;
+  } finally {
+    clearInterval(sign);
+  }
+}
+
+/**
  * Fetch a module and start it. The JavaScript side of each module is a script of its own, which
  * the bundler fetches here and not before.
  */
 async function load<Bindings extends { initSync(module: { module: WebAssembly.Module }): { memory: WebAssembly.Memory } }>(name: EngineModule, bindings: () => Promise<Bindings>): Promise<Held<Bindings>> {
-  const fetched = await fetchEngineModule(name);
+  const fetched = await waiting(fetchEngineModule(name));
   const side = await bindings();
   const loaded = { bindings: side, memory: side.initSync({ module: fetched.module }) };
   loadLog.milliseconds += fetched.milliseconds;
@@ -136,7 +153,7 @@ const helpers: { reader?: TextReader; language?: string; qpdf?: WebAssembly.Modu
 
 /** Fetch a file of a helper, and note that it was fetched. */
 async function helperFile<Fetched extends { file: string; milliseconds: number; transferBytes: number | null }>(fetching: Promise<Fetched>): Promise<Fetched> {
-  const fetched = await fetching;
+  const fetched = await waiting(fetching);
   loadLog.milliseconds += fetched.milliseconds;
   loadLog.loaded.push(fetched.file);
   loadLog.transferBytes.push(fetched.transferBytes);
@@ -179,7 +196,66 @@ async function needQpdf(): Promise<WebAssembly.Module> {
   return helpers.qpdf;
 }
 
-const LOADERS: Record<EngineModule | EngineHelper, () => Promise<unknown>> = {
+// --------------------------------------------------------------------------- the Office module
+
+/**
+ * The Office module of this worker, started with its fonts, once a document was about to be
+ * converted. It is no module of the engine: a converter from another author, forty times the
+ * size of the core, which only a task of the three Office tools fetches (office.ts).
+ */
+let office: { converter: OfficeConverter; memory: WebAssembly.Memory; files: string[] } | undefined;
+
+function officeUnavailable(reason: unknown): EngineError {
+  return new EngineError({
+    code: LOCAL_CODES.engineUnavailable,
+    message: "The converter for Office documents could not be started. Your browser may be too old, or the device may be short of memory; close other tabs and try again.",
+    detail: { reason: reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason) },
+  });
+}
+
+/**
+ * Fetch the two files of the Office module, unpack them and start the converter.
+ *
+ * Both files are compressed in parts (scripts/office-files.mjs); the engine's own Brotli decoder
+ * unpacks them, so that no file of this site depends on how a host labels it. Every part is
+ * unpacked piece by piece into the place the module is compiled from: neither the decoder nor
+ * this worker ever holds the module twice.
+ */
+async function needOffice(): Promise<OfficeConverter> {
+  if (office) {
+    return office.converter;
+  }
+  const record = ENGINE_MANIFEST.office;
+  const [moduleFile, fontsFile, decoder] = await waiting(Promise.all([fetchOfficeFile("module"), fetchOfficeFile("fonts"), needBrotli()]));
+  const started = performance.now();
+  const decode = partDecoder((part) => new decoder.bindings.BrotliReader(part));
+  let compiled: WebAssembly.Module;
+  let fonts: Uint8Array[];
+  try {
+    const unpacked = unpackParts(moduleFile.bytes, record.module.parts, decode, () => reports.alive?.());
+    compiled = await waiting(WebAssembly.compile(unpacked.whole));
+    fonts = unpackParts(fontsFile.bytes, record.fonts.parts, decode).pieces;
+  } catch (error) {
+    throw officeUnavailable(error);
+  }
+  const side = await import("./generated/office");
+  let memory: WebAssembly.Memory;
+  let converter: OfficeConverter;
+  try {
+    memory = side.initSync({ module: compiled }).memory;
+    converter = startOffice(side, memory, fonts);
+  } catch (error) {
+    throw officeUnavailable(error);
+  }
+  office = { converter, memory, files: [moduleFile.file, fontsFile.file] };
+  loadLog.milliseconds += moduleFile.milliseconds + fontsFile.milliseconds + (performance.now() - started);
+  loadLog.loaded.push(moduleFile.file, fontsFile.file);
+  loadLog.transferBytes.push(moduleFile.transferBytes, fontsFile.transferBytes);
+  return converter;
+}
+
+const LOADERS: Record<EngineModule | EngineHelper | "office", () => Promise<unknown>> = {
+  office: needOffice,
   core: needCore,
   edit: needEdit,
   render: needRender,
@@ -200,7 +276,7 @@ async function fontFile(name: string): Promise<Uint8Array> {
   if (!isEngineFont(name)) {
     throw new EngineError({ code: LOCAL_CODES.engineUnavailable, message: "The font for this text is not part of this build.", detail: { font: name } });
   }
-  const fetched = await fetchEngineFont(name);
+  const fetched = await waiting(fetchEngineFont(name));
   fontFiles.set(name, fetched.bytes);
   loadLog.milliseconds += fetched.milliseconds;
   loadLog.loaded.push(fetched.file);
@@ -208,14 +284,14 @@ async function fontFile(name: string): Promise<Uint8Array> {
   return fetched.bytes;
 }
 
-/** The WebAssembly memories this worker holds: those of the engine's modules, and that of the reader of scanned pages. */
+/** The WebAssembly memories this worker holds: those of the engine's modules, that of the reader of scanned pages, and that of the Office module. */
 function memoryBytes(): number {
-  return Object.values(held).reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0) + (helpers.reader?.memoryBytes() ?? 0);
+  return Object.values(held).reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0) + (helpers.reader?.memoryBytes() ?? 0) + (office?.memory.buffer.byteLength ?? 0);
 }
 
 function heldModules(): string[] {
   const names = Object.keys(held) as EngineModule[];
-  return [...names.filter((name) => held[name]).map((name) => ENGINE_MANIFEST.modules[name].file as string), ...helpers.files];
+  return [...names.filter((name) => held[name]).map((name) => ENGINE_MANIFEST.modules[name].file as string), ...helpers.files, ...(office?.files ?? [])];
 }
 
 // --------------------------------------------------------------------------- signs of life
@@ -233,6 +309,7 @@ function hostFor(id: number): JobHost {
     textReader: needTextReader,
     dropTextReader,
     qpdf: needQpdf,
+    office: needOffice,
     progress(fraction, message) {
       const now = performance.now();
       // At most ten messages a second; the last step always goes out.
@@ -270,6 +347,7 @@ async function diagnose(diagnostic: DiagnosticCommand): Promise<unknown> {
         fontsVersion: held.fonts ? held.fonts.bindings.fontsVersion() : null,
         brotliVersion: held.brotli ? held.brotli.bindings.brotliVersion() : null,
         saslprepVersion: held.saslprep ? held.saslprep.bindings.saslprepVersion() : null,
+        officeVersion: office ? office.converter.version() : null,
         fontFiles: [...fontFiles.keys()],
         closed: (globalThis as unknown as { __paperloomClosed?: string[] }).__paperloomClosed ?? [],
         policyViolations,
@@ -413,9 +491,13 @@ scope.onmessage = (event) => {
   }
   reports.reset();
   loadLog = { milliseconds: 0, loaded: [], transferBytes: [] };
+  const host = hostFor(id);
+  // A module that says from inside a long call that it is alive, and a worker that waits for a
+  // file: both tell the pool through the job that is running now.
+  reports.alive = () => host.alive();
   const work: Promise<WorkerAnswer> =
     request.type === "run"
-      ? runJob(request.job, hostFor(id)).then((result) => ({ type: "done", id, result }))
+      ? runJob(request.job, host).then((result) => ({ type: "done", id, result }))
       : request.type === "zip"
         ? // The archive is put together from the results as they are; the engine is not needed for it.
           buildZip(request.files).then((blob) => ({ type: "diagnosed", id, value: { blob, size: blob.size }, memoryBytes: memoryBytes() }))
@@ -424,13 +506,10 @@ scope.onmessage = (event) => {
     .then((answer) => scope.postMessage(answer))
     .catch((thrown: unknown) => {
       // An answer the engine gave on purpose (a wrong password, a damaged file), a file that could
-      // not be read, or an engine module that could not be fetched: the engine is in a defined state.
-      const known = reports.outOfMemory || reports.panic ? null : knownFailure(thrown);
-      if (known) {
-        scope.postMessage({ type: "failed", id, fatal: false, error: known });
-        return;
-      }
-      broken = true;
-      scope.postMessage({ type: "failed", id, fatal: true, error: unexpectedFailure(thrown, reports) });
+      // not be read, or an engine module that could not be fetched: the engine is in a defined
+      // state. Anything else, and this worker is not used again.
+      const { error, fatal } = failureOf(thrown, reports);
+      broken = fatal;
+      scope.postMessage({ type: "failed", id, fatal, error });
     });
 };

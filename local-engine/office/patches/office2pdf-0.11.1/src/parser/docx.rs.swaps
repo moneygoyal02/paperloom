@@ -10,8 +10,13 @@
 # why: LibreOffice saves - is not hyphenated; the setting that turns hyphenation on was read
 # why: and the one that turns it off again was not.
 # why: A floating picture that is aligned at the right or in the middle of its column keeps its side.
+# why: 
+# why: A JPEG picture of a Word document goes into the PDF as the file it is, not as a PNG copy of it
+# why: (build_image_map; the same in docx_sections.rs for the pictures of headers and footers).
+# why: The kind of each face of the font table (roman, swiss, modern) reaches the choice of
+# why: a stand-in, and the styles that ask for small capitals are read (docx_styles.rs).
 # replaces: 8b760f4221dbeef18a9c4f93a8e4267115361c2b7ff17a236d988a055c91e5e1
-# gives: 6e2ddecbd149898e069523e4c4f7c0387be3e1156833339f26d5f0e07902241e
+# gives: 43ca3afddee67de14858b3d5faa996521868afa1c9eddc0cf969cb68c3fbbc07
 @@ before
     convert_paragraph_blocks(para, &mut blocks, images, hyperlinks, style_map, ctx, None);
 
@@ -194,4 +199,127 @@ fn default_paragraph_suppresses_hyphens(data: &[u8]) -> bool {
                     None => {}
                 }
                 match extract_drawing_text_box_blocks(drawing, images, hyperlinks, style_map, ctx) {
+@@ before
+        .filter(|(_id, _path, _image, png)| !png.0.is_empty())
+        .map(|(id, _path, _image, png)| {
+            (
+                id.clone(),
+                image_assets::normalize_png_preview(&png.0, id, warnings),
+            )
+        })
+        .collect()
+
+@@ after
+        .filter(|(_id, _path, _image, png)| !png.0.is_empty())
+        .map(|(id, _path, image, png)| {
+            // Paperloom: a JPEG picture goes on as the file it is, as it does from a
+            // presentation or a workbook. Every picture of a Word document was taken as the PNG
+            // copy the reader of documents makes of it: a photograph came out four to five times
+            // its size in the PDF, and took 26 bytes of memory a pixel on the way.
+            if crate::parser::drawingml::validated_raster_format(&image.0)
+                == Some(ImageFormat::Jpeg)
+            {
+                return (
+                    id.clone(),
+                    DocxImageAsset {
+                        data: image.0.clone(),
+                        format: ImageFormat::Jpeg,
+                    },
+                );
+            }
+            (
+                id.clone(),
+                image_assets::normalize_png_preview(&png.0, id, warnings),
+            )
+        })
+        .collect()
+
+@@ before
+                    word_compatibility_mode: Some(word_compatibility_mode),
+                    default_language,
+                    hyphenates_automatically,
+                    ..StyleSheet::default()
+                },
+@@ after
+                    word_compatibility_mode: Some(word_compatibility_mode),
+                    default_language,
+                    hyphenates_automatically,
+                    // Paperloom: the kind every face of the font table states for itself.
+                    declared_font_classes: paperloom_font_table_classes(data),
+                    ..StyleSheet::default()
+                },
+@@ before
+/// `w:defaultTabStop w:val` from `word/settings.xml`, in points. Read from
+@@ after
+/// Paperloom: the kind of every face of `word/fontTable.xml`, by the lowercased name of its
+/// family. Word writes beside each font it knows whether it is `roman` (with serifs), `swiss`
+/// (without) or `modern` (typewriter type when its pitch is fixed), and its PANOSE number. A
+/// font that is not at hand is then replaced by one of its own kind, whatever its name says:
+/// `Arial Black`, which the table of names does not list, was set in a serif face.
+fn paperloom_font_table_classes(
+    data: &[u8],
+) -> std::collections::HashMap<String, crate::ir::DeclaredFontClass> {
+    use crate::ir::DeclaredFontClass;
+    let mut classes: std::collections::HashMap<String, DeclaredFontClass> =
+        std::collections::HashMap::new();
+    let Ok(mut archive) = crate::parser::open_zip(data) else {
+        return classes;
+    };
+    let Some(xml) = read_zip_text(&mut archive, "word/fontTable.xml") else {
+        return classes;
+    };
+    // The value of the attribute `w:val` (or another) of the first element of that name.
+    fn stated<'a>(font: &'a str, element: &str, attribute: &str) -> Option<&'a str> {
+        let start: usize = font.find(element)?;
+        let rest: &str = &font[start..];
+        let rest: &str = &rest[..rest.find('>')?];
+        let value_start: usize = rest.find(attribute)? + attribute.len();
+        let value_end: usize = rest[value_start..].find('"')? + value_start;
+        Some(&rest[value_start..value_end])
+    }
+    for font in xml.split("<w:font ").skip(1) {
+        let font: &str = font.split("</w:font>").next().unwrap_or(font);
+        let Some(name) = stated(font, "", "w:name=\"") else {
+            continue;
+        };
+        let by_family: Option<DeclaredFontClass> = match (
+            stated(font, "<w:family ", "w:val=\""),
+            stated(font, "<w:pitch ", "w:val=\""),
+        ) {
+            (Some("roman"), _) => Some(DeclaredFontClass::Serif),
+            (Some("swiss"), _) => Some(DeclaredFontClass::SansSerif),
+            (Some("modern"), Some("fixed")) => Some(DeclaredFontClass::Monospace),
+            _ => None,
+        };
+        let class: Option<DeclaredFontClass> = by_family.or_else(|| {
+            crate::parser::drawingml::declared_font_class(
+                stated(font, "<w:panose1 ", "w:val=\""),
+                None,
+            )
+        });
+        if let Some(class) = class {
+            classes
+                .entry(name.replace("&amp;", "&").trim().to_ascii_lowercase())
+                .or_insert(class);
+        }
+    }
+    classes
+}
+
+/// `w:defaultTabStop w:val` from `word/settings.xml`, in points. Read from
+@@ before
+fn build_zip_preparse_assets(data: &[u8]) -> ZipPreParseAssets {
+    match crate::parser::open_zip(data) {
+@@ after
+fn build_zip_preparse_assets(data: &[u8]) -> ZipPreParseAssets {
+    // Paperloom: the styles that ask for small capitals are read anew for every document.
+    styles::paperloom_read_style_small_caps(None);
+    match crate::parser::open_zip(data) {
+@@ before
+            let styles_xml = read_zip_text(&mut archive, "word/styles.xml");
+            let default_paragraph_style_id = styles_xml
+@@ after
+            let styles_xml = read_zip_text(&mut archive, "word/styles.xml");
+            styles::paperloom_read_style_small_caps(styles_xml.as_deref());
+            let default_paragraph_style_id = styles_xml
 @@ end

@@ -12,7 +12,8 @@
  */
 import { arrangeForWeb, type TextReader } from "./helpers";
 import { ocrLanguageOf, type OcrLanguage } from "./languages";
-import { EngineError, LOCAL_CODES, engineKindOf, isEngineQuestion, isSwitchedOn, type EngineKind, type JobAsset, type JobFile, type JobMetrics, type JobOutput, type JobRequest, type JobResult, type WantedModule } from "./protocol";
+import { answerAboutDocument, runOfficeJob, type OfficeConverter } from "./office";
+import { EngineError, LOCAL_CODES, engineKindOf, isEngineQuestion, isOfficeTool, isSwitchedOn, type EngineKind, type JobAsset, type JobFile, type JobMetrics, type JobOutput, type JobRequest, type JobResult, type WantedModule } from "./protocol";
 
 /**
  * What a worker calls of the engine. The two modules that hold more tools than the core are
@@ -54,6 +55,8 @@ export interface JobHost {
   dropTextReader(): void;
   /** qpdf (a helper from other authors), compiled: for a file that is to be arranged for fast web view. */
   qpdf(): Promise<WebAssembly.Module>;
+  /** The Office module (a converter from another author) with its fonts, started: for a Word, Excel or PowerPoint document. */
+  office(): Promise<OfficeConverter>;
   /** Called with every step the engine reports. */
   progress(fraction: number, message: string): void;
   /** Called often while a long step runs, as a sign of life. */
@@ -637,6 +640,14 @@ async function arrangeResult(outcome: { summary: Summary; blobs: Blob[] }, job: 
 
 
 export async function runJob(job: JobRequest, host: JobHost): Promise<JobResult> {
+  // Office documents are the work of a module of their own (office.ts). Nothing of the engine is
+  // fetched for them - and nothing at all for the question about what a document holds.
+  if (isOfficeTool(job.tool)) {
+    return runOfficeJob(job, host);
+  }
+  if (job.tool === "describe-document") {
+    return answerAboutDocument(job, host);
+  }
   const started = performance.now();
   // The language scanned pages are read in. One this build has no data for is refused here,
   // before the engine is fetched and before a file is opened.

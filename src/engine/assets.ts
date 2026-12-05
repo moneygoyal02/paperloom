@@ -1,16 +1,16 @@
 /**
  * Fetches the engine's files: its WebAssembly modules, the font files for text outside the
- * Latin alphabet, and the two helpers from other authors. This is the only module of the engine
- * that makes a request (the lint rules in eslint.config.mjs forbid it everywhere else in
- * src/engine), and all it can ask for is a file of this site, by the name recorded in the
- * build's manifest.
+ * Latin alphabet, the two helpers from other authors, and the two files of the Office module.
+ * This is the only module of the engine that makes a request (the lint rules in
+ * eslint.config.mjs forbid it everywhere else in src/engine), and all it can ask for is a file
+ * of this site, by the name recorded in the build's manifest.
  *
  * - Nothing is fetched before a job needs it, and a file is fetched once per worker.
  * - The browser checks the file against the checksum of the manifest (Subresource Integrity), so a
  *   module that was changed or cut short on the way is refused instead of run.
  * - No cookies, no referrer and no redirects.
  */
-import { ENGINE_MANIFEST, type EngineFontName, type EngineHelperName, type EngineModuleName } from "./generated/manifest";
+import { ENGINE_MANIFEST, type EngineFontName, type EngineHelperName, type EngineModuleName, type OfficeFileName } from "./generated/manifest";
 import { EngineError, LOCAL_CODES } from "./protocol";
 
 export interface FetchedModule {
@@ -170,4 +170,30 @@ export async function fetchEngineHelper(name: EngineHelperName): Promise<Fetched
 /** A file a helper works with: what Tesseract has learned about a language. */
 export async function fetchEngineHelperData(name: EngineHelperName): Promise<FetchedFont> {
   return fetchBytes(engineHelperAddress(name), ENGINE_MANIFEST.helpers[name], (reason) => unavailable(name, reason));
+}
+
+// --------------------------------------------------------------------------- the Office module
+
+export function officeFileAddress(name: OfficeFileName): string {
+  return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/engine/${ENGINE_MANIFEST.office[name].file}`;
+}
+
+/**
+ * A file of the Office module: the converter, or the fonts that stand in for those of Office
+ * documents - each compressed, in parts (scripts/office-files.mjs). Fetched like every other
+ * file of the engine: by its name in the manifest, checked by the browser against its checksum,
+ * without cookies, referrer or redirects. It arrives as it is stored: its ending tells a host
+ * nothing that would make it change the bytes on the way.
+ */
+export async function fetchOfficeFile(name: OfficeFileName): Promise<FetchedFont> {
+  return fetchBytes(
+    officeFileAddress(name),
+    ENGINE_MANIFEST.office[name],
+    (reason) =>
+      new EngineError({
+        code: LOCAL_CODES.engineUnavailable,
+        message: "The converter for Office documents could not be loaded. Check your connection and try again; if it keeps failing, an extension may be blocking it.",
+        detail: { file: ENGINE_MANIFEST.office[name].file, reason },
+      }),
+  );
 }

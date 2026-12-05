@@ -21,11 +21,17 @@ export interface CheckCase {
   modules?: string[];
   /**
    * The files of the helpers from other authors the case needs - "tesseract" (or
-   * "tesseract-plain" in a browser without SIMD), the language data ("tesseract-eng"), "qpdf":
-   * it ends with all of them fetched, and fetches no other. An empty list says that it must
-   * fetch none.
+   * "tesseract-plain" in a browser without SIMD), the language data ("tesseract-eng"), "qpdf",
+   * and the two files of the Office module ("office", "office-fonts"): it ends with all of them
+   * fetched, and fetches no other. An empty list says that it must fetch none.
    */
   helpers?: string[];
+  /**
+   * A case of the tools that convert Office documents: the expected files are those of the
+   * Office module as it was published when the reference was made. No native program does
+   * this work.
+   */
+  office?: boolean;
   /**
    * The files are pictures (PDF to JPG, PDF to PNG), or hold pictures the engine made (a
    * photograph made smaller, a picture with a part painted over): the expected ones are those of
@@ -47,6 +53,8 @@ export interface CheckCase {
 export interface CheckManifest {
   generated: string;
   nativeEngine: string;
+  /** The Office module that gave the files of the cases marked `office`; null where there are none. */
+  officeModule?: { version: string; file: string; sha256: string; fonts: string } | null;
   bulkThreshold: number;
   samples: Array<{ name: string; bytes: number; sha256: string }>;
   cases: CheckCase[];

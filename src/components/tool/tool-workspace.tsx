@@ -9,10 +9,11 @@ import { ArrowRight, FileUp, Info, LockKeyhole, MonitorSmartphone, Server } from
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { assess, estimatePeakBytes, pictureKind, type JobFacts } from "@/engine/limits";
-import { isLocalTool, needsPages } from "@/engine/protocol";
+import { isLocalTool, isOfficeTool, needsPages } from "@/engine/protocol";
 import { STATIC_BUILD } from "@/lib/build-target";
 import { formatRetention, plural } from "@/lib/format";
 import { formatMegabytes } from "@/lib/limits";
+import { OFFICE_DOWNLOAD_MB } from "@/lib/tools/registry";
 import type { AssetField, ToolDefinition } from "@/lib/tools/types";
 
 import { PdfViewerModal } from "../pdf/pdf-viewer-modal";
@@ -26,7 +27,7 @@ import { FormsView } from "./forms-view";
 import { HtmlSource } from "./html-source";
 import { defaultValues, formProblem, OptionsForm, submittedValues, type AssetItems, type FieldValues } from "./options-form";
 import { PagesView } from "./pages-view";
-import { engineClient, interruptedTask, localLimits, roundedSize, useDeviceProfile } from "./local-engine";
+import { engineClient, interruptedTask, localLimits, officeLimitsText, roundedSize, useDeviceProfile } from "./local-engine";
 import { PasswordPrompt } from "./password-prompt";
 import { ResultPanel } from "./result-panel";
 import { useJob } from "./use-job";
@@ -66,6 +67,8 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   const isHtml = workspace.type === "html";
   /** The tool works on this device, with everything it offers. */
   const local = tool.execution === "local";
+  /** The tool converts Office documents: with a converter of its own, fetched with the first document. */
+  const office = local && isOfficeTool(tool.slug);
   const device = useDeviceProfile();
   const deviceLimits = useMemo(() => localLimits(tool.slug, device), [tool.slug, device]);
 
@@ -283,12 +286,17 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   // watermark) and those a view placed itself (the pictures of the editor, with their pixels).
   const pageCount = Math.max(0, ...items.map((item) => pdfStates[item.localId]?.pages ?? 0));
   const assetPicture = local && assetItem?.status === "ready" && assetItem.kind === "image" ? assetItem : null;
+  // An Office document was looked into when it was chosen: what its conversion takes is known
+  // from what it holds, not from the size of its file.
+  const documentEstimates = items.map((item) => item.document?.estimateBytes ?? 0).filter((bytes) => bytes > 0);
+  const documentsKey = documentEstimates.join(",");
   const facts: JobFacts = useMemo(
     () => ({
       pages: pageCount || undefined,
       pictures: [...(payload.pictures ?? []), ...(assetPicture ? [{ bytes: assetPicture.size, kind: pictureKind(assetPicture.file) }] : [])],
+      documents: documentsKey ? documentsKey.split(",").map(Number) : undefined,
     }),
-    [pageCount, payload.pictures, assetPicture],
+    [pageCount, payload.pictures, assetPicture, documentsKey],
   );
   // What a task is asked to do counts as well: pages drawn at 300 dots per inch need more than
   // at 96, cropping looks at the pages only when it is asked to find the margins itself, and
@@ -310,12 +318,16 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   // pages that are to become pictures - a visitor can change those without another file.
   const withPictures = (facts.pictures?.length ?? 0) > 0;
   const pagesAsPictures = tool.slug === "flatten-pdf" && needsPages(tool.slug, { ...values, ...payload.options });
+  // An Office document is converted whole: the one that takes most decides, and what it holds says why.
+  const heaviest = office ? items.reduce<(typeof items)[number] | null>((most, item) => ((item.document?.estimateBytes ?? 0) > (most?.document?.estimateBytes ?? 0) ? item : most), null) : null;
   const tooLarge = pagesAsPictures
     ? "Too large for this device: every page becomes a picture, and the result is held until the last one is drawn. Choose a lower resolution, or split the document first."
-    : withPictures
-      ? "Too large for this device. Use smaller pictures - a JPEG needs the least - or a smaller file."
-      : "Too large for this device. Use fewer or smaller files.";
-  const sizeProblem = meter?.verdict === "refuse" ? (pagesAsPictures || withPictures ? "This task is too large for this device." : "These files are too large for this device.") : null;
+    : heaviest?.document?.holds
+      ? `Too large for this device: “${heaviest.name}” holds ${heaviest.document.holds}, and a document is converted whole. Make it smaller in the program it comes from, or use a device with more memory.`
+      : withPictures
+        ? "Too large for this device. Use smaller pictures - a JPEG needs the least - or a smaller file."
+        : "Too large for this device. Use fewer or smaller files.";
+  const sizeProblem = meter?.verdict === "refuse" ? (heaviest ? "A document is too large for this device." : pagesAsPictures || withPictures ? "This task is too large for this device." : "These files are too large for this device.") : null;
   const problem = fileProblem ?? sizeProblem ?? optionProblem ?? payloadProblem;
 
   const submit = () => {
@@ -389,6 +401,11 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
           This task is large for this device. It would need about <strong>{roundedSize(waiting.estimateBytes)}</strong> of memory, and this device is given <strong>{roundedSize(waiting.budgetBytes)}</strong> for a task.
         </p>
         <p className="mt-3 text-sm leading-6 text-slate-700">It may work. It may also fail, or slow the device down while it runs. Nothing happens to your files either way: they are only read.</p>
+        {office ? (
+          <p className="mt-3 text-sm leading-6 text-slate-700" data-testid="large-download">
+            The converter for Office documents is fetched first, unless your browser has it already: about {OFFICE_DOWNLOAD_MB} MB.
+          </p>
+        ) : null}
       </Modal>
     );
   }
@@ -421,11 +438,35 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   const failure = job.state.phase === "failed" ? job.state.error : null;
   const passwordFailure = failure && (failure.code === "PASSWORD_REQUIRED" || failure.code === "WRONG_PASSWORD");
   // What the device can take is shown once the device is known (after the first render in the browser).
+  // For an Office document the size of the file says little: what it may hold is said instead.
+  const officeLimits = officeLimitsText(tool.slug, device);
   const limitsText = local
-    ? deviceLimits
-      ? `up to ${plural(rules.maxFiles, "file")}, about ${roundedSize(deviceLimits.largestBytes)} ${deviceLimits.basis === "sum" && rules.maxFiles > 1 ? "in total" : "each"} on this device`
-      : `up to ${plural(rules.maxFiles, "file")}`
+    ? officeLimits
+      ? `up to ${plural(rules.maxFiles, "file")}; ${officeLimits}`
+      : deviceLimits
+        ? `up to ${plural(rules.maxFiles, "file")}, about ${roundedSize(deviceLimits.largestBytes)} ${deviceLimits.basis === "sum" && rules.maxFiles > 1 ? "in total" : "each"} on this device`
+        : `up to ${plural(rules.maxFiles, "file")}`
     : `up to ${plural(rules.maxFiles, "file")}, ${formatMegabytes(Math.round(rules.maxBytes / 1024 / 1024))} each`;
+  // What a task of these tools fetches, said before it does: no other tool fetches anything of this size.
+  const officeNote = office ? (
+    <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600 ring-1 ring-slate-200" data-testid="office-download">
+      The converter for Office documents is fetched when the first document is converted: about <strong className="text-slate-900">{OFFICE_DOWNLOAD_MB} MB</strong>, once - your browser keeps it. Your documents stay on this device.
+    </p>
+  ) : null;
+  // What the visitor should know of a document before it is converted, said where the button is:
+  // a Word document that places shapes or text boxes on its pages does not always come out as Word shows it.
+  const cautions = office ? items.flatMap((item) => (item.document?.caution ? [{ id: item.localId, name: item.name, caution: item.document.caution }] : [])) : [];
+  const cautionNote =
+    cautions.length > 0 ? (
+      <div className="mt-3 space-y-2 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 ring-1 ring-amber-200" data-testid="document-caution">
+        {cautions.map((entry) => (
+          <p key={entry.id}>
+            {cautions.length > 1 ? <strong>{entry.name}: </strong> : null}
+            {entry.caution}
+          </p>
+        ))}
+      </div>
+    ) : null;
   // In a build with a server the visitor is told, tool by tool, where the files go.
   const placeNote = STATIC_BUILD ? null : <PlaceNote local={local} className="mt-2" />;
   const interruptedNote = interrupted ? (
@@ -450,12 +491,14 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
         {interruptedNote}
         <Dropzone
           kinds={tool.accepts}
+          onDevice={local}
           multiple={rules.maxFiles > 1}
           buttonLabel={selectLabel(tool, rules.maxFiles > 1)}
           hint={`or drop ${rules.maxFiles > 1 ? kindLabel(tool.accepts, 2) : `the ${kindLabel(tool.accepts, 1)}`} here`}
           limitsText={limitsText}
           onFiles={(files) => uploads.add(files)}
         />
+        {officeNote ? <div className="mx-auto max-w-2xl">{officeNote}</div> : null}
         {uploads.notice ? (
           <Alert tone="error" className="mx-auto mt-4 max-w-2xl" onClose={uploads.clearNotice}>
             {uploads.notice}
@@ -498,6 +541,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
         uploads={uploads}
         pdfStates={pdfStates}
         acceptKinds={tool.accepts}
+        onDevice={local}
         sortable={workspace.type === "compare" || (workspace.type === "files" && workspace.sortable === true)}
         maxFiles={rules.maxFiles}
         busy={busy}
@@ -613,6 +657,8 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
                 {meter.verdict === "refuse" ? <p className="mt-2 text-xs font-medium text-red-700">{tooLarge}</p> : null}
               </div>
             ) : null}
+            {cautionNote}
+            {officeNote}
             {STATIC_BUILD ? null : <PlaceNote local={local} className="mt-3" />}
           </div>
         </aside>

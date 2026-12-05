@@ -29,6 +29,10 @@ inspect = ["office2pdf/paperloom-inspect"]
 # The converter, at exactly the version that was measured. Its own browser interface (the
 # feature "wasm") is not used: the interface of this module is src/lib.rs.
 office2pdf = "=0.11.1"
+# The typesetter remembers what it has laid out, for the next time it meets the same thing. After
+# a document that memory is of no use any more, and is given back (src/lib.rs). The version is
+# the one the typesetter itself is built with.
+comemo = "=0.5.1"
 wasm-bindgen = "=0.2.130"
 
 # Two crates are built with corrections of ours: patches/patches.json says which and why, and

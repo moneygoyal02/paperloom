@@ -17,6 +17,14 @@
 // are no part of the engine. The native program is handed scripts/engine-helper.mjs for them,
 // which runs the same WebAssembly files a browser fetches.
 //
+// A second kind of case has no native result at all: the cases of the tools that convert Office
+// documents (`office: true`). A converter from another author does their work, in a module of
+// its own (local-engine/office) that has no program beside it. What is expected of them is what
+// that module gives as it is published (public/engine), run here in the test process; a browser
+// has to give the same bytes. The reference records which module that was (`officeModule`).
+// That its files show what Microsoft Office prints is checked elsewhere, on a larger set of
+// documents (docs/18-phase-4a-verification.md).
+//
 //   npm run check:reference
 //
 // Only needed after a change to the engine or to the cases, together with `npm run build:engine`.
@@ -39,7 +47,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { BULK_THRESHOLD, CASES, EDIT_SAMPLES, OTHER_WRITERS, RENDER_SAMPLES, SAMPLES, TEXT_SAMPLES } from "./engine-check-cases.mjs";
+import { BULK_THRESHOLD, CASES, EDIT_SAMPLES, OFFICE_SET, OFFICE_WRITTEN, OTHER_WRITERS, RENDER_SAMPLES, SAMPLES, TEXT_SAMPLES } from "./engine-check-cases.mjs";
 import { BROTLI_SAMPLES, writeBrotliSamples } from "./make-brotli-samples.mjs";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -62,7 +70,7 @@ if (!binary) {
 mkdirSync(referenceFiles, { recursive: true });
 const python = join(projectRoot, "engine", ".venv", windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
 const UNICODE_SAMPLE = "locked-unicode.pdf";
-const ownScripts = new Set([...Object.keys(BROTLI_SAMPLES), UNICODE_SAMPLE, ...OTHER_WRITERS, ...Object.keys(RENDER_SAMPLES), ...EDIT_SAMPLES, ...Object.keys(TEXT_SAMPLES)]);
+const ownScripts = new Set([...Object.keys(BROTLI_SAMPLES), UNICODE_SAMPLE, ...OTHER_WRITERS, ...Object.keys(RENDER_SAMPLES), ...EDIT_SAMPLES, ...Object.keys(TEXT_SAMPLES), ...OFFICE_SET, ...Object.keys(OFFICE_WRITTEN)]);
 const missing = SAMPLES.filter((name) => !existsSync(join(referenceFiles, name)));
 if (missing.length > 0) {
   const fromSuite = missing.filter((name) => !ownScripts.has(name));
@@ -123,6 +131,23 @@ if (missing.length > 0) {
   for (const name of missing.filter((candidate) => candidate in TEXT_SAMPLES)) {
     writeFileSync(join(referenceFiles, name), TEXT_SAMPLES[name]());
   }
+  // Office documents: those that are written out byte for byte (scripts/office-check-samples.mjs) ...
+  for (const name of missing.filter((candidate) => candidate in OFFICE_WRITTEN)) {
+    writeFileSync(join(referenceFiles, name), OFFICE_WRITTEN[name]());
+  }
+  // ... and those of the set the converter was measured with, written by python-docx, openpyxl,
+  // python-pptx and LibreOffice (scripts/make-office-samples.py; the server engine's Python
+  // environment has those libraries).
+  const fromOfficeSet = missing.filter((name) => OFFICE_SET.includes(name));
+  if (fromOfficeSet.length > 0) {
+    const written = join(projectRoot, "tests", ".tmp", "office", "samples");
+    if (fromOfficeSet.some((name) => !existsSync(join(written, name)))) {
+      execFileSync(python, ["-W", "ignore", join(projectRoot, "scripts", "make-office-samples.py"), written], { stdio: "inherit" });
+    }
+    for (const name of fromOfficeSet) {
+      copyFileSync(join(written, name), join(referenceFiles, name));
+    }
+  }
   console.log(`[check:reference] new sample files: ${missing.join(", ")}`);
 }
 for (const name of readdirSync(referenceFiles)) {
@@ -145,8 +170,13 @@ const helperScript = join(projectRoot, "scripts", "engine-helper.mjs");
 const nativePictures = mkdtempSync(join(tmpdir(), "paperloom-native-"));
 
 const cases = CASES.map((entry) => {
-  const outputDir = mkdtempSync(join(tmpdir(), "paperloom-check-"));
   const seed = `check:${entry.id}`;
+  if (entry.office) {
+    // No native program does this work: what is expected is filled in below, from the module.
+    const inputBytes = entry.files.reduce((sum, input) => sum + statSync(join(referenceFiles, input.name)).size, 0);
+    return { ...entry, seed, inputBytes, expected: null };
+  }
+  const outputDir = mkdtempSync(join(tmpdir(), "paperloom-check-"));
   const request = {
     tool: entry.tool,
     options: entry.options,
@@ -267,9 +297,55 @@ if (pictureCases.length > 0) {
 }
 rmSync(nativePictures, { recursive: true, force: true });
 
+// The cases of the Office tools: run with the module as it is published, twice - what it gives
+// has to be the same file both times, or it could not be expected of a browser.
+const officeCases = cases.filter((entry) => entry.office);
+let officeModule = null;
+if (officeCases.length > 0) {
+  const engineManifest = JSON.parse(readFileSync(join(projectRoot, "public", "engine", "manifest.json"), "utf8"));
+  if (!engineManifest.office) {
+    throw new Error("public/engine/manifest.json records no Office module (node scripts/build-office.mjs publishes one).");
+  }
+  officeModule = { version: engineManifest.office.version, file: engineManifest.office.module.file, sha256: engineManifest.office.module.sha256, fonts: engineManifest.office.fonts.file };
+  const run = () => {
+    const fromModule = mkdtempSync(join(tmpdir(), "paperloom-office-"));
+    const wanted = join(fromModule, "cases.json");
+    writeFileSync(wanted, JSON.stringify(officeCases.map(({ id, tool, files, options, seed }) => ({ id, tool, files, options, seed }))));
+    const ran = spawnSync(process.execPath, ["--import", "tsx", join(projectRoot, "tests", "engine", "browser-module-job.ts"), wanted, fromModule], { cwd: projectRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    rmSync(fromModule, { recursive: true, force: true });
+    const line = ran.stdout.trim().split("\n").pop() ?? "";
+    if (!line.startsWith("[")) {
+      throw new Error(`The Office module did not run its cases: ${(ran.stderr || ran.stdout).trim().split("\n").slice(-3).join(" ")}`);
+    }
+    return JSON.parse(line);
+  };
+  const answers = run();
+  const again = run();
+  for (const [position, entry] of officeCases.entries()) {
+    const answer = answers[position];
+    const wanted = entry.fails ? `error ${entry.fails}` : "files";
+    const got = answer.error ? `error ${answer.error}` : "files";
+    if (wanted !== got) {
+      throw new Error(`${entry.id}: the Office module gave ${got}${answer.message ? ` (${answer.message})` : ""}, the case expects ${wanted}.`);
+    }
+    // What is compared is what is recorded: the name, the size and the checksum of every file, and what is said of it.
+    const said = (value) =>
+      JSON.stringify(value.error ? { error: value.error } : { outputs: value.outputs.map(({ name, size, mime, facts, sha256: checksum }) => ({ name, size, mime, facts, checksum })), stats: value.stats, notes: value.notes });
+    if (said(answer) !== said(again[position])) {
+      throw new Error(`${entry.id}: the Office module gave another result the second time it was run.`);
+    }
+    entry.expected = answer.error
+      ? { error: answer.error, message: answer.message }
+      : { outputs: answer.outputs.map(({ name, size, mime, facts, sha256: checksum }) => ({ name, size, mime, facts, sha256: checksum })), stats: answer.stats, notes: answer.notes };
+  }
+  console.log(`[check:reference] ${officeCases.length} cases of the Office tools take their files from ${officeModule.version}, ${officeModule.file}; run twice, with the same result`);
+}
+
 const manifest = {
   generated: new Date().toISOString(),
   nativeEngine: execFileSync(binary, ["--version"], { encoding: "utf8" }).trim(),
+  // The module that gave the files of the cases marked `office`.
+  officeModule,
   bulkThreshold: BULK_THRESHOLD,
   samples,
   cases,

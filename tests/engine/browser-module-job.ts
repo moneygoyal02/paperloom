@@ -2,12 +2,14 @@
  * Runs cases of the engine check with the WebAssembly engine that ships and writes the files they
  * give into a folder. Used by scripts/make-engine-reference.mjs for the cases whose expected files
  * are those of the WebAssembly engine (pictures of pages with photographs or gradients; see
- * scripts/engine-check-cases.mjs).
+ * scripts/engine-check-cases.mjs), and for the cases of the Office tools, whose files are those
+ * of the Office module.
  *
  *   node --import tsx tests/engine/browser-module-job.ts <cases.json> <folder>
  *
  * Prints one line of JSON: for every case its files (name, size, kind, checksum, facts, and the
- * name it has in the folder), statistics and notes - or the code of the error it ended with.
+ * name it has in the folder), statistics and notes - or the code and the words of the error it
+ * ended with.
  */
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -45,7 +47,8 @@ async function main(): Promise<void> {
       }
       answers.push({ id: entry.id, outputs, stats: result.stats, notes: result.notes });
     } catch (thrown) {
-      answers.push({ id: entry.id, error: knownFailure(thrown)?.code ?? String(thrown) });
+      const failure = knownFailure(thrown);
+      answers.push({ id: entry.id, error: failure?.code ?? String(thrown), message: failure?.message });
     }
   }
   console.log(JSON.stringify(answers));

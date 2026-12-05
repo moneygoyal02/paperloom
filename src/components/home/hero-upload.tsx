@@ -4,9 +4,9 @@ import { FileUp, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type DragEvent } from "react";
 
-import { ACCEPTED_KINDS, ACCEPTED_KINDS_SHORT } from "@/lib/build-texts";
+import { ACCEPTED_KINDS, ACCEPTED_KINDS_SHORT, takenOnDevice } from "@/lib/build-texts";
 import { cn } from "@/lib/cn";
-import { FILE_KINDS, type FileKind } from "@/lib/file-kinds";
+import { takenOf, type FileKind } from "@/lib/file-kinds";
 import { fileExtension, formatBytes, plural } from "@/lib/format";
 import { TOOLS } from "@/lib/tools/registry";
 import type { ToolDefinition } from "@/lib/tools/types";
@@ -19,7 +19,8 @@ function detectKind(file: File): FileKind | null {
   const extension = fileExtension(file.name);
   // Only the kinds a tool of this build takes: a static build holds the local tools only.
   for (const kind of ACCEPTED_KINDS) {
-    if (FILE_KINDS[kind].extensions.includes(extension)) {
+    // By the endings the tools of this build read: a tool on this device takes fewer of a kind than a server did.
+    if (takenOf(kind, takenOnDevice(kind)).extensions.includes(extension)) {
       return kind;
     }
   }

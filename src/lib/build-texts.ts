@@ -6,7 +6,7 @@
  * never written by hand for "the local version": a build whose tools are all local says that
  * nothing is uploaded, and a build that still has server tools says which is which.
  */
-import { FILE_KINDS, type FileKind } from "./file-kinds";
+import { FILE_KINDS, takenOf, type FileKind } from "./file-kinds";
 import { RETENTION_TEXT } from "./site";
 import { TOOLS } from "./tools/registry";
 
@@ -51,12 +51,27 @@ export const WHAT_IT_DOES = (() => {
 /** The kinds of file the tools of this build take. */
 export const ACCEPTED_KINDS: FileKind[] = (Object.keys(FILE_KINDS) as FileKind[]).filter((kind) => kind !== "certificate" && TOOLS.some((tool) => tool.accepts.includes(kind)));
 
+/**
+ * Whether every tool of this build that takes a kind of file works on this device. What is
+ * taken of the kind is then what those tools read themselves - Office documents in the formats
+ * written since 2007 - and not what a server with an office program would take besides.
+ */
+export function takenOnDevice(kind: FileKind): boolean {
+  const takers = TOOLS.filter((tool) => tool.accepts.includes(kind));
+  return takers.length > 0 && takers.every((tool) => tool.execution === "local");
+}
+
+const endings = (kind: FileKind): string =>
+  takenOf(kind, takenOnDevice(kind))
+    .extensions.map((extension) => extension.toUpperCase())
+    .join(", ");
+
 const KIND_NAMES: Record<FileKind, string> = {
   pdf: "PDF",
   image: "JPG, PNG, WebP, GIF, BMP and TIFF images",
-  word: "Word (DOCX, DOC, ODT, RTF)",
-  excel: "Excel (XLSX, XLS, ODS, CSV)",
-  powerpoint: "PowerPoint (PPTX, PPT, ODP)",
+  word: `Word (${endings("word")})`,
+  excel: `Excel (${endings("excel")})`,
+  powerpoint: `PowerPoint (${endings("powerpoint")})`,
   html: "HTML",
   text: "plain text",
   epub: "EPUB",

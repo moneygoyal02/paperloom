@@ -2,6 +2,50 @@
 /* @ts-self-types="./brotli.d.ts" */
 
 /**
+ * Brotli data that is decoded piece by piece (`read`), for data too large to be held
+ * decoded beside its source. Given back with `free` when it is done with.
+ */
+export class BrotliReader {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        BrotliReaderFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_brotlireader_free(ptr, 0);
+    }
+    /**
+     * @param {Uint8Array | number[]} input
+     */
+    constructor(input) {
+        const ptr0 = passArray8ToWasm0(input, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.brotlireader_new(ptr0, len0);
+        this.__wbg_ptr = ret;
+        BrotliReaderFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * The next piece, of at most `most` bytes; empty once all of the data was read. Fails
+     * with the text `undecodable`.
+     * @param {number} most
+     * @returns {Uint8Array}
+     */
+    read(most) {
+        const ret = wasm.brotlireader_read(this.__wbg_ptr, most);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+}
+if (Symbol.dispose) BrotliReader.prototype[Symbol.dispose] = BrotliReader.prototype.free;
+
+/**
  * Decode Brotli data of at most `limit` decoded bytes. Fails with the text `undecodable`.
  * @param {Uint8Array | number[]} input
  * @param {number} limit
@@ -38,6 +82,9 @@ export function brotliVersion() {
 function __wbg_get_imports() {
     const import0 = {
         __proto__: null,
+        __wbg___wbindgen_throw_4c88d8bf264fd984: function(arg0, arg1) {
+            throw new Error(getStringFromWasm0(arg0, arg1));
+        },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Ref(String) -> Externref`.
             const ret = getStringFromWasm0(arg0, arg1);
@@ -57,6 +104,10 @@ function __wbg_get_imports() {
         "./brotli_bg.js": import0,
     };
 }
+
+const BrotliReaderFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_brotlireader_free(ptr, 1));
 
 function getArrayU8FromWasm0(ptr, len) {
     ptr = ptr >>> 0;

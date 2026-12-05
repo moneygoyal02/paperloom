@@ -16,6 +16,8 @@ import { performance } from "node:perf_hooks";
 import { pathToFileURL } from "node:url";
 import { brotliCompressSync, constants as zlib } from "node:zlib";
 
+import { installOfficeHost } from "./office-host.mjs";
+
 const [moduleFolder, fontFolder, documentFolder, targetFolder] = process.argv.slice(2);
 if (!targetFolder) {
   console.error("usage: office-convert.mjs <module folder> <fonts folder> <documents folder> <target folder>");
@@ -24,6 +26,7 @@ if (!targetFolder) {
 mkdirSync(targetFolder, { recursive: true });
 const megabytes = (bytes) => Math.round((bytes / 1_000_000) * 100) / 100;
 
+const host = installOfficeHost();
 const moduleBytes = readFileSync(join(moduleFolder, "office_bg.wasm"));
 const bindings = await import(pathToFileURL(join(moduleFolder, "office.js")).href);
 const started = performance.now();
@@ -54,7 +57,8 @@ for (const name of fontNames) {
 const memory = () => exports.memory.buffer.byteLength;
 report.module.memoryAfterFontsMegabytes = megabytes(memory());
 
-const FORMATS = { ".docx": "docx", ".xlsx": "xlsx", ".pptx": "pptx", ".ppsx": "pptx" };
+// A template is the package of a document under another name.
+const FORMATS = { ".docx": "docx", ".dotx": "docx", ".xlsx": "xlsx", ".xltx": "xlsx", ".pptx": "pptx", ".ppsx": "pptx", ".potx": "pptx" };
 for (const name of readdirSync(documentFolder).sort()) {
   const format = FORMATS[extname(name).toLowerCase()];
   if (!format) {
@@ -73,7 +77,7 @@ for (const name of readdirSync(documentFolder).sort()) {
     writeFileSync(join(targetFolder, `${name}.pdf`), pdf);
   } catch (error) {
     entry.milliseconds = Math.round(performance.now() - before);
-    entry.error = String(error?.message ?? error).slice(0, 400);
+    entry.error = String(host.panic ?? error?.message ?? error).slice(0, 400);
   }
   entry.memoryMegabytes = megabytes(memory());
   report.documents.push(entry);

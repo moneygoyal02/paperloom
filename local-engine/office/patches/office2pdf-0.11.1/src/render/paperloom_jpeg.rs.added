@@ -1,0 +1,179 @@
+//! Paperloom: a JPEG picture is drawn the way its pixels are stored.
+//!
+//! A photograph can say in its file which way is up (the Exif field "Orientation"), and the
+//! typesetter turns such a picture before it draws it. Word, Excel and PowerPoint do not: they
+//! draw the pixels as they are stored, and where a picture is to stand turned, the document
+//! says so itself. Read from Word 16, PowerPoint 16 and LibreOffice 26.8 on a document and a
+//! presentation that hold a photograph with that field set to a quarter turn: all three show it
+//! unturned. So the field is set to "as stored" before a picture goes to the typesetter; nothing
+//! else of the file is touched, and a file that is not what it should be is passed on as it is.
+
+/// The marker of the segment that holds the Exif fields, and the words it begins with.
+const EXIF_SEGMENT: u8 = 0xE1;
+const EXIF_HEAD: &[u8] = b"Exif\0\0";
+/// The field that says which way is up, and the value that says "as stored".
+const ORIENTATION: u16 = 0x0112;
+const AS_STORED: u16 = 1;
+
+/// `data` with its Exif orientation, if it has one, set to "as stored".
+pub(crate) fn without_exif_orientation(mut data: Vec<u8>) -> Vec<u8> {
+    if let Some(place) = orientation_value(&data) {
+        let value: [u8; 2] = if place.little_endian {
+            AS_STORED.to_le_bytes()
+        } else {
+            AS_STORED.to_be_bytes()
+        };
+        data[place.at] = value[0];
+        data[place.at + 1] = value[1];
+    }
+    data
+}
+
+struct Place {
+    at: usize,
+    little_endian: bool,
+}
+
+/// Where the value of the orientation field stands in a JPEG file, if the file has the field.
+fn orientation_value(data: &[u8]) -> Option<Place> {
+    if data.len() < 4 || data[0] != 0xFF || data[1] != 0xD8 {
+        return None;
+    }
+    let mut at: usize = 2;
+    while at + 4 <= data.len() {
+        if data[at] != 0xFF {
+            return None;
+        }
+        let marker: u8 = data[at + 1];
+        if marker == 0xFF {
+            // A fill byte before a marker.
+            at += 1;
+            continue;
+        }
+        // The picture itself begins, or the file ends: the fields stand before that.
+        if marker == 0xDA || marker == 0xD9 {
+            return None;
+        }
+        let length: usize = usize::from(u16::from_be_bytes([data[at + 2], data[at + 3]]));
+        let end: usize = at.checked_add(2)?.checked_add(length)?;
+        if length < 2 || end > data.len() {
+            return None;
+        }
+        if marker == EXIF_SEGMENT && data[at + 4..end].starts_with(EXIF_HEAD) {
+            return orientation_in_fields(data, at + 4 + EXIF_HEAD.len(), end);
+        }
+        at = end;
+    }
+    None
+}
+
+/// The fields are a small TIFF file: its byte order, the number 42, where the first list of
+/// fields begins, and in that list twelve bytes a field.
+fn orientation_in_fields(data: &[u8], start: usize, end: usize) -> Option<Place> {
+    let head: &[u8] = data.get(start..start.checked_add(8)?)?;
+    let little_endian: bool = match &head[..2] {
+        b"II" => true,
+        b"MM" => false,
+        _ => return None,
+    };
+    let two = |at: usize| -> Option<u16> {
+        let bytes: [u8; 2] = data.get(at..at.checked_add(2)?)?.try_into().ok()?;
+        Some(if little_endian {
+            u16::from_le_bytes(bytes)
+        } else {
+            u16::from_be_bytes(bytes)
+        })
+    };
+    let four = |at: usize| -> Option<u32> {
+        let bytes: [u8; 4] = data.get(at..at.checked_add(4)?)?.try_into().ok()?;
+        Some(if little_endian {
+            u32::from_le_bytes(bytes)
+        } else {
+            u32::from_be_bytes(bytes)
+        })
+    };
+    if two(start + 2)? != 42 {
+        return None;
+    }
+    let list: usize = start.checked_add(usize::try_from(four(start + 4)?).ok()?)?;
+    let count: usize = usize::from(two(list)?);
+    for index in 0..count {
+        let field: usize = list.checked_add(2)?.checked_add(index.checked_mul(12)?)?;
+        if field.checked_add(12)? > end {
+            return None;
+        }
+        // A short number, one of them: its value stands in the field itself.
+        if two(field)? == ORIENTATION && two(field + 2)? == 3 && four(field + 4)? == 1 {
+            return Some(Place {
+                at: field + 8,
+                little_endian,
+            });
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The beginning of a JPEG file with one Exif field, the orientation, and the start of the
+    /// picture after it.
+    fn photograph(little_endian: bool, orientation: u16) -> Vec<u8> {
+        let two = |value: u16| if little_endian { value.to_le_bytes() } else { value.to_be_bytes() };
+        let four = |value: u32| if little_endian { value.to_le_bytes() } else { value.to_be_bytes() };
+        let mut fields: Vec<u8> = Vec::new();
+        fields.extend_from_slice(if little_endian { b"II" } else { b"MM" });
+        fields.extend_from_slice(&two(42));
+        fields.extend_from_slice(&four(8));
+        fields.extend_from_slice(&two(1));
+        fields.extend_from_slice(&two(ORIENTATION));
+        fields.extend_from_slice(&two(3));
+        fields.extend_from_slice(&four(1));
+        fields.extend_from_slice(&two(orientation));
+        fields.extend_from_slice(&two(0));
+        fields.extend_from_slice(&four(0));
+        let mut file: Vec<u8> = vec![0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x4A, 0x46];
+        file.extend_from_slice(&[0xFF, EXIF_SEGMENT]);
+        file.extend_from_slice(&u16::try_from(2 + EXIF_HEAD.len() + fields.len()).unwrap().to_be_bytes());
+        file.extend_from_slice(EXIF_HEAD);
+        file.extend_from_slice(&fields);
+        file.extend_from_slice(&[0xFF, 0xDA, 0x00, 0x02, 0x12, 0x34, 0xFF, 0xD9]);
+        file
+    }
+
+    #[test]
+    fn a_picture_that_asks_to_be_turned_is_set_to_as_stored() {
+        for little_endian in [true, false] {
+            for orientation in [3, 6, 8] {
+                let turned = photograph(little_endian, orientation);
+                let straight = without_exif_orientation(turned.clone());
+                assert_eq!(straight, photograph(little_endian, AS_STORED));
+                assert_eq!(straight.len(), turned.len(), "nothing else of the file is touched");
+            }
+        }
+    }
+
+    #[test]
+    fn a_picture_as_stored_is_left_as_it_is() {
+        let file = photograph(true, AS_STORED);
+        assert_eq!(without_exif_orientation(file.clone()), file);
+    }
+
+    #[test]
+    fn what_is_no_such_file_is_passed_on_untouched() {
+        let cut_short = photograph(true, 6)[..20].to_vec();
+        for file in [Vec::new(), b"\x89PNG\r\n\x1a\n".to_vec(), vec![0xFF, 0xD8, 0xFF], cut_short, vec![0xFF, 0xD8, 0xFF, 0xE1, 0xFF, 0xFF, 0x00]] {
+            assert_eq!(without_exif_orientation(file.clone()), file);
+        }
+    }
+
+    #[test]
+    fn a_field_of_another_kind_under_the_same_number_is_not_written_over() {
+        let mut odd = photograph(false, 6);
+        // The kind of the field: a long number instead of a short one.
+        let kind = odd.windows(2).position(|pair| pair == ORIENTATION.to_be_bytes()).unwrap() + 2;
+        odd[kind + 1] = 4;
+        assert_eq!(without_exif_orientation(odd.clone()), odd);
+    }
+}

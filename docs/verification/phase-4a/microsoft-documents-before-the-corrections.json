@@ -1,0 +1,3843 @@
+{
+  "what": "The Office module against Microsoft Office 16.0 on the document set, by the measures of docs/17-phase-4-plan.md, section 5.3 (scripts/experiments/compare-office.py).",
+  "reference": "Microsoft Office 16.0",
+  "readers": "PyMuPDF 2.2 (MuPDF 1.28.6)",
+  "thresholds": {
+    "wordsOfTheDocument": 0.98,
+    "wordsOfAPage": 0.9,
+    "ink": 0.03,
+    "grid": [
+      34,
+      24
+    ],
+    "layoutOfText": 0.8,
+    "layoutOfPictures": 0.7,
+    "workbook": {
+      "words": 0.98,
+      "pages": 0.1,
+      "proportion": [
+        0.85,
+        1.15
+      ],
+      "cellsInProportion": 0.9
+    },
+    "pictures": 0.1
+  },
+  "summary": {
+    "excel": {
+      "documents": 8,
+      "pass": 0,
+      "pagesThatPass": "16 of 16"
+    },
+    "powerpoint": {
+      "documents": 8,
+      "pass": 2,
+      "pagesThatPass": "42 of 62"
+    },
+    "word": {
+      "documents": 42,
+      "pass": 22,
+      "pagesThatPass": "25 of 58"
+    }
+  },
+  "documents": [
+    {
+      "file": "EXCEL12.XLSX",
+      "family": "excel",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 0
+      },
+      "pageSizes": [],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 0.0
+      },
+      "proportions": [],
+      "perPage": [],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.000, below 0.98"
+      ],
+      "passes": false
+    },
+    {
+      "file": "basicelegant.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "basicsimple.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "basicstylish.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "bwcapitalized.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "bwclassic.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "bwnumbered.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "casual.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "centered.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "Classic.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "Default.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "linesdistinctive.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "linessimple.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "linesstylish.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "minimalist.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "shaded.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "word2013.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "word2013bw.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "word2023.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "Built-In Building Blocks.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "AdjacencyLetter.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 233,
+        "reference": 233,
+        "ratio": 0.9828
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.983,
+          "ink": [
+            0.0522,
+            0.2563
+          ],
+          "layout": 0.074,
+          "passes": false,
+          "findings": [
+            "E 0.052 against 0.256",
+            "F 0.07 below 0.7"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "page 1: E 0.052 against 0.256, F 0.07 below 0.7"
+      ],
+      "passes": false
+    },
+    {
+      "file": "AdjacencyReport.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 3,
+        "reference": 2
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 310,
+        "reference": 354,
+        "ratio": 0.9036
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.015,
+            1.0
+          ],
+          "layout": 0.0,
+          "passes": false,
+          "findings": [
+            "E 0.015 against 1.000",
+            "F 0.00 below 0.7"
+          ]
+        },
+        {
+          "page": 2,
+          "words": 0.248,
+          "ink": [
+            0.2213,
+            0.4678
+          ],
+          "layout": -0.32,
+          "passes": false,
+          "findings": [
+            "D 0.25",
+            "E 0.221 against 0.468",
+            "F -0.32 below 0.7"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "A: 3 pages, the reference has 2",
+        "C: the words agree to 0.904, below 0.98",
+        "page 1: E 0.015 against 1.000, F 0.00 below 0.7",
+        "page 2: D 0.25, E 0.221 against 0.468, F -0.32 below 0.7"
+      ],
+      "passes": false
+    },
+    {
+      "file": "AdjacencyResume.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 75,
+        "reference": 75,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0243,
+            0.2301
+          ],
+          "layout": 0.122,
+          "passes": false,
+          "findings": [
+            "E 0.024 against 0.230",
+            "F 0.12 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "page 1: E 0.024 against 0.230, F 0.12 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "ApothecaryLetter.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 239,
+        "reference": 239,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0716,
+            0.2465
+          ],
+          "layout": -0.011,
+          "passes": false,
+          "findings": [
+            "E 0.072 against 0.247",
+            "F -0.01 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "page 1: E 0.072 against 0.247, F -0.01 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "ApothecaryNewsletter.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 3,
+        "reference": 2
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 457,
+        "reference": 611,
+        "ratio": 0.073
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.091,
+          "ink": [
+            0.0122,
+            0.4748
+          ],
+          "layout": -0.048,
+          "passes": false,
+          "findings": [
+            "D 0.09",
+            "E 0.012 against 0.475",
+            "F -0.05 below 0.7"
+          ]
+        },
+        {
+          "page": 2,
+          "words": 0.062,
+          "ink": [
+            0.0906,
+            0.1056
+          ],
+          "layout": 0.166,
+          "passes": false,
+          "findings": [
+            "D 0.06",
+            "F 0.17 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "A: 3 pages, the reference has 2",
+        "C: the words agree to 0.073, below 0.98",
+        "page 1: D 0.09, E 0.012 against 0.475, F -0.05 below 0.7",
+        "page 2: D 0.06, F 0.17 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "ApothecaryResume.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 79,
+        "reference": 79,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0384,
+            0.2135
+          ],
+          "layout": 0.244,
+          "passes": false,
+          "findings": [
+            "E 0.038 against 0.213",
+            "F 0.24 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "page 1: E 0.038 against 0.213, F 0.24 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "Blog.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          595.3,
+          841.9,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0012,
+            0.0014
+          ],
+          "layout": 0.991,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "B: page 1 is 595 x 842 points, the reference 612 x 792"
+      ],
+      "passes": false
+    },
+    {
+      "file": "ChronologicalLetter.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 155,
+        "reference": 172,
+        "ratio": 0.9358
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.936,
+          "ink": [
+            0.0233,
+            0.0298
+          ],
+          "layout": 0.144,
+          "passes": false,
+          "findings": [
+            "F 0.14 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.936, below 0.98",
+        "page 1: F 0.14 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "ChronologicalResume.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 141,
+        "reference": 158,
+        "ratio": 0.9298
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.93,
+          "ink": [
+            0.0236,
+            0.0298
+          ],
+          "layout": 0.755,
+          "passes": false,
+          "findings": [
+            "F 0.76 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.930, below 0.98",
+        "page 1: F 0.76 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "EssentialLetter.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 220,
+        "reference": 220,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.06,
+            0.0817
+          ],
+          "layout": 0.814,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "EssentialReport.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 2,
+        "reference": 2
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 301,
+        "reference": 352,
+        "ratio": 0.8943
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.833,
+          "ink": [
+            0.0302,
+            0.5881
+          ],
+          "layout": -0.066,
+          "passes": false,
+          "findings": [
+            "D 0.83",
+            "E 0.030 against 0.588",
+            "F -0.07 below 0.7"
+          ]
+        },
+        {
+          "page": 2,
+          "words": 0.905,
+          "ink": [
+            0.2686,
+            0.3269
+          ],
+          "layout": -0.205,
+          "passes": false,
+          "findings": [
+            "E 0.269 against 0.327",
+            "F -0.20 below 0.7"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.894, below 0.98",
+        "page 1: D 0.83, E 0.030 against 0.588, F -0.07 below 0.7",
+        "page 2: E 0.269 against 0.327, F -0.20 below 0.7"
+      ],
+      "passes": false
+    },
+    {
+      "file": "EssentialResume.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 70,
+        "reference": 70,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0299,
+            0.0586
+          ],
+          "layout": 0.697,
+          "passes": false,
+          "findings": [
+            "F 0.70 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "page 1: F 0.70 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "Office Word 2003 Look.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "OriginLetter.Dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 234,
+        "reference": 235,
+        "ratio": 0.9979
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.998,
+          "ink": [
+            0.0491,
+            0.0444
+          ],
+          "layout": 0.39,
+          "passes": false,
+          "findings": [
+            "F 0.39 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "page 1: F 0.39 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "OriginReport.Dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 2,
+        "reference": 2
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 413,
+        "reference": 417,
+        "ratio": 0.7301
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.9,
+          "ink": [
+            0.0446,
+            0.0513
+          ],
+          "layout": 0.351,
+          "passes": false,
+          "findings": [
+            "F 0.35 below 0.8"
+          ]
+        },
+        {
+          "page": 2,
+          "words": 0.722,
+          "ink": [
+            0.1001,
+            0.0953
+          ],
+          "layout": 0.72,
+          "passes": false,
+          "findings": [
+            "D 0.72",
+            "F 0.72 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.730, below 0.98",
+        "page 1: F 0.35 below 0.8",
+        "page 2: D 0.72, F 0.72 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "OriginResume.Dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 67,
+        "reference": 69,
+        "ratio": 0.9706
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.971,
+          "ink": [
+            0.0368,
+            0.0379
+          ],
+          "layout": 0.906,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.971, below 0.98"
+      ],
+      "passes": false
+    },
+    {
+      "file": "RedAndBlackLetter.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 2,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 159,
+        "reference": 158,
+        "ratio": 0.9401
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.941,
+          "ink": [
+            0.035,
+            0.0465
+          ],
+          "layout": 0.124,
+          "passes": false,
+          "findings": [
+            "F 0.12 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "A: 2 pages, the reference has 1",
+        "C: the words agree to 0.940, below 0.98",
+        "page 1: F 0.12 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "RedAndBlackReport.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 7,
+        "reference": 8
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 807,
+        "reference": 810,
+        "ratio": 0.9041
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0628,
+            0.0661
+          ],
+          "layout": 0.038,
+          "passes": false,
+          "findings": [
+            "F 0.04 below 0.8"
+          ]
+        },
+        {
+          "page": 2,
+          "words": 0.716,
+          "ink": [
+            0.0356,
+            0.021
+          ],
+          "layout": 0.617,
+          "passes": false,
+          "findings": [
+            "D 0.72",
+            "F 0.62 below 0.8"
+          ]
+        },
+        {
+          "page": 3,
+          "words": 0.813,
+          "ink": [
+            0.0427,
+            0.055
+          ],
+          "layout": 0.292,
+          "passes": false,
+          "findings": [
+            "D 0.81",
+            "F 0.29 below 0.8"
+          ]
+        },
+        {
+          "page": 4,
+          "words": 0.836,
+          "ink": [
+            0.0588,
+            0.0411
+          ],
+          "layout": 0.45,
+          "passes": false,
+          "findings": [
+            "D 0.84",
+            "F 0.45 below 0.8"
+          ]
+        },
+        {
+          "page": 5,
+          "words": 0.65,
+          "ink": [
+            0.1425,
+            0.0527
+          ],
+          "layout": -0.075,
+          "passes": false,
+          "findings": [
+            "D 0.65",
+            "E 0.143 against 0.053",
+            "F -0.07 below 0.8"
+          ]
+        },
+        {
+          "page": 6,
+          "words": 0.659,
+          "ink": [
+            0.0805,
+            0.1462
+          ],
+          "layout": -0.147,
+          "passes": false,
+          "findings": [
+            "D 0.66",
+            "E 0.080 against 0.146",
+            "F -0.15 below 0.8"
+          ]
+        },
+        {
+          "page": 7,
+          "words": 0.032,
+          "ink": [
+            0.0382,
+            0.021
+          ],
+          "layout": 0.604,
+          "passes": false,
+          "findings": [
+            "D 0.03",
+            "F 0.60 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "A: 7 pages, the reference has 8",
+        "C: the words agree to 0.904, below 0.98",
+        "page 1: F 0.04 below 0.8",
+        "page 2: D 0.72, F 0.62 below 0.8",
+        "page 3: D 0.81, F 0.29 below 0.8",
+        "page 4: D 0.84, F 0.45 below 0.8",
+        "page 5: D 0.65, E 0.143 against 0.053, F -0.07 below 0.8",
+        "page 6: D 0.66, E 0.080 against 0.146, F -0.15 below 0.8",
+        "page 7: D 0.03, F 0.60 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "StudentReport.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 2,
+        "reference": 2
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 330,
+        "reference": 330,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.2606,
+            0.2519
+          ],
+          "layout": 0.579,
+          "passes": false,
+          "findings": [
+            "F 0.58 below 0.7"
+          ]
+        },
+        {
+          "page": 2,
+          "words": 1.0,
+          "ink": [
+            0.0633,
+            0.0653
+          ],
+          "layout": 0.798,
+          "passes": false,
+          "findings": [
+            "F 0.80 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "page 1: F 0.58 below 0.7",
+        "page 2: F 0.80 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "TimelessLetter.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 166,
+        "reference": 167,
+        "ratio": 0.991
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.991,
+          "ink": [
+            0.0297,
+            0.0301
+          ],
+          "layout": 0.257,
+          "passes": false,
+          "findings": [
+            "F 0.26 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "page 1: F 0.26 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "TimelessReport.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 6,
+        "reference": 8
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 776,
+        "reference": 765,
+        "ratio": 0.9513
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0102,
+            0.132
+          ],
+          "layout": 0.155,
+          "passes": false,
+          "findings": [
+            "E 0.010 against 0.132",
+            "F 0.16 below 0.8"
+          ]
+        },
+        {
+          "page": 2,
+          "words": 0.716,
+          "ink": [
+            0.0292,
+            0.0487
+          ],
+          "layout": 0.201,
+          "passes": false,
+          "findings": [
+            "D 0.72",
+            "F 0.20 below 0.8"
+          ]
+        },
+        {
+          "page": 3,
+          "words": 0.783,
+          "ink": [
+            0.0554,
+            0.0683
+          ],
+          "layout": 0.331,
+          "passes": false,
+          "findings": [
+            "D 0.78",
+            "F 0.33 below 0.8"
+          ]
+        },
+        {
+          "page": 4,
+          "words": 0.39,
+          "ink": [
+            0.0607,
+            0.0628
+          ],
+          "layout": 0.027,
+          "passes": false,
+          "findings": [
+            "D 0.39",
+            "F 0.03 below 0.8"
+          ]
+        },
+        {
+          "page": 5,
+          "words": 0.114,
+          "ink": [
+            0.0761,
+            0.0817
+          ],
+          "layout": -0.01,
+          "passes": false,
+          "findings": [
+            "D 0.11",
+            "F -0.01 below 0.8"
+          ]
+        },
+        {
+          "page": 6,
+          "words": 0.022,
+          "ink": [
+            0.1007,
+            0.0606
+          ],
+          "layout": 0.043,
+          "passes": false,
+          "findings": [
+            "D 0.02",
+            "E 0.101 against 0.061",
+            "F 0.04 below 0.8"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "A: 6 pages, the reference has 8",
+        "C: the words agree to 0.951, below 0.98",
+        "page 1: E 0.010 against 0.132, F 0.16 below 0.8",
+        "page 2: D 0.72, F 0.20 below 0.8",
+        "page 3: D 0.78, F 0.33 below 0.8",
+        "page 4: D 0.39, F 0.03 below 0.8",
+        "page 5: D 0.11, F -0.01 below 0.8",
+        "page 6: D 0.02, E 0.101 against 0.061, F 0.04 below 0.8"
+      ],
+      "passes": false
+    },
+    {
+      "file": "TimelessResume.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 2,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 246,
+        "reference": 244,
+        "ratio": 0.9959
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.985,
+          "ink": [
+            0.0886,
+            0.0847
+          ],
+          "layout": 0.927,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "A: 2 pages, the reference has 1"
+      ],
+      "passes": false
+    },
+    {
+      "file": "Word 2010 look.dotx",
+      "family": "word",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 0,
+        "reference": 0,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0,
+            0.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "BillingStatement.xltx",
+      "family": "excel",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 103,
+        "reference": 103,
+        "ratio": 0.9417
+      },
+      "proportions": [
+        {
+          "page": 1,
+          "across": {
+            "cells": 31,
+            "middle": 0.998,
+            "within": 0.935
+          },
+          "down": {
+            "cells": 33,
+            "middle": 0.953,
+            "within": 1.0
+          }
+        }
+      ],
+      "perPage": [
+        {
+          "page": 1,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.942, below 0.98"
+      ],
+      "passes": false
+    },
+    {
+      "file": "BloodPressureTracker.xltx",
+      "family": "excel",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 2,
+        "reference": 2
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          792.0,
+          612.0,
+          792.0,
+          612.0
+        ]
+      ],
+      "words": {
+        "ours": 143,
+        "reference": 144,
+        "ratio": 0.7875
+      },
+      "proportions": [
+        {
+          "page": 1,
+          "across": {
+            "cells": 33,
+            "middle": 0.989,
+            "within": 1.0
+          },
+          "down": {
+            "cells": 31,
+            "middle": 1.007,
+            "within": 1.0
+          }
+        }
+      ],
+      "perPage": [
+        {
+          "page": 1,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        },
+        {
+          "page": 2,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.787, below 0.98"
+      ],
+      "passes": false
+    },
+    {
+      "file": "ExpenseReport.xltx",
+      "family": "excel",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          792.0,
+          612.0,
+          792.0,
+          612.0
+        ]
+      ],
+      "words": {
+        "ours": 67,
+        "reference": 68,
+        "ratio": 0.9926
+      },
+      "proportions": [
+        {
+          "page": 1,
+          "across": {
+            "cells": 33,
+            "middle": 1.0,
+            "within": 1.0
+          },
+          "down": {
+            "cells": 33,
+            "middle": 1.179,
+            "within": 0.182
+          }
+        }
+      ],
+      "perPage": [
+        {
+          "page": 1,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "S: page 1: the rows stand at 1.18 of where the reference's stand, 18% of the cells within 0.85 to 1.15"
+      ],
+      "passes": false
+    },
+    {
+      "file": "LoanAmortization.xltx",
+      "family": "excel",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 11,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          792.0,
+          612.0,
+          792.0,
+          612.0
+        ]
+      ],
+      "words": {
+        "ours": 2643,
+        "reference": 63,
+        "ratio": 0.0466
+      },
+      "proportions": [
+        {
+          "page": 1,
+          "across": {
+            "cells": 30,
+            "middle": 1.002,
+            "within": 1.0
+          },
+          "down": {
+            "cells": 27,
+            "middle": 1.075,
+            "within": 1.0
+          }
+        }
+      ],
+      "perPage": [
+        {
+          "page": 1,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "A: 11 pages, the reference has 1",
+        "C: the words agree to 0.047, below 0.98"
+      ],
+      "passes": false
+    },
+    {
+      "file": "PersonalMonthlyBudget.xltx",
+      "family": "excel",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 355,
+        "reference": 0,
+        "ratio": 0.0
+      },
+      "proportions": [],
+      "perPage": [
+        {
+          "page": 1,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.000, below 0.98"
+      ],
+      "passes": false
+    },
+    {
+      "file": "SalesReport.xltx",
+      "family": "excel",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 20,
+        "reference": 9
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ],
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 3059,
+        "reference": 4167,
+        "ratio": 0.8467
+      },
+      "proportions": [
+        {
+          "page": 1,
+          "across": {
+            "cells": 62,
+            "middle": 1.072,
+            "within": 1.0
+          },
+          "down": {
+            "cells": 56,
+            "middle": 1.032,
+            "within": 1.0
+          }
+        }
+      ],
+      "perPage": [
+        {
+          "page": 1,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        },
+        {
+          "page": 2,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        },
+        {
+          "page": 3,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        },
+        {
+          "page": 4,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        },
+        {
+          "page": 5,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        },
+        {
+          "page": 6,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        },
+        {
+          "page": 7,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        },
+        {
+          "page": 8,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        },
+        {
+          "page": 9,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "A: 20 pages, the reference has 9",
+        "C: the words agree to 0.847, below 0.98"
+      ],
+      "passes": false
+    },
+    {
+      "file": "TimeCard.xltx",
+      "family": "excel",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 1,
+        "reference": 1
+      },
+      "pageSizes": [
+        [
+          612.0,
+          792.0,
+          612.0,
+          792.0
+        ]
+      ],
+      "words": {
+        "ours": 77,
+        "reference": 65,
+        "ratio": 0.8028
+      },
+      "proportions": [
+        {
+          "page": 1,
+          "across": {
+            "cells": 12,
+            "middle": 0.99,
+            "within": 1.0
+          },
+          "down": {
+            "cells": 32,
+            "middle": 1.015,
+            "within": 1.0
+          }
+        }
+      ],
+      "perPage": [
+        {
+          "page": 1,
+          "passes": true,
+          "findings": [],
+          "note": "other cells than on the reference's page: judged by the words of the workbook and the proportions of its sheets"
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.803, below 0.98"
+      ],
+      "passes": false
+    },
+    {
+      "file": "PREVIEWTEMPLATE.POTX",
+      "family": "powerpoint",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 4,
+        "reference": 4
+      },
+      "pageSizes": [
+        [
+          960.0,
+          540.0,
+          960.0,
+          540.0
+        ],
+        [
+          960.0,
+          540.0,
+          960.0,
+          540.0
+        ],
+        [
+          960.0,
+          540.0,
+          960.0,
+          540.0
+        ],
+        [
+          960.0,
+          540.0,
+          960.0,
+          540.0
+        ]
+      ],
+      "words": {
+        "ours": 76,
+        "reference": 76,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0076,
+            0.0072
+          ],
+          "layout": 0.997,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 2,
+          "words": 1.0,
+          "ink": [
+            0.1434,
+            0.1394
+          ],
+          "layout": 0.984,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 3,
+          "words": 1.0,
+          "ink": [
+            0.1223,
+            0.1222
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 4,
+          "words": 1.0,
+          "ink": [
+            0.3491,
+            0.3491
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "PREVIEWTEMPLATE2.POTX",
+      "family": "powerpoint",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 4,
+        "reference": 4
+      },
+      "pageSizes": [
+        [
+          960.0,
+          540.0,
+          960.0,
+          540.0
+        ],
+        [
+          960.0,
+          540.0,
+          960.0,
+          540.0
+        ],
+        [
+          960.0,
+          540.0,
+          960.0,
+          540.0
+        ],
+        [
+          960.0,
+          540.0,
+          960.0,
+          540.0
+        ]
+      ],
+      "words": {
+        "ours": 76,
+        "reference": 76,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.0076,
+            0.0072
+          ],
+          "layout": 0.997,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 2,
+          "words": 1.0,
+          "ink": [
+            0.1434,
+            0.1394
+          ],
+          "layout": 0.984,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 3,
+          "words": 1.0,
+          "ink": [
+            0.1223,
+            0.1222
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 4,
+          "words": 1.0,
+          "ink": [
+            0.3488,
+            0.3488
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [],
+      "passes": true
+    },
+    {
+      "file": "ClassicPhotoAlbum.potx",
+      "family": "powerpoint",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 7,
+        "reference": 7
+      },
+      "pageSizes": [
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ]
+      ],
+      "words": {
+        "ours": 86,
+        "reference": 86,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            1.0,
+            0.9953
+          ],
+          "layout": 0.0,
+          "passes": false,
+          "findings": [
+            "F 0.00 below 0.7"
+          ]
+        },
+        {
+          "page": 2,
+          "words": 1.0,
+          "ink": [
+            0.9873,
+            0.9873
+          ],
+          "layout": 0.949,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 3,
+          "words": 1.0,
+          "ink": [
+            0.9875,
+            0.9828
+          ],
+          "layout": 0.705,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 4,
+          "words": 1.0,
+          "ink": [
+            0.9736,
+            0.9715
+          ],
+          "layout": 0.948,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 5,
+          "words": 1.0,
+          "ink": [
+            0.9873,
+            0.9881
+          ],
+          "layout": 0.992,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 6,
+          "words": 1.0,
+          "ink": [
+            0.9705,
+            0.969
+          ],
+          "layout": 0.975,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 7,
+          "words": 1.0,
+          "ink": [
+            0.9525,
+            0.9621
+          ],
+          "layout": 0.991,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "page 1: F 0.00 below 0.7"
+      ],
+      "passes": false
+    },
+    {
+      "file": "ContemporaryPhotoAlbum.potx",
+      "family": "powerpoint",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 6,
+        "reference": 6
+      },
+      "pageSizes": [
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ]
+      ],
+      "words": {
+        "ours": 86,
+        "reference": 86,
+        "ratio": 1.0
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.9895,
+            0.9897
+          ],
+          "layout": 0.998,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 2,
+          "words": 1.0,
+          "ink": [
+            1.0,
+            1.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 3,
+          "words": 1.0,
+          "ink": [
+            0.997,
+            0.9972
+          ],
+          "layout": 0.992,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 4,
+          "words": 1.0,
+          "ink": [
+            1.0,
+            1.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 5,
+          "words": 1.0,
+          "ink": [
+            0.969,
+            0.9875
+          ],
+          "layout": 0.668,
+          "passes": false,
+          "findings": [
+            "F 0.67 below 0.7"
+          ]
+        },
+        {
+          "page": 6,
+          "words": 1.0,
+          "ink": [
+            1.0,
+            1.0
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "page 5: F 0.67 below 0.7"
+      ],
+      "passes": false
+    },
+    {
+      "file": "Pitchbook.potx",
+      "family": "powerpoint",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 6,
+        "reference": 6
+      },
+      "pageSizes": [
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ]
+      ],
+      "words": {
+        "ours": 751,
+        "reference": 723,
+        "ratio": 0.9267
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.7005,
+            0.6862
+          ],
+          "layout": 0.98,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 2,
+          "words": 0.968,
+          "ink": [
+            0.1997,
+            0.1989
+          ],
+          "layout": 0.982,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 3,
+          "words": 1.0,
+          "ink": [
+            0.1572,
+            0.0957
+          ],
+          "layout": 0.791,
+          "passes": false,
+          "findings": [
+            "E 0.157 against 0.096",
+            "F 0.79 below 0.8"
+          ]
+        },
+        {
+          "page": 4,
+          "words": 0.923,
+          "ink": [
+            0.3585,
+            0.3491
+          ],
+          "layout": 0.971,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 5,
+          "words": 0.938,
+          "ink": [
+            0.2812,
+            0.2736
+          ],
+          "layout": 0.992,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 6,
+          "words": 0.87,
+          "ink": [
+            0.5247,
+            0.3521
+          ],
+          "layout": 0.602,
+          "passes": false,
+          "findings": [
+            "D 0.87",
+            "E 0.525 against 0.352",
+            "F 0.60 below 0.7"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.927, below 0.98",
+        "page 3: E 0.157 against 0.096, F 0.79 below 0.8",
+        "page 6: D 0.87, E 0.525 against 0.352, F 0.60 below 0.7"
+      ],
+      "passes": false
+    },
+    {
+      "file": "QuizShow.potx",
+      "family": "powerpoint",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 8,
+        "reference": 8
+      },
+      "pageSizes": [
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ]
+      ],
+      "words": {
+        "ours": 196,
+        "reference": 191,
+        "ratio": 0.9871
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.9815,
+            0.999
+          ],
+          "layout": 0.049,
+          "passes": false,
+          "findings": [
+            "F 0.05 below 0.7"
+          ]
+        },
+        {
+          "page": 2,
+          "words": 1.0,
+          "ink": [
+            0.9747,
+            0.9721
+          ],
+          "layout": 0.782,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 3,
+          "words": 1.0,
+          "ink": [
+            0.9774,
+            0.9921
+          ],
+          "layout": 0.275,
+          "passes": false,
+          "findings": [
+            "F 0.27 below 0.7"
+          ]
+        },
+        {
+          "page": 4,
+          "words": 0.706,
+          "ink": [
+            0.9824,
+            1.0
+          ],
+          "layout": 0.0,
+          "passes": false,
+          "findings": [
+            "D 0.71",
+            "F 0.00 below 0.7"
+          ]
+        },
+        {
+          "page": 5,
+          "words": 1.0,
+          "ink": [
+            0.9896,
+            1.0
+          ],
+          "layout": 0.0,
+          "passes": false,
+          "findings": [
+            "F 0.00 below 0.7"
+          ]
+        },
+        {
+          "page": 6,
+          "words": 1.0,
+          "ink": [
+            0.989,
+            0.9971
+          ],
+          "layout": 0.274,
+          "passes": false,
+          "findings": [
+            "F 0.27 below 0.7"
+          ]
+        },
+        {
+          "page": 7,
+          "words": 1.0,
+          "ink": [
+            0.9891,
+            0.9879
+          ],
+          "layout": 0.987,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 8,
+          "words": 1.0,
+          "ink": [
+            0.9879,
+            0.9863
+          ],
+          "layout": 0.973,
+          "passes": true,
+          "findings": []
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "page 1: F 0.05 below 0.7",
+        "page 3: F 0.27 below 0.7",
+        "page 4: D 0.71, F 0.00 below 0.7",
+        "page 5: F 0.00 below 0.7",
+        "page 6: F 0.27 below 0.7"
+      ],
+      "passes": false
+    },
+    {
+      "file": "Training.potx",
+      "family": "powerpoint",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 19,
+        "reference": 19
+      },
+      "pageSizes": [
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ],
+        [
+          720.0,
+          540.0,
+          720.0,
+          540.0
+        ]
+      ],
+      "words": {
+        "ours": 216,
+        "reference": 216,
+        "ratio": 0.9676
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 0.571,
+          "ink": [
+            0.3622,
+            0.3669
+          ],
+          "layout": 0.997,
+          "passes": false,
+          "findings": [
+            "D 0.57"
+          ]
+        },
+        {
+          "page": 2,
+          "words": 1.0,
+          "ink": [
+            0.2546,
+            0.2606
+          ],
+          "layout": 0.998,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 3,
+          "words": 1.0,
+          "ink": [
+            0.2006,
+            0.2038
+          ],
+          "layout": 0.987,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 4,
+          "words": 1.0,
+          "ink": [
+            0.2452,
+            0.2475
+          ],
+          "layout": 0.993,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 5,
+          "words": 1.0,
+          "ink": [
+            0.2593,
+            0.2626
+          ],
+          "layout": 0.995,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 6,
+          "words": 1.0,
+          "ink": [
+            0.3583,
+            0.3333
+          ],
+          "layout": 0.815,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 7,
+          "words": 1.0,
+          "ink": [
+            0.5578,
+            0.5169
+          ],
+          "layout": 0.875,
+          "passes": false,
+          "findings": [
+            "E 0.558 against 0.517"
+          ]
+        },
+        {
+          "page": 8,
+          "words": 1.0,
+          "ink": [
+            0.4413,
+            0.4809
+          ],
+          "layout": 0.905,
+          "passes": false,
+          "findings": [
+            "E 0.441 against 0.481"
+          ]
+        },
+        {
+          "page": 9,
+          "words": 0.0,
+          "ink": [
+            0.2798,
+            0.2851
+          ],
+          "layout": 0.996,
+          "passes": false,
+          "findings": [
+            "D 0.00"
+          ]
+        },
+        {
+          "page": 10,
+          "words": 1.0,
+          "ink": [
+            0.5116,
+            0.6906
+          ],
+          "layout": 0.616,
+          "passes": false,
+          "findings": [
+            "E 0.512 against 0.691",
+            "F 0.62 below 0.7"
+          ]
+        },
+        {
+          "page": 11,
+          "words": 1.0,
+          "ink": [
+            0.3336,
+            0.3392
+          ],
+          "layout": 0.999,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 12,
+          "words": 1.0,
+          "ink": [
+            0.2632,
+            0.2767
+          ],
+          "layout": 0.989,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 13,
+          "words": 1.0,
+          "ink": [
+            0.4833,
+            0.4797
+          ],
+          "layout": 0.996,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 14,
+          "words": 1.0,
+          "ink": [
+            0.5831,
+            0.5877
+          ],
+          "layout": 0.996,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 15,
+          "words": 1.0,
+          "ink": [
+            0.5812,
+            0.5856
+          ],
+          "layout": 1.0,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 16,
+          "words": 1.0,
+          "ink": [
+            0.2536,
+            0.2606
+          ],
+          "layout": 0.919,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 17,
+          "words": 1.0,
+          "ink": [
+            0.2587,
+            0.2648
+          ],
+          "layout": 0.997,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 18,
+          "words": 0.0,
+          "ink": [
+            0.2763,
+            0.2812
+          ],
+          "layout": 0.997,
+          "passes": false,
+          "findings": [
+            "D 0.00"
+          ]
+        },
+        {
+          "page": 19,
+          "words": 0.0,
+          "ink": [
+            0.2758,
+            0.2804
+          ],
+          "layout": 0.996,
+          "passes": false,
+          "findings": [
+            "D 0.00"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.968, below 0.98",
+        "page 1: D 0.57",
+        "page 7: E 0.558 against 0.517",
+        "page 8: E 0.441 against 0.481",
+        "page 9: D 0.00",
+        "page 10: E 0.512 against 0.691, F 0.62 below 0.7",
+        "page 18: D 0.00",
+        "page 19: D 0.00"
+      ],
+      "passes": false
+    },
+    {
+      "file": "WidescreenPresentation.potx",
+      "family": "powerpoint",
+      "feature": "a document Microsoft ships with Office",
+      "pages": {
+        "ours": 8,
+        "reference": 8
+      },
+      "pageSizes": [
+        [
+          720.0,
+          405.0,
+          720.0,
+          405.0
+        ],
+        [
+          720.0,
+          405.0,
+          720.0,
+          405.0
+        ],
+        [
+          720.0,
+          405.0,
+          720.0,
+          405.0
+        ],
+        [
+          720.0,
+          405.0,
+          720.0,
+          405.0
+        ],
+        [
+          720.0,
+          405.0,
+          720.0,
+          405.0
+        ],
+        [
+          720.0,
+          405.0,
+          720.0,
+          405.0
+        ],
+        [
+          720.0,
+          405.0,
+          720.0,
+          405.0
+        ],
+        [
+          720.0,
+          405.0,
+          720.0,
+          405.0
+        ]
+      ],
+      "words": {
+        "ours": 335,
+        "reference": 327,
+        "ratio": 0.9063
+      },
+      "perPage": [
+        {
+          "page": 1,
+          "words": 1.0,
+          "ink": [
+            0.9634,
+            0.9737
+          ],
+          "layout": 0.898,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 2,
+          "words": 0.946,
+          "ink": [
+            0.1525,
+            0.1502
+          ],
+          "layout": 0.962,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 3,
+          "words": 0.824,
+          "ink": [
+            0.1691,
+            0.1708
+          ],
+          "layout": 0.996,
+          "passes": false,
+          "findings": [
+            "D 0.82"
+          ]
+        },
+        {
+          "page": 4,
+          "words": 0.925,
+          "ink": [
+            0.1453,
+            0.2507
+          ],
+          "layout": 0.611,
+          "passes": false,
+          "findings": [
+            "E 0.145 against 0.251",
+            "F 0.61 below 0.7"
+          ]
+        },
+        {
+          "page": 5,
+          "words": 1.0,
+          "ink": [
+            0.9649,
+            0.9646
+          ],
+          "layout": 0.963,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 6,
+          "words": 0.848,
+          "ink": [
+            0.2144,
+            0.2171
+          ],
+          "layout": 0.992,
+          "passes": false,
+          "findings": [
+            "D 0.85"
+          ]
+        },
+        {
+          "page": 7,
+          "words": 0.923,
+          "ink": [
+            0.1832,
+            0.181
+          ],
+          "layout": 0.992,
+          "passes": true,
+          "findings": []
+        },
+        {
+          "page": 8,
+          "words": 1.0,
+          "ink": [
+            0.9893,
+            1.0
+          ],
+          "layout": 0.0,
+          "passes": false,
+          "findings": [
+            "F 0.00 below 0.7"
+          ]
+        }
+      ],
+      "feature_checks": {},
+      "findings": [
+        "C: the words agree to 0.906, below 0.98",
+        "page 3: D 0.82",
+        "page 4: E 0.145 against 0.251, F 0.61 below 0.7",
+        "page 6: D 0.85",
+        "page 8: F 0.00 below 0.7"
+      ],
+      "passes": false
+    }
+  ]
+}

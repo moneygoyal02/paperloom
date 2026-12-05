@@ -5,9 +5,12 @@
  *   It throws a JSON text with `code`, `message` and `detail`, and stays in a defined state.
  * - The engine stops: memory ran out, or a defect made it stop. WebAssembly then throws a
  *   `RuntimeError`, and the instance must not be used again. Just before it stops, the Rust side
- *   tells the host why, through the two functions installed here.
+ *   tells the host why, through the functions installed here.
+ *
+ * The Office module reports to the same functions (local-engine/office/src/lib.rs), and to a
+ * third: a conversion is one long call, and from inside it the module says that it is alive.
  */
-import { EngineError, LOCAL_CODES, type EngineFailure } from "./protocol";
+import { EngineError, EngineStopped, LOCAL_CODES, type EngineFailure } from "./protocol";
 
 export interface OutOfMemoryReport {
   /** Bytes asked for by the allocation that was refused. */
@@ -21,6 +24,9 @@ export interface OutOfMemoryReport {
 export interface HostReports {
   outOfMemory: OutOfMemoryReport | null;
   panic: string | null;
+  /** Who is told that a module is alive in the middle of a long call: the job that is running, if it wants to know. */
+  alive: (() => void) | null;
+  /** Forget what the last job reported. Who listens for signs of life stays. */
   reset(): void;
 }
 
@@ -32,6 +38,7 @@ export function installHostReports(scope: object = globalThis): HostReports {
   const reports: HostReports = {
     outOfMemory: null,
     panic: null,
+    alive: null,
     reset() {
       reports.outOfMemory = null;
       reports.panic = null;
@@ -43,6 +50,9 @@ export function installHostReports(scope: object = globalThis): HostReports {
     },
     panicked(message: string) {
       reports.panic = message;
+    },
+    alive() {
+      reports.alive?.();
     },
   };
   return reports;
@@ -86,4 +96,26 @@ export function unexpectedFailure(thrown: unknown, reports: HostReports): Engine
     message: "The processing engine stopped unexpectedly. Nothing was changed; please try again.",
     detail: { reason, ...(reports.panic ? { panic: reports.panic } : {}) },
   };
+}
+
+/**
+ * How a job ended that threw: with what answer, and whether its worker can go on (`fatal` says
+ * that it cannot).
+ *
+ * - An answer given on purpose, with nothing reported besides: the worker stays.
+ * - Work that stopped on a file it can name (`EngineStopped`: a document the converter gave up
+ *   on): its own words, unless memory ran out - then that is said, of that file.
+ * - Anything else: the engine stopped, and why is taken from what it reported.
+ */
+export function failureOf(thrown: unknown, reports: HostReports): { error: EngineFailure; fatal: boolean } {
+  if (!(thrown instanceof EngineStopped)) {
+    const known = reports.outOfMemory || reports.panic ? null : knownFailure(thrown);
+    return known ? { error: known, fatal: false } : { error: unexpectedFailure(thrown, reports), fatal: true };
+  }
+  const general = unexpectedFailure(thrown.thrown, reports);
+  if (general.code === LOCAL_CODES.outOfMemory) {
+    const file = typeof thrown.detail.file === "string" ? thrown.detail.file : null;
+    return { error: { ...general, message: file ? `“${file}”: ${general.message}` : general.message, detail: { ...thrown.detail, ...general.detail } }, fatal: true };
+  }
+  return { error: { code: thrown.code, message: thrown.message, detail: { ...thrown.detail, ...general.detail } }, fatal: true };
 }

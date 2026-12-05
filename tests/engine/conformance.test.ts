@@ -11,6 +11,11 @@
  * differently, so the expected files are those of the WebAssembly engine at the time the reference
  * was made, and the reference records how far the native pictures are from them.
  *
+ * The cases of the tools that convert Office documents (`office`) have no native result: a
+ * converter from another author does that work, in a module of its own. What is expected of
+ * them is what that module gave when the reference was made, and it has to give it again - here,
+ * and in every browser.
+ *
  * The two helpers from other authors - Tesseract and qpdf - run here as they run in a browser:
  * the same WebAssembly files, read from disk (tests/engine/node-host.ts).
  */
@@ -22,7 +27,8 @@ import { test } from "node:test";
 import { knownFailure } from "../../src/engine/failures";
 import { decodeBase64, mostPixels, runJob, takeInlinePictures } from "../../src/engine/jobs";
 import { ocrLanguageNames, ocrLanguages } from "../../src/engine/languages";
-import { ENGINE_TOOLS, engineKindOf, needsPages, type JobRequest, type JobResult } from "../../src/engine/protocol";
+import { ENGINE_MANIFEST } from "../../src/engine/generated/manifest";
+import { ENGINE_TOOLS, OFFICE_TOOLS, engineKindOf, needsPages, type JobRequest, type JobResult } from "../../src/engine/protocol";
 import { nodeEngine, PROJECT_ROOT, readCheckManifest, sampleFile, sha256, type CheckCase } from "./node-host";
 
 const manifest = readCheckManifest();
@@ -91,7 +97,7 @@ function checkHelpers(entry: CheckCase, loadedBefore: string[]): void {
 }
 
 for (const entry of manifest.cases) {
-  const promise = entry.fails ? `fails with ${entry.fails}` : entry.pictures ? "gives the pictures of the reference" : "gives the files of the native engine";
+  const promise = entry.fails ? `fails with ${entry.fails}` : entry.pictures ? "gives the pictures of the reference" : entry.office ? "gives the files of the Office module" : "gives the files of the native engine";
   test(`${entry.id}: ${promise}`, async () => {
     const loadedBefore = [...engine.loaded];
     engine.reports.reset();
@@ -153,12 +159,39 @@ test("the modules that only some jobs need are named by the cases that need them
 });
 
 test("the helpers from other authors are named by the cases that need them, and fetched by no other", () => {
-  for (const name of ["tesseract", "tesseract-eng", "qpdf"]) {
+  for (const name of ["tesseract", "tesseract-eng", "qpdf", "office", "office-fonts"]) {
     assert.ok(manifest.cases.some((entry) => entry.helpers?.includes(name)), `no case needs the helper "${name}"`);
     assert.ok(engine.loaded.some((loaded) => loaded === `helper:${name}` || (name === "tesseract" && loaded === "helper:tesseract-plain")), `the helper "${name}" was never fetched`);
   }
   // Cases that say they need none: one that asks for recognition and has text on every page, and one that optimizes without fast web view.
   assert.ok(manifest.cases.filter((entry) => entry.helpers?.length === 0).length >= 2);
+});
+
+test("the cases of the Office tools are those of the module that is published, and only they fetch it", () => {
+  const office = manifest.cases.filter((entry) => entry.office);
+  assert.ok(office.length >= 30, `only ${office.length} cases of the Office tools`);
+  // The reference says which module gave its files: the one this build ships.
+  assert.deepEqual(manifest.officeModule, {
+    version: ENGINE_MANIFEST.office.version,
+    file: ENGINE_MANIFEST.office.module.file,
+    sha256: ENGINE_MANIFEST.office.module.sha256,
+    fonts: ENGINE_MANIFEST.office.fonts.file,
+  });
+  for (const entry of manifest.cases) {
+    const ofTheseTools = (OFFICE_TOOLS as readonly string[]).includes(entry.tool) || entry.tool === "describe-document";
+    assert.equal(entry.office === true, ofTheseTools, `${entry.id}: marked wrongly`);
+    if (entry.office) {
+      // Every such case says what it fetches: the module with its fonts and the decoder that unpacks them, or nothing at all.
+      assert.ok(entry.helpers && entry.modules, `${entry.id} does not say what it fetches`);
+      const fetches = entry.helpers.length > 0;
+      assert.deepEqual(entry.helpers, fetches ? ["office", "office-fonts"] : [], entry.id);
+      assert.deepEqual(entry.modules, fetches ? ["brotli"] : [], entry.id);
+      // A question, and a file that is turned away, need no module: only a conversion fetches one.
+      assert.equal(fetches, !entry.fails && entry.tool !== "describe-document", entry.id);
+    } else {
+      assert.ok(!entry.helpers?.some((name) => name.startsWith("office")), `${entry.id} names the Office module`);
+    }
+  }
 });
 
 test("recognition in a language this build has no data for is refused before anything is fetched or read", async () => {

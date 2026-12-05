@@ -37,10 +37,12 @@ $work = Join-Path ([System.IO.Path]::GetTempPath()) ("paperloom-office-reference
 New-Item -ItemType Directory -Force -Path $work | Out-Null
 $report = [ordered]@{ programs = [ordered]@{}; documents = @() }
 $families = $Only.Split(",") | ForEach-Object { $_.Trim().ToLower() }
+# A template (.dotx, .xltx, .potx) is a document of its kind and is printed as one: the
+# templates Office itself ships are documents that Office wrote, which the set has few of.
 $kinds = @(
-    @{ family = "word"; extensions = @(".docx"); process = "WINWORD" },
-    @{ family = "excel"; extensions = @(".xlsx"); process = "EXCEL" },
-    @{ family = "powerpoint"; extensions = @(".pptx", ".ppsx"); process = "POWERPNT" }
+    @{ family = "word"; extensions = @(".docx", ".dotx"); process = "WINWORD" },
+    @{ family = "excel"; extensions = @(".xlsx", ".xltx"); process = "EXCEL" },
+    @{ family = "powerpoint"; extensions = @(".pptx", ".ppsx", ".potx"); process = "POWERPNT" }
 )
 
 # The programs of one name that were started for automation and show no window.

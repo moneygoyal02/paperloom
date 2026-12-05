@@ -18,6 +18,36 @@ The files are unchanged copies of the fonts that the packages PyMuPDF and pymupd
 Their checksums are recorded in manifest.json in this folder.
 
 
+Fonts inside the file of the Office converter
+=============================================
+
+The three tools that convert Word, Excel and PowerPoint documents set their text in twenty more
+fonts. They are fetched together, in one file of this folder (office-fonts-*.bin: the twenty
+font files one after the other, each compressed), with the first document that is converted,
+and the glyphs that are used go into the PDF.
+
+  LiberationSans-Regular, -Bold, -Italic, -BoldItalic
+  LiberationSerif-Regular, -Bold, -Italic, -BoldItalic
+  LiberationMono-Regular, -Bold, -Italic, -BoldItalic
+      Liberation Fonts, version 2.1.5.
+      Digitized data copyright (c) 2010 Google Corporation with Reserved Font Arimo, Tinos and
+      Cousine. Copyright (c) 2012 Red Hat, Inc. with Reserved Font Name Liberation.
+      Licensed under the SIL Open Font License, Version 1.1 (below).
+
+  Carlito-Regular, -Bold, -Italic, -BoldItalic
+      Carlito, version 1.103.
+      Copyright (c) 2010-2013 by tyPoland Lukasz Dziedzic (http://www.typoland.com/) with
+      Reserved Font Name "Carlito".
+      Licensed under the SIL Open Font License, Version 1.1 (below).
+
+  Caladea-Regular, -Bold, -Italic, -BoldItalic
+      Caladea, version 1.002. Copyright (c) 2012 Huerta Tipografia.
+      Licensed under the Apache License, Version 2.0 (below).
+
+The files are unchanged copies of the fonts that LibreOffice ships. Their names, sizes and
+checksums are recorded in local-engine/office/published.json of the source of this application.
+
+
 ===============================================================================
 Noto Sans
 ===============================================================================

@@ -6,9 +6,73 @@
 //! to remark. Nothing here reads a file, fetches anything or keeps a document: a document is
 //! borrowed for the call, and the PDF is handed over.
 
-use office2pdf::config::{ConvertOptions, Format, PaperSize, XlsxUiScript};
+mod alloc;
+
+use office2pdf::config::{ConvertOptions, Format, PaperSize, SlideRange, XlsxUiScript};
 use office2pdf::error::{ConvertError, ConvertWarning};
 use wasm_bindgen::prelude::*;
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen]
+extern "C" {
+    /// The worker's side, the same one the engine's own modules report to
+    /// (src/engine/failures.ts). It must exist before the first call.
+    #[wasm_bindgen(js_namespace = __paperloomHost, js_name = outOfMemory)]
+    fn host_out_of_memory(requested: f64, used: f64, limit: f64);
+
+    #[wasm_bindgen(js_namespace = __paperloomHost, js_name = panicked)]
+    fn host_panicked(message: &str);
+
+    /// A sign of life in the middle of a conversion. A worker that has no such function, or
+    /// whose function fails, must not stop the conversion: what it throws is caught.
+    #[wasm_bindgen(catch, js_namespace = __paperloomHost, js_name = alive)]
+    fn host_alive() -> Result<(), JsValue>;
+}
+
+#[cfg(target_arch = "wasm32")]
+fn out_of_memory(requested: usize, used: usize, limit: usize) {
+    host_out_of_memory(requested as f64, used as f64, if limit == usize::MAX { -1.0 } else { limit as f64 });
+}
+
+#[cfg(target_arch = "wasm32")]
+fn alive() {
+    let _ = host_alive();
+}
+
+/// Before anything else: the worker is told why, should the module ever stop - memory that ran
+/// out, or a defect of the converter - so that it can say more than "it stopped".
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen(start)]
+pub fn start() {
+    alloc::set_out_of_memory_hook(Some(out_of_memory));
+    alloc::set_sign_of_life_hook(Some(alive));
+    std::panic::set_hook(Box::new(|info| host_panicked(&info.to_string())));
+}
+
+/// The most the module may hold from now on, in bytes - its fonts, the document and everything
+/// the converter and the typesetter make of it. Zero or less removes the limit. A conversion
+/// that needs more stops, and the module must not be used again.
+#[wasm_bindgen(js_name = setMemoryLimit)]
+pub fn set_memory_limit(bytes: f64) {
+    alloc::set_limit((bytes > 0.0).then_some(bytes as usize));
+}
+
+/// What the module holds right now, in bytes, as its allocator counts it.
+#[wasm_bindgen(js_name = memoryUsed)]
+pub fn memory_used() -> f64 {
+    alloc::used() as f64
+}
+
+/// The most the module has held since the peak was last reset.
+#[wasm_bindgen(js_name = memoryPeak)]
+pub fn memory_peak() -> f64 {
+    alloc::peak() as f64
+}
+
+#[wasm_bindgen(js_name = resetMemoryPeak)]
+pub fn reset_memory_peak() {
+    alloc::reset_peak();
+}
 
 /// A converter with the fonts it was given and the options of one task.
 #[wasm_bindgen]
@@ -89,6 +153,15 @@ impl Office {
         self.options.include_hidden_slides = include;
     }
 
+    /// The slides of a presentation that are to be printed: from `first` to `last`, counted from
+    /// 1 as the presentation counts them, hidden ones included in the count. 0 for `first`
+    /// means all of them. A long presentation is converted a part at a time with this: what a
+    /// part takes is given back before the next one.
+    #[wasm_bindgen(js_name = setSlides)]
+    pub fn set_slides(&mut self, first: u32, last: u32) {
+        self.options.slide_range = if first == 0 { None } else { Some(SlideRange::new(first, last.max(first))) };
+    }
+
     /// Convert a document. `format` is "docx", "xlsx" or "pptx".
     ///
     /// A document that cannot be converted fails with a text that begins with the kind of the
@@ -96,7 +169,11 @@ impl Office {
     /// goes on with what the converter said.
     pub fn convert(&self, data: &[u8], format: &str) -> Result<Converted, JsValue> {
         let known = Format::from_extension(format).ok_or_else(|| JsValue::from_str(&format!("unsupported: {format}")))?;
-        let result = office2pdf::convert_bytes(data, known, &self.options).map_err(|error| JsValue::from_str(&failure(&error)))?;
+        let converted = office2pdf::convert_bytes(data, known, &self.options);
+        // What the typesetter remembered of this document is of no use to the next one. Kept, it
+        // would add up: the memory of a module grows with every document and never shrinks.
+        comemo::evict(0);
+        let result = converted.map_err(|error| JsValue::from_str(&failure(&error)))?;
         Ok(Converted {
             pdf: result.pdf,
             pages: result.metrics.as_ref().map_or(0, |metrics| metrics.page_count),

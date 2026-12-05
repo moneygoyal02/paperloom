@@ -11,6 +11,8 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { installOfficeHost } from "./office-host.mjs";
+
 const [moduleFolder, fontFolder, documentPath, targetPath] = process.argv.slice(2);
 if (!documentPath) {
   console.error("usage: office-source.mjs <folder of the inspecting module> <folder of fonts> <document> [<file for the source>]");
@@ -22,6 +24,7 @@ if (!format) {
   console.error(`${documentPath}: not a document the module converts`);
   process.exit(2);
 }
+installOfficeHost();
 const bindings = await import(pathToFileURL(join(moduleFolder, "office.js")).href);
 bindings.initSync({ module: new WebAssembly.Module(readFileSync(join(moduleFolder, "office_bg.wasm"))) });
 const office = new bindings.Office();

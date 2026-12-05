@@ -14,9 +14,13 @@ each built and verified on desktop browsers on 3 and 4 December 2026: 3a - pages
 as text (`docs/13-phase-3a-verification.md`) -, 3b - the editor, forms and Flatten PDF
 (`docs/14-phase-3b-verification.md`) - and 3c - Redact, Compare, Compress, Optimize, PDF to HTML,
 TXT to PDF, the recognition of scanned text and the eraser of Edit PDF
-(`docs/15-phase-3c-verification.md`). **35 of the 46 tools process files in the browser**.
-Phones, Safari and the real host are deferred by decision and still open. The other 11 tools use
-the server until phases 4 and 5.
+(`docs/15-phase-3c-verification.md`). Phase 4 is under way (`docs/17-phase-4-plan.md`): its
+first step, 4a - Word, Excel and PowerPoint to PDF on the device, by a module of other authors -
+was built and verified on desktop browsers on 4 and 5 December 2026
+(`docs/18-phase-4a-verification.md`), with what it left for the owner to decide at the end of
+section 10. **38 of the 46 tools process files in the browser**. Phones, Safari and the real host
+are deferred by decision and still open. The other 8 tools use the server until the rest of
+phase 4.
 
 How to read the figures: everything in section 4 was measured with a throw-away **prototype**, in
 headless Chrome 139 on one Windows computer and in Node. None of it is a result of the production
@@ -416,9 +420,9 @@ Version 1 has 43 tools. "Same" means the same result as today within normal rewr
 | Redact PDF | Core + Render: remove the content under each mark, re-extract to prove it is gone, page-image fallback | Same guarantee, verified per file; the most delicate tool to port | 3 |
 | Edit PDF, Add text, Add images, Add shapes, Add signatures, Highlight text, Draw on PDF, Add annotations (8 tools) | The editor interface is unchanged; Core writes the elements, Render supplies text search | Same | 3 |
 | Fill PDF forms | Core: read fields, set values, rebuild appearances, optional flatten | Same for text, check, radio and choice fields | 3 |
-| Word to PDF | Office module + fonts | Prototype: close on two documents; complex layouts differ. Ships only if it passes the visual checks | 4 |
-| Excel to PDF | Office module + fonts | Prototype: close on two workbooks; a third showed wrong date and scientific number formats. `.csv` to be added. Ships only if it passes the visual checks | 4 |
-| PowerPoint to PDF | Office module + fonts | Prototype: close on two presentations; `.ppsx` to be verified. Ships only if it passes the visual checks | 4 |
+| Word to PDF | Office module + fonts | Built (step 4a): passes the set; documents laid out with shapes and text boxes come out differently, and are told so (section 10, O1) | 4 |
+| Excel to PDF | Office module + fonts | Built (step 4a): passes the set, number formats corrected against Excel, `.csv` read by the engine | 4 |
+| PowerPoint to PDF | Office module + fonts | Built (step 4a): passes the set, `.ppsx` read; decoration is drawn in part | 4 |
 | EPUB to PDF | Unpack, convert the chapters, typeset in the Office module | To be judged against the quality bar when built | 4 |
 | HTML to PDF | Files and pasted HTML only, drawn by the browser's own print engine: the visitor chooses "Save as PDF" in the print dialog | Same rendering, one more click; no web addresses | 4 |
 | PDF to PowerPoint | One slide per page, each a picture of the page | Same as today's "page pictures" mode | 4 |
@@ -551,6 +555,16 @@ Decisions on the first run of the Office module (4 December 2026):
 | Q3 | Scope and devices | PDF to Word, PDF to Excel and PDF to PDF/A stay out. Phones, Safari and the real host stay deferred |
 
 What the second run made of them (`docs/17-phase-4-plan.md`, section 12): the numbers are right, with a table of eighty formats printed by Excel itself behind them, and **all three tools ship**. **Q1 was carried out with one change, which is the owner's to confirm**: the charts of a workbook turned out to be drawn - the first run had looked at a workbook whose charts were saved without their numbers. A notice that charts are not rendered would be untrue, so the page says what is the case: a chart is drawn from the numbers saved with it, and one that was saved without them is shown as a frame with its title.
+
+**Open, after the three tools were built into the application** (5 December 2026, `docs/18-phase-4a-verification.md`):
+
+| | Subject | What is asked |
+| --- | --- | --- |
+| O1 | Word to PDF, and documents that are laid out with shapes | The set passes (18 of 18). Of the twenty templates Microsoft hands out with Word that hold text, one comes out as Word prints it: nineteen place shapes, text boxes or tables on their pages, which the converter does not draw as Word does. The tool says so for each such document, before it is converted and with its PDF, and its page says what it is made for. **Does Word to PDF ship in version 1 with that limit said, or wait until such documents are drawn?** The recommendation is to ship it with the limit said; holding it back is the other choice, and drawing them is work of weeks on the converter. |
+| O2 | The sentence about charts | Still the changed one of Q1; to be confirmed. |
+| O3 | Known faults of packages in the Office module | Nine findings of the database of known faults, none that a document can reach (two in an older reader of XML that only citation styles go through, seven packages that are no longer maintained). Marked as looked at in `local-engine/office/advisories.json`; any of them can be set to "open", and the check then fails until it is settled. |
+| O4 | Excel to PDF | Ships as decided: 14 of 15 of the set, and its cells now stand where Excel puts them. Of eight workbooks of Microsoft one passes; the others differ mostly in what Excel works out anew when it opens a file (today's date, the date format of the country) - and in two things the page now names: a print area that is a formula, and a conditional format that depends on one. Zeros a sheet hides are printed: a fault that is left for after step 4a. |
+| O5 | What the copy of Firefox for tests left on the development computer | Not a question of the product. The copy had written itself into the Start menu and into the start of Windows, and replaced itself by a newer version (`docs/18-phase-4a-verification.md`, section 10). That is removed and kept from happening again. Its folders in the profile of the user are still there, because they may hold something of the owner's; they are deleted on a word. |
 
 ## 11. The prototype
 

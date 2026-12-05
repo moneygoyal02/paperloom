@@ -50,6 +50,8 @@ interface CardProps {
   sortable: boolean;
   pdf: PdfStates[string] | undefined;
   acceptKinds: FileKind[];
+  /** The files stay on this device: what is taken of a kind is what the tool itself reads. */
+  onDevice: boolean;
   busy: boolean;
   onRemove: () => void;
   onReplace: (file: File) => void;
@@ -58,7 +60,7 @@ interface CardProps {
   onUnlock: () => void;
 }
 
-function FileCard({ item, index, label, sortable, pdf, acceptKinds, busy, onRemove, onReplace, onRetry, onPreview, onUnlock }: CardProps) {
+function FileCard({ item, index, label, sortable, pdf, acceptKinds, onDevice, busy, onRemove, onReplace, onRetry, onPreview, onUnlock }: CardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.localId, disabled: !sortable || busy });
   const replaceInput = useRef<HTMLInputElement>(null);
 
@@ -93,6 +95,10 @@ function FileCard({ item, index, label, sortable, pdf, acceptKinds, busy, onRemo
   if (pdf?.status === "ready") {
     meta.push(plural(pdf.pages, "page"));
   }
+  // An Office document: what the engine found in it - its slides, its cells, the pixels of its pictures.
+  if (item.document?.holds) {
+    meta.push(item.document.holds);
+  }
 
   return (
     <li
@@ -123,7 +129,7 @@ function FileCard({ item, index, label, sortable, pdf, acceptKinds, busy, onRemo
         ref={replaceInput}
         type="file"
         className="hidden"
-        accept={acceptAttribute(acceptKinds)}
+        accept={acceptAttribute(acceptKinds, onDevice)}
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) {
@@ -136,7 +142,15 @@ function FileCard({ item, index, label, sortable, pdf, acceptKinds, busy, onRemo
       <p className="mt-2.5 truncate text-sm font-medium text-slate-900" title={item.name}>
         {item.name}
       </p>
-      <p className="text-xs text-slate-500">{meta.join(" · ")}</p>
+      <p className="text-xs text-slate-500" data-testid="file-meta">
+        {meta.join(" · ")}
+      </p>
+      {item.document?.caution ? (
+        // Said in full beside the button; here it marks the document it is about.
+        <p className="mt-1 text-xs font-medium text-amber-700" title={item.document.caution} data-testid="file-caution">
+          Shapes or text boxes: may come out differently
+        </p>
+      ) : null}
       <div className="mt-2 min-h-5">
         {item.status === "uploading" ? (
           item.local ? (
@@ -171,6 +185,8 @@ interface FilesViewProps {
   uploads: Uploads;
   pdfStates: PdfStates;
   acceptKinds: FileKind[];
+  /** The files stay on this device: what is taken of a kind is what the tool itself reads. */
+  onDevice?: boolean;
   sortable: boolean;
   maxFiles: number;
   busy: boolean;
@@ -179,7 +195,7 @@ interface FilesViewProps {
   onUnlock: (item: UploadItem) => void;
 }
 
-export function FilesView({ uploads, pdfStates, acceptKinds, sortable, maxFiles, busy, labels, onPreview, onUnlock }: FilesViewProps) {
+export function FilesView({ uploads, pdfStates, acceptKinds, onDevice = false, sortable, maxFiles, busy, labels, onPreview, onUnlock }: FilesViewProps) {
   const addInput = useRef<HTMLInputElement>(null);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -217,6 +233,7 @@ export function FilesView({ uploads, pdfStates, acceptKinds, sortable, maxFiles,
                 sortable={sortable && uploads.items.length > 1}
                 pdf={pdfStates[item.localId]}
                 acceptKinds={acceptKinds}
+                onDevice={onDevice}
                 busy={busy}
                 onRemove={() => uploads.remove(item.localId)}
                 onReplace={(file) => uploads.replace(item.localId, file)}
@@ -244,7 +261,7 @@ export function FilesView({ uploads, pdfStates, acceptKinds, sortable, maxFiles,
         type="file"
         className="hidden"
         multiple
-        accept={acceptAttribute(acceptKinds)}
+        accept={acceptAttribute(acceptKinds, onDevice)}
         onChange={(event) => {
           const files = [...(event.target.files ?? [])];
           if (files.length) {

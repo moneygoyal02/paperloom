@@ -10,7 +10,7 @@ import { test } from "node:test";
 
 import { PROJECT_ROOT } from "./node-host";
 
-function scenario(name: string): { code: string; detail: Record<string, unknown>; fatal: boolean; after?: string } {
+function scenario(name: string): { code: string; message?: string; detail: Record<string, unknown>; fatal: boolean; after?: string; loaded?: string[] } {
   const completed = spawnSync(process.execPath, ["--import", "tsx", join(PROJECT_ROOT, "tests", "engine", "failure-scenario.ts"), name], { cwd: PROJECT_ROOT, encoding: "utf8" });
   const line = completed.stdout.trim().split("\n").pop() ?? "";
   assert.ok(line.startsWith("{"), `the scenario "${name}" printed no result: ${completed.stdout}\n${completed.stderr}`);
@@ -63,4 +63,40 @@ test("a file that can no longer be read is an answer, and the engine goes on", (
   assert.equal(result.code, "FILE_UNREADABLE");
   assert.equal(result.fatal, false);
   assert.equal(result.after, "OK");
+});
+
+// --------------------------------------------------------------------------- the Office module
+
+test("the Office module holds no more than it is allowed, and the task ends as OUT_OF_MEMORY of that document", () => {
+  const result = scenario("office-limit");
+  assert.equal(result.code, "OUT_OF_MEMORY");
+  assert.equal(result.fatal, true, "a module that stopped is not used again");
+  assert.equal(result.detail.refusedBy, "engine limit");
+  assert.equal(result.detail.limit, 12 * 1024 * 1024);
+  assert.ok((result.detail.used as number) <= 12 * 1024 * 1024, "the module never held more than its limit");
+  // The visitor is told which document it was.
+  assert.equal(result.detail.file, "word-fonts.docx");
+  assert.match(result.message ?? "", /^“word-fonts\.docx”: This task needs more memory than it was given on this device\./);
+  // With room for it the same document is converted.
+  assert.equal(scenario("office-limit-large-enough").code, "OK");
+});
+
+test("a document the converter stops on ends the task with what can be said of that document, and its reason", () => {
+  const result = scenario("office-defect");
+  assert.equal(result.code, "CONVERSION_FAILED");
+  assert.equal(result.fatal, true, "a module that stopped is not used again");
+  assert.equal(result.detail.file, "broken.xlsx");
+  assert.match(result.message ?? "", /^“broken\.xlsx” could not be converted: the converter stopped on something in this document\./);
+  // What the module said before it stopped is kept for whoever looks into it.
+  assert.match(String(result.detail.panic), /workbook\.rs/);
+});
+
+test("a damaged document is an answer given before the module is fetched, and the next document is converted", () => {
+  const result = scenario("office-damaged");
+  assert.equal(result.code, "CORRUPT_FILE");
+  assert.equal(result.fatal, false);
+  assert.equal(result.detail.part, "word/document.xml");
+  assert.equal(result.after, "OK");
+  // The module was fetched for the document after it, not for the damaged one.
+  assert.deepEqual(result.loaded, ["brotli", "helper:office", "helper:office-fonts"]);
 });

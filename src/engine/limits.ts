@@ -12,7 +12,8 @@
  * docs/11-phase-2b-verification.md, docs/13-phase-3a-verification.md,
  * docs/14-phase-3b-verification.md, docs/15-phase-3c-verification.md).
  */
-import { EDITOR_TOOLS, isSwitchedOn, needsPages, type EngineTool } from "./protocol";
+import type { PackageKind } from "./package";
+import { EDITOR_TOOLS, isOfficeTool, isSwitchedOn, needsPages, type EngineTool } from "./protocol";
 
 const MB = 1024 * 1024;
 
@@ -235,6 +236,107 @@ const ARRANGED_FOR_WEB = { perLargest: 3.5, fixedBytes: 24 * MB };
  */
 const SCANNED_PAGE_BYTES = 48 * MB + 120 * MB;
 
+/**
+ * What a conversion of an Office document takes. It has little to do with the size of the
+ * file, and much with what the file holds. Measured with the module that ships
+ * (docs/18-phase-4a-verification.md, "Memory"; `scripts/experiments/office-memory.mjs` repeats
+ * it), on documents written for their size:
+ *
+ * - a sheet took 36 to 38 kB for every cell - 1,000 rows of eight cells, 64 kB as a file, 302 MB;
+ * - a slide of plain text 6.1 to 6.6 MB;
+ * - a table in a Word document 77 kB a cell, plain text 0.4 MB a page (120 to 290 bytes for
+ *   every byte of the document's text parts) - and a table of text whose 363 fields hold
+ *   1.4 MB of words took 300 MB: its text counts like that of a Word document;
+ * - a picture 7 to 9 bytes for every pixel, whatever its file size: it is unpacked to be drawn;
+ *
+ * and on 58 documents Microsoft ships with Office, which showed what those do not have: the
+ * smallest document takes 8 MB, a sheet of a few cells about as much again, and a shadow or a
+ * soft edge on a slide is drawn as a picture of its own - an album of seven slides with eleven
+ * of them took 199 MB. Those documents took between a third and nearly three times what is
+ * estimated for them here; the estimate is a guide, and the module's own limit is the guard.
+ *
+ * The numbers below are the measured ones, rounded up. They are what the memory of the module
+ * grew by, which is what a device gives; the most the module held at once was 3 to 7 percent
+ * less - what lies unused between the blocks it holds.
+ */
+export const OFFICE_MEMORY = {
+  /**
+   * What is taken before the first document, and stays: the memory the module starts with and
+   * its fonts (34 MB), the module itself as the browser holds and has compiled it (46 MB as it
+   * arrives unpacked, and its code), and the decoder that unpacked it (14 MB).
+   */
+  fixedBytes: 160 * MB,
+  /** Of that, what the module's own allocator never sees - and so what its limit is lowered by. */
+  outsideBytes: 120 * MB,
+  /** Any document, however small: its styles, its theme, one page. */
+  documentBytes: 12 * MB,
+  slideBytes: 6.5 * MB,
+  /** A shadow, a soft edge, a glow or a reflection on a slide. */
+  effectBytes: 4 * MB,
+  sheetBytes: 8 * MB,
+  sheetCellBytes: 40_000,
+  tableCellBytes: 80_000,
+  textFactor: 130,
+  pixelBytes: 10,
+  /** A picture whose size could not be read - a drawing in an old format, say: this much for every byte of it. */
+  otherPictureFactor: 30,
+  /** The file as the worker holds it and as the converter holds it, and the PDF likewise. */
+  fileFactor: 3,
+} as const;
+
+/** What the archive of an Office document holds, as far as its conversion depends on it (package.ts). */
+export interface DocumentContent {
+  slides: number;
+  sheets: number;
+  effects: number;
+  cells: number;
+  textBytes: number;
+  picturePixels: number;
+  otherPictureBytes: number;
+}
+
+/** The memory the conversion of a document needs, from what its archive holds. */
+export function officeBytes(kind: PackageKind, content: DocumentContent, fileBytes: number): number {
+  const cells = content.cells * (kind === "docx" ? OFFICE_MEMORY.tableCellBytes : OFFICE_MEMORY.sheetCellBytes);
+  // The text of any document is laid out letter by letter: a table of long texts takes what a
+  // Word document of the same text takes, on top of what its cells take.
+  const text = content.textBytes * OFFICE_MEMORY.textFactor;
+  const pictures = content.picturePixels * OFFICE_MEMORY.pixelBytes + content.otherPictureBytes * OFFICE_MEMORY.otherPictureFactor;
+  const parts = content.slides * OFFICE_MEMORY.slideBytes + content.effects * OFFICE_MEMORY.effectBytes + content.sheets * OFFICE_MEMORY.sheetBytes;
+  return Math.ceil(OFFICE_MEMORY.fixedBytes + OFFICE_MEMORY.documentBytes + parts + cells + text + pictures + fileBytes * OFFICE_MEMORY.fileFactor);
+}
+
+/** A number as a promise: rounded down to its first two digits. */
+function atLeast(value: number): number {
+  if (!(value >= 100)) {
+    return Math.max(0, Math.floor(value));
+  }
+  const step = 10 ** (Math.floor(Math.log10(value)) - 1);
+  return Math.floor(value / step) * step;
+}
+
+/**
+ * What a device with this budget can take of each thing alone - for the sentence on the page.
+ * A document holds several of them, and each takes its share: the sentence says what is
+ * possible at most, and the estimate of a document that was looked into decides.
+ */
+export function officeCapacity(budgetBytes: number): { slides: number; sheetCells: number; tableCells: number; megapixels: number } {
+  const room = Math.max(0, budgetBytes - OFFICE_MEMORY.fixedBytes - OFFICE_MEMORY.documentBytes);
+  return {
+    slides: atLeast(room / OFFICE_MEMORY.slideBytes),
+    sheetCells: atLeast((room - OFFICE_MEMORY.sheetBytes) / OFFICE_MEMORY.sheetCellBytes),
+    tableCells: atLeast(room / OFFICE_MEMORY.tableCellBytes),
+    megapixels: atLeast(room / OFFICE_MEMORY.pixelBytes / 1_000_000),
+  };
+}
+
+/**
+ * An Office document whose content is not known yet: what is fixed, and the file three times.
+ * It says little - the content decides -, so the page asks what a document holds as soon as it
+ * is chosen (`JobFacts.documents`), and the worker looks again before it converts.
+ */
+const OFFICE_DOCUMENT: MemoryModel = { perTotal: 0, perLargest: OFFICE_MEMORY.fileFactor, fixedBytes: OFFICE_MEMORY.fixedBytes };
+
 export const MEMORY_MODELS: Record<EngineTool, MemoryModel> = {
   "merge-pdf": ALL_FILES_TOGETHER,
   "organize-pdf": ALL_FILES_TOGETHER,
@@ -272,7 +374,12 @@ export const MEMORY_MODELS: Record<EngineTool, MemoryModel> = {
   "optimize-pdf": ONE_FILE_LOOKED_AT_AND_CHANGED,
   "compare-pdf": TWO_FILES_COMPARED,
   "redact-pdf": ONE_FILE_REDACTED,
+  "word-to-pdf": OFFICE_DOCUMENT,
+  "excel-to-pdf": OFFICE_DOCUMENT,
+  "powerpoint-to-pdf": OFFICE_DOCUMENT,
   "find-text": ONE_FILE_LOOKED_AT,
+  // The file is read whole, and its parts are unpacked a piece at a time.
+  "describe-document": { perTotal: 0, perLargest: 1.25, fixedBytes: 4 * MB },
   "describe-pdf": { perTotal: 0, perLargest: 2.5, fixedBytes: 4 * MB },
   "document-info": { perTotal: 0, perLargest: 2.5, fixedBytes: 4 * MB },
   "form-fields": { perTotal: 0, perLargest: 2.5, fixedBytes: 4 * MB },
@@ -320,6 +427,12 @@ export interface JobFacts {
   pages?: number;
   /** The pictures the job places on pages or uses as a watermark. */
   pictures?: PictureFact[];
+  /**
+   * For the tools that convert Office documents: what each document that was looked into
+   * needs, in bytes (the answer to the question "describe-document"). A document that was not
+   * looked into yet is missing here, and counts by the size of its file.
+   */
+  documents?: number[];
 }
 
 /**
@@ -503,7 +616,14 @@ export function estimatePeakBytes(tool: EngineTool, fileSizes: number[], options
   const { perTotal, perLargest, fixedBytes } = memoryModel(tool, options);
   const total = fileSizes.reduce((sum, size) => sum + size, 0);
   const largest = Math.max(0, ...fileSizes);
-  return Math.ceil(total * perTotal + largest * perLargest) + fixedBytes + besidesTheFiles(tool, options, facts);
+  const bySize = Math.ceil(total * perTotal + largest * perLargest) + fixedBytes + besidesTheFiles(tool, options, facts);
+  if (isOfficeTool(tool) && facts.documents?.length) {
+    // One document at a time, in a module whose memory is used again for the next: the task
+    // takes what its most demanding document takes. A document nothing is known of yet counts
+    // by its size - never less than that.
+    return Math.max(bySize, ...facts.documents);
+  }
+  return bySize;
 }
 
 export type Verdict = "run" | "warn" | "refuse";

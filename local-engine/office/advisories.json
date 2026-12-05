@@ -1,0 +1,98 @@
+{
+  "about": "What the database of known faults (osv.dev, with the RustSec advisories) says of the packages of the Office module, looked at one by one (scripts/check-engine-advisories.mjs). The module is the work of other authors - a converter and a typesetter with some 350 packages - and a fault in one of them is mended where they mend it: until then it is written down here, with what it means in this application. `decision` is \"accepted\" where `here` says why the finding does not touch what a visitor can reach, and `decided` says who looked. The owner can set a decision to \"open\": the check fails for a finding whose decision is open, and for one that is not listed here at all.",
+  "looked": "2026-12-05",
+  "assessed": [
+    {
+      "id": "RUSTSEC-2026-0194",
+      "package": "quick-xml",
+      "version": "0.38.4",
+      "kind": "vulnerability",
+      "fixedIn": "0.41.0",
+      "what": "A start tag with very many attributes takes time that grows with the square of their number (80,000 attributes: about six seconds; 800,000: about ten minutes).",
+      "here": "quick-xml 0.38.4 is in the module through one package only: citationberg 0.7.0, with which the typesetter reads citation styles when a text has a bibliography. The converter never writes a bibliography, so this copy of the reader is given nothing at all - and never a document of a visitor. What reads documents (office2pdf 0.11.1, office2pdf-docx-rs 0.2.0, office2pdf-umya-spreadsheet 0.2.0) uses quick-xml 0.41.0, in which the fault is mended (local-engine/office/Cargo.lock).",
+      "decision": "accepted",
+      "decided": "the assessment of 2026-12-05, reported to the owner with phase 4a"
+    },
+    {
+      "id": "RUSTSEC-2026-0195",
+      "package": "quick-xml",
+      "version": "0.38.4",
+      "kind": "vulnerability",
+      "fixedIn": "0.41.0",
+      "what": "A start tag with very many namespace declarations makes the reader that resolves namespaces hold about three times the size of the tag.",
+      "here": "quick-xml 0.38.4 is in the module through one package only: citationberg 0.7.0, with which the typesetter reads citation styles when a text has a bibliography. The converter never writes a bibliography, so this copy of the reader is given nothing at all - and never a document of a visitor. What reads documents (office2pdf 0.11.1, office2pdf-docx-rs 0.2.0, office2pdf-umya-spreadsheet 0.2.0) uses quick-xml 0.41.0, in which the fault is mended (local-engine/office/Cargo.lock).",
+      "decision": "accepted",
+      "decided": "the assessment of 2026-12-05, reported to the owner with phase 4a"
+    },
+    {
+      "id": "RUSTSEC-2025-0141",
+      "package": "bincode",
+      "version": "1.3.3",
+      "kind": "unmaintained",
+      "what": "The package is no longer maintained.",
+      "here": "Compiled into the module with the typesetter (it reads the tables the typesetter ships with itself, not documents). No fault is known.",
+      "decision": "accepted",
+      "decided": "the assessment of 2026-12-05, reported to the owner with phase 4a"
+    },
+    {
+      "id": "RUSTSEC-2026-0543",
+      "package": "chrono",
+      "version": "0.4.45",
+      "kind": "unmaintained",
+      "what": "The package is no longer maintained.",
+      "here": "Compiled into the module: dates of cells and of document properties. No fault is known.",
+      "decision": "accepted",
+      "decided": "the assessment of 2026-12-05, reported to the owner with phase 4a"
+    },
+    {
+      "id": "RUSTSEC-2024-0436",
+      "package": "paste",
+      "version": "1.0.15",
+      "kind": "unmaintained",
+      "what": "The package is no longer maintained.",
+      "here": "Runs while the module is built (a macro); nothing of it is in the module.",
+      "decision": "accepted",
+      "decided": "the assessment of 2026-12-05, reported to the owner with phase 4a"
+    },
+    {
+      "id": "RUSTSEC-2026-0206",
+      "package": "rustybuzz",
+      "version": "0.20.1",
+      "kind": "unmaintained",
+      "what": "The package is no longer maintained.",
+      "here": "Compiled into the module with the typesetter: it shapes text with the fonts of this application. No fault is known.",
+      "decision": "accepted",
+      "decided": "the assessment of 2026-12-05, reported to the owner with phase 4a"
+    },
+    {
+      "id": "RUSTSEC-2026-0192",
+      "package": "ttf-parser",
+      "version": "0.25.1",
+      "kind": "unmaintained",
+      "what": "The package is no longer maintained.",
+      "here": "Compiled into the module with the typesetter: it reads the fonts of this application, and a font a document embeds. No fault is known.",
+      "decision": "accepted",
+      "decided": "the assessment of 2026-12-05, reported to the owner with phase 4a"
+    },
+    {
+      "id": "RUSTSEC-2024-0449",
+      "package": "unsafe-libyaml",
+      "version": "0.2.11",
+      "kind": "unmaintained",
+      "what": "The package is no longer maintained.",
+      "here": "Compiled into the module with the typesetter, which reads its own tables with it, not documents. No fault is known.",
+      "decision": "accepted",
+      "decided": "the assessment of 2026-12-05, reported to the owner with phase 4a"
+    },
+    {
+      "id": "RUSTSEC-2024-0320",
+      "package": "yaml-rust",
+      "version": "0.4.5",
+      "kind": "unmaintained",
+      "what": "The package is no longer maintained.",
+      "here": "Compiled into the module with the typesetter, which reads its own tables with it, not documents. No fault is known.",
+      "decision": "accepted",
+      "decided": "the assessment of 2026-12-05, reported to the owner with phase 4a"
+    }
+  ]
+}

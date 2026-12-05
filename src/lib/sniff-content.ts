@@ -1,8 +1,10 @@
 /**
  * What a file really is, judged by its first bytes - for the tools that work in the browser,
  * where no server looks at an upload. The rules are those of the server (src/server/sniff.ts)
- * for the three kinds of file the local tools take: PDF files, pictures and plain text - with
- * one difference for text, which is said where it is made.
+ * for the kinds of file the local tools take: PDF files, pictures, plain text - with one
+ * difference for text, which is said where it is made - and Office documents, of which the
+ * first bytes say only that the file is packed the way such documents are; what is in the
+ * package is asked of the engine right after (src/engine/office.ts).
  */
 import type { FileKind } from "./file-kinds";
 
@@ -38,11 +40,23 @@ export function sniffHead(head: Uint8Array, candidates: FileKind[]): FileKind | 
   if (isImage) {
     return allows("image") ? "image" : null;
   }
+  // An Office document is a ZIP archive - or, written before 2007 or under a password, a file
+  // in the older container. Which of them it is, and whether the tool can read it, the first
+  // bytes do not say: the file is let through here, and the engine looks into it and answers
+  // in the words the visitor needs (an older format, a password, another kind of document).
+  const office = candidates.find((kind) => kind === "word" || kind === "excel" || kind === "powerpoint");
+  if (office && (startsWith(0x50, 0x4b, 0x03, 0x04) || startsWith(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1))) {
+    return office;
+  }
   // A document of an office program is not plain text, whatever its name says: those that are
   // packed (ZIP, the older container) hold bytes no text has; the one that is written out as
   // text announces itself.
   if (text(head, 0, 5) === "{\\rtf") {
     return null;
+  }
+  // A table written as text (.csv) is what Excel to PDF takes besides workbooks.
+  if (office === "excel" && looksLikeText(head)) {
+    return "excel";
   }
   // Text that holds the tags of a web page is still text here: TXT to PDF prints it as it
   // stands. (The server turns such a file away, because there it could have been meant for the

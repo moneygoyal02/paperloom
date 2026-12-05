@@ -281,8 +281,18 @@ const helperFile = (name: EngineHelperName): string => ENGINE_MANIFEST.helpers[n
  * where it cannot run the other -, so the plain build stands for "tesseract" here.
  */
 function helpersAmong(files: string[]): string[] {
-  return [...new Set(HELPER_NAMES.filter((name) => files.includes(helperFile(name))).map((name) => (name === "tesseract-plain" ? "tesseract" : name)))];
+  return [...new Set([...HELPER_NAMES.filter((name) => files.includes(helperFile(name))).map((name) => (name === "tesseract-plain" ? "tesseract" : name)), ...files.flatMap((file) => OFFICE_FILES[file] ?? [])])];
 }
+
+/**
+ * The two files of the Office module, under the names the cases give them: the converter and
+ * its fonts. Only a task of the three tools that convert Office documents fetches them - a case
+ * of any other tool that did would be told so, like one that fetched qpdf without need.
+ */
+const OFFICE_FILES: Record<string, string[]> = {
+  [ENGINE_MANIFEST.office.module.file]: ["office"],
+  [ENGINE_MANIFEST.office.fonts.file]: ["office-fonts"],
+};
 
 /**
  * The same for the helpers a case names: it has to end with all of them there and must not have
@@ -610,7 +620,7 @@ const loading: SectionRun = async (context, record) => {
 };
 
 /** What a case that gives files has to give. */
-const promise = (entry: CheckCase): string => (entry.pictures ? "the pictures of the reference" : "identical to the native engine");
+const promise = (entry: CheckCase): string => (entry.pictures ? "the pictures of the reference" : entry.office ? "the files of the Office module" : "identical to the native engine");
 
 const results: SectionRun = async (context, record) => {
   const cases = context.samples.manifest.cases;

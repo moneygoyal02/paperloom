@@ -1,6 +1,8 @@
 // Asks the OSV database (osv.dev, which includes the RustSec advisories) whether any Rust package
-// of the engine, in the exact version of local-engine/Cargo.lock, has a known vulnerability - and
-// the same for the two npm packages the helpers from other authors are taken from
+// of the engine, in the exact version of local-engine/Cargo.lock, has a known vulnerability - the
+// same for the packages of the Office module (local-engine/office/Cargo.lock, a workspace of its
+// own, with the two crates that are built from their published source with corrections of ours),
+// and for the two npm packages the helpers from other authors are taken from
 // (scripts/engine-helpers.mjs).
 //
 //   npm run check:advisories
@@ -22,15 +24,34 @@ import { fileURLToPath } from "node:url";
 import { HELPER_PACKAGES } from "./engine-helpers.mjs";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-const lock = readFileSync(join(projectRoot, "local-engine", "Cargo.lock"), "utf8");
 
-const packages = [];
-for (const block of lock.split("[[package]]").slice(1)) {
-  const name = /^name = "([^"]+)"/m.exec(block)?.[1];
-  const version = /^version = "([^"]+)"/m.exec(block)?.[1];
-  // Packages without a source are this project's own.
-  if (name && version && /^source = /m.test(block)) {
-    packages.push({ name, version, ecosystem: "crates.io" });
+/** The packages of other authors a lock file names, each in its exact version. */
+function lockedPackages(...path) {
+  const found = [];
+  for (const block of readFileSync(join(projectRoot, ...path), "utf8").split("[[package]]").slice(1)) {
+    const name = /^name = "([^"]+)"/m.exec(block)?.[1];
+    const version = /^version = "([^"]+)"/m.exec(block)?.[1];
+    // Packages without a source are this project's own.
+    if (name && version && /^source = /m.test(block)) {
+      found.push({ name, version, ecosystem: "crates.io" });
+    }
+  }
+  return found;
+}
+
+const packages = lockedPackages("local-engine", "Cargo.lock");
+const enginePackages = packages.length;
+// The Office module: every package its lock file names - more than is compiled into the module,
+// which is the safe side - and the two crates that are built with corrections. Cargo sees those
+// two as folders of the workspace, without a source; they are packages of other authors all the same.
+const corrected = Object.entries(JSON.parse(readFileSync(join(projectRoot, "local-engine", "office", "patches", "patches.json"), "utf8")).crates).map(([name, crate]) => ({
+  name,
+  version: crate.version,
+  ecosystem: "crates.io",
+}));
+for (const entry of [...lockedPackages("local-engine", "office", "Cargo.lock"), ...corrected]) {
+  if (!packages.some((known) => known.name === entry.name && known.version === entry.version)) {
+    packages.push(entry);
   }
 }
 const rustPackages = packages.length;
@@ -68,17 +89,39 @@ for (const finding of findings) {
   }
 }
 
+// What was looked at already: local-engine/office/advisories.json says of every finding in the
+// packages of the Office module what it means here, and whether the owner has accepted it. A
+// finding that is not listed there fails the check, and so does one whose decision is open.
+const assessed = JSON.parse(readFileSync(join(projectRoot, "local-engine", "office", "advisories.json"), "utf8")).assessed;
+for (const finding of findings) {
+  const entry = assessed.find((candidate) => candidate.id === finding.id && candidate.package === finding.package && candidate.version === finding.version);
+  finding.decision = entry ? entry.decision : "not looked at";
+}
+const failing = findings.filter((finding) => finding.decision !== "accepted");
+const stale = assessed.filter((entry) => !findings.some((finding) => finding.id === entry.id && finding.package === entry.package && finding.version === entry.version));
+
 console.log(
-  `[check:advisories] ${rustPackages} packages of local-engine/Cargo.lock and the ${packages.length - rustPackages} npm packages of the helpers checked against osv.dev: ${findings.length === 0 ? "no known vulnerability, no notice" : `${findings.length} findings`}`,
+  `[check:advisories] ${enginePackages} packages of local-engine/Cargo.lock, ${rustPackages - enginePackages} more of local-engine/office/Cargo.lock and the ${packages.length - rustPackages} npm packages of the helpers checked against osv.dev: ${findings.length === 0 ? "no known vulnerability, no notice" : `${findings.length} findings, ${findings.length - failing.length} of them accepted`}`,
 );
 for (const finding of findings) {
-  console.error(`[check:advisories] ${finding.package} ${finding.version}: ${finding.id}, ${finding.kind}${finding.summary ? ` - ${finding.summary}` : ""} (https://osv.dev/vulnerability/${finding.id})`);
+  const line = `[check:advisories] ${finding.package} ${finding.version}: ${finding.id}, ${finding.kind}, ${finding.decision}${finding.summary ? ` - ${finding.summary}` : ""} (https://osv.dev/vulnerability/${finding.id})`;
+  if (finding.decision === "accepted") {
+    console.log(line);
+  } else {
+    console.error(line);
+  }
+}
+if (failing.some((finding) => finding.decision === "open")) {
+  console.error("[check:advisories] the findings marked open are written down in local-engine/office/advisories.json with what they mean here, and await the owner's decision.");
+}
+for (const entry of stale) {
+  console.log(`[check:advisories] ${entry.package} ${entry.version}: ${entry.id} is listed in local-engine/office/advisories.json and no longer found - take it off the list.`);
 }
 const target = process.argv.indexOf("--write");
 if (target > 0 && process.argv[target + 1]) {
   writeFileSync(
     join(projectRoot, process.argv[target + 1]),
-    `${JSON.stringify({ checked: new Date().toISOString(), database: "https://api.osv.dev (includes the RustSec advisory database)", packages: rustPackages, helperPackages: packages.slice(rustPackages).map((entry) => `${entry.name} ${entry.version}`), findings }, null, 2)}\n`,
+    `${JSON.stringify({ checked: new Date().toISOString(), database: "https://api.osv.dev (includes the RustSec advisory database)", packages: enginePackages, officePackages: rustPackages - enginePackages, helperPackages: packages.slice(rustPackages).map((entry) => `${entry.name} ${entry.version}`), findings }, null, 2)}\n`,
   );
 }
-process.exit(findings.length > 0 ? 1 : 0);
+process.exit(failing.length > 0 ? 1 : 0);

@@ -1,7 +1,7 @@
 /**
- * Where each tool runs (docs/09-phase-2-plan.md, section 3.3, and docs/12-phase-3-plan.md): the
- * registry says it in one place, a static build can only hold local tools, and three tools never
- * become local.
+ * Where each tool runs (docs/09-phase-2-plan.md, section 3.3, docs/12-phase-3-plan.md and
+ * docs/17-phase-4-plan.md): the registry says it in one place, a static build can only hold
+ * local tools, and three tools never become local.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { ENGINE_MANIFEST } from "../../src/engine/generated/manifest";
 import { ocrLanguageNames, ocrLanguageOf, ocrLanguages } from "../../src/engine/languages";
 import { MEMORY_MODELS } from "../../src/engine/limits";
-import { EDITOR_TOOLS, EngineError, engineKindOf, ENGINE_QUESTIONS, ENGINE_TOOLS, LOCAL_TOOLS as ENGINE_LOCAL_TOOLS, needsPages } from "../../src/engine/protocol";
+import { EDITOR_TOOLS, EngineError, engineKindOf, ENGINE_QUESTIONS, ENGINE_TOOLS, LOCAL_TOOLS as ENGINE_LOCAL_TOOLS, needsPages, OFFICE_TOOLS as ENGINE_OFFICE_TOOLS } from "../../src/engine/protocol";
 import { ALL_TOOLS, LOCAL_TOOLS, NEVER_LOCAL_TOOLS, registryProblems, staticBuildProblems, TOOLS } from "../../src/lib/tools/registry";
 
 /** The 16 tools of phase 2, in the order of the plan. They are local since step 2b. */
@@ -43,7 +43,10 @@ const STEP_3B = [...EDITORS, "fill-pdf-forms", "flatten-pdf"];
 const STEP_3C_SEEING = ["pdf-to-html", "compress-pdf", "optimize-pdf", "compare-pdf", "redact-pdf"];
 const STEP_3C = ["txt-to-pdf", ...STEP_3C_SEEING];
 
-const LOCAL_NOW = [...PHASE_2, ...STEP_3A, ...STEP_3B, ...STEP_3C];
+/** The tools of step 4a: Office documents, converted by a module of their own. */
+const STEP_4A = ["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf"];
+
+const LOCAL_NOW = [...PHASE_2, ...STEP_3A, ...STEP_3B, ...STEP_3C, ...STEP_4A];
 
 /** The kinds of element an editor places, and whether one has to see the page: to read its text, or to take something out of it. */
 const ELEMENT_KINDS: Array<[string, boolean]> = [
@@ -85,21 +88,28 @@ test("PDF to Word, PDF to Excel and PDF to PDF/A never become local", () => {
   assert.equal(ALL_TOOLS.filter((tool) => !tool.neverLocal).length, 43);
 });
 
-test("step 3c adds six tools to the 29 before it: 35 are local, the other 11 still use the server", () => {
-  assert.equal(LOCAL_NOW.length, 35);
-  assert.equal(new Set(LOCAL_NOW).size, 35);
+test("step 4a adds three tools to the 35 before it: 38 are local, the other 8 still use the server", () => {
+  assert.equal(LOCAL_NOW.length, 38);
+  assert.equal(new Set(LOCAL_NOW).size, 38);
   assert.deepEqual([...LOCAL_TOOLS].sort(), [...LOCAL_NOW].sort());
   assert.equal(TOOLS.length, 46, "the tests run as a build with a server");
   assert.deepEqual(
     TOOLS.filter((tool) => tool.execution === "local").map((tool) => tool.slug).sort(),
     [...LOCAL_NOW].sort(),
   );
-  assert.equal(TOOLS.filter((tool) => tool.execution === "server").length, 11);
-  // What still uses the server: the conversions that need an office program or a browser, the
-  // two tools that need a certificate or a helper of their own, and the three that never move.
+  assert.equal(TOOLS.filter((tool) => tool.execution === "server").length, 8);
+  // What still uses the server: the five tools of the rest of phase 4 - two conversions that need
+  // a reader of their own or the browser's print dialog, pages as slides, a certificate, and a
+  // tool of its own for what Optimize PDF already does - and the three that never move.
   assert.deepEqual(
     TOOLS.filter((tool) => tool.execution === "server").map((tool) => tool.slug).sort(),
-    ["epub-to-pdf", "excel-to-pdf", "html-to-pdf", "linearize-pdf", "pdf-to-excel", "pdf-to-pdfa", "pdf-to-powerpoint", "pdf-to-word", "powerpoint-to-pdf", "sign-pdf", "word-to-pdf"],
+    ["epub-to-pdf", "html-to-pdf", "linearize-pdf", "pdf-to-excel", "pdf-to-pdfa", "pdf-to-powerpoint", "pdf-to-word", "sign-pdf"],
+  );
+  // The three kinds of Office document are converted on the device, each by its own tool.
+  assert.deepEqual([...ENGINE_OFFICE_TOOLS].sort(), [...STEP_4A].sort());
+  assert.deepEqual(
+    ALL_TOOLS.filter((tool) => tool.accepts.some((kind) => kind === "word" || kind === "excel" || kind === "powerpoint")).map((tool) => tool.slug).sort(),
+    [...STEP_4A].sort(),
   );
   // The whole category "Edit PDF" is local.
   const editing = ALL_TOOLS.filter((tool) => tool.category === "edit").map((tool) => tool.slug);
@@ -223,12 +233,12 @@ test("trimming white margins automatically is local since step 3a", () => {
 test("a static build refuses a tool that needs the server, and the three tools in any case", () => {
   assert.deepEqual(staticBuildProblems([]), []);
   assert.deepEqual(staticBuildProblems([{ slug: "merge-pdf", execution: "local", neverLocal: false }]), []);
-  assert.deepEqual(staticBuildProblems([{ slug: "word-to-pdf", execution: "server", neverLocal: false }]), ["word-to-pdf still needs the server and must not be in a static build."]);
+  assert.deepEqual(staticBuildProblems([{ slug: "epub-to-pdf", execution: "server", neverLocal: false }]), ["epub-to-pdf still needs the server and must not be in a static build."]);
   // Even if someone marked one of the three as local by mistake.
   assert.deepEqual(staticBuildProblems([{ slug: "pdf-to-word", execution: "local", neverLocal: true }]), ["pdf-to-word never becomes local and must not be in a static build."]);
   // What a static build is given - the local tools - is fine; all 46 would not be.
   assert.deepEqual(staticBuildProblems(ALL_TOOLS.filter((tool) => tool.execution === "local")), []);
-  assert.equal(staticBuildProblems(ALL_TOOLS).length, 11);
+  assert.equal(staticBuildProblems(ALL_TOOLS).length, 8);
   assert.equal(staticBuildProblems(ALL_TOOLS).filter((problem) => problem.includes("never becomes local")).length, 3);
 });
 

@@ -172,6 +172,12 @@ export interface ToolDefinition {
   steps: [string, string, string];
   faq: ToolFaq[];
   popular?: boolean;
+  /**
+   * What a visitor has to know before the tool is used - what it reads, what it does not do,
+   * where its result can differ - said on the page itself, under the tool, and not left to the
+   * questions further down.
+   */
+  notes?: string[];
   /** Tools worth offering as a next step on the result screen. */
   next?: string[];
   /**

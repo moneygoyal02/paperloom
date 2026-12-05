@@ -1,0 +1,159 @@
+{
+  "version": "paperloom-office 0.1.0 (office2pdf 0.11.1)",
+  "built": {
+    "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "wasmBindgen": "wasm-bindgen 0.2.130",
+    "target": "wasm32-unknown-unknown"
+  },
+  "module": {
+    "file": "office-35660587bd85bcaa.bin",
+    "bytes": 12780380,
+    "sha256": "35660587bd85bcaa15368f8288b2d1052f9b093f6f10e3e0e8d9e8c3ff17373a",
+    "integrity": "sha256-NWYFh72FvKoVNo+CiLLRBS+bCT9vEOPg6Nnow/8XNzo=",
+    "unpackedBytes": 46168646,
+    "unpackedSha256": "fd54ce884fa51706107d9b8b3bf56a4ef6a29f62bfa513b9702b97db9e3bc9f8",
+    "parts": [
+      {
+        "bytes": 3500451,
+        "unpackedBytes": 16777216
+      },
+      {
+        "bytes": 3832593,
+        "unpackedBytes": 16777216
+      },
+      {
+        "bytes": 5447336,
+        "unpackedBytes": 12614214
+      }
+    ]
+  },
+  "fonts": {
+    "file": "office-fonts-ccdf8343394dd679.bin",
+    "bytes": 2956978,
+    "sha256": "ccdf8343394dd679228a738dcba31364988974a9d339e49495914b62c301148e",
+    "integrity": "sha256-zN+DQzlN1nkiinONy6MTZJiJdKnTOeSUlZFLYsMBFI4=",
+    "unpackedBytes": 7367352,
+    "parts": [
+      {
+        "name": "Caladea-Bold.ttf",
+        "bytes": 23417,
+        "unpackedBytes": 58892,
+        "sha256": "74eda4fc5ffba0d8dc4aa76d41499f5ab76168d9ed6141c6417064c6244db9b6"
+      },
+      {
+        "name": "Caladea-BoldItalic.ttf",
+        "bytes": 24298,
+        "unpackedBytes": 61828,
+        "sha256": "f47a35ad6cd0efa9914d93f9d03c93e30c55da43674bccfabac73b3c0d522c01"
+      },
+      {
+        "name": "Caladea-Italic.ttf",
+        "bytes": 24767,
+        "unpackedBytes": 61860,
+        "sha256": "9c968bf60ba1e851cdfea77c71e3540c57792f77482dd241acc29d1425569c4e"
+      },
+      {
+        "name": "Caladea-Regular.ttf",
+        "bytes": 23876,
+        "unpackedBytes": 58964,
+        "sha256": "d2f6cad33f191e65b68bd74e6d4f7708080a41b32db635866109df3090265d91"
+      },
+      {
+        "name": "Carlito-Bold.ttf",
+        "bytes": 222139,
+        "unpackedBytes": 690516,
+        "sha256": "0f62ab34ad5d079a0a28fac01bcf7c7a724a4db4d6cb99cab9cabff382fbb80f"
+      },
+      {
+        "name": "Carlito-BoldItalic.ttf",
+        "bytes": 246437,
+        "unpackedBytes": 816716,
+        "sha256": "380764b6898d7b73ceae6384b2958b196d2a0428962ef3adf138d27947228666"
+      },
+      {
+        "name": "Carlito-Italic.ttf",
+        "bytes": 229167,
+        "unpackedBytes": 623416,
+        "sha256": "718a0663864d37a4868220a19b9668a5fe10a46197f6df367b4c2c30c04c026c"
+      },
+      {
+        "name": "Carlito-Regular.ttf",
+        "bytes": 213613,
+        "unpackedBytes": 635996,
+        "sha256": "b4ff23ba370cc95a3c349336b73f9c28514a1371210f89832efc85c4b1ea7131"
+      },
+      {
+        "name": "LiberationMono-Bold.ttf",
+        "bytes": 144696,
+        "unpackedBytes": 307996,
+        "sha256": "bd62a0672d0b9b6710b01df434c80ad54fa5f0835207eb7b17b7a761463067bb"
+      },
+      {
+        "name": "LiberationMono-BoldItalic.ttf",
+        "bytes": 139423,
+        "unpackedBytes": 284068,
+        "sha256": "79451f3c09fe25116098853b7a2ca6e2436220ccc11af022979adbcf195be130"
+      },
+      {
+        "name": "LiberationMono-Italic.ttf",
+        "bytes": 137044,
+        "unpackedBytes": 281536,
+        "sha256": "605c01c711b44480a7508d349dfbf3264e81fa43d69e61cfa7d10b86e764c4d1"
+      },
+      {
+        "name": "LiberationMono-Regular.ttf",
+        "bytes": 147255,
+        "unpackedBytes": 319508,
+        "sha256": "f2b83c763e8afd21709333370bed4774337fae82267937e2b5aea7e2fbd922c1"
+      },
+      {
+        "name": "LiberationSans-Bold.ttf",
+        "bytes": 170316,
+        "unpackedBytes": 414456,
+        "sha256": "788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173"
+      },
+      {
+        "name": "LiberationSans-BoldItalic.ttf",
+        "bytes": 174207,
+        "unpackedBytes": 408996,
+        "sha256": "698da70fc191cc5f33ad4d6d3fe830fe4624b898ea2e3169955928b7c491f1ee"
+      },
+      {
+        "name": "LiberationSans-Italic.ttf",
+        "bytes": 176566,
+        "unpackedBytes": 415816,
+        "sha256": "e5bae5c4cde31f22142753855f4f8fb86da6ff39955ed3c0a11248b0d16948b0"
+      },
+      {
+        "name": "LiberationSans-Regular.ttf",
+        "bytes": 169061,
+        "unpackedBytes": 410712,
+        "sha256": "76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8"
+      },
+      {
+        "name": "LiberationSerif-Bold.ttf",
+        "bytes": 166862,
+        "unpackedBytes": 370096,
+        "sha256": "d754ba427cfe0bca54ae052384baa8f842da5bd6550ad4da024ac441e7a7d5ce"
+      },
+      {
+        "name": "LiberationSerif-BoldItalic.ttf",
+        "bytes": 175277,
+        "unpackedBytes": 376772,
+        "sha256": "f17db8af71e24d2066b587546021d4f0b296be389512b658dec3c09affeb11a7"
+      },
+      {
+        "name": "LiberationSerif-Italic.ttf",
+        "bytes": 175187,
+        "unpackedBytes": 375632,
+        "sha256": "0e3dea9f8d613e006ccfa62201f33e265d19167bd0907725c3e145368b04fc2e"
+      },
+      {
+        "name": "LiberationSerif-Regular.ttf",
+        "bytes": 173370,
+        "unpackedBytes": 393576,
+        "sha256": "058ea80864aef09a23f45cbec2bb5400bc3dfbdea01c3f10538a21fcb497fb74"
+      }
+    ]
+  }
+}

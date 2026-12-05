@@ -20,6 +20,7 @@ import secrets
 import shutil
 import struct
 import sys
+import zipfile
 import zlib
 from pathlib import Path
 
@@ -48,6 +49,14 @@ SOURCES = {
     # the report in a second version (two words changed on page 2, a page added).
     "letter": "customer-letter.pdf",
     "reportV2": "report-v2.pdf",
+}
+# Office documents: written by scripts/office-check-samples.mjs for the check of the engine
+# (tests/engine/reference/files). With markers, a line of each is replaced by a random string.
+OFFICE_SOURCES = {
+    "word": ("word-looks.docx", "word/document.xml", "Words of the body under the first heading."),
+    # The first column is made wide enough for the marker: a cell beside one that holds something shows no more of its text than fits.
+    "workbook": ("excel-currencies.xlsx", "xl/worksheets/sheet1.xml", "Amount 1", ('<col min="1" max="1" width="12.7109375"', '<col min="1" max="1" width="24.7109375"')),
+    "slides": ("ppt-master-hidden.pptx", "ppt/slides/slide2.xml", "Words of the second slide, above the band of its master."),
 }
 # Passwords of the generated samples (engine/tests/conftest.py).
 SAMPLE_PASSWORD = "s3cret!"
@@ -99,6 +108,25 @@ def pdf_with_markers(source: Path, target: Path, markers: Markers, what: str, pa
         document.save(target, deflate=False)
     document.close()
     return line
+
+
+def office_with_marker(source: Path, target: Path, part: str, line: str, marker: str, also: tuple[str, str] | None = None) -> None:
+    """Writes the document with one line of its text replaced by the marker (and, where given, one more change to that part)."""
+    with zipfile.ZipFile(source) as archive:
+        parts = [(info.filename, archive.read(info.filename)) for info in archive.infolist()]
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, data in parts:
+            if name == part:
+                text = data.decode("utf-8")
+                if text.count(line) != 1:
+                    raise SystemExit(f"{source.name}: {part} does not hold the line that is to carry a marker exactly once")
+                text = text.replace(line, marker)
+                if also is not None:
+                    if text.count(also[0]) != 1:
+                        raise SystemExit(f"{source.name}: {part} does not hold what is to be changed with the marker exactly once")
+                    text = text.replace(also[0], also[1])
+                data = text.encode("utf-8")
+            archive.writestr(name, data)
 
 
 def jpeg_with_marker(source: Path, target: Path, marker: str) -> None:
@@ -182,6 +210,20 @@ def main() -> None:
             destination.write_bytes(source.read_bytes().rstrip(b"\r\n") + b"\r\n" + markers.new(f"the last line of {what}").encode("ascii") + b"\r\n")
         else:
             shutil.copyfile(source, destination)
+        files[key] = str(destination)
+
+    reference = Path(__file__).resolve().parents[1] / "engine" / "reference" / "files"
+    for key, (name, part, line, *more) in OFFICE_SOURCES.items():
+        source = reference / name
+        if not markers.wanted:
+            destination = target / name
+            shutil.copyfile(source, destination)
+        else:
+            destination = target / f"{markers.new(f'the name of the file used as {key}')}{source.suffix}"
+            secrets_typed[f"{key}Line"] = markers.new(f"a line of text in the file used as {key}")
+            office_with_marker(source, destination, part, line, secrets_typed[f"{key}Line"], more[0] if more else None)
+        if not markers.wanted:
+            secrets_typed[f"{key}Line"] = line
         files[key] = str(destination)
 
     for index in range(SLOW_PICTURES):

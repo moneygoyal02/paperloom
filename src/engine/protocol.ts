@@ -7,7 +7,8 @@
 
 /**
  * The tools that run on the visitor's device: the 16 of phase 2 (docs/09-phase-2-plan.md,
- * section 3.1) and the 19 of phase 3 (docs/12-phase-3-plan.md).
+ * section 3.1), the 19 of phase 3 (docs/12-phase-3-plan.md) and the three of step 4a that
+ * convert Office documents (docs/17-phase-4-plan.md).
  */
 export const LOCAL_TOOLS = [
   "merge-pdf",
@@ -45,9 +46,25 @@ export const LOCAL_TOOLS = [
   "optimize-pdf",
   "compare-pdf",
   "redact-pdf",
+  "word-to-pdf",
+  "excel-to-pdf",
+  "powerpoint-to-pdf",
 ] as const;
 
 export type LocalTool = (typeof LOCAL_TOOLS)[number];
+
+/**
+ * The tools that convert Office documents. None of the engine's own modules does their work: a
+ * converter from another author does, in a module of its own that only a task of these tools
+ * fetches (office.ts). `engineKindOf` is never asked about them.
+ */
+export const OFFICE_TOOLS = ["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf"] as const;
+
+export type OfficeTool = (typeof OFFICE_TOOLS)[number];
+
+export function isOfficeTool(tool: string): tool is OfficeTool {
+  return (OFFICE_TOOLS as readonly string[]).includes(tool);
+}
 
 /**
  * The module that runs a job. There are three, and each of the two larger ones holds the core as
@@ -125,9 +142,11 @@ export function engineKindOf(tool: string, options: Record<string, unknown>): En
 
 /**
  * What the interface asks about a file before a task: can it be opened, what does it say about
- * itself, which fields does its form have, and where does a text stand on its pages.
+ * itself, which fields does its form have, and where does a text stand on its pages - and, of an
+ * Office document, what it holds: its slides, its cells, the pixels of its pictures, by which
+ * the memory of its conversion is estimated (office.ts). That last question needs no module at all.
  */
-export const ENGINE_QUESTIONS = ["describe-pdf", "document-info", "form-fields", "find-text"] as const;
+export const ENGINE_QUESTIONS = ["describe-pdf", "document-info", "form-fields", "find-text", "describe-document"] as const;
 
 export type EngineQuestion = (typeof ENGINE_QUESTIONS)[number];
 
@@ -156,6 +175,12 @@ export type EngineModule = "core" | "edit" | "render" | "images" | "fonts" | "br
  * job that needs it, and by nothing else.
  */
 export type EngineHelper = "ocr" | "qpdf";
+
+/**
+ * The two files of the Office module - the converter, and the fonts that stand in for those of
+ * Office documents. A task of the three Office tools fetches both, and nothing else does.
+ */
+export type OfficeFile = "office" | "office-fonts";
 
 /** What a job can turn out to need while it runs: the engine says so, and the job is run again with it. */
 export type WantedModule = "brotli" | "saslprep" | "ocr";
@@ -241,7 +266,7 @@ export interface EngineFailure {
 /** Measurements and probes for the check page. They never touch a visitor's file. */
 export type DiagnosticCommand =
   | { command: "state" }
-  | { command: "load"; module: EngineModule | EngineHelper }
+  | { command: "load"; module: EngineModule | EngineHelper | "office" }
   | { command: "allocate"; megabytes: number; limitBytes?: number }
   | { command: "release" }
   | { command: "fail" }
@@ -292,5 +317,20 @@ export class EngineError extends Error {
     this.name = "EngineError";
     this.code = failure.code;
     this.detail = failure.detail;
+  }
+}
+
+/**
+ * The work stopped in the middle - not an answer, but a module that gave up: its memory may be
+ * in any state, and the worker that holds it must not be used again. It says what a visitor can
+ * be told about the file that was being worked on, and carries what was thrown.
+ */
+export class EngineStopped extends EngineError {
+  readonly thrown: unknown;
+
+  constructor(failure: EngineFailure, thrown: unknown) {
+    super(failure);
+    this.name = "EngineStopped";
+    this.thrown = thrown;
   }
 }

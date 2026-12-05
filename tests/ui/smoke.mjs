@@ -1183,7 +1183,7 @@ async function localTools() {
     });
   }
 
-  await step("all 46 tool pages say where they work: 35 on this device, 11 on the server of this build", async () => {
+  await step("all 46 tool pages say where they work: 38 on this device, 8 on the server of this build", async () => {
     const page = await newPage("desktop");
     await open(page, "/tools");
     const tools = await page.evaluate(
@@ -1191,7 +1191,7 @@ async function localTools() {
       OTHER_PAGES,
     );
     assert.equal(tools.length, 46);
-    assert.equal(LOCAL_TOOL_SLUGS.length, 35);
+    assert.equal(LOCAL_TOOL_SLUGS.length, 38);
     const places = {};
     for (const tool of tools) {
       await open(page, tool);
@@ -1245,6 +1245,32 @@ async function localTools() {
       assert.match(text, new RegExp(`Alpha page ${number}`), `the heading of page ${number} was recognised`);
     }
     assert.match(text, /Quarterly revenue grew by twelve percent/);
+    await page.close();
+  });
+
+  await step("Word to PDF: a document that places text boxes is told so when it is chosen, and again with its PDF", async () => {
+    const page = await newPage("desktop");
+    await open(page, "/word-to-pdf");
+    // A sample of the reference: a text box with a frame, and a rectangle and an ellipse in front of the text.
+    const input = await page.waitForSelector('[data-testid="file-input"]', { visible: false });
+    await input.uploadFile(path.join(ROOT, "tests", "engine", "reference", "files", "word-boxes.docx"));
+    await page.waitForSelector('[data-testid="document-caution"]', { timeout: 60_000 });
+    const caution = await page.$eval('[data-testid="document-caution"]', (element) => element.textContent.trim());
+    assert.equal(
+      caution,
+      "This document places 3 shapes, text boxes or tables freely on its pages. What is placed like that does not always come out as Word shows it - a shape can lose its fill or stand somewhere else, and text can run over it. Please compare the PDF with the document.",
+    );
+    assert.equal(await page.$eval('[data-testid="file-card"] [data-testid="file-caution"]', (element) => element.textContent.trim()), "Shapes or text boxes: may come out differently");
+    // The document was looked into without the converter: nothing of it is fetched before the task starts.
+    const fetchedOffice = () => page.sent.filter((request) => /\/engine\/office-[^/]*\.bin$/.test(new URL(request.url).pathname)).length;
+    assert.equal(fetchedOffice(), 0, "the converter is not fetched to look into a document");
+    await shot(page, "desktop-word-caution");
+    await runTool(page, 300_000);
+    assert.ok(fetchedOffice() > 0, "the task fetched the converter");
+    await assertMadeOnThisDevice(page, "a Word document with text boxes");
+    const panel = (await page.$eval('[data-testid="result-panel"]', (element) => element.textContent)).replace(/\s+/g, " ");
+    assert.ok(panel.includes(caution), `the result does not repeat what was said of the document: ${panel}`);
+    await shot(page, "desktop-word-caution-result");
     await page.close();
   });
 

@@ -2074,6 +2074,82 @@ export const SCENARIOS = [
       }
     },
   },
+  {
+    id: "word-to-pdf",
+    tool: "word-to-pdf",
+    title: "Word to PDF: headings, small capitals and fonts that are not at hand become a page, by a converter that is fetched when the task starts",
+    covers: ["the converter for Office documents is fetched by the task that needs it", "a font that is not at hand is replaced by one of its kind, and the result says by which"],
+    helpers: ["office", "office-fonts"],
+    async run(ui, kit) {
+      await ui.openTool("word-to-pdf");
+      // Before anything is chosen the page says what a task of this tool fetches.
+      assert.match(await ui.text('[data-testid="office-download"]'), /is fetched when the first document is converted: about \d+ MB, once/);
+      await ui.addFiles([kit.files.word]);
+      await ui.run();
+      const result = await ui.results(kit.folder("word-to-pdf"));
+      assert.equal(result.files.length, 1);
+      assert.match(result.files[0].name, /\.pdf$/);
+      const facts = sound(result.files[0]);
+      assert.equal(facts.pages, 1);
+      const page = facts.texts[0].replace(/\s+/g, " ");
+      // A second reader finds the line of the body, and the small capitals as the capitals they are drawn as.
+      assert.ok(page.includes(kit.secrets.wordLine), "the line of the body is on the page");
+      assert.ok(page.includes("SMALL CAPITALS OF A STYLE") && page.includes("then SMALL CAPITALS OF A RUN, then"), "small capitals are capitals on the page");
+      assert.ok(["Carlito", "Caladea", "LiberationSans", "LiberationSerif", "LiberationMono"].every((family) => facts.fonts.some((font) => font.includes(family))), `fonts: ${facts.fonts.join(", ")}`);
+      // The result says what was replaced by what - each font by one of its own kind.
+      assert.match(result.panel, /Converted\s*1 document, 1 page/);
+      for (const replaced of ["Arial Black by Liberation Sans", "Gill Sans MT by Carlito", "Constantia by Caladea", "Tickertape by Liberation Mono"]) {
+        assert.ok(result.panel.includes(replaced), `the result does not say: ${replaced}`);
+      }
+      return told(result, [facts], { fonts: facts.fonts });
+    },
+  },
+  {
+    id: "excel-to-pdf",
+    tool: "excel-to-pdf",
+    title: "Excel to PDF: a workbook of amounts in three currencies, each written as Excel writes it",
+    covers: ["the converter for Office documents is fetched by the task that needs it"],
+    helpers: ["office", "office-fonts"],
+    async run(ui, kit) {
+      await ui.openTool("excel-to-pdf");
+      await ui.addFiles([kit.files.workbook]);
+      await ui.run();
+      const result = await ui.results(kit.folder("excel-to-pdf"));
+      assert.equal(result.files.length, 1);
+      const facts = sound(result.files[0]);
+      assert.equal(facts.pages, 1);
+      const page = facts.texts[0].replace(/\s+/g, " ");
+      assert.ok(page.includes(kit.secrets.workbookLine), "the text of a cell is on the page");
+      // The amounts as Excel writes them: the sign of the currency, and the minus sign before it.
+      for (const amount of ["1,170.00 \u20ac", "-312.50 \u20ac", "\u00a31,170.00", "-\u00a3312.50", "(312.50)", "2,607.15"]) {
+        assert.ok(page.includes(amount), `${amount} is not on the page: ${page}`);
+      }
+      assert.equal(page.split("$").length - 1, 4, "the dollar of the accounting format stands in every row");
+      return told(result, [facts]);
+    },
+  },
+  {
+    id: "powerpoint-to-pdf",
+    tool: "powerpoint-to-pdf",
+    title: "PowerPoint to PDF: two slides, two pages - the first without the shapes of the master its layout hides",
+    covers: ["the converter for Office documents is fetched by the task that needs it"],
+    helpers: ["office", "office-fonts"],
+    async run(ui, kit) {
+      await ui.openTool("powerpoint-to-pdf");
+      await ui.addFiles([kit.files.slides]);
+      await ui.run();
+      const result = await ui.results(kit.folder("powerpoint-to-pdf"));
+      assert.equal(result.files.length, 1);
+      const facts = sound(result.files[0]);
+      assert.equal(facts.pages, 2);
+      const [first, second] = facts.texts.map((text) => text.replace(/\s+/g, " "));
+      assert.ok(first.includes("Mark of the first layout") && !first.includes("Band of the master"), `the first slide: ${first}`);
+      assert.ok(second.includes("Band of the master") && second.includes("A TITLE IN SMALL CAPITALS") && second.includes(kit.secrets.slidesLine), `the second slide: ${second}`);
+      // A slide is a page of its own size: four to three, ten inches wide.
+      assert.ok(facts.sizes.every((size) => size[0] === 720 && size[1] === 540), `pages of ${JSON.stringify(facts.sizes[0])}`);
+      return told(result, [facts]);
+    },
+  },
 ];
 
 /** The local tools, for the check that each has a scenario. */
@@ -2113,6 +2189,9 @@ export const LOCAL_TOOL_SLUGS = [
   "optimize-pdf",
   "compare-pdf",
   "redact-pdf",
+  "word-to-pdf",
+  "excel-to-pdf",
+  "powerpoint-to-pdf",
 ];
 
 /** A folder for the results of each scenario, below `root`. */

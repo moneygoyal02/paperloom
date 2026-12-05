@@ -2144,6 +2144,7 @@ dependencies = [
 name = "paperloom-office"
 version = "0.1.0"
 dependencies = [
+ "comemo",
  "office2pdf",
  "wasm-bindgen",
 ]

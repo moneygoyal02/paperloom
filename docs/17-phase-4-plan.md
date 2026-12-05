@@ -364,3 +364,14 @@ Looked at page beside page; none of these is held against a tool, and each is on
 ### 12.7 What follows in step 4a
 
 The three tools are wired into the application: the module and its fonts published and fetched under the rules of section 4.2; a worker that converts one document at a time and is let go after its task; the reader of `.csv` files, with its documents in the set; the pages with their sentences, and the remarks of the converter in the result; the estimate of memory; the tests in Node and the verification in the five desktop browsers. `docs/18-phase-4a-verification.md` is the record of that, and of this decision.
+
+## 13. After the decision: the documents of Microsoft (5 December 2026)
+
+The decision of section 12.4 was taken on the set, as this plan asked. With the three tools in the application the converter was given documents nobody had written for it - the 58 templates Microsoft installs with Office - and compared with Office by the same measures. The record is `docs/18-phase-4a-verification.md`; in short:
+
+- **The set still passes** with the module as it is published: Word 18 of 18, Excel 14 of 15, PowerPoint 9 of 10.
+- **The templates mostly do not**: Word 22 of 42, of which 21 are empty documents - one of the twenty that hold text passes -, Excel 1 of 8, PowerPoint 2 of 8 (48 of 62 pages). A Word document that places shapes, text boxes or tables on its pages - nineteen of the twenty do - does not come out as Word prints it.
+- **Ten more corrections** came of them (section 12.2 now stands at 25 for `office2pdf` and 6 for `office2pdf-umya-spreadsheet`): fonts replaced by their kind and width, headings as their styles state them, small capitals, hidden masters, empty placeholders, the signs of currencies, and columns as wide as Excel for Windows prints them. With the last one section 12.5 changes: the cells of a workbook stand where Excel puts them across (0.996 to 1.000 of it); rows still differ by a few hundredths.
+- **The pages of the tools say more** than section 12.4 lists: Word to PDF says what it is made for, and tells a visitor before the conversion when a document places things on its pages; Excel to PDF names the print area that is calculated; PowerPoint to PDF names the decoration that is drawn in part.
+
+Section 5.4 let a tool ship with "a limit that one sentence can state". Whether "documents that are laid out with shapes and text boxes come out differently" is such a sentence for Word to PDF is put to the owner (`docs/18-phase-4a-verification.md`, section 10).

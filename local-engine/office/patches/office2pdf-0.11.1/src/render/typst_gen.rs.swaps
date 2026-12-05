@@ -20,8 +20,11 @@
 # why: text above and below it stood at the top of its paragraph whatever offset the document
 # why: gave it; and the words of every box that brings insets stood six points too high, across
 # why: its frame (see also parser/docx_media.rs, which dropped the insets).
+# why: 
+# why: A JPEG picture is handed to the typesetter with its orientation field set to "as stored"
+# why: (add_image; paperloom_jpeg.rs says why).
 # replaces: 1d7b96c4d022a7e1ab2770911c122598fa002ed8485c1dc9bb8e926a4cf05d86
-# gives: 9515756a9ee64da5870c56f1fe495414ef9de74fb34afa49b860b946313781ea
+# gives: 8f66641c3208adb2f542cdc41ab2f47e2a7d33954e04c31546952517ed95d548
 @@ before
     flow_previous_after_spacing: f64,
     block_depth: usize,
@@ -658,5 +661,22 @@ fn write_wrapped_text_box(
         let needs_top_leading_compensation: bool =
             matches!(ftb.content.first(), Some(Block::Paragraph(_)))
                 && ftb.padding == Insets::default();
+
+@@ before
+    fn add_image(&mut self, image: &ImageData) -> String {
+        let (data, format) = preprocess_image_asset(image);
+        let ext = format.extension();
+
+@@ after
+    fn add_image(&mut self, image: &ImageData) -> String {
+        let (data, format) = preprocess_image_asset(image);
+        // Paperloom: a photograph is drawn the way its pixels are stored, as Office draws it.
+        // The typesetter would turn one whose file says which way is up (paperloom_jpeg.rs).
+        let data: Vec<u8> = if format == ImageFormat::Jpeg {
+            super::paperloom_jpeg::without_exif_orientation(data)
+        } else {
+            data
+        };
+        let ext = format.extension();
 
 @@ end

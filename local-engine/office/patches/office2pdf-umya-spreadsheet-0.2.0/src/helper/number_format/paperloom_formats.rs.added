@@ -74,6 +74,12 @@ fn pieces(section: &str) -> Option<Vec<Piece>> {
                 if elapsed_unit(&inside).is_some() {
                     return None;
                 }
+                // The currency of a country, "[$$-409]": the sign before the "-" is written.
+                if let Some(sign) = inside.strip_prefix('$') {
+                    for part in sign.split('-').next().unwrap_or("").chars() {
+                        add_text(&mut found, part);
+                    }
+                }
             }
             '0' | '#' | '?' => found.push(Piece::Place(ch)),
             '.' => found.push(Piece::Point),
@@ -641,6 +647,15 @@ mod tests {
         assert_eq!(fraction_of(0.3125, "# ??/??"), "  5/16");
         assert_eq!(fraction_of(0.0, "# ?/?"), "0    ");
         assert_eq!(fraction(1.5, "0.00"), None);
+    }
+
+    #[test]
+    fn the_sign_of_a_currency_of_a_country_is_written() {
+        // The zero section of the accounting format the dialogue "Format Cells" writes.
+        assert_eq!(number_of(0.0, " [$$-409]* \"-\"?? ").trim(), "$ -");
+        assert_eq!(number_of(5.0, "[$\u{20ac}-407] 0.0#"), "\u{20ac} 5.0");
+        // The number of a language alone is not written.
+        assert_eq!(number_of(5.0, "[$-409]0.0#"), "5.0");
     }
 
     #[test]

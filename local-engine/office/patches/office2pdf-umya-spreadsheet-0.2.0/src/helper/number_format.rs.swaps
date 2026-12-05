@@ -3,8 +3,9 @@
 # why: places that stay empty and decimals that are left out were not written the way Excel
 # why: writes them (52 of the 80 rows of excel-number-table.xlsx differed). They are written by
 # why: paperloom_formats.rs, a file this correction adds; every other format goes on as before.
+# why: A section of text only keeps the sign of a currency written as "[$sign-language]".
 # replaces: 3a0254ad1a6a71f201a276cf23c817fd7ec0c3d3ef76b03295a900ba77d41821
-# gives: 8d5263c7c5c6ae28b020659bf47dcd6f93e5eff534d45913fac5755cebeec417
+# gives: c7137420aedd0b36c222d14e4fc82eefedfce70115ab447c27d53c9ac6e41db5
 @@ before
 mod number_formater;
 mod percentage_formater;
@@ -30,4 +31,28 @@ mod percentage_formater;
     {
         value = Cow::Owned(shown);
     } else if DATE_TIME_REGEX.is_match(&format).unwrap_or(false) {
+@@ before
+            '[' => {
+                for control in chars.by_ref() {
+                    if control == ']' {
+                        break;
+                    }
+                }
+            }
+            '0' | '#' | '?' | '@' | '%' => return None,
+@@ after
+            '[' => {
+                // Paperloom: the sign of a currency, "[$$-409]", is text of the section.
+                let mut inside = String::new();
+                for control in chars.by_ref() {
+                    if control == ']' {
+                        break;
+                    }
+                    inside.push(control);
+                }
+                if let Some(sign) = inside.strip_prefix('$') {
+                    result.push_str(sign.split('-').next().unwrap_or(""));
+                }
+            }
+            '0' | '#' | '?' | '@' | '%' => return None,
 @@ end

@@ -1,8 +1,12 @@
 # file: src/render/typst_gen_text.rs
 # why: The number of a footnote stood against the first word of its text; Word leaves a space
 # why: between them, and so a reader of the PDF found "1The first note". Marked "Paperloom".
+# why: Small capitals are drawn as Word and PowerPoint draw them: the small letters as
+# why: capitals of four fifths of the size. They were set as plain text.
+# why: A heading is bold only where its style says so, and a heavy face that is not at hand
+# why: is replaced by the bold member of its stand-in.
 # replaces: b57d002024baf505048ad78c9efec5e010012972c1ac8305174110d0da1f69e5
-# gives: 879debdaf10eec46d3d8f411e8771cb71e1a36631bf819c2ad7cf3a37afe48d7
+# gives: 6ba4aa33bb64416ec027a2842201c84393f61ef160ab14a9b2ea15e218288baa
 @@ before x2
         out.push_str("#footnote[");
 
@@ -10,4 +14,121 @@
         // Paperloom: the space Word leaves between the number of a note and its text.
         out.push_str("#footnote[#h(0.2em)");
 
+@@ before
+    seat_bottom_pt: Option<f64>,
+) {
+    let baseline_move: Option<String> = baseline_shift_move(&run.style);
+@@ after
+    seat_bottom_pt: Option<f64>,
+) {
+    // Paperloom: small capitals, drawn the way Word and PowerPoint draw them - the small
+    // letters as capitals of four fifths of the size. The typesetter draws small capitals
+    // only with a font that has them (`smcp`), and none of the fonts of this module has: a
+    // run that asked for them was set as plain text, in small letters.
+    if matches!(run.style.small_caps, Some(true))
+        && run.footnote.is_none()
+        && run.inline_box.is_none()
+        && text.chars().any(char::is_lowercase)
+    {
+        let mut opens: bool = opens_line;
+        for (piece, small) in paperloom_small_caps_pieces(text) {
+            let mut part: Run = run.clone();
+            part.style.small_caps = None;
+            let mut relative: bool = false;
+            if small {
+                part.style.all_caps = Some(true);
+                match part.style.font_size {
+                    Some(size_pt) => part.style.font_size = Some(paperloom_small_caps_size(size_pt)),
+                    None => relative = true,
+                }
+            }
+            if relative {
+                out.push_str("#text(size: 0.8em)[");
+            }
+            write_run_segment(out, &part, piece, opens, seat_bottom_pt);
+            if relative {
+                out.push(']');
+            }
+            opens = false;
+        }
+        return;
+    }
+    let baseline_move: Option<String> = baseline_shift_move(&run.style);
+@@ before
+    if matches!(style.small_caps, Some(true)) {
+        wrappers.push("#smallcaps[".to_string());
+    }
+
+    wrappers
+}
+@@ after
+    if matches!(style.small_caps, Some(true)) {
+        wrappers.push("#smallcaps[".to_string());
+    }
+
+    wrappers
+}
+
+/// Paperloom: a run of small capitals in pieces - what stays as it is, and (`true`) the small
+/// letters that become capitals of a smaller size. A space goes with the piece before it, as
+/// in the text Word writes.
+fn paperloom_small_caps_pieces(text: &str) -> Vec<(&str, bool)> {
+    let mut pieces: Vec<(&str, bool)> = Vec::new();
+    let mut start: usize = 0;
+    let mut small: bool = false;
+    for (index, character) in text.char_indices() {
+        let now: bool = if character.is_whitespace() {
+            small
+        } else {
+            character.is_lowercase()
+        };
+        if now != small && index > start {
+            pieces.push((&text[start..index], small));
+            start = index;
+        }
+        small = now;
+    }
+    if start < text.len() {
+        pieces.push((&text[start..], small));
+    }
+    pieces
+}
+
+/// Paperloom: the size of the capitals that stand for small letters. PowerPoint 16 draws them
+/// at 0.8 of the size (54pt gives 43.2pt); Word 16 at 0.8 of it to the nearest half point
+/// (11pt gives 9pt, 12pt gives 9.5pt, 9pt gives 7pt).
+fn paperloom_small_caps_size(size_pt: f64) -> f64 {
+    if powerpoint_advance_grid_is_active() {
+        size_pt * 0.8
+    } else {
+        (size_pt * 1.6).round() / 2.0
+    }
+}
+@@ before
+        if font_subst::is_primary_font_available(family) {
+            inferred_font_weight(family)
+        } else {
+            None
+        }
+    });
+@@ after
+        if font_subst::is_primary_font_available(family) {
+            inferred_font_weight(family)
+        } else {
+            // Paperloom: a face that is heavy by its name - `Arial Black`, `Segoe UI
+            // Semibold`, `Franklin Gothic Heavy` - and not at hand is replaced by the bold
+            // member of its stand-in, which every family of this module has. Set in the
+            // regular member, the heading it was chosen for looked like body text.
+            inferred_font_weight(family)
+                .filter(|weight| font_weight_rank(weight) >= font_weight_rank("semibold"))
+                .map(|_| "bold")
+        }
+    });
+@@ before
+            let _ = write!(out, "#heading(level: {level})[");
+@@ after
+            // Paperloom: the typesetter sets a heading in bold of its own accord. A heading of
+            // Word has the weight its style states - the headings of every document made with
+            // Word since 2013 are not bold - so the runs decide, and the rest is regular.
+            let _ = write!(out, "#heading(level: {level})[#set text(weight: \"regular\");");
 @@ end

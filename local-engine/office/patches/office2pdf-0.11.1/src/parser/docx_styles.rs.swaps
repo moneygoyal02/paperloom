@@ -2,8 +2,10 @@
 # why: Whether a paragraph style says how far apart its lines are, the document's defaults
 # why: left aside: the line spacing of a table style gives way to it (see docx.rs). The tests of
 # why: the crate that build a ResolvedStyle by hand are not brought up to date.
+# why: A heading takes the size and the weight its style states, as in Word, and nothing is
+# why: added to a heading style that states none; a style that asks for small capitals is heard.
 # replaces: f972ffe674083c43fa24cf04618538eb07f1c9b3c9b0e46fc67410344406503f
-# gives: af9e4c1d91b0162f1e0b2dbe332f933cfd2cccb639a4366793b08ea76ccbec67
+# gives: a04c52d872c06781e250662baff2d5a587cf748273bed3dbb9f73e879d917f97
 @@ before
     pub(super) paragraph_space_after_is_explicit: bool,
 
@@ -33,4 +35,79 @@
     resolved.paragraph_space_after_is_explicit |= own_paragraph.space_after.is_some();
     resolved.paragraph_line_spacing_is_explicit |= own_paragraph.line_spacing.is_some();
 
+@@ before
+    // Heading defaults: apply fallback size/bold when the style itself
+    // doesn't specify them. This must happen before the explicit overwrite
+    // so that explicit values still win.
+    if let Some(level) = heading_level {
+        if merged.font_size.is_none() || font_size_is_unstated {
+            merged.font_size = Some(HEADING_FONT_SIZES[level]);
+        }
+        if merged.bold.is_none() && !heading_has_document_run_formatting {
+            merged.bold = Some(true);
+        }
+    }
+@@ after
+    // Paperloom: a heading gets what its style states and nothing more. Word 16 sets a
+    // paragraph of a heading style that names no size at the size of the body, and one
+    // without `w:b` in the regular weight (measured on a document with both). The 24 to 11
+    // points and the bold that were put here made the headings of such a document - the
+    // resume Word itself hands out - twice their size, and the document a page longer.
+    let _ = (heading_level, heading_has_document_run_formatting, font_size_is_unstated);
+@@ before
+use crate::defaults::HEADING_FONT_SIZES;
+@@ after
+// Paperloom: `defaults::HEADING_FONT_SIZES` is no longer put on headings (see `merge_text_style`).
+@@ before
+    own_text.pair_kerning = pair_kerning.for_style(&style.style_id);
+    own_text.ligatures = ligatures.for_style(&style.style_id);
+@@ after
+    own_text.pair_kerning = pair_kerning.for_style(&style.style_id);
+    own_text.ligatures = ligatures.for_style(&style.style_id);
+    // Paperloom: `w:smallCaps` of the style, which the reader of the package does not hand on.
+    if let Some(small_caps) = paperloom_style_small_caps(&style.style_id) {
+        own_text.small_caps = Some(small_caps);
+    }
+@@ before
+/// Merge style text formatting with explicit run formatting.
+/// Explicit formatting (from the run itself) takes priority over style formatting.
+@@ after
+thread_local! {
+    /// Paperloom: the styles of the document being read that state `w:smallCaps`, and what
+    /// they state.
+    static PAPERLOOM_STYLE_SMALL_CAPS: std::cell::RefCell<HashMap<String, bool>> =
+        std::cell::RefCell::new(HashMap::new());
+}
+
+/// Paperloom: reads which styles of `word/styles.xml` ask for small capitals (or turn them
+/// off). A style that asks for them - "Subtle Reference", "Intense Reference" and "Book Title"
+/// of every document Word creates - was set as plain text: the reader of the package knows
+/// `w:caps` and not `w:smallCaps`. `None` forgets the styles of the document before.
+pub(super) fn paperloom_read_style_small_caps(styles_xml: Option<&str>) {
+    let mut found: HashMap<String, bool> = HashMap::new();
+    for style in styles_xml.unwrap_or("").split("<w:style ").skip(1) {
+        let style: &str = style.split("</w:style>").next().unwrap_or(style);
+        let Some(id_start) = style.find("w:styleId=\"").map(|at| at + 11) else {
+            continue;
+        };
+        let Some(id_end) = style[id_start..].find('"').map(|at| at + id_start) else {
+            continue;
+        };
+        let Some(at) = style.find("<w:smallCaps") else {
+            continue;
+        };
+        let element: &str = &style[at..];
+        let element: &str = &element[..element.find('>').unwrap_or(element.len())];
+        let off: bool = element.contains("w:val=\"0\"") || element.contains("w:val=\"false\"");
+        found.insert(style[id_start..id_end].to_string(), !off);
+    }
+    PAPERLOOM_STYLE_SMALL_CAPS.with(|styles| *styles.borrow_mut() = found);
+}
+
+fn paperloom_style_small_caps(style_id: &str) -> Option<bool> {
+    PAPERLOOM_STYLE_SMALL_CAPS.with(|styles| styles.borrow().get(style_id).copied())
+}
+
+/// Merge style text formatting with explicit run formatting.
+/// Explicit formatting (from the run itself) takes priority over style formatting.
 @@ end

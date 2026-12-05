@@ -11,6 +11,7 @@ import { installHostReports, type HostReports } from "../../src/engine/failures"
 import { ENGINE_MANIFEST, type EngineHelperName } from "../../src/engine/generated/manifest";
 import { startTextReader, type TextReader } from "../../src/engine/helpers";
 import type { Brotli, BrotliMemory, Core, CoreMemory, Fonts, FontsMemory, Images, ImagesMemory, JobHost, Saslprep, SaslprepMemory } from "../../src/engine/jobs";
+import { partDecoder, startOffice, unpackParts, type OfficeConverter } from "../../src/engine/office";
 import type { CheckCase, CheckManifest } from "../../src/components/engine-check/types";
 import type { EngineModule, JobFile } from "../../src/engine/protocol";
 
@@ -77,12 +78,24 @@ function helperFromDisk(name: EngineHelperName) {
   return bytes;
 }
 
+/** A file of the Office module, read from disk and compared with the manifest like a module. */
+function officeFromDisk(name: "module" | "fonts"): Uint8Array {
+  const entry = ENGINE_MANIFEST.office[name];
+  const bytes = readFileSync(join(PROJECT_ROOT, "public", "engine", entry.file));
+  if (bytes.length !== entry.bytes || createHash("sha256").update(bytes).digest("hex") !== entry.sha256) {
+    throw new Error(`public/engine/${entry.file} does not have the checksum of the manifest.`);
+  }
+  return new Uint8Array(bytes);
+}
+
 export interface NodeEngine {
   host: JobHost;
   reports: HostReports;
   /** Which modules have been loaded so far. */
   loaded: string[];
   progress: Array<{ fraction: number; message: string }>;
+  /** How often a job said that it was alive - from outside a long call, or from inside one (the Office module). */
+  signs(): number;
   /** The size of the memory of every module that was loaded, in bytes: a memory never shrinks, so this is the most each one held. */
   memoryByModule(): Record<string, number>;
 }
@@ -104,8 +117,15 @@ function fontFromDisk(name: string): Uint8Array {
  * `plainTextReader`: read scanned pages with the build of Tesseract for browsers without the SIMD
  * instructions of WebAssembly, whatever this version of Node could run.
  */
+/**
+ * What the modules report to - why one stopped, and that one is alive. A process has one of each
+ * module, however many engines a test makes for itself, so it has one place they report to.
+ */
+let hostReports: HostReports | null = null;
+
 export function nodeEngine(choices: { plainTextReader?: boolean } = {}): NodeEngine {
-  const reports = installHostReports();
+  hostReports ??= installHostReports();
+  const reports = hostReports;
   let core: { bindings: Core; memory: CoreMemory } | null = null;
   let edit: { bindings: Core; memory: CoreMemory } | null = null;
   let render: { bindings: Core; memory: CoreMemory } | null = null;
@@ -116,6 +136,8 @@ export function nodeEngine(choices: { plainTextReader?: boolean } = {}): NodeEng
   let reader: TextReader | null = null;
   let readerLanguage: string | null = null;
   let qpdf: WebAssembly.Module | null = null;
+  let office: { converter: OfficeConverter; memory: WebAssembly.Memory } | null = null;
+  let signs = 0;
   const fontFiles = new Map<string, Uint8Array>();
   const loaded: string[] = [];
   const progress: Array<{ fraction: number; message: string }> = [];
@@ -219,11 +241,34 @@ export function nodeEngine(choices: { plainTextReader?: boolean } = {}): NodeEng
       }
       return qpdf;
     },
+    async office() {
+      // The module says from inside a conversion that it is alive: to the engine whose task this is.
+      reports.alive = () => host.alive();
+      if (!office) {
+        // As a worker does it (src/engine/worker.ts): both files of the module, unpacked part by
+        // part with the engine's own Brotli decoder, the module compiled and started with its fonts.
+        const record = ENGINE_MANIFEST.office;
+        const decoder = (await host.brotli()).bindings;
+        const decode = partDecoder((part) => new decoder.BrotliReader(part));
+        const unpacked = unpackParts(officeFromDisk("module"), record.module.parts, decode);
+        if (createHash("sha256").update(unpacked.whole).digest("hex") !== record.module.unpackedSha256) {
+          throw new Error(`public/engine/${record.module.file} does not unpack to the module the manifest records.`);
+        }
+        const bindings = await import("../../src/engine/generated/office.js");
+        const memory = bindings.initSync({ module: new WebAssembly.Module(unpacked.whole) }).memory;
+        office = { converter: startOffice(bindings, memory, unpackParts(officeFromDisk("fonts"), record.fonts.parts, decode).pieces), memory };
+        // Named like the files of the two helpers: they, too, come from other authors, and a case names them the same way.
+        loaded.push("helper:office", "helper:office-fonts");
+      }
+      return office.converter;
+    },
     progress(fraction, message) {
       progress.push({ fraction, message });
     },
-    alive() {},
-    memoryBytes: () => [core, edit, render, images, fonts, brotli, saslprep].reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0) + (reader?.memoryBytes() ?? 0),
+    alive() {
+      signs += 1;
+    },
+    memoryBytes: () => [core, edit, render, images, fonts, brotli, saslprep].reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0) + (reader?.memoryBytes() ?? 0) + (office?.memory.buffer.byteLength ?? 0),
     modules: () => [...loaded],
     loadLog: () => ({ milliseconds: 0, loaded: [...loaded], transferBytes: loaded.map(() => null) }),
   };
@@ -234,6 +279,7 @@ export function nodeEngine(choices: { plainTextReader?: boolean } = {}): NodeEng
         .map(([name, module]) => [name, module?.memory.memory.buffer.byteLength ?? 0]),
     ),
     ...(reader ? { "helper:tesseract": reader.memoryBytes() } : {}),
+    ...(office ? { "helper:office": office.memory.buffer.byteLength } : {}),
   });
-  return { host, reports, loaded, progress, memoryByModule };
+  return { host, reports, loaded, progress, memoryByModule, signs: () => signs };
 }

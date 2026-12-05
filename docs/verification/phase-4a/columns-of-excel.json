@@ -1,0 +1,415 @@
+{
+  "what": "How wide Excel for Windows prints a column, and how wide the Office module draws it (docs/18-phase-4a-verification.md, section 7). Six workbooks, each with ten columns of stated widths and every cell with a thin border; five more whose columns state no width. Read from the rules of the PDFs, in points.",
+  "reference": "Microsoft Excel 16.0 (build 17932), printed to a PDF by scripts/experiments/office-reference-microsoft.ps1",
+  "module": "office-35660587bd85bcaa.bin",
+  "widthsInCharacters": [
+    5,
+    8.43,
+    8.7109375,
+    10,
+    12.7109375,
+    15,
+    20,
+    25.5,
+    4,
+    3
+  ],
+  "rowsStated": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    20,
+    30,
+    12.75,
+    null,
+    null,
+    null
+  ],
+  "workbooks": [
+    {
+      "workbook": "grid-arial-10.xlsx",
+      "excel": {
+        "columns": [
+          27.6,
+          46.58,
+          47.88,
+          55.2,
+          69.99,
+          82.8,
+          110.42,
+          140.43,
+          22.08,
+          16.56
+        ],
+        "rows": [
+          12.36,
+          12.38,
+          12.36,
+          12.36,
+          12.36,
+          12.36,
+          15.0,
+          22.44,
+          9.48,
+          12.36,
+          12.36,
+          12.39
+        ]
+      },
+      "module": {
+        "columns": [
+          27.6,
+          46.53,
+          48.09,
+          55.2,
+          70.16,
+          82.8,
+          110.4,
+          140.76,
+          22.08,
+          16.56
+        ],
+        "rows": [
+          13.0,
+          13.0,
+          13.0,
+          13.0,
+          13.0,
+          13.0,
+          20.0,
+          30.0,
+          12.0,
+          13.0,
+          13.0,
+          13.0
+        ]
+      }
+    },
+    {
+      "workbook": "grid-calibri-10.xlsx",
+      "excel": {
+        "columns": [
+          25.2,
+          42.62,
+          43.68,
+          50.4,
+          63.84,
+          75.63,
+          100.82,
+          128.28,
+          20.16,
+          15.15
+        ],
+        "rows": [
+          13.08,
+          13.1,
+          13.08,
+          13.08,
+          13.08,
+          13.08,
+          15.12,
+          22.68,
+          9.6,
+          13.08,
+          13.08,
+          13.11
+        ]
+      },
+      "module": {
+        "columns": [
+          25.2,
+          42.49,
+          43.9,
+          50.4,
+          64.06,
+          75.6,
+          100.8,
+          128.52,
+          20.16,
+          15.12
+        ],
+        "rows": [
+          14.0,
+          14.0,
+          14.0,
+          14.0,
+          14.0,
+          14.0,
+          20.0,
+          30.0,
+          12.0,
+          14.0,
+          14.0,
+          14.0
+        ]
+      }
+    },
+    {
+      "workbook": "grid-calibri-11.xlsx",
+      "excel": {
+        "columns": [
+          28.2,
+          47.66,
+          48.84,
+          56.4,
+          71.43,
+          84.6,
+          112.82,
+          143.55,
+          22.56,
+          16.92
+        ],
+        "rows": [
+          14.52,
+          14.54,
+          14.52,
+          14.52,
+          14.52,
+          14.52,
+          16.08,
+          24.12,
+          10.2,
+          14.52,
+          14.55,
+          14.52
+        ]
+      },
+      "module": {
+        "columns": [
+          28.2,
+          47.55,
+          49.12,
+          56.4,
+          71.69,
+          84.6,
+          112.8,
+          143.82,
+          22.56,
+          16.92
+        ],
+        "rows": [
+          14.0,
+          14.0,
+          14.0,
+          14.0,
+          14.0,
+          14.0,
+          18.0,
+          28.0,
+          12.0,
+          14.0,
+          14.0,
+          14.0
+        ]
+      }
+    },
+    {
+      "workbook": "grid-calibri-14.xlsx",
+      "excel": {
+        "columns": [
+          35.4,
+          59.66,
+          61.92,
+          70.81,
+          90.26,
+          106.22,
+          141.63,
+          180.62
+        ],
+        "rows": [
+          18.0,
+          18.02,
+          18.0,
+          18.0,
+          18.0,
+          18.0,
+          15.96,
+          24.0,
+          10.23,
+          18.0,
+          18.0,
+          18.0
+        ]
+      },
+      "module": {
+        "columns": [
+          35.4,
+          59.68,
+          61.68,
+          70.8,
+          89.99,
+          106.2,
+          141.6,
+          180.54
+        ],
+        "rows": [
+          17.0,
+          17.0,
+          17.0,
+          17.0,
+          17.0,
+          17.0,
+          18.0,
+          28.0,
+          12.0,
+          17.0,
+          17.0,
+          17.0
+        ]
+      }
+    },
+    {
+      "workbook": "grid-times-new-roman-12.xlsx",
+      "excel": {
+        "columns": [
+          30.0,
+          50.42,
+          52.2,
+          60.0,
+          76.23,
+          90.0,
+          120.02,
+          153.03,
+          24.0,
+          18.0
+        ],
+        "rows": [
+          15.12,
+          15.14,
+          15.12,
+          15.12,
+          15.12,
+          15.12,
+          15.48,
+          23.16,
+          9.84,
+          15.15,
+          15.12,
+          15.12
+        ]
+      },
+      "module": {
+        "columns": [
+          30.0,
+          50.58,
+          52.27,
+          60.0,
+          76.26,
+          90.0,
+          120.0,
+          153.0,
+          24.0,
+          18.0
+        ],
+        "rows": [
+          16.0,
+          16.0,
+          16.0,
+          16.0,
+          16.0,
+          16.0,
+          20.0,
+          30.0,
+          12.0,
+          16.0,
+          16.0,
+          16.0
+        ]
+      }
+    },
+    {
+      "workbook": "grid-verdana-10.xlsx",
+      "excel": {
+        "columns": [
+          31.8,
+          53.78,
+          55.56,
+          63.6,
+          81.03,
+          95.4,
+          127.22,
+          161.91,
+          25.44,
+          19.08
+        ],
+        "rows": [
+          12.96,
+          12.98,
+          12.96,
+          12.96,
+          12.96,
+          12.96,
+          16.44,
+          24.6,
+          10.44,
+          12.96,
+          12.99,
+          12.96
+        ]
+      },
+      "module": {
+        "columns": [
+          31.8,
+          53.61,
+          55.41,
+          63.6,
+          80.84,
+          95.4,
+          127.2,
+          162.18,
+          25.44,
+          19.08
+        ],
+        "rows": [
+          13.0,
+          13.0,
+          13.0,
+          13.0,
+          13.0,
+          13.0,
+          20.0,
+          30.0,
+          12.0,
+          13.0,
+          13.0,
+          13.0
+        ]
+      }
+    }
+  ],
+  "columnsThatStateNoWidth": [
+    {
+      "workbook": "default-arial-10.xlsx",
+      "excel": 49.08,
+      "module": 60.2,
+      "moduleWithSheetFormatProperties": null
+    },
+    {
+      "workbook": "default-calibri-11.xlsx",
+      "excel": 50.16,
+      "module": 61.4,
+      "moduleWithSheetFormatProperties": 50.12
+    },
+    {
+      "workbook": "default-calibri-14.xlsx",
+      "excel": 61.34,
+      "module": 75.8,
+      "moduleWithSheetFormatProperties": null
+    },
+    {
+      "workbook": "default-times-new-roman-12.xlsx",
+      "excel": 52.8,
+      "module": 65.0,
+      "moduleWithSheetFormatProperties": null
+    },
+    {
+      "workbook": "default-verdana-10.xlsx",
+      "excel": 55.56,
+      "module": 68.6,
+      "moduleWithSheetFormatProperties": null
+    }
+  ]
+}

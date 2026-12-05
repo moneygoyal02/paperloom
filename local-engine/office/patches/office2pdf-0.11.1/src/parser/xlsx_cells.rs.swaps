@@ -4,8 +4,11 @@
 # why: "3333333333", and 123456789012 as "3456789012". It is written the way Excel's General
 # why: writes it in a cell of that width (xlsx_general.rs). TRUE, FALSE and the errors of
 # why: formulas stand in the middle of their cells, as in Excel. Marked "Paperloom".
+# why: An accounting format whose currency is written as "[$sign-language]" keeps its sign at the left of the cell.
+# why: A column is as wide as Excel for Windows prints it: the width of a digit at the dots of
+# why: a printer, measured on Excel 16, instead of the whole points of Excel for Mac.
 # replaces: 9ab9c5e46ec92b65e259a231d5df01bfa8fc47563a5e2517000c58ca97bb79df
-# gives: a39629db10ccae0dd400e7da863859c63fb69dd5311bb045f0b94ac1930a3e06
+# gives: 78f24128201a50bb5205a5557fdd48066e5016834adead6caa260d82f35bd40e
 @@ before
             let mut value = umya_cell.map(formatted_cell_value).unwrap_or_default();
 
@@ -71,4 +74,77 @@ fn stored_column_width_chars(sheet: &umya_spreadsheet::Worksheet, col: u32) -> f
 
 /// The sheet's `defaultColWidth`, only when the file actually declares one.
 
+@@ before
+            '[' => {
+                for control_character in characters.by_ref() {
+                    if control_character == ']' {
+                        break;
+                    }
+                }
+            }
+            '0' | '#' | '?' => {
+                fill_character?;
+                has_numeric_placeholder = true;
+            }
+@@ after
+            '[' => {
+                // Paperloom: the sign of a currency of a country, "[$$-409]", stands before
+                // the fill like a quoted "$": the accounting format the dialogue "Format
+                // Cells" writes. Without it the section had no prefix, was not taken for an
+                // accounting format, and the amount was printed without its currency.
+                let mut inside: String = String::new();
+                for control_character in characters.by_ref() {
+                    if control_character == ']' {
+                        break;
+                    }
+                    inside.push(control_character);
+                }
+                if fill_character.is_none()
+                    && let Some(sign) = inside.strip_prefix('$')
+                {
+                    prefix.push_str(sign.split('-').next().unwrap_or(""));
+                }
+            }
+            '0' | '#' | '?' => {
+                fill_character?;
+                has_numeric_placeholder = true;
+            }
+@@ before
+pub(super) fn column_width_to_pt(char_width: f64, column_unit_pt: f64) -> f64 {
+    round_half_up_pt(char_width * column_unit_pt)
+}
+@@ after
+pub(super) fn column_width_to_pt(char_width: f64, column_unit_pt: f64) -> f64 {
+    // Paperloom: Excel for Windows prints a column at its share of a printer's dots, not at a
+    // whole number of points (see `paperloom_printed_column_unit_pt`).
+    char_width * column_unit_pt
+}
+
+/// Paperloom: the points Excel for Windows gives one character of column width when it prints
+/// or saves a PDF: the width of a digit of the workbook's font at the 600 dots per inch of a
+/// printer, where the font is made for a whole number of dots per em and its digit takes a
+/// whole number of dots. Measured on Excel 16 with six fonts and ten widths each
+/// (docs/18-phase-4a-verification.md): Calibri 11 gives 47 dots, 5.64 points; Calibri 10 gives
+/// 42, Calibri 14 gives 59, Arial 10 gives 46, Times New Roman 12 gives 50 and Verdana 10
+/// gives 53. The whole points of Excel for Mac that stood here - 6 for Calibri 11 - made every
+/// column a sixteenth wider than Excel for Windows prints it, and a sheet laid out to fill the
+/// width of its paper lost its last column to a page of its own.
+pub(super) fn paperloom_printed_column_unit_pt(family: &str, size_pt: f64) -> f64 {
+    let dots_per_em: f64 = (size_pt * 600.0 / 72.0).round();
+    (digit_advance_em(family, false) * dots_per_em).round().max(1.0) * 72.0 / 600.0
+}
+@@ before
+        .map(|font| column_unit_pt(font.resolved_family(), font.size_pt, false))
+        .unwrap_or_else(|| sheet_column_unit_pt(sheet))
+@@ after
+        .map(|font| paperloom_printed_column_unit_pt(font.resolved_family(), font.size_pt))
+        .unwrap_or_else(|| sheet_column_unit_pt(sheet))
+@@ before
+        Some(family) => column_unit_pt(&family, 11.0, false),
+@@ after
+        Some(family) => paperloom_printed_column_unit_pt(&family, 11.0),
+@@ before
+        Some(width_chars) => round_half_up_pt(width_chars * column_unit_pt),
+@@ after
+        Some(width_chars) => width_chars * column_unit_pt,
 @@ end

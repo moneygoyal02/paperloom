@@ -62,6 +62,10 @@ function Summary({ tool, stats, outputs }: { tool: ToolDefinition; stats: Record
   if (tool.slug === "split-pdf") {
     cards.push(<Stat key="files" label="Files created" value={outputs.length} />);
   }
+  if (number("documents") !== null && number("pages") !== null) {
+    // Word, Excel and PowerPoint documents: one PDF for each.
+    cards.push(<Stat key="documents" label="Converted" value={`${plural(number("documents") as number, "document")}, ${plural(number("pages") as number, "page")}`} />);
+  }
   if (number("removed") !== null) {
     cards.push(<Stat key="removed" label="Pages removed" value={`${number("removed")} of ${number("sourcePages")}`} />);
   }

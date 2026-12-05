@@ -264,11 +264,36 @@ const HELPER_LICENCES = "HELPER-LICENSES.txt";
 if (!existsSync(join(out, "engine", HELPER_LICENCES))) {
   problems.push(`The licences of the helpers (public/engine/${HELPER_LICENCES}) are missing from the build; the helpers may only be passed on together with them.`);
 }
+// The Office module and its fonts: by far the largest files of the build, fetched by a task of
+// the three tools that convert Office documents and by nothing else (the engine check shows it
+// in a browser). They are served as they are - each holds its parts compressed already.
+for (const [name, entry] of Object.entries({ module: ENGINE_MANIFEST.office.module, fonts: ENGINE_MANIFEST.office.fonts })) {
+  const path = join(out, "engine", entry.file);
+  if (!existsSync(path)) {
+    problems.push(`The file ${entry.file} of the Office module is missing from the build.`);
+    continue;
+  }
+  const bytes = readFileSync(path);
+  if (bytes.length !== entry.bytes || createHash("sha256").update(bytes).digest("hex") !== entry.sha256) {
+    problems.push(`The file ${entry.file} of the Office module is not the file of the manifest.`);
+  }
+  notes.push(`Office ${name}: ${(entry.bytes / 1_000_000).toFixed(2)} MB as it is fetched (${(entry.unpackedBytes / 1_000_000).toFixed(1)} MB unpacked), fetched only by a task that converts an Office document`);
+}
+if (ENGINE_MANIFEST.office.module.bytes > ENGINE_MANIFEST.office.module.budget.limitBytes) {
+  problems.push(`The Office module is ${ENGINE_MANIFEST.office.module.bytes} bytes as it is fetched, above its limit of ${ENGINE_MANIFEST.office.module.budget.limitBytes}.`);
+}
+const OFFICE_LICENCES = "OFFICE-LICENSES.txt";
+if (!existsSync(join(out, "engine", OFFICE_LICENCES))) {
+  problems.push(`The licences of the packages in the Office module (public/engine/${OFFICE_LICENCES}) are missing from the build; node scripts/build-office.mjs writes them.`);
+}
 const engineFiles = new Set([
   "manifest.json",
   FONT_LICENCES,
   PACKAGE_LICENCES,
   HELPER_LICENCES,
+  OFFICE_LICENCES,
+  ENGINE_MANIFEST.office.module.file,
+  ENGINE_MANIFEST.office.fonts.file,
   ...Object.values(ENGINE_MANIFEST.modules).map((entry) => entry.file),
   ...Object.values(ENGINE_MANIFEST.fonts).map((entry) => entry.file),
   ...Object.values(ENGINE_MANIFEST.helpers).map((entry) => entry.file),
@@ -313,6 +338,8 @@ const KNOWN_TEXTS: Record<string, string> = {
   n: "a placeholder base Next.js uses to take a path apart",
   "127.0.0.1": "the engine check: the address its probes try to reach to show that they cannot (nothing listens there)",
   "scripts.sil.org": "the address of the Open Font License, inside the licence text that accompanies the font files",
+  "www.typoland.com": "the address in the copyright notice of the font Carlito, inside the licence text that accompanies the font files",
+  "schemas.openxmlformats.org": "names of the XML vocabularies of Office documents - in the workbook the engine writes for a table of text, and in what it looks for in a document: identifiers, never fetched",
 };
 // The site's own address, where it was given when the build was made: the canonical links of its pages.
 const ownHost = process.env.APP_URL ? new URL(process.env.APP_URL).host.toLowerCase() : null;
@@ -330,9 +357,10 @@ for (const file of files) {
   if (path.startsWith("/check-samples/") || !/\.(html|js|mjs|css|txt|json|svg)$/.test(file) || statSync(file).size > 8_000_000) {
     continue;
   }
-  // The licence texts of some eighty packages, and of the helpers, name where each licence and
-  // each project can be found. The files are plain text that no page loads and nothing runs.
-  if (path === `/engine/${PACKAGE_LICENCES}` || path === `/engine/${HELPER_LICENCES}`) {
+  // The licence texts of some eighty packages, of the helpers, and of the some 350 packages of
+  // the Office module name where each licence and each project can be found. The files are
+  // plain text that no page loads and nothing runs.
+  if (path === `/engine/${PACKAGE_LICENCES}` || path === `/engine/${HELPER_LICENCES}` || path === `/engine/${OFFICE_LICENCES}`) {
     continue;
   }
   for (const match of readFileSync(file, "utf8").matchAll(ADDRESS)) {

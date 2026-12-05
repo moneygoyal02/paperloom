@@ -7,14 +7,25 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { DeviceProfile } from "@/engine/limits";
-import { describeKinds, FILE_KINDS, kindForExtension, type FileKind } from "@/lib/file-kinds";
+import { EngineError, isOfficeTool } from "@/engine/protocol";
+import { describeKinds, FILE_KINDS, kindForExtension, olderFormatOf, type FileKind } from "@/lib/file-kinds";
 import { fileExtension, plural } from "@/lib/format";
 import type { PublicLimits } from "@/lib/limits";
 import { sniffBlob } from "@/lib/sniff-content";
 import type { ToolDefinition } from "@/lib/tools/types";
 
 import { ensureVisitor } from "../providers";
-import { localLimits, roundedSize } from "./local-engine";
+import { engineClient, localLimits, roundedSize } from "./local-engine";
+
+/** What the engine found in an Office document when it was chosen (the question "describe-document"). */
+export interface DocumentFacts {
+  /** What its conversion would take, in bytes of memory. */
+  estimateBytes: number;
+  /** What it holds, in words: "120 slides, pictures of 300 megapixels". Empty for a document that holds nothing that counts. */
+  holds: string;
+  /** What the visitor should know before converting it: a Word document that places shapes or text boxes on its pages. Empty for most. */
+  caution: string;
+}
 
 export interface UploadItem {
   localId: string;
@@ -31,6 +42,8 @@ export interface UploadItem {
   error: string | null;
   /** Password of a protected PDF, once the user has entered it. */
   password: string | null;
+  /** For an Office document: what the engine found in it. */
+  document?: DocumentFacts;
 }
 
 export interface UploadRules {
@@ -73,17 +86,39 @@ function nextLocalId(): string {
 interface Transfer {
   abort: () => void;
   /** `id` is the name the server knows the file by; a file that stays on this device has none. */
-  done: Promise<{ id: string | null; kind: FileKind }>;
+  done: Promise<{ id: string | null; kind: FileKind; document?: DocumentFacts }>;
+}
+
+/**
+ * What an Office document holds, asked of the engine: the worker looks into the archive - its
+ * slides, its cells, the pixels of its pictures - and says what converting it would take. No
+ * module is fetched for that, and the document goes nowhere. A file that is no such document -
+ * one in an older format, under a password, of another kind - is refused here with the reason,
+ * and not when the conversion is started.
+ */
+async function lookInto(file: File, tool: string): Promise<DocumentFacts> {
+  const client = await engineClient();
+  try {
+    const answer = await client.ask("describe-document", { blob: file, name: file.name }, { tool }).done;
+    return {
+      estimateBytes: Number(answer.estimateBytes) || 0,
+      holds: typeof answer.holds === "string" ? answer.holds : "",
+      caution: typeof answer.caution === "string" ? answer.caution : "",
+    };
+  } catch (error) {
+    throw new Error(error instanceof EngineError ? error.message : `“${file.name}” could not be looked into. Remove it and choose it again.`);
+  }
 }
 
 /**
  * A file that stays on this device: nothing is sent anywhere. Only its first bytes are read, to
- * see that it is what its name says - the check a server makes of an upload.
+ * see that it is what its name says - the check a server makes of an upload. An Office document
+ * is looked into besides (`lookInto`).
  */
 function checkFile(file: File, rules: UploadRules): Transfer {
   let cancelled = false;
   const done = sniffBlob(file, rules.kinds).then(
-    (kind) => {
+    async (kind) => {
       if (cancelled) {
         throw new Error("aborted");
       }
@@ -91,7 +126,16 @@ function checkFile(file: File, rules: UploadRules): Transfer {
         const expected = rules.kinds.map((candidate) => FILE_KINDS[candidate].label).join(" or ");
         throw new Error(`“${file.name}” does not contain a valid ${expected}. The file may be damaged or have the wrong extension.`);
       }
-      return { id: null, kind };
+      if (!isOfficeTool(rules.toolSlug) || rules.assetKey) {
+        return { id: null, kind };
+      }
+      const document = await lookInto(file, rules.toolSlug).catch((error: Error) => {
+        throw cancelled ? new Error("aborted") : error;
+      });
+      if (cancelled) {
+        throw new Error("aborted");
+      }
+      return { id: null, kind, document };
     },
     () => {
       throw new Error(cancelled ? "aborted" : `“${file.name}” could not be read. It may have been moved or deleted since you chose it.`);
@@ -189,7 +233,7 @@ export function useUploads(rules: UploadRules) {
         : sendFile(item.file, rulesRef.current, rulesRef.current.assetKey, (fraction) => patch(item.localId, { progress: fraction }));
       requests.current.set(item.localId, transfer);
       transfer.done
-        .then((result) => patch(item.localId, { status: "ready", progress: 1, uploadId: result.id, kind: result.kind, error: null }))
+        .then((result) => patch(item.localId, { status: "ready", progress: 1, uploadId: result.id, kind: result.kind, error: null, document: result.document }))
         .catch((error: Error) => {
           if (error.message !== "aborted") {
             patch(item.localId, { status: "error", error: error.message });
@@ -212,9 +256,15 @@ export function useUploads(rules: UploadRules) {
       const accepted: UploadItem[] = [];
       let room = active.maxFiles - itemsRef.current.length;
       for (const file of files) {
-        const kind = kindForExtension(fileExtension(file.name), active.kinds);
+        const kind = kindForExtension(fileExtension(file.name), active.kinds, active.local);
         if (!kind) {
-          problems.push(`“${file.name}” is not supported here. Accepted: ${describeKinds(active.kinds)}.`);
+          // An older or a foreign format of the same kind of document: its program can save it in the one that is read here.
+          const older = active.local ? olderFormatOf(fileExtension(file.name), active.kinds) : null;
+          problems.push(
+            older
+              ? `“${file.name}” cannot be converted here: this tool reads ${describeKinds(active.kinds, true)}. Open the file in the program it comes from, save it as ${older.saveAs}, and convert that file.`
+              : `“${file.name}” is not supported here. Accepted: ${describeKinds(active.kinds, active.local)}.`,
+          );
           continue;
         }
         if (file.size === 0) {

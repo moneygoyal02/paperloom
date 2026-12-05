@@ -4,8 +4,10 @@
 # why: format with leading zeros ("00000") lost them. Both are written as Excel writes them.
 # why: A number that is written as nothing but zeros kept its sign ("-0.00"); Excel writes none.
 # why: Every change is marked "Paperloom"; the tests are in the module paperloom_tests.
+# why: The sign of a currency that is written as "[$sign-language]" is written with the number.
+# why: The minus sign of a number stands before the currency a format of one section writes in front of it.
 # replaces: ec37e6011611ea9d1921b758a8432533f182f3213b530a8d50895b988e919158
-# gives: 75b03d67e2b78d6d551513f98475ef903d90a158596c723dd520fc029be12baf
+# gives: 9119b84eac68599a9b012c34e11e0e02c0af8287ab81df8638fc0dbe0ba98c5e
 @@ before
     let mut value = value.to_string();
 
@@ -348,4 +350,65 @@ pub(crate) fn without_sign_of_zero(value: String) -> String {
         assert_eq!(format_as_number(&-12.5, "0"), "-13");
     }
 }
+@@ before
+        // Remove locale codes like [$-3000401]; the previous literal
+        // replace of "[$-.*]" never matched anything.
+        while let Some(start) = format.find("[$-") {
+@@ after
+        // Paperloom: the currency of a country - "[$$-409]", "[$€-407]", the formats the
+        // dialogue "Format Cells" writes for every currency. What stands between "[$" and
+        // "-" is the sign and is written; the number after it names the language and is not.
+        // The whole bracket was dropped, and an amount stood without its currency.
+        let mut search_from: usize = 0;
+        while let Some(found) = format[search_from..].find("[$") {
+            let start: usize = search_from + found;
+            let Some(offset) = format[start..].find(']') else {
+                break;
+            };
+            let sign: String = format[start + 2..start + offset]
+                .split('-')
+                .next()
+                .unwrap_or("")
+                .to_string();
+            if sign.is_empty() {
+                search_from = start + offset + 1;
+                continue;
+            }
+            format.replace_range(start..start + offset + 1, &sign);
+            search_from = start + sign.len();
+        }
+        // Remove locale codes like [$-3000401]; the previous literal
+        // replace of "[$-.*]" never matched anything.
+        while let Some(start) = format.find("[$-") {
+@@ before
+                if !prefix.is_empty() || !suffix.is_empty() {
+                    value = format!("{prefix}{value}{suffix}");
+                }
+@@ after
+                if !prefix.is_empty() || !suffix.is_empty() {
+                    // Paperloom: the sign of a number stands before what the format writes in
+                    // front of it. A format of one section - "[$£-809]#,##0.00" - writes minus
+                    // three hundred pounds as "-£300.00", and it was written "£-300.00".
+                    value = match value.strip_prefix('-') {
+                        Some(digits) if !prefix.trim().is_empty() => format!("-{prefix}{digits}{suffix}"),
+                        _ => format!("{prefix}{value}{suffix}"),
+                    };
+                }
+@@ before
+    #[test]
+    fn a_number_written_as_zeros_has_no_sign() {
+@@ after
+    #[test]
+    fn the_sign_of_a_currency_of_a_country_is_written_and_the_minus_sign_stands_before_it() {
+        // The formats the dialogue "Format Cells" writes; what Excel 16 shows for them.
+        assert_eq!(format_as_number(&1170.0, "[$£-809]#,##0.00"), "£1,170.00");
+        assert_eq!(format_as_number(&-312.5, "[$£-809]#,##0.00"), "-£312.50");
+        assert_eq!(format_as_number(&-312.5, "#,##0.00 [$€-407]"), "-312.50 €");
+        assert_eq!(format_as_number(&2607.15, "[$$-409] #,##0.00"), "$ 2,607.15");
+        // The number of a language alone is not written.
+        assert_eq!(format_as_number(&5.0, "[$-409]0.00"), "5.00");
+    }
+
+    #[test]
+    fn a_number_written_as_zeros_has_no_sign() {
 @@ end

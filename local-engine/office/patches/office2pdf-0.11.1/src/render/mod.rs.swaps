@@ -1,0 +1,13 @@
+# file: src/render/mod.rs
+# why: Names the file this correction adds, paperloom_jpeg.rs: a JPEG picture is drawn the way its
+# why: pixels are stored, as Office draws it, whatever its file says about which way is up.
+# replaces: 1239f72a96ffcc9c65b9c9fcb94a9d6c60f8a5330fd9e1be6ce74e9259c184fe
+# gives: 857ac7f3d0ab68a2093c9cd8ba95dc470c8b86aeb836da35871e0a4429217091
+@@ before
+mod excel_glyph_pacing;
+
+@@ after
+mod excel_glyph_pacing;
+mod paperloom_jpeg;
+
+@@ end

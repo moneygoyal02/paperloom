@@ -11,8 +11,8 @@
 import { useSyncExternalStore } from "react";
 
 import type { EngineClient } from "@/engine/client";
-import { currentDeviceProfile, inputLimits, takeInterruptedTask, type DeviceProfile, type LimitBasis, type TaskNote } from "@/engine/limits";
-import { isLocalTool } from "@/engine/protocol";
+import { currentDeviceProfile, inputLimits, officeCapacity, takeInterruptedTask, type DeviceProfile, type LimitBasis, type TaskNote } from "@/engine/limits";
+import { isLocalTool, isOfficeTool } from "@/engine/protocol";
 
 let client: Promise<EngineClient> | null = null;
 
@@ -77,4 +77,25 @@ export function roundedSize(bytes: number): string {
   }
   const step = megabytes >= 100 ? 10 : megabytes >= 20 ? 5 : 1;
   return `${Math.max(1, Math.floor(megabytes / step) * step)} MB`;
+}
+
+/**
+ * What an Office document may hold on this device, in words; null for a tool that converts no
+ * such documents. The size of a document's file says little about what its conversion takes -
+ * its slides, its cells and the pixels of its pictures do (src/engine/limits.ts) - so that is
+ * what a visitor is told, and each document is looked into when it is chosen.
+ */
+export function officeLimitsText(slug: string, device: DeviceProfile | null): string | null {
+  if (!device || !isOfficeTool(slug)) {
+    return null;
+  }
+  const most = officeCapacity(device.budgetBytes);
+  const count = (value: number): string => value.toLocaleString("en");
+  if (slug === "powerpoint-to-pdf") {
+    return `on this device a presentation of about ${count(most.slides)} slides of text, fewer with photographs`;
+  }
+  if (slug === "excel-to-pdf") {
+    return `on this device a workbook of about ${count(most.sheetCells)} cells`;
+  }
+  return `on this device a document with tables of about ${count(most.tableCells)} cells, or pictures of about ${count(most.megapixels)} megapixels`;
 }

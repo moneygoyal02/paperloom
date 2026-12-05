@@ -1,6 +1,6 @@
 # Testing
 
-Four automated suites test the product, plus the type checker and the linter. Since phases 2 and 3 of `docs/08-local-processing-plan.md`, 35 of the 46 tools process files in the browser. The suites test those 35 where they now run - the engine that does the work, and the pages in a browser - and they test the other 11 through the server as before.
+Four automated suites test the product, plus the type checker and the linter. Since phases 2 and 3 of `docs/08-local-processing-plan.md`, 35 of the 46 tools process files in the browser, and since step 4a the three that convert Office documents as well (section 15). The suites test the local tools where they now run - the engine that does the work, and the pages in a browser - and they test the others through the server as before. The numbers of sections 1 to 14 are those of the runs they describe; section 15 holds what was run for step 4a.
 
 Sections 3 to 11 were written on 1 and 2 December 2026 for the server-side application after phase 1 (accounts, plans and billing removed). What they say about the server and about the 11 tools that still use it stands; where a later step changed a suite, the section says so. The table below shows the runs of 4 December 2026 on the code after two older faults were closed between phase 3 and phase 4 (`docs/16-two-faults-closed.md`), and section 14 describes the tests of the local engine. The full records are `docs/11-phase-2b-verification.md` (step 2b, the 16 tools of phase 2), `docs/13-phase-3a-verification.md` (step 3a, pages as pictures and as text), `docs/14-phase-3b-verification.md` (step 3b, the editor, forms and Flatten PDF) `docs/15-phase-3c-verification.md` (step 3c, redaction, comparison, smaller files, web pages, text as pages and the recognition of text) and `docs/16-two-faults-closed.md` (hidden layers, fields and remarks without a picture of their own, the languages of the text recognition). The results of the version with accounts are in this file at the git tag `v1-server`.
 
@@ -12,12 +12,14 @@ Sections 3 to 11 were written on 1 and 2 December 2026 for the server-side appli
 | Lint | `npm run lint` | no errors, no warnings | |
 | Engine tests (pytest) | `npm run test:engine` | 352 passed, 0 failed | 9 min 44 s |
 | The same tests with the Rust engine for the 35 local tools | `PAPERLOOM_ENGINE=rust npm run test:engine` | 352 passed, 0 failed; 399 jobs in 275 tests went through the Rust engine | 7 min 24 s |
-| Local engine tests (node:test) | `npm run test:local` | 425 of 425 passed | 1 min 00 s |
-| HTTP tests (node:test) | `npm run test:api` | 136 of 136 passed, in 32 groups; none skipped | 9 min 33 s, with the build |
-| Browser test (headless Chrome) | `npm run test:ui` | 97 of 97 checks passed | 12 min 59 s |
-| Desktop verification of the local tools | `npm run verify:desktop` | Chrome 36 of 36 steps; Edge 36 of 36; Brave 36 of 36; Firefox 36 of 36; WebKit (Windows) 35 of 36, and one that cannot be run there | 8 to 10 min per browser |
+| Local engine tests (node:test) | `npm run test:local` | 504 of 504 passed | 1 min 00 s |
+| HTTP tests (node:test) | `npm run test:api` | 136 of 136 passed, in 32 groups; none skipped | 5 min 44 s, without the build |
+| Browser test (headless Chrome) | `npm run test:ui` | 101 of 101 checks passed | 12 min 38 s |
+| Desktop verification of the local tools | `npm run verify:desktop` | Chrome 37 of 37 steps; Edge 37 of 37; Brave 37 of 37; Firefox 37 of 37; WebKit (Windows) 36 of 37, and one that cannot be run there | 9 to 12 min per browser |
 
 Machine: Windows 11, Node.js 22.14, Python 3.13, Chrome 139, LibreOffice 26.8.3, Ghostscript 10.08.0, English OCR data. All four optional converters were present, so no test was skipped for want of one; the one test that needs a public web page is skipped when that page does not answer within six seconds, which happened in the run of step 3c and not in this one.
+
+These are the figures of 5 December 2026, after step 4a of phase 4 (section 15) - except the two rows of the server's engine, which are of 4 December: nothing of that engine changed in step 4a, and of the Rust engine's native program only a decoder got a second way to be called, which that program does not use. The Rust tests of the engine were run again: 225 passed (224, and one for that decoder).
 
 After phase 1 the suites were also run on a fresh installation of the delivered source that has no LibreOffice, no Ghostscript and no OCR data (section 10), and the running development server was checked from outside (section 11). Section 14 says what of this was repeated for steps 2b, 3a, 3b and 3c and for the step after them.
 
@@ -287,7 +289,7 @@ The browser test needs Chrome, Chromium or Edge (`CHROME_PATH` to choose one). T
 ## 13. Not tested
 
 - Safari and real phones, for any part of the application. The phone checks of the browser test run in Chrome's device emulation with touch events.
-- The 11 tools that use the server, in any browser but Chrome. The 35 local tools were also run in Edge, Brave, Firefox and a WebKit build for Windows (section 14).
+- The 8 tools that use the server, in any browser but Chrome. The 38 local tools were also run in Edge, Brave, Firefox and a WebKit build for Windows (sections 14 and 15).
 - Drawing, dragging and moving with a finger in the editor: every run that places something on a page, or marks something to be redacted or erased, uses the mouse.
 - A real host over HTTPS for the static build.
 - Through the server: files larger than about 12 MB, and many simultaneous users. For the local tools: files up to 128 MB and a merge of 386 MB, made of generated pictures; for the tools that draw pages albums of photographs and a scan of 64 MB, a sheet of A0 and 5,000 pages of text; for the tools that put something on pages the same files and photographs, drawings and screenshots of 8 and 12 megapixels; for the tools of step 3c the same albums and scans, an album of 128 MB and a fax of 400 sheets - all generated; nothing larger, and no large document from real life.
@@ -296,6 +298,8 @@ The browser test needs Chrome, Chromium or Edge (`CHROME_PATH` to choose one). T
 - Independent validation of PDF/A output (veraPDF) and a formal accessibility audit.
 
 ## 14. The local engine (phases 2 and 3)
+
+The figures of this section are those of 4 December 2026, when the engine had its thirty-five tools and two older faults had just been closed. Step 4a added three tools that are not the engine's work (section 15), and with them the same suites hold more: 504 tests in Node instead of 425, 389 cases of the reference on 80 sample files instead of 347 on 51, 614 checks of the page instead of 572, and 58 runs of the walk instead of 55.
 
 Thirty-five tools run on it: the 16 of phase 2; since step 3a of phase 3 PDF to JPG, PDF to PNG and PDF to TXT, and Crop PDF finds white margins on it; since step 3b the eight tools of the editor, Fill PDF forms and Flatten PDF; since step 3c Redact PDF, Compare PDF, Compress PDF, Optimize PDF, PDF to HTML and TXT to PDF, and PDF to TXT reads scanned pages on it. It is tested at eight levels; the full record, with every measurement, is `docs/16-two-faults-closed.md` (the two faults closed after step 3c), `docs/15-phase-3c-verification.md` (step 3c), `docs/14-phase-3b-verification.md` (step 3b), `docs/13-phase-3a-verification.md` (step 3a), `docs/11-phase-2b-verification.md` (step 2b) and `docs/10-phase-2-verification.md` (step 2a, the foundation).
 
@@ -331,3 +335,60 @@ What `npm run test:local` holds (`tests/engine/`):
 **A fresh clone.** The commit that closes the two older faults (`d17a5d0`) was cloned into another folder and installed with `npm ci`, with no Rust toolchain on the path and no Python environment of the project: type check and lint clean, `npm run test:local` 425 of 425, the engine files as their manifest records them, the two helpers as their packages give them, `npm run build:helpers` - which records the helpers without building the engine, here also without the file the English language data was once copied from - leaves no file changed, and `npm run build:static` gave the build that went through the browsers - 321 of its 575 files byte for byte, 210 more once the name of the build is set aside, its 43 pages equal apart from that name and the checksums of the inline scripts that carry it, and the build report apart from its date. After `npm run build` the server of the clone started and answered: its health, the homepage with the number of local tools, the pages of eleven local tools and of a server tool with their notes, the three modules that run tasks as `application/wasm`, and the files of the two helpers. The suites that need the server's engine, and the browsers, were not repeated there. The same check was made for the commits of step 3c (`docs/15-phase-3c-verification.md`, section 6), of step 3b (`docs/14-phase-3b-verification.md`, section 6), of step 3a (`docs/13-phase-3a-verification.md`, section 6) and of step 2b (`docs/11-phase-2b-verification.md`, section 6).
 
 Not tested for the local engine: phones, Safari, a real host over HTTPS, and anything larger than a file of 128 MB or a merge of 386 MB - for the tools that draw pages, than 64 MB of photographs or scans, a sheet of A0 and 5,000 pages of text; for a picture that is placed on a page, than 12 megapixels, or 34 MB as JPEG; for the tools of step 3c, than 128 MB of photographs, a fax of 400 sheets and 5,000 pages of text. In the editor and in Redact PDF, drawing and dragging with a finger. For the recognition of text: handwriting, photographs of sheets, and any language but English.
+
+## 15. Word, Excel and PowerPoint to PDF on the device (step 4a)
+
+The record is `docs/18-phase-4a-verification.md`. These three tools are not the engine's work but a converter's and a typesetter's from other authors, in a module of its own: they are tested for what they give, in three ways.
+
+| Level | How | Result |
+| --- | --- | --- |
+| What the converter draws, against Microsoft Office | `scripts/experiments/compare-office.py`: the module and Word, Excel and PowerPoint 16 on the 43 documents of the set, by the measures of `docs/17-phase-4-plan.md`, section 5.3 | Word 18 of 18, Excel 14 of 15, PowerPoint 9 of 10 documents within every threshold |
+| The same on documents nobody wrote for it | The 58 templates Microsoft installs with Office | Word 22 of 42 - one of the twenty that hold text -, Excel 1 of 8, PowerPoint 2 of 8: `docs/18-phase-4a-verification.md`, section 5 |
+| The corrections, each against Office | Documents written for them (`scripts/office-check-samples.mjs`): headings, small capitals and fonts; amounts in three currencies; a layout that hides its master. All three open in Office | The words of every page are those of Office's PDF; the columns of six workbooks within a third of a point of where Excel prints them |
+| The number formats, natively | `node scripts/build-office.mjs --test` | 38 passed |
+| The tools in Node | `npm run test:local` | 504 of 504 passed |
+| The tools in browsers | The engine check and the walk of `npm run verify:desktop` | 614 checks pass in each of Chrome 139, Edge 159, Brave 158, Firefox 161.0.1 and a WebKit build for Windows - every case of the reference among them, so the bytes are those of Node. 37 of 37 steps in each; in the WebKit build 36, and one that cannot be run there |
+
+What `npm run test:local` holds for them:
+
+- **`office.test.ts`, 33 tests**: what an archive is and holds, read without the converter, with every part compared with its checksum; tables of text in the encodings they come in; what a conversion takes, by what a document holds; what is turned away before anything is fetched; the three conversions with the text of their PDFs read back by the engine's own reader; hidden slides; East Asian text and its font; several documents in a task; the signs of life of the module; what is counted as placed on the pages of a Word document, and said of it; and what was corrected after the documents of Microsoft - small capitals as capitals, fonts by their kind, the signs of currencies and the minus sign before them, the first slide without the shapes of the master its layout hides.
+- **42 cases of the reference** (`conformance.test.ts`; 389 cases in all, on 80 sample files): 30 that give an answer - PDFs, or what a document holds - and 12 that must be refused. A case of these tools has no native program to agree with. Its expected files are those of the module as it is published, made twice with the same result when the reference is written; a test in Node and every browser then have to give the same bytes, and to fetch for them what the case names and nothing else.
+- **`failure.test.ts`**: a conversion above the limit of its task ends as "too large", never having held more; a defect of the converter is told from a damaged document.
+
+**The walk through the tools** has three runs more (58): a Word document with headings, small capitals and fonts that are not at hand; a workbook of amounts in three currencies; a presentation whose first layout hides its master. With marked files, as the others: a line of each document is a random string that has to be on the page of the PDF, and in no request.
+
+**The browser test** has four checks more (101): these three runs, and one that only it makes - a Word document with a text box and two shapes is told what `docs/18-phase-4a-verification.md`, section 5, found of such documents: in a line on its card and in full beside the button, before anything of the converter is fetched, and again as the first note of its result.
+
+**Not tested**: the three tools on a phone, in Safari, on a live host; documents larger than those of `docs/18-phase-4a-verification.md`, section 3; and the server path of these tools in a build with a server was run by the HTTP tests only.
+
+## 16. A copy of Firefox kept for tests
+
+The desktop verification drives Firefox from a copy that is unpacked into a folder outside the repository (`--firefox <path to firefox.exe>`). Such a copy is not as separate from the computer as its folder suggests. Found on 5 December 2026 on the development computer, with Firefox 161 (the record is `docs/18-phase-4a-verification.md`, section 10):
+
+| What the copy did | Why | What keeps it from that |
+| --- | --- | --- |
+| Added "Firefox" and "Firefox Private Browsing" to the Start menu of the user, from the profiles of a test | A new profile takes its first run as an installation. A driver sets aside the notices that hold a first run back; Firefox then weighs the messages of its first run, and that writes the entry - five seconds after a start | Three settings every profile of the verification gets (`FIREFOX_LEAVES_WINDOWS_ALONE` in `scripts/verify-desktop.mjs`); and what is added all the same is removed when the browser is closed (`scripts/browser-traces.mjs`) |
+| Started with Windows, with a window | Once such a copy is started without a profile of its own - the entry in the Start menu makes that one click - it has a default profile, and Firefox 161 can write the browser of a default profile into the programs that start with Windows | The policy `DisableLaunchOnLogin` in the copy; the copy is never started without `--profile` |
+| Replaced itself by a newer version while a verification ran | Started with its default profile, it registered a task that fetches updates, and applied one. The next start by the driver ended at once, because the browser restarted itself to finish the update - and the browser of the run after that was no longer the one earlier records name | The policy `DisableAppUpdate` in the copy |
+
+So a copy of Firefox for tests gets this file as `distribution/policies.json` beside its `firefox.exe`, before it is started for the first time:
+
+```json
+{
+  "policies": {
+    "DisableAppUpdate": true,
+    "DisableLaunchOnLogin": true,
+    "DontCheckDefaultBrowser": true,
+    "DisableDefaultBrowserAgent": true,
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "Preferences": {
+      "browser.privacySegmentation.createdShortcut": { "Value": true, "Status": "locked" }
+    }
+  }
+}
+```
+
+None of this changes what a page can do in the browser. After a run, nothing of the copy is in the Start menu, among the programs that start with Windows or in the task scheduler; this was looked at after the runs of 5 December. Firefox also keeps folders of its own in the profile of the user (`%APPDATA%\Mozilla`, `%LOCALAPPDATA%\Mozilla`), a folder for updates under `%ProgramData%` and keys under `HKCU\Software\Mozilla`; deleting the folder of the copy does not remove them.
+
+The other browsers of the verification are installed ones, started with a profile of their own in a temporary folder and with their first run switched off; nothing of the kind was seen from them. The WebKit build keeps to its folder.

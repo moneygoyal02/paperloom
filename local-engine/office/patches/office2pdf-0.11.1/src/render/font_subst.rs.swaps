@@ -1,0 +1,175 @@
+# file: src/render/font_subst.rs
+# why: A font that is not at hand is replaced by one of its own kind: a face without serifs
+# why: by one without, typewriter type by typewriter type. Families that say their kind
+# why: nowhere (Arial Black, Tw Cen MT, Segoe, Courier) are known by name, and the remark
+# why: about a replacement names the face that was used.
+# why: Where two stand-ins of the right kind are at hand, the one nearest in width is taken.
+# replaces: ca25cdcf3bccd7e56ac2ce7f88c653f3c16d620f07c579127463c6c9a8113554
+# gives: 0983b84812ed13b178bdea8f4521c95368bdf641374dab737eb618ed00b4d3a4
+@@ before
+fn family_name_declares_monospace(normalized_family: &str) -> bool {
+    normalized_family
+        .split(|character: char| !character.is_ascii_alphanumeric())
+        .any(|token| matches!(token, "mono" | "monospace" | "typewriter"))
+}
+@@ after
+fn family_name_declares_monospace(normalized_family: &str) -> bool {
+    normalized_family
+        .split(|character: char| !character.is_ascii_alphanumeric())
+        .any(|token| matches!(token, "mono" | "monospace" | "typewriter"))
+        || paperloom_names_monospace(normalized_family)
+}
+
+/// Paperloom: the first word of a family that is typewriter type and says so nowhere in its
+/// name. `Courier` alone, which the table does not list beside `Courier New`, was set in the
+/// serif face of last resort and lost its columns.
+fn paperloom_names_monospace(normalized_family: &str) -> bool {
+    let first_word: &str = normalized_family
+        .split(|character: char| !character.is_ascii_alphanumeric())
+        .find(|token| !token.is_empty())
+        .unwrap_or("");
+    matches!(
+        first_word,
+        "courier" | "consolas" | "cascadia" | "menlo" | "monaco" | "inconsolata" | "fixedsys" | "terminal" | "ocr"
+    ) || normalized_family == "lucida console"
+}
+@@ before
+    matches!(first_token, Some("aptos"))
+}
+@@ after
+    matches!(first_token, Some("aptos")) || paperloom_names_sans_serif(normalized_family, first_token)
+}
+
+/// Paperloom: the families without serifs that Office and the web hand out and that say so
+/// nowhere a rule can read it: no `sans` or `gothic` in the name, and no class beside it where
+/// the document names the face as a bare string (the theme of a presentation writes
+/// `<a:latin typeface="Tw Cen MT"/>` and nothing else). Each of them fell through to the face
+/// of last resort, a serif: `Arial Black` headings, `Tw Cen MT` slides and `Segoe` captions in
+/// the letters of a newspaper. Matched on the first word, so every weight and width of a family
+/// lands with it.
+fn paperloom_names_sans_serif(normalized_family: &str, first_token: Option<&str>) -> bool {
+    matches!(
+        first_token,
+        Some(
+            "arial"
+                | "segoe"
+                | "tahoma"
+                | "verdana"
+                | "trebuchet"
+                | "corbel"
+                | "candara"
+                | "calibri"
+                | "helvetica"
+                | "futura"
+                | "avenir"
+                | "bahnschrift"
+                | "haettenschweiler"
+                | "impact"
+                | "roboto"
+                | "lato"
+                | "montserrat"
+                | "ubuntu"
+                | "inter"
+                | "poppins"
+                | "nunito"
+                | "raleway"
+                | "oswald"
+                | "myriad"
+                | "optima"
+                | "univers"
+                | "frutiger"
+                | "geneva"
+                | "eras"
+                | "agency"
+                | "bauhaus"
+                | "britannic"
+                | "maiandra"
+                | "leelawadee"
+                | "ebrima"
+                | "gadugi"
+                | "nirmala"
+                | "selawik"
+                | "carlito"
+                | "arimo"
+        )
+    ) || normalized_family.starts_with("tw cen")
+}
+@@ before
+    // A family resolving differently per script yields one warning per
+    // resolution; a family used over several scripts that all land on the same
+    // face yields one, hence the set rather than a plain map.
+    requested_fonts
+        .into_iter()
+        .filter_map(|(font, script)| {
+            resolve_available_fallback(&font, script, context).map(|to| (font, to))
+        })
+        .collect::<BTreeSet<(String, String)>>()
+        .into_iter()
+        .collect()
+}
+@@ after
+    // Paperloom: the classes the document declares choose the stand-in while it is typeset
+    // (`generate_typst`); they choose what is reported as well, or the remark names a face
+    // that was not used.
+    let previous_classes = set_declared_font_classes(doc.styles.declared_font_classes.clone());
+    // A family resolving differently per script yields one warning per
+    // resolution; a family used over several scripts that all land on the same
+    // face yields one, hence the set rather than a plain map.
+    let found: Vec<(String, String)> = requested_fonts
+        .into_iter()
+        .filter_map(|(font, script)| {
+            resolve_available_fallback(&font, script, context).map(|to| (font, to))
+        })
+        .collect::<BTreeSet<(String, String)>>()
+        .into_iter()
+        .collect();
+    set_declared_font_classes(previous_classes);
+    found
+}
+@@ before
+        "calibri" => (SansSerif, &["Carlito", "Liberation Sans"]),
+@@ after
+        // Paperloom: for the families Office hands out and this module has no face of, the
+        // stand-in of the same kind that is nearest in width, measured on the fonts themselves
+        // (the mean advance of an English sentence, in thousandths of the size): Carlito 415
+        // and Liberation Sans 454 without serifs, Liberation Serif 417 and Caladea 436 with.
+        // Gill Sans MT (419), Tw Cen MT (415) and their like were set in Liberation Sans, a
+        // twelfth wider: a date no longer fitted its cell and a label ran into a second line.
+        // Constantia (436), Book Antiqua (449) and the wider book faces were set in Liberation
+        // Serif, up to a sixth narrower.
+        "tw cen mt"
+        | "tw cen mt condensed"
+        | "gill sans mt"
+        | "gill sans"
+        | "gill sans nova"
+        | "berlin sans fb"
+        | "franklin gothic book"
+        | "arial narrow"
+        | "agency fb"
+        | "haettenschweiler" => (SansSerif, &["Carlito", "Liberation Sans"]),
+        "constantia"
+        | "calisto mt"
+        | "bodoni mt"
+        | "sylfaen"
+        | "book antiqua"
+        | "palatino linotype"
+        | "palatino"
+        | "rockwell"
+        | "century schoolbook"
+        | "century"
+        | "bookman old style"
+        | "lucida bright"
+        | "elephant"
+        | "cooper black" => (Serif, &["Caladea", "Liberation Serif"]),
+        "calibri" => (SansSerif, &["Carlito", "Liberation Sans"]),
+@@ before
+        "corbel" | "candara" => (SansSerif, SANS_SERIF_SUBSTITUTES),
+@@ after
+        // Paperloom: both are as wide as Calibri (416 and 425 against 415).
+        "corbel" | "candara" => (SansSerif, &["Carlito", "Liberation Sans"]),
+@@ before
+        "georgia" => (Serif, &["DejaVu Serif"]),
+@@ after
+        // Paperloom: Caladea (436) is nearer to Georgia (450) than Liberation Serif (417).
+        "georgia" => (Serif, &["DejaVu Serif", "Caladea"]),
+@@ end

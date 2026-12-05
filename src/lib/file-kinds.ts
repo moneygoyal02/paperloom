@@ -9,6 +9,12 @@ export interface FileKindInfo {
   extensions: string[];
   /** MIME types offered to the browser's file picker. */
   mime: string[];
+  /**
+   * What a tool that works on this device takes of this kind, where that is less than a server
+   * with an office program takes: the converter in the browser reads the formats Office has
+   * written since 2007, and no older or foreign one (docs/17-phase-4-plan.md).
+   */
+  onDevice?: { extensions: string[]; mime: string[] };
 }
 
 export const FILE_KINDS: Record<FileKind, FileKindInfo> = {
@@ -29,6 +35,7 @@ export const FILE_KINDS: Record<FileKind, FileKindInfo> = {
       "application/vnd.oasis.opendocument.text",
       "application/rtf",
     ],
+    onDevice: { extensions: ["docx"], mime: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"] },
   },
   excel: {
     label: "spreadsheet",
@@ -40,6 +47,7 @@ export const FILE_KINDS: Record<FileKind, FileKindInfo> = {
       "application/vnd.oasis.opendocument.spreadsheet",
       "text/csv",
     ],
+    onDevice: { extensions: ["xlsx", "csv"], mime: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/csv"] },
   },
   powerpoint: {
     label: "presentation",
@@ -50,6 +58,10 @@ export const FILE_KINDS: Record<FileKind, FileKindInfo> = {
       "application/vnd.ms-powerpoint",
       "application/vnd.oasis.opendocument.presentation",
     ],
+    onDevice: {
+      extensions: ["pptx", "ppsx"],
+      mime: ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.openxmlformats-officedocument.presentationml.slideshow"],
+    },
   },
   html: { label: "HTML file", plural: "HTML files", extensions: ["html", "htm"], mime: ["text/html"] },
   text: { label: "text file", plural: "text files", extensions: ["txt", "text", "md", "log"], mime: ["text/plain", "text/markdown"] },
@@ -57,31 +69,54 @@ export const FILE_KINDS: Record<FileKind, FileKindInfo> = {
   certificate: { label: "certificate", plural: "certificates", extensions: ["p12", "pfx"], mime: ["application/x-pkcs12"] },
 };
 
-export function kindForExtension(extension: string, allowed: FileKind[]): FileKind | null {
+/** What is taken of a kind: by a tool that works on this device (`onDevice`), or by the server of a development build. */
+export function takenOf(kind: FileKind, onDevice = false): { extensions: string[]; mime: string[] } {
+  const info = FILE_KINDS[kind];
+  return (onDevice && info.onDevice) || info;
+}
+
+export function kindForExtension(extension: string, allowed: FileKind[], onDevice = false): FileKind | null {
   const normalized = extension.toLowerCase();
   for (const kind of allowed) {
-    if (FILE_KINDS[kind].extensions.includes(normalized)) {
+    if (takenOf(kind, onDevice).extensions.includes(normalized)) {
       return kind;
     }
   }
   return null;
 }
 
+/**
+ * The kind a file would be of where a server took it, though a tool on this device does not:
+ * an older or a foreign format of the same kind of document, which its program can save in the
+ * format the tool reads.
+ */
+export function olderFormatOf(extension: string, allowed: FileKind[]): { kind: FileKind; saveAs: string } | null {
+  const normalized = extension.toLowerCase();
+  for (const kind of allowed) {
+    const info = FILE_KINDS[kind];
+    if (info.onDevice && info.extensions.includes(normalized) && !info.onDevice.extensions.includes(normalized)) {
+      return { kind, saveAs: `.${info.onDevice.extensions[0]}` };
+    }
+  }
+  return null;
+}
+
 /** Value for an `<input type="file" accept>` attribute. */
-export function acceptAttribute(kinds: FileKind[]): string {
+export function acceptAttribute(kinds: FileKind[], onDevice = false): string {
   const parts = new Set<string>();
   for (const kind of kinds) {
-    for (const extension of FILE_KINDS[kind].extensions) {
+    const taken = takenOf(kind, onDevice);
+    for (const extension of taken.extensions) {
       parts.add(`.${extension}`);
     }
-    for (const mime of FILE_KINDS[kind].mime) {
+    for (const mime of taken.mime) {
       parts.add(mime);
     }
   }
   return [...parts].join(",");
 }
 
-export function describeKinds(kinds: FileKind[]): string {
-  const extensions = kinds.flatMap((kind) => FILE_KINDS[kind].extensions.slice(0, kind === "image" ? 9 : 4));
+export function describeKinds(kinds: FileKind[], onDevice = false): string {
+  const extensions = kinds.flatMap((kind) => takenOf(kind, onDevice).extensions.slice(0, kind === "image" ? 9 : 4));
   return extensions.map((extension) => extension.toUpperCase()).join(", ");
 }
