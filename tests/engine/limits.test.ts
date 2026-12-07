@@ -667,3 +667,37 @@ test("damaged or missing notes are ignored", () => {
   assert.equal(takeInterruptedTask(null, null), null);
   assert.equal(readLearnedLimit(null), null);
 });
+
+test("the measured jobs of step 4b stay within their estimates", () => {
+  // docs/19-phase-4b-verification.md, "Memory" (tests/engine/measure-job.ts, in Node): the size of
+  // the file, what the page knows besides it, and what the task took - the memory of the module
+  // and, for a presentation, the result the worker holds until its last slide is written -, in
+  // units of 1024 x 1024 bytes.
+  const text = { elements: [{ type: "text", page: 1, x: 0.1, y: 0.8, text: "Signed", fontSize: 10 }] };
+  const measured: Array<[tool: Parameters<typeof estimatePeakBytes>[0], options: Record<string, unknown>, megabytes: number[], facts: { pages?: number }, took: number]> = [
+    // A certificate alone: the file as it came, and the same file with the signature behind it.
+    ["sign-pdf", {}, [64.02], {}, 130.3],
+    ["sign-pdf", {}, [128.04], {}, 258.3],
+    // Something placed on a page as well: the file is written anew, read again and then signed.
+    ["sign-pdf", text, [64.02], {}, 198.4],
+    // Slides: 600 pages of text (21.9 MB in the module, a presentation of 60.8 MB), four photographs.
+    ["pdf-to-powerpoint", {}, [0.48], { pages: 600 }, 82.7],
+    ["pdf-to-powerpoint", {}, [7.67], { pages: 4 }, 59.1],
+  ];
+  for (const [tool, options, megabytes, facts, took] of measured) {
+    const estimate = estimatePeakBytes(tool, megabytes.map((size) => size * MB), options, facts);
+    const what = `${tool} ${JSON.stringify(options).slice(0, 40)} of ${megabytes.join("+")} MB with ${JSON.stringify(facts)}`;
+    assert.ok(estimate >= took * MB, `${what} took ${took} MB, estimated ${(estimate / MB).toFixed(1)} MB`);
+    // A signature draws nothing: its estimate is not far above what it takes.
+    if (tool === "sign-pdf") {
+      assert.ok(estimate <= took * MB * 1.3, `${what}: the estimate (${(estimate / MB).toFixed(1)} MB) is far above what it took (${took} MB)`);
+    }
+  }
+  // With something placed on a page the estimate is the larger one, with or without a
+  // certificate: the page judges by what is placed, and a mark alone then takes less than it says.
+  assert.equal(estimatePeakBytes("sign-pdf", [64 * MB], text), estimatePeakBytes("sign-pdf", [64 * MB], { ...text, certificatePassword: "x" }));
+  assert.ok(estimatePeakBytes("sign-pdf", [64 * MB], {}) < estimatePeakBytes("sign-pdf", [64 * MB], text), "a file that is written anew before it is signed takes more");
+  // Fast web view is qpdf's work, three and a half times the largest file (measured in step 3c), whatever else is in the task.
+  assert.equal(estimatePeakBytes("linearize-pdf", [64 * MB]), 3.5 * 64 * MB + 24 * MB);
+  assert.equal(estimatePeakBytes("linearize-pdf", [64 * MB, 8 * MB, 8 * MB]), estimatePeakBytes("linearize-pdf", [64 * MB]));
+});

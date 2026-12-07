@@ -1,11 +1,17 @@
 {
-  "generated": "2026-12-04T20:22:28.695Z",
+  "generated": "2026-12-06T17:56:41.720Z",
   "nativeEngine": "paperloom-core 0.1.0; paperloom-edit 0.1.0; paperloom-render 0.1.0 (hayro 0.9.0); paperloom-images 0.1.0; paperloom-fonts 0.1.0; paperloom-brotli 0.1.0; paperloom-saslprep 0.1.0",
   "officeModule": {
     "version": "paperloom-office 0.1.0 (office2pdf 0.11.1)",
     "file": "office-35660587bd85bcaa.bin",
     "sha256": "35660587bd85bcaa15368f8288b2d1052f9b093f6f10e3e0e8d9e8c3ff17373a",
     "fonts": "office-fonts-ccdf8343394dd679.bin"
+  },
+  "workerHelpers": {
+    "qpdf": {
+      "file": "qpdf-69a17eecb26ef73e.wasm",
+      "sha256": "69a17eecb26ef73e6b853487500802b18523c7b453382de0063bb2d387edb6bd"
+    }
   },
   "bulkThreshold": 65536,
   "samples": [
@@ -408,6 +414,131 @@
       "name": "ppt-master-hidden.pptx",
       "bytes": 16659,
       "sha256": "a01e23f8c14788d3dea2dde8ed17e8bde458520a3b01dbae5578ae58fe8e8a83"
+    },
+    {
+      "name": "linearized.pdf",
+      "bytes": 4214,
+      "sha256": "e9581d17970ad1dc5b13869f33d6afe334c72bbc8e9cd5d20d1bbabea4d1708a"
+    },
+    {
+      "name": "linearized-and-added-to.pdf",
+      "bytes": 4468,
+      "sha256": "98f5ad49e2d8b6137666e10dec284355f66c02aae1b8da81897c91f68bcebba8"
+    },
+    {
+      "name": "small-fault.pdf",
+      "bytes": 3450,
+      "sha256": "a0d87b70605f39ca0032b749d68b2e9449d121b3421c77e1751163bdbc0b6b09"
+    },
+    {
+      "name": "signer.p12",
+      "bytes": 2680,
+      "sha256": "bc3547f45b53fd1df7fedec82a0792f1f6c4bae4fa4600e4426eb2c4468c17d4"
+    },
+    {
+      "name": "signer-3des.p12",
+      "bytes": 2514,
+      "sha256": "4e8cdc3f656ae6d8ad187359e55c5816f647081b51faf5658b6cebf390c336c5"
+    },
+    {
+      "name": "signer-rc2.p12",
+      "bytes": 2522,
+      "sha256": "181d5479787880fa332066918e24d458c26a95aa837c156546697bdc19e15981"
+    },
+    {
+      "name": "signer-rc2-128.p12",
+      "bytes": 2538,
+      "sha256": "16eeb100b9fc6ca1a58a20ed06b82aeb731c16cd6f384499d697bbc7897ec167"
+    },
+    {
+      "name": "signer-aes-128.p12",
+      "bytes": 2704,
+      "sha256": "b5e987061b80f7425a3b8b0c08c4a43a85b89e7818edcbb85e659106032fabc8"
+    },
+    {
+      "name": "signer-pbmac1.p12",
+      "bytes": 2757,
+      "sha256": "2a240261c6b29d0c929e4387eb263dbe79cb67f3d2c17bc27480dda090f9fe93"
+    },
+    {
+      "name": "signer-empty-password.p12",
+      "bytes": 2688,
+      "sha256": "015249dc0745d1193b07c520277c91003908064160329a62d1abbeb359567e6f"
+    },
+    {
+      "name": "signer-unprotected.p12",
+      "bytes": 2405,
+      "sha256": "c01a2f6e49df06d140cc9ca00c2b56c2624fcb34bb69d73d7a9ee6b6f31c1fd9"
+    },
+    {
+      "name": "signer-ber.p12",
+      "bytes": 2692,
+      "sha256": "6279639eb6135cff20dbb3e1ea1005d2800e70246f9ae5cd1707acf130e138b0"
+    },
+    {
+      "name": "signer-chain.p12",
+      "bytes": 4712,
+      "sha256": "b752be872ad3baff1eabc348367cffead10a4fa6e50464c02f77902ab0f9f30b"
+    },
+    {
+      "name": "signer-p256.p12",
+      "bytes": 1189,
+      "sha256": "e4b899d3a9ea6b4d54bcd372683948bfaa4b3f54aa9cb4eeb2f9e249ff88d95d"
+    },
+    {
+      "name": "signer-p384.p12",
+      "bytes": 1151,
+      "sha256": "4b408999d1900770da7be9717e72ddd70da8dcab5fb87785f50ce217a893f2db"
+    },
+    {
+      "name": "signer-expired.p12",
+      "bytes": 2680,
+      "sha256": "93577a90cdcd4b1e5ce627c49e890b081ac82341bc30a6e415d4189e8b2301a8"
+    },
+    {
+      "name": "signer-future.p12",
+      "bytes": 1205,
+      "sha256": "889a1156d0426aff9ee0d7e61526f143cd5d25a16eda1d512ff7eea84850c9af"
+    },
+    {
+      "name": "signer-ed25519.p12",
+      "bytes": 1060,
+      "sha256": "c13080af751bc2ac06fd244828cc18b84192823a73863f5e6c17b658ffbf6bb2"
+    },
+    {
+      "name": "signer-p521.p12",
+      "bytes": 1448,
+      "sha256": "3628712713ebd21af170a46fd15dfe498ac7ba23864f33711cfedc46ca71a3ce"
+    },
+    {
+      "name": "certificate-without-key.p12",
+      "bytes": 1115,
+      "sha256": "fc5f1c69a4de331a0fa0ee1b4f8c3a5f134607344178adbbc797545bfb34555f"
+    },
+    {
+      "name": "signed-by-another.pdf",
+      "bytes": 8336,
+      "sha256": "716003060dc9bf08351f2ccb191bc3b5f7ce0832fedfad412922a5bd94b81fcc"
+    },
+    {
+      "name": "signed-with-object-streams.pdf",
+      "bytes": 7359,
+      "sha256": "0b4ed7ab8f6a196a47850f3bced467fef3202c489a38cb71778cff78b3c17dcd"
+    },
+    {
+      "name": "certified-no-changes.pdf",
+      "bytes": 8483,
+      "sha256": "b4f34d1e570e1bdb692801661940a0b62af8935dc9353306e1ba4b324eba7de5"
+    },
+    {
+      "name": "certified-form-filling.pdf",
+      "bytes": 8483,
+      "sha256": "06d3fd4894da8a5645cd60e67ec4ea8059073b9859b172bebb31eaa8803cb074"
+    },
+    {
+      "name": "locked-and-signed.pdf",
+      "bytes": 10691,
+      "sha256": "2bb25a080db9a3ef654b40f3ac10e0f0bb5c98928aa9f9e31c55522ce146aff2"
     }
   ],
   "cases": [
@@ -798,12 +929,12 @@
         "outputs": [
           {
             "name": "merged.pdf",
-            "size": 4400,
+            "size": 4395,
             "mime": "application/pdf",
             "facts": {
               "pages": 15
             },
-            "sha256": "5e3b115175454cddd9a1e24d2ae4ea83373869403682db7b63f77876dced3204"
+            "sha256": "cfd04c4e288e0f852499e0158d46955adc3ac10507100ed4cc64800b50d2d041"
           }
         ],
         "stats": {
@@ -813,7 +944,7 @@
         "notes": [
           "“truncated.pdf” had a damaged structure and was repaired automatically while being read. Check that the result is complete."
         ],
-        "nativePeakBytes": 616231
+        "nativePeakBytes": 615746
       }
     },
     {
@@ -3970,12 +4101,12 @@
         "outputs": [
           {
             "name": "truncated-repaired.pdf",
-            "size": 3728,
+            "size": 3723,
             "mime": "application/pdf",
             "facts": {
               "pages": 12
             },
-            "sha256": "afafde105e8a75f17762a0379bc755190904d8cb45c3d9b4b7893e070fa0fd12"
+            "sha256": "7de054e28414a92d60002be44e3a3aef58eb6e3810cdb2d5ccbbc9c2a126b8f6"
           }
         ],
         "stats": {
@@ -3992,7 +4123,7 @@
         "notes": [
           "Damage was found and repaired. 12 pages recovered."
         ],
-        "nativePeakBytes": 588480
+        "nativePeakBytes": 587995
       }
     },
     {
@@ -6085,7 +6216,7 @@
         "notes": [
           "“truncated.pdf” had a damaged structure and was repaired automatically while being read. Check that the result is complete."
         ],
-        "nativePeakBytes": 4647899,
+        "nativePeakBytes": 4647893,
         "native": [
           {
             "size": 22892,
@@ -12880,6 +13011,3924 @@
       "expected": {
         "error": "CORRUPT_FILE",
         "message": "“not-really.pdf” could not be opened. The file is damaged or is not a real PDF. Try the Repair PDF tool."
+      }
+    },
+    {
+      "id": "linearize-a-report",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-a-report",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-web.pdf",
+            "size": 4208,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "wasLinearized": false
+            },
+            "sha256": "d8644d972b9cf84bf07b2ce28f0ce8c7fbeaab2870fecec8d2ea19ac63b189b2"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "linearized": true
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "linearize-several-files",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "mixed-sizes.pdf"
+        },
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-several-files",
+      "inputBytes": 16425,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-web.pdf",
+            "size": 4208,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "wasLinearized": false
+            },
+            "sha256": "d8644d972b9cf84bf07b2ce28f0ce8c7fbeaab2870fecec8d2ea19ac63b189b2"
+          },
+          {
+            "name": "mixed-sizes-web.pdf",
+            "size": 10683,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 12,
+              "wasLinearized": false
+            },
+            "sha256": "40f6d6306d8b1d4f585f73fae5b797600608e7966a7163ef007dd6162a753480"
+          },
+          {
+            "name": "report-web (2).pdf",
+            "size": 4208,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "wasLinearized": false
+            },
+            "sha256": "d8644d972b9cf84bf07b2ce28f0ce8c7fbeaab2870fecec8d2ea19ac63b189b2"
+          }
+        ],
+        "stats": {
+          "files": 3,
+          "linearized": true
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "linearize-600-pages",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "large-600-pages.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-600-pages",
+      "inputBytes": 498933,
+      "expected": {
+        "outputs": [
+          {
+            "name": "large-600-pages-web.pdf",
+            "size": 515804,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 600,
+              "wasLinearized": false
+            },
+            "sha256": "1296e9838badae75cb4f037dc9f0b84b295c55e4e758949efc175874c985afec"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "linearized": true
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "linearize-a-form",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "form-kinds.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-a-form",
+      "inputBytes": 8564,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-kinds-web.pdf",
+            "size": 9076,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2,
+              "wasLinearized": false
+            },
+            "sha256": "0d063340dfc03fd228703ad428bfd4e3651945476fcd6ef59a20e0eeabe0ebfa"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "linearized": true
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "linearize-remarks-and-layers",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "annotated.pdf"
+        },
+        {
+          "name": "layers.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-remarks-and-layers",
+      "inputBytes": 4987,
+      "expected": {
+        "outputs": [
+          {
+            "name": "annotated-web.pdf",
+            "size": 3767,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "wasLinearized": false
+            },
+            "sha256": "9ee8a8ccb0c39366a85731532a60abf8ee85d576d63fc8d412ac1bfc26fd197d"
+          },
+          {
+            "name": "layers-web.pdf",
+            "size": 2442,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "wasLinearized": false
+            },
+            "sha256": "1f58815a7cc72d703da418d9e4cab520a935eed1a39b5985168ff63608ebddab"
+          }
+        ],
+        "stats": {
+          "files": 2,
+          "linearized": true
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "linearize-photographs",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "photos.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-photographs",
+      "inputBytes": 8045671,
+      "expected": {
+        "outputs": [
+          {
+            "name": "photos-web.pdf",
+            "size": 8046357,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4,
+              "wasLinearized": false
+            },
+            "sha256": "8201d2d08020a1e2f820b57ef2db13208ac3224a26c9c1d242a8838d00a92dc0"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "linearized": true
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "linearize-content-packed-with-brotli",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "brotli-content.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-content-packed-with-brotli",
+      "inputBytes": 723,
+      "expected": {
+        "outputs": [
+          {
+            "name": "brotli-content-web.pdf",
+            "size": 1313,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "wasLinearized": false
+            },
+            "sha256": "c163ecbf0c8e053e7d8986ad45405ad154000e4736469b4de516af07a0685bc0"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "linearized": true
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "linearize-what-is-linearized-already",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "linearized.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-what-is-linearized-already",
+      "inputBytes": 4214,
+      "expected": {
+        "outputs": [
+          {
+            "name": "linearized-web.pdf",
+            "size": 4208,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "wasLinearized": true
+            },
+            "sha256": "a37376fcb8f92a984a14c0951f29b3aef794ad4091f752eadac7854767c53540"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "linearized": true
+        },
+        "notes": [
+          "The file was already linearized; it has been written and linearized again."
+        ]
+      }
+    },
+    {
+      "id": "linearize-what-was-added-to-since",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "linearized-and-added-to.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-what-was-added-to-since",
+      "inputBytes": 4468,
+      "expected": {
+        "outputs": [
+          {
+            "name": "linearized-and-added-to-web.pdf",
+            "size": 4138,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "wasLinearized": false
+            },
+            "sha256": "909809bc02c534c0c2b78c5f039d9286ff0fffda4c4df08df46caa582a7e55b8"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "linearized": true
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "linearize-one-of-two-is-linearized-already",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "linearized.pdf"
+        },
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-one-of-two-is-linearized-already",
+      "inputBytes": 7664,
+      "expected": {
+        "outputs": [
+          {
+            "name": "linearized-web.pdf",
+            "size": 4208,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "wasLinearized": true
+            },
+            "sha256": "a37376fcb8f92a984a14c0951f29b3aef794ad4091f752eadac7854767c53540"
+          },
+          {
+            "name": "report-web.pdf",
+            "size": 4208,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "wasLinearized": false
+            },
+            "sha256": "d8644d972b9cf84bf07b2ce28f0ce8c7fbeaab2870fecec8d2ea19ac63b189b2"
+          }
+        ],
+        "stats": {
+          "files": 2,
+          "linearized": true
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "linearize-a-small-fault",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "small-fault.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-a-small-fault",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "small-fault-web.pdf",
+            "size": 4208,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3,
+              "wasLinearized": false
+            },
+            "sha256": "d8644d972b9cf84bf07b2ce28f0ce8c7fbeaab2870fecec8d2ea19ac63b189b2"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "linearized": true
+        },
+        "notes": [
+          "“small-fault.pdf” had small faults in its structure. They were put right while it was linearized."
+        ]
+      }
+    },
+    {
+      "id": "linearize-needs-password",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "locked.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "PASSWORD_REQUIRED",
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-needs-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "PASSWORD_REQUIRED",
+        "message": "“locked.pdf” is password protected. Enter its password to continue."
+      }
+    },
+    {
+      "id": "linearize-wrong-password",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "locked.pdf",
+          "password": "nope"
+        }
+      ],
+      "options": {},
+      "fails": "WRONG_PASSWORD",
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-wrong-password",
+      "inputBytes": 8443,
+      "expected": {
+        "error": "WRONG_PASSWORD",
+        "message": "The password for “locked.pdf” is not correct."
+      }
+    },
+    {
+      "id": "linearize-a-file-cut-short",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "truncated.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-a-file-cut-short",
+      "inputBytes": 7810,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“truncated.pdf” cannot be linearized as it is: its structure could not be read. Repair PDF writes a clean copy of it, which can be linearized."
+      }
+    },
+    {
+      "id": "linearize-a-broken-table-of-objects",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "broken-xref.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-a-broken-table-of-objects",
+      "inputBytes": 6946,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“broken-xref.pdf” cannot be linearized as it is: its structure could not be read. Repair PDF writes a clean copy of it, which can be linearized."
+      }
+    },
+    {
+      "id": "linearize-objects-packed-with-brotli",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "brotli-objects.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-objects-packed-with-brotli",
+      "inputBytes": 683,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“brotli-objects.pdf” cannot be linearized as it is: its structure could not be read. Repair PDF writes a clean copy of it, which can be linearized."
+      }
+    },
+    {
+      "id": "linearize-text-under-the-name-of-a-pdf",
+      "tool": "linearize-pdf",
+      "files": [
+        {
+          "name": "renamed-text.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "worker": true,
+      "modules": [],
+      "helpers": [
+        "qpdf"
+      ],
+      "seed": "check:linearize-text-under-the-name-of-a-pdf",
+      "inputBytes": 1120,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“renamed-text.pdf” could not be opened. The file is damaged or is not a real PDF. Try the Repair PDF tool."
+      }
+    },
+    {
+      "id": "linearize-without-a-file",
+      "tool": "linearize-pdf",
+      "files": [],
+      "options": {},
+      "fails": "INVALID_OPTIONS",
+      "worker": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:linearize-without-a-file",
+      "inputBytes": 0,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Add at least one PDF file."
+      }
+    },
+    {
+      "id": "slides-of-a-report",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-of-a-report",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report.pptx",
+            "size": 175707,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 3,
+              "slides": 3,
+              "jpegPages": 0
+            },
+            "sha256": "bb45461486a4ac54100d8cf838ca781cef5b8ba529204b0f52f751d07cd0749d"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "slides": 3
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "slides-of-pages-of-several-sizes",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "mixed-sizes.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-of-pages-of-several-sizes",
+      "inputBytes": 9525,
+      "expected": {
+        "outputs": [
+          {
+            "name": "mixed-sizes.pptx",
+            "size": 652045,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 12,
+              "slides": 12,
+              "jpegPages": 0
+            },
+            "sha256": "85ace7c1364efe521e41f35bf0d06f9c2a4aa691419e9924b8f6be499448b5d1"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "slides": 12
+        },
+        "notes": [
+          "The pages of “mixed-sizes.pdf” are not all of one size. The slides have the size of the first page; 9 pages of another size were fitted into it."
+        ]
+      }
+    },
+    {
+      "id": "slides-of-pages-that-are-cut-and-turned",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "page-boxes.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-of-pages-that-are-cut-and-turned",
+      "inputBytes": 8764,
+      "expected": {
+        "outputs": [
+          {
+            "name": "page-boxes.pptx",
+            "size": 765095,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 8,
+              "slides": 8,
+              "jpegPages": 0
+            },
+            "sha256": "5aabea1d83f67e0ce924d13d841ca618096c8313e4dafaa50dcd8dcd5f9fad38"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "slides": 8
+        },
+        "notes": [
+          "The pages of “page-boxes.pdf” are not all of one size. The slides have the size of the first page; 7 pages of another size were fitted into it."
+        ]
+      }
+    },
+    {
+      "id": "slides-of-pages-that-are-shown-turned",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "rotated.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-of-pages-that-are-shown-turned",
+      "inputBytes": 5498,
+      "expected": {
+        "outputs": [
+          {
+            "name": "rotated.pptx",
+            "size": 229507,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 4,
+              "slides": 4,
+              "jpegPages": 0
+            },
+            "sha256": "df6973f51089fdf661561b903fa21ff7e98ce127ca8d32d12089b1c2c04bc191"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "slides": 4
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "slides-of-photographs",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "photos.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-of-photographs",
+      "inputBytes": 8045671,
+      "expected": {
+        "outputs": [
+          {
+            "name": "photos.pptx",
+            "size": 1114133,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 4,
+              "slides": 4,
+              "jpegPages": 4
+            },
+            "sha256": "9f2e8015647eaa4662f9e062c3da23033cf2956fcb69201d162f3b20bdbf0a58"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "slides": 4
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "slides-of-a-letter-with-a-photograph",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "customer-letter.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-of-a-letter-with-a-photograph",
+      "inputBytes": 61286,
+      "expected": {
+        "outputs": [
+          {
+            "name": "customer-letter.pptx",
+            "size": 337867,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 1,
+              "slides": 1,
+              "jpegPages": 0
+            },
+            "sha256": "1116839127a6fecc5f8be90922a31c6824f7cdbe7ac2a1746fa3d4d017eab826"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "slides": 1
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "slides-of-scans",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "scanned.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-of-scans",
+      "inputBytes": 11610718,
+      "expected": {
+        "outputs": [
+          {
+            "name": "scanned.pptx",
+            "size": 163345,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 3,
+              "slides": 3,
+              "jpegPages": 0
+            },
+            "sha256": "d15128b3925d0a45d698b4ca5aee54f6af0700f83ca7064efad3536023b14252"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "slides": 3
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "slides-of-drawings-and-pictures",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "shapes.pdf"
+        },
+        {
+          "name": "pictures.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-of-drawings-and-pictures",
+      "inputBytes": 515638,
+      "expected": {
+        "outputs": [
+          {
+            "name": "shapes.pptx",
+            "size": 112795,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 1,
+              "slides": 1,
+              "jpegPages": 0
+            },
+            "sha256": "bc436a31d0f6b48a742d1f43e84cce3f8c0f28c690b689b253a18f35445995f5"
+          },
+          {
+            "name": "pictures.pptx",
+            "size": 407366,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 1,
+              "slides": 1,
+              "jpegPages": 1
+            },
+            "sha256": "20c411f8c82043dea69030ab4630ed4ab28d8cf7bde0f6f6c8024937a3e96cf7"
+          }
+        ],
+        "stats": {
+          "files": 2,
+          "slides": 2
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "slides-of-several-files",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "photos.pdf"
+        },
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-of-several-files",
+      "inputBytes": 8052571,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report.pptx",
+            "size": 175707,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 3,
+              "slides": 3,
+              "jpegPages": 0
+            },
+            "sha256": "bb45461486a4ac54100d8cf838ca781cef5b8ba529204b0f52f751d07cd0749d"
+          },
+          {
+            "name": "photos.pptx",
+            "size": 1114133,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 4,
+              "slides": 4,
+              "jpegPages": 4
+            },
+            "sha256": "9f2e8015647eaa4662f9e062c3da23033cf2956fcb69201d162f3b20bdbf0a58"
+          },
+          {
+            "name": "report (2).pptx",
+            "size": 175707,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 3,
+              "slides": 3,
+              "jpegPages": 0
+            },
+            "sha256": "bb45461486a4ac54100d8cf838ca781cef5b8ba529204b0f52f751d07cd0749d"
+          }
+        ],
+        "stats": {
+          "files": 3,
+          "slides": 10
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "slides-of-a-protected-file",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-of-a-protected-file",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked.pptx",
+            "size": 175707,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 3,
+              "slides": 3,
+              "jpegPages": 0
+            },
+            "sha256": "a18f616b16b24aa5445cda4c2db3cad2c0cbc0c68f7895c7ec08366422ed061e"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "slides": 3
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "slides-with-text-that-cannot-be-drawn",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "east-asian.pdf"
+        }
+      ],
+      "options": {},
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-with-text-that-cannot-be-drawn",
+      "inputBytes": 3643,
+      "expected": {
+        "outputs": [
+          {
+            "name": "east-asian.pptx",
+            "size": 37314,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 1,
+              "slides": 1,
+              "jpegPages": 0
+            },
+            "sha256": "b83c4beb53f766a829dcd75d61336f2191162437d332c81d506e929bdc8b119f"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "slides": 1
+        },
+        "notes": [
+          "“east-asian.pdf” has Chinese, Japanese or Korean text in a font that is not part of the file. This application cannot read such text yet: it is missing from the slides."
+        ]
+      }
+    },
+    {
+      "id": "slides-whatever-is-asked",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "mode": "editable",
+        "dpi": 72,
+        "pages": "1"
+      },
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-whatever-is-asked",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report.pptx",
+            "size": 175707,
+            "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "facts": {
+              "pages": 3,
+              "slides": 3,
+              "jpegPages": 0
+            },
+            "sha256": "bb45461486a4ac54100d8cf838ca781cef5b8ba529204b0f52f751d07cd0749d"
+          }
+        ],
+        "stats": {
+          "files": 1,
+          "slides": 3
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "slides-need-password",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "locked.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "PASSWORD_REQUIRED",
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-need-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "PASSWORD_REQUIRED",
+        "message": "“locked.pdf” is password protected. Enter its password to continue."
+      }
+    },
+    {
+      "id": "slides-wrong-password",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "locked.pdf",
+          "password": "nope"
+        }
+      ],
+      "options": {},
+      "fails": "WRONG_PASSWORD",
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-wrong-password",
+      "inputBytes": 8443,
+      "expected": {
+        "error": "WRONG_PASSWORD",
+        "message": "The password for “locked.pdf” is not correct."
+      }
+    },
+    {
+      "id": "slides-of-text-under-the-name-of-a-pdf",
+      "tool": "pdf-to-powerpoint",
+      "files": [
+        {
+          "name": "renamed-text.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "worker": true,
+      "modules": [
+        "render"
+      ],
+      "helpers": [],
+      "seed": "check:slides-of-text-under-the-name-of-a-pdf",
+      "inputBytes": 1120,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“renamed-text.pdf” could not be opened. The file is damaged or is not a real PDF. Try the Repair PDF tool."
+      }
+    },
+    {
+      "id": "slides-without-a-file",
+      "tool": "pdf-to-powerpoint",
+      "files": [],
+      "options": {},
+      "fails": "INVALID_OPTIONS",
+      "worker": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:slides-without-a-file",
+      "inputBytes": 0,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Add at least one PDF file."
+      }
+    },
+    {
+      "id": "sign-with-a-certificate",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'",
+        "reason": "Approval",
+        "location": "Oslo",
+        "signerName": "Dana Whitfield"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-certificate",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 7427,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "6f528daa961465ace1b5aebb04bd87925ecb0c10fcafc143c04369018b5dd30e"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 80600
+      }
+    },
+    {
+      "id": "sign-with-words-beyond-latin",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'",
+        "reason": "Genehmigt – 承認",
+        "location": "Tromsø",
+        "signerName": "Åse Ødegård"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-words-beyond-latin",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 7537,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "9adbc89e2c670ed6a39653875360a3b5fa475602a4cc7d24a0ae2bb9716d4f3d"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 81760
+      }
+    },
+    {
+      "id": "sign-and-certify",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'",
+        "lockDocument": true
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-and-certify",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 7498,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "cff0f78764fb202f7a8cea929aab9d59f862e8019eafbfcfa32064ed5ef32cd6"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": true,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 81968
+      }
+    },
+    {
+      "id": "sign-with-a-text-and-a-certificate",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'",
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.12,
+            "y": 0.86,
+            "text": "Signed by Dana Whitfield",
+            "fontSize": 10
+          }
+        ]
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-text-and-a-certificate",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 5931,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "cde6e10dd43c3cd21adb8e57d8000ba92e392ae2385d6a32665f0a0ea220a91c"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "text": 1
+          },
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 681307
+      }
+    },
+    {
+      "id": "sign-with-a-drawn-signature-and-a-certificate",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'",
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.12,
+            "y": 0.86,
+            "text": "Signed by Dana Whitfield",
+            "fontSize": 10
+          },
+          {
+            "type": "image",
+            "page": 1,
+            "x": 0.12,
+            "y": 0.78,
+            "w": 0.3,
+            "h": 0.07,
+            "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAABWklEQVR42u1ZwQ3EIAyDzNAhOlZH61g3xO3QeyFVqEcJMYSqtnTSPSAtsU1oCIEgCIIgCOKNiC2TlnU/0v/vZ4tMYzvEknzCgYBc+RZClnU/0o8EKNSP2HbypL+VBLFMRrjgiTUE6VrxVH8e6wkuOL8jggiZYVFnIhAkpBhoQvPTH2IHiAj1a9xRGos43l4lw+raPGbp3bXPkpnsjUxUrtBWlf6LWaqHmmdF1N5fM04zRkPInUJbnTVinowqvL3qQY1CW9xg2Q419UFGnx5qFtOifG3cUmJQrZZERIn0iFT/3fESaWNrkq7m1xRbVH2asgjXqhWh0Dx+bbG1uqHKAZa9P59rrSOlrQKVJM/u7rQOKCUErdAUy6MtIh4tB89vhdl6UtJrIcg2gKdChxIws2J58+bYsg28D+C1ZZjpUv4F7t07FfrNlYBeCxuRqOEO6JGskQsjCOIJ+AGWw1JbG0AIuQAAAABJRU5ErkJggg=="
+          }
+        ],
+        "lockDocument": true
+      },
+      "modules": [
+        "sign",
+        "images"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-drawn-signature-and-a-certificate",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 6909,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "d33db05ca31f77c06eadc4579ef47d6766716fcd5418ac5758c44cc2f080dfcf"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "text": 1,
+            "image": 1
+          },
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": true,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 699867
+      }
+    },
+    {
+      "id": "sign-beside-another-signature",
+      "files": [
+        {
+          "name": "signed-by-another.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-beside-another-signature",
+      "inputBytes": 8336,
+      "expected": {
+        "outputs": [
+          {
+            "name": "signed-by-another-signed.pdf",
+            "size": 12144,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "eb5e22b67397d088bcc1e2c6c41d8eca23df92065f131a6d812f5ed7d8e64443"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature2",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The file already carried 1 digital signature. Yours was added after it, and nothing of what was signed before was changed.",
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 104457
+      }
+    },
+    {
+      "id": "sign-beside-a-signature-in-a-file-with-object-streams",
+      "files": [
+        {
+          "name": "signed-with-object-streams.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-beside-a-signature-in-a-file-with-object-streams",
+      "inputBytes": 7359,
+      "expected": {
+        "outputs": [
+          {
+            "name": "signed-with-object-streams-signed.pdf",
+            "size": 11181,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "0806133e3f8a3a22200a5fa75ef1af6324c303d416d53e75ae59347c9390c19c"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature2",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The file already carried 1 digital signature. Yours was added after it, and nothing of what was signed before was changed.",
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 127237
+      }
+    },
+    {
+      "id": "sign-after-a-certification-that-allows-it",
+      "files": [
+        {
+          "name": "certified-form-filling.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-after-a-certification-that-allows-it",
+      "inputBytes": 8483,
+      "expected": {
+        "outputs": [
+          {
+            "name": "certified-form-filling-signed.pdf",
+            "size": 12291,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "26750c50802c74060afde70fa3b5094b3b5b9cc7ad6558d17dfc5d0a033748c3"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature2",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The file already carried 1 digital signature. Yours was added after it, and nothing of what was signed before was changed.",
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 107307
+      }
+    },
+    {
+      "id": "sign-after-a-certification-that-forbids-it",
+      "files": [
+        {
+          "name": "certified-no-changes.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "UNSUPPORTED_FILE",
+      "seed": "check:sign-after-a-certification-that-forbids-it",
+      "inputBytes": 8483,
+      "expected": {
+        "error": "UNSUPPORTED_FILE",
+        "message": "“certified-no-changes.pdf” was certified by its signer, who allowed no further change. A signature cannot be added to it without breaking that certification."
+      }
+    },
+    {
+      "id": "sign-certify-what-is-signed-already",
+      "files": [
+        {
+          "name": "signed-by-another.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'",
+        "lockDocument": true
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:sign-certify-what-is-signed-already",
+      "inputBytes": 8336,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "“signed-by-another.pdf” is signed already, and a document can only be certified by its first signature. Switch off “Certify: forbid any further changes” to add your signature beside the earlier one."
+      }
+    },
+    {
+      "id": "sign-place-something-on-what-is-signed-already",
+      "files": [
+        {
+          "name": "signed-by-another.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'",
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.12,
+            "y": 0.86,
+            "text": "Signed by Dana Whitfield",
+            "fontSize": 10
+          }
+        ]
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:sign-place-something-on-what-is-signed-already",
+      "inputBytes": 8336,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "“signed-by-another.pdf” is signed digitally already. Anything placed on its pages would change the file and make that signature invalid. To add your digital signature beside it, sign with the certificate alone and place nothing on the pages."
+      }
+    },
+    {
+      "id": "sign-a-protected-file",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'",
+        "reason": "Approval"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-a-protected-file",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-signed.pdf",
+            "size": 9130,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "4e96b7d54e59b106cffde34855c43436fbeb91517739a2c7188a8f9142faa1ac"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The result is protected with the same password as the original file.",
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 88895
+      }
+    },
+    {
+      "id": "sign-a-protected-file-with-a-text",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'",
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.12,
+            "y": 0.86,
+            "text": "Signed by Dana Whitfield",
+            "fontSize": 10
+          }
+        ]
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-a-protected-file-with-a-text",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-signed.pdf",
+            "size": 8458,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "7e5a11d6f8f01ae44ff7dbb05b1abfa96550dc59d4896e44deaa145bddb00a45"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "text": 1
+          },
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The result is protected with the same password as the original file.",
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 249430
+      }
+    },
+    {
+      "id": "sign-a-restricted-file",
+      "files": [
+        {
+          "name": "restricted.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-a-restricted-file",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "restricted-signed.pdf",
+            "size": 9087,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "898f25494d9ff5b78d850ef7c9af2c303e91f4210c456e6a29ee66b64db6b993"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The result keeps the restrictions (permissions) of the original file.",
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 86713
+      }
+    },
+    {
+      "id": "sign-a-file-protected-by-mupdf",
+      "files": [
+        {
+          "name": "locked-by-mupdf.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-a-file-protected-by-mupdf",
+      "inputBytes": 4622,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-by-mupdf-signed.pdf",
+            "size": 9394,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "8ca5b526fc651068a19cbff3e55e359c3d5ec2743e2b46c447322c9a8fa7cf74"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The result is protected with the same password as the original file.",
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 93676
+      }
+    },
+    {
+      "id": "sign-a-file-protected-by-mupdf-with-aes-128",
+      "files": [
+        {
+          "name": "locked-by-mupdf-aes128.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-a-file-protected-by-mupdf-with-aes-128",
+      "inputBytes": 4380,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-by-mupdf-aes128-signed.pdf",
+            "size": 8908,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "0dcdac535da8bdc3a9976e8af138c746378b4ba55ff30c4acf8ae3f83ebc3916"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The result is protected with the same password as the original file.",
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 92258
+      }
+    },
+    {
+      "id": "sign-a-file-protected-by-ghostscript",
+      "files": [
+        {
+          "name": "locked-by-ghostscript.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-a-file-protected-by-ghostscript",
+      "inputBytes": 4650,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-by-ghostscript-signed.pdf",
+            "size": 8590,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "bf32504605e3177c97e04aab535c94a0f6a0ee8d4c2d67d67eaa34bf04d9551a"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The result is protected with the same password as the original file.",
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 171439
+      }
+    },
+    {
+      "id": "sign-a-file-protected-by-libreoffice",
+      "files": [
+        {
+          "name": "locked-by-libreoffice.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-a-file-protected-by-libreoffice",
+      "inputBytes": 34690,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-by-libreoffice-signed.pdf",
+            "size": 38608,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "f325c4f4676db8a5b43ff3705914de3de0346df4aa3b2755bc9976d61013691f"
+          }
+        ],
+        "stats": {
+          "pages": 1,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The result is protected with the same password as the original file.",
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 171653
+      }
+    },
+    {
+      "id": "sign-a-protected-file-beside-another-signature",
+      "files": [
+        {
+          "name": "locked-and-signed.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-a-protected-file-beside-another-signature",
+      "inputBytes": 10691,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-and-signed-signed.pdf",
+            "size": 14565,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "db484412acf050daa6eadf25b608ba56ddf8ba2cb0494c77495eeb12462fe5e0"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature2",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The result is protected with the same password as the original file.",
+          "The file already carried 1 digital signature. Yours was added after it, and nothing of what was signed before was changed.",
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 111202
+      }
+    },
+    {
+      "id": "sign-a-file-under-a-password-beyond-ascii",
+      "files": [
+        {
+          "name": "locked-unicode.pdf",
+          "password": "пароль-密码"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign",
+        "saslprep"
+      ],
+      "helpers": [],
+      "seed": "check:sign-a-file-under-a-password-beyond-ascii",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-unicode-signed.pdf",
+            "size": 9087,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "9416da45f46cf04e51b146d03aa35514fb0e09e7ad8d01b89ef72479966fb6c2"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The result is protected with the same password as the original file.",
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 89693
+      }
+    },
+    {
+      "id": "sign-a-linearized-file",
+      "files": [
+        {
+          "name": "linearized.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-a-linearized-file",
+      "inputBytes": 4214,
+      "expected": {
+        "outputs": [
+          {
+            "name": "linearized-signed.pdf",
+            "size": 8143,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "26fb20071a956aa7ecc846d30438a7b3ed01b89eb96ea89b7bed002a7ccb91be"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 83985
+      }
+    },
+    {
+      "id": "sign-a-file-that-was-added-to",
+      "files": [
+        {
+          "name": "linearized-and-added-to.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-a-file-that-was-added-to",
+      "inputBytes": 4468,
+      "expected": {
+        "outputs": [
+          {
+            "name": "linearized-and-added-to-signed.pdf",
+            "size": 8398,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "786b22312df0dc1e16754043144379326fa73e2309883d77fad0620ea749328f"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 86304
+      }
+    },
+    {
+      "id": "sign-a-form",
+      "files": [
+        {
+          "name": "form-kinds.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-a-form",
+      "inputBytes": 8564,
+      "expected": {
+        "outputs": [
+          {
+            "name": "form-kinds-signed.pdf",
+            "size": 12903,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2
+            },
+            "sha256": "a3192411008b3679d46ad3dddd28b5f32062c73ec0a389a274c4f6ddb4e49e80"
+          }
+        ],
+        "stats": {
+          "pages": 2,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 209447
+      }
+    },
+    {
+      "id": "sign-600-pages",
+      "files": [
+        {
+          "name": "large-600-pages.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-600-pages",
+      "inputBytes": 498933,
+      "expected": {
+        "outputs": [
+          {
+            "name": "large-600-pages-signed.pdf",
+            "size": 502848,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 600
+            },
+            "sha256": "a38c4df7e78e45b715b161d3b2bfe74bdb195991791b89a1a07d768b8238b436"
+          }
+        ],
+        "stats": {
+          "pages": 600,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 4412760
+      }
+    },
+    {
+      "id": "sign-content-packed-with-brotli",
+      "files": [
+        {
+          "name": "brotli-content.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign",
+        "brotli"
+      ],
+      "helpers": [],
+      "seed": "check:sign-content-packed-with-brotli",
+      "inputBytes": 723,
+      "expected": {
+        "outputs": [
+          {
+            "name": "brotli-content-signed.pdf",
+            "size": 4495,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1
+            },
+            "sha256": "fe3ecf1314adb3f17bbf7244251b714cb0147399cd67553cde4b549c32486f93"
+          }
+        ],
+        "stats": {
+          "pages": 1,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 51691
+      }
+    },
+    {
+      "id": "sign-a-file-with-a-broken-table-of-objects",
+      "files": [
+        {
+          "name": "broken-xref.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-a-file-with-a-broken-table-of-objects",
+      "inputBytes": 3496,
+      "expected": {
+        "outputs": [
+          {
+            "name": "broken-xref-signed.pdf",
+            "size": 5616,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "3d95b4cd77a1c9d34f72bd49653d36678f35fd4f56fe79a9f90f1e18f0fcd021"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it.",
+          "“broken-xref.pdf” had a damaged structure and was repaired automatically while being read. Check that the result is complete."
+        ],
+        "nativePeakBytes": 675428
+      }
+    },
+    {
+      "id": "sign-with-a-certificate-under-triple-des",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-3des.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "old pässword €",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-certificate-under-triple-des",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 7371,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "8d46e97cba5b899ac5bfdd003fb26db41a138a642b90c3f35fcb8e76af89fadb"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 80210
+      }
+    },
+    {
+      "id": "sign-with-a-certificate-under-rc2",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-rc2.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "rc2-pass",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-certificate-under-rc2",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 7371,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "c5563bb9a703a1e2f8cb3bec082203609651c56db49daaf054b053d2c3b13f61"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 80156
+      }
+    },
+    {
+      "id": "sign-with-a-certificate-under-rc2-with-128-bits",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-rc2-128.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "rc2-pass",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-certificate-under-rc2-with-128-bits",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 7371,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "ba4e60bea03280657d2837a7a52ca9b374466a4dfbf2819e7f87f24fe2469890"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 80200
+      }
+    },
+    {
+      "id": "sign-with-a-certificate-under-aes-128",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-aes-128.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "aes-pass",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-certificate-under-aes-128",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 7371,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "ff24b9fecfba5330f4791ccb6e8990f86a17955ddd63a3f2361ee046a2c03a6d"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 80180
+      }
+    },
+    {
+      "id": "sign-with-a-certificate-under-the-newest-checksum",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-pbmac1.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "pbmac1-pass",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-certificate-under-the-newest-checksum",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 7371,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "049be79e8eb3c4323ab92bcd422957374ab66559f638a994f24d414e24034a1f"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 80212
+      }
+    },
+    {
+      "id": "sign-with-a-certificate-under-an-empty-password",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-empty-password.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-certificate-under-an-empty-password",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 7371,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "0f3f09edf81b9f9489cd1d2a82b0776f3cd2232dec2d82f3f7102216f6824d0a"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 80196
+      }
+    },
+    {
+      "id": "sign-with-a-certificate-that-is-not-protected",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-unprotected.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-certificate-that-is-not-protected",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 7371,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "738d50f615d5de4c6f76de6d031767c1cbe19610533c4bb1a730da3636414cc0"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 80180
+      }
+    },
+    {
+      "id": "sign-with-a-certificate-written-with-open-lengths",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-ber.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-certificate-written-with-open-lengths",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 7371,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "2d8f2bc167a76d958867c46d9c314c0cb3a5272bf3feff0a260a1092b2140d5a"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Test Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 80224
+      }
+    },
+    {
+      "id": "sign-with-a-chain-of-certificates",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-chain.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "chain-pass",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-chain-of-certificates",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 10384,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "b50fc9b66cad6af557ad6bb3163ac571dd2cc82dae22434dfa1ef41152f14de7"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Chain Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 83977
+      }
+    },
+    {
+      "id": "sign-with-a-key-on-p-256",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-p256.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p256-pass",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-key-on-p-256",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 6201,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "3bff17e42219a6bbb57ca03eced9081ba5df326b81a8ff9f55a5e236a0a5ae44"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom P-256 Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 75810
+      }
+    },
+    {
+      "id": "sign-with-a-key-on-p-384",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-p384.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p384-pass",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-key-on-p-384",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 6389,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "cce61fa94063e3835b3e8337c06fff4009d34e4e2c586d3e28bef05c0f8ff71c"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom P-384 Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2046-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 75888
+      }
+    },
+    {
+      "id": "sign-with-an-expired-certificate",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-expired.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "expired-pass",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-an-expired-certificate",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 7395,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "6f74c6ac6d45543b6257c9c89ae0bdc65d0cb7ba853dc287aa1d475b809c7ddc"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Expired Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2021-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The signing certificate has expired; readers will flag the signature.",
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 80198
+      }
+    },
+    {
+      "id": "sign-with-a-certificate-that-is-not-valid-yet",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-future.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "future-pass",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-certificate-that-is-not-valid-yet",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 6221,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "c71cb1ab4e191746a5f13e5791925e72ce6f4d4974ae8625fb0eda4da3f0cc35"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {},
+          "digitalSignature": {
+            "subject": "Common Name: Paperloom Future Signer, Organization: Paperloom QA, Country: NO",
+            "field": "Signature1",
+            "locked": false,
+            "certificateExpires": "2100-01-01T00:00:00+00:00"
+          }
+        },
+        "notes": [
+          "The signing certificate is not valid yet; readers will flag the signature.",
+          "The document carries a cryptographic signature. Any later change to the file will invalidate it."
+        ],
+        "nativePeakBytes": 75878
+      }
+    },
+    {
+      "id": "sign-wrong-certificate-password",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "nope",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "INVALID_CERTIFICATE",
+      "seed": "check:sign-wrong-certificate-password",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_CERTIFICATE",
+        "message": "The certificate could not be opened: the password for “signer.p12” is not correct."
+      }
+    },
+    {
+      "id": "sign-certificate-password-missing",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "INVALID_CERTIFICATE",
+      "seed": "check:sign-certificate-password-missing",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_CERTIFICATE",
+        "message": "“signer.p12” is protected with a password. Enter the certificate password to sign with it."
+      }
+    },
+    {
+      "id": "sign-a-pdf-in-the-place-of-a-certificate",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "certificatePassword": "x",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "INVALID_CERTIFICATE",
+      "seed": "check:sign-a-pdf-in-the-place-of-a-certificate",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_CERTIFICATE",
+        "message": "“report.pdf” is not a certificate file this tool can read. It takes a PKCS#12 file (.p12 or .pfx), which holds a certificate together with its private key."
+      }
+    },
+    {
+      "id": "sign-a-picture-in-the-place-of-a-certificate",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "landscape.jpg"
+        }
+      ],
+      "options": {
+        "certificatePassword": "x",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "INVALID_CERTIFICATE",
+      "seed": "check:sign-a-picture-in-the-place-of-a-certificate",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_CERTIFICATE",
+        "message": "“landscape.jpg” is not a certificate file this tool can read. It takes a PKCS#12 file (.p12 or .pfx), which holds a certificate together with its private key."
+      }
+    },
+    {
+      "id": "sign-a-certificate-without-its-key",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "certificate-without-key.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "INVALID_CERTIFICATE",
+      "seed": "check:sign-a-certificate-without-its-key",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_CERTIFICATE",
+        "message": "“certificate-without-key.p12” holds no private key. A signature needs the key that belongs to the certificate: export both together as a PKCS#12 file (.p12 or .pfx)."
+      }
+    },
+    {
+      "id": "sign-with-a-key-of-another-kind",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-ed25519.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "ed-pass",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "INVALID_CERTIFICATE",
+      "seed": "check:sign-with-a-key-of-another-kind",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_CERTIFICATE",
+        "message": "“signer-ed25519.p12” holds an Ed25519 key, which this tool cannot sign with. It signs with RSA keys of 2048 bits or more, and with elliptic-curve keys on P-256 and P-384."
+      }
+    },
+    {
+      "id": "sign-with-a-key-on-another-curve",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer-p521.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p521-pass",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "INVALID_CERTIFICATE",
+      "seed": "check:sign-with-a-key-on-another-curve",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_CERTIFICATE",
+        "message": "“signer-p521.p12” holds an elliptic-curve key on P-521, which this tool cannot sign with. It signs with RSA keys of 2048 bits or more, and with elliptic-curve keys on P-256 and P-384."
+      }
+    },
+    {
+      "id": "sign-needs-password",
+      "files": [
+        {
+          "name": "locked.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "PASSWORD_REQUIRED",
+      "seed": "check:sign-needs-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "PASSWORD_REQUIRED",
+        "message": "“locked.pdf” is password protected. Enter its password to continue."
+      }
+    },
+    {
+      "id": "sign-wrong-password",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "nope"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "WRONG_PASSWORD",
+      "seed": "check:sign-wrong-password",
+      "inputBytes": 4993,
+      "expected": {
+        "error": "WRONG_PASSWORD",
+        "message": "The password for “locked.pdf” is not correct."
+      }
+    },
+    {
+      "id": "sign-random-bytes",
+      "files": [
+        {
+          "name": "not-really.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "CORRUPT_FILE",
+      "seed": "check:sign-random-bytes",
+      "inputBytes": 4105,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“not-really.pdf” could not be opened. The file is damaged or is not a real PDF. Try the Repair PDF tool."
+      }
+    },
+    {
+      "id": "sign-one-file-at-a-time",
+      "files": [
+        {
+          "name": "report.pdf"
+        },
+        {
+          "name": "appendix.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:sign-one-file-at-a-time",
+      "inputBytes": 5690,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "This tool works on exactly one file at a time."
+      }
+    },
+    {
+      "id": "sign-with-an-element-of-another-tool",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "tool": "sign-pdf",
+      "assets": [
+        {
+          "key": "certificate",
+          "name": "signer.p12"
+        }
+      ],
+      "options": {
+        "certificatePassword": "p12-PASSWORD-7f3a",
+        "now": "D:20261203120000+01'00'",
+        "elements": [
+          {
+            "type": "rect",
+            "page": 1,
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          }
+        ]
+      },
+      "modules": [
+        "sign"
+      ],
+      "helpers": [],
+      "fails": "INVALID_OPTIONS",
+      "seed": "check:sign-with-an-element-of-another-tool",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "“rect” elements are not supported by this tool."
+      }
+    },
+    {
+      "id": "sign-with-a-text-alone",
+      "tool": "sign-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.12,
+            "y": 0.86,
+            "text": "Signed by Dana Whitfield",
+            "fontSize": 10
+          }
+        ],
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "edit"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-text-alone",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 1989,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "3a99c2b1ad70bc5ad31bb59ed697548122bd11dce41bb12e4f072d0f892ad788"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "text": 1
+          },
+          "digitalSignature": null
+        },
+        "notes": [
+          "This is an electronic signature (a visible mark). Add a certificate to also apply a cryptographic digital signature."
+        ],
+        "nativePeakBytes": 571060
+      }
+    },
+    {
+      "id": "sign-with-a-drawn-signature-alone",
+      "tool": "sign-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.12,
+            "y": 0.86,
+            "text": "Signed by Dana Whitfield",
+            "fontSize": 10
+          },
+          {
+            "type": "image",
+            "page": 1,
+            "x": 0.12,
+            "y": 0.78,
+            "w": 0.3,
+            "h": 0.07,
+            "dataUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAABWklEQVR42u1ZwQ3EIAyDzNAhOlZH61g3xO3QeyFVqEcJMYSqtnTSPSAtsU1oCIEgCIIgCOKNiC2TlnU/0v/vZ4tMYzvEknzCgYBc+RZClnU/0o8EKNSP2HbypL+VBLFMRrjgiTUE6VrxVH8e6wkuOL8jggiZYVFnIhAkpBhoQvPTH2IHiAj1a9xRGos43l4lw+raPGbp3bXPkpnsjUxUrtBWlf6LWaqHmmdF1N5fM04zRkPInUJbnTVinowqvL3qQY1CW9xg2Q419UFGnx5qFtOifG3cUmJQrZZERIn0iFT/3fESaWNrkq7m1xRbVH2asgjXqhWh0Dx+bbG1uqHKAZa9P59rrSOlrQKVJM/u7rQOKCUErdAUy6MtIh4tB89vhdl6UtJrIcg2gKdChxIws2J58+bYsg28D+C1ZZjpUv4F7t07FfrNlYBeCxuRqOEO6JGskQsjCOIJ+AGWw1JbG0AIuQAAAABJRU5ErkJggg=="
+          }
+        ],
+        "now": "D:20261203120000+01'00'"
+      },
+      "modules": [
+        "edit",
+        "images"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-a-drawn-signature-alone",
+      "inputBytes": 3450,
+      "expected": {
+        "outputs": [
+          {
+            "name": "report-signed.pdf",
+            "size": 2840,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "29f474f64c42b4ae59c3d7d5aca85a600c88297725455a7a1c8ef80ba37caff2"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "text": 1,
+            "image": 1
+          },
+          "digitalSignature": null
+        },
+        "notes": [
+          "This is an electronic signature (a visible mark). Add a certificate to also apply a cryptographic digital signature."
+        ],
+        "nativePeakBytes": 590552
+      }
+    },
+    {
+      "id": "sign-a-protected-file-with-a-text-alone",
+      "tool": "sign-pdf",
+      "files": [
+        {
+          "name": "locked.pdf",
+          "password": "s3cret!"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.12,
+            "y": 0.86,
+            "text": "Signed by Dana Whitfield",
+            "fontSize": 10
+          }
+        ]
+      },
+      "modules": [
+        "edit"
+      ],
+      "helpers": [],
+      "seed": "check:sign-a-protected-file-with-a-text-alone",
+      "inputBytes": 4993,
+      "expected": {
+        "outputs": [
+          {
+            "name": "locked-signed.pdf",
+            "size": 4343,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "5017d5b1edb330a51be35cfcbc835a25704943a9138665243b51d3ce496e9567"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "text": 1
+          },
+          "digitalSignature": null
+        },
+        "notes": [
+          "This is an electronic signature (a visible mark). Add a certificate to also apply a cryptographic digital signature.",
+          "The result is protected with the same password as the original file."
+        ],
+        "nativePeakBytes": 137321
+      }
+    },
+    {
+      "id": "sign-what-is-signed-already-with-a-text-alone",
+      "tool": "sign-pdf",
+      "files": [
+        {
+          "name": "signed-by-another.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.12,
+            "y": 0.86,
+            "text": "Signed by Dana Whitfield",
+            "fontSize": 10
+          }
+        ]
+      },
+      "modules": [
+        "edit"
+      ],
+      "helpers": [],
+      "seed": "check:sign-what-is-signed-already-with-a-text-alone",
+      "inputBytes": 8336,
+      "expected": {
+        "outputs": [
+          {
+            "name": "signed-by-another-signed.pdf",
+            "size": 3614,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 3
+            },
+            "sha256": "33515fea0f8041c903a1118558af38a0a12aa4e0bf589a4cbcc3e5b7cc34a768"
+          }
+        ],
+        "stats": {
+          "pages": 3,
+          "elements": {
+            "text": 1
+          },
+          "digitalSignature": null
+        },
+        "notes": [
+          "This is an electronic signature (a visible mark). Add a certificate to also apply a cryptographic digital signature.",
+          "“signed-by-another.pdf” carried a digital signature. This task wrote the file anew, so a PDF reader will report that signature as invalid. To add a digital signature of your own beside it, sign with a certificate and place nothing on the pages."
+        ],
+        "nativePeakBytes": 603473
+      }
+    },
+    {
+      "id": "sign-nothing-to-do",
+      "tool": "sign-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "NOTHING_TO_DO",
+      "modules": [],
+      "helpers": [],
+      "seed": "check:sign-nothing-to-do",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "NOTHING_TO_DO",
+        "message": "Place your signature on a page, or add a digital certificate, before signing."
+      }
+    },
+    {
+      "id": "sign-with-an-element-of-another-tool-alone",
+      "tool": "sign-pdf",
+      "files": [
+        {
+          "name": "report.pdf"
+        }
+      ],
+      "options": {
+        "elements": [
+          {
+            "type": "rect",
+            "page": 1,
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          }
+        ]
+      },
+      "fails": "INVALID_OPTIONS",
+      "modules": [
+        "edit"
+      ],
+      "helpers": [],
+      "seed": "check:sign-with-an-element-of-another-tool-alone",
+      "inputBytes": 3450,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "“rect” elements are not supported by this tool."
+      }
+    },
+    {
+      "id": "sign-without-a-file",
+      "tool": "sign-pdf",
+      "files": [],
+      "options": {
+        "elements": [
+          {
+            "type": "text",
+            "page": 1,
+            "x": 0.12,
+            "y": 0.86,
+            "text": "Signed by Dana Whitfield",
+            "fontSize": 10
+          }
+        ]
+      },
+      "fails": "INVALID_OPTIONS",
+      "modules": [
+        "edit"
+      ],
+      "helpers": [],
+      "seed": "check:sign-without-a-file",
+      "inputBytes": 0,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "This tool works on exactly one file at a time."
       }
     },
     {

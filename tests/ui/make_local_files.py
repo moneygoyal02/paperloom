@@ -58,6 +58,17 @@ OFFICE_SOURCES = {
     "workbook": ("excel-currencies.xlsx", "xl/worksheets/sheet1.xml", "Amount 1", ('<col min="1" max="1" width="12.7109375"', '<col min="1" max="1" width="24.7109375"')),
     "slides": ("ppt-master-hidden.pptx", "ppt/slides/slide2.xml", "Words of the second slide, above the band of its master."),
 }
+# Sign PDF: two certificates with their keys - an RSA key and one on the curve P-256 -, with the
+# passwords of their files and the names in them, and a PDF that another program has signed
+# (scripts/make-signing-samples.py writes them for the check of the engine). With markers, the
+# certificates are made anew here: a name, a password and a file name that occur nowhere else.
+CERTIFICATES = {
+    "certificate": ("signer.p12", "p12-PASSWORD-7f3a", "Paperloom Test Signer", "rsa"),
+    "certificateEc": ("signer-p256.p12", "p256-pass", "Paperloom P-256 Signer", "p256"),
+}
+SIGNED_BY_ANOTHER = ("signed-by-another.pdf", "Paperloom P-256 Signer")
+# A book, for the one tool that still sends its file to the server of a development build.
+BOOK = "novella.epub"
 # Passwords of the generated samples (engine/tests/conftest.py).
 SAMPLE_PASSWORD = "s3cret!"
 # Pictures that take the engine a moment each: a task long enough to be cancelled by hand.
@@ -129,6 +140,81 @@ def office_with_marker(source: Path, target: Path, part: str, line: str, marker:
             archive.writestr(name, data)
 
 
+def certificate_file(target: Path, common_name: str, password: str, kind: str) -> None:
+    """Writes a PKCS#12 file with a new key and a certificate of its own for it, as a visitor brings one."""
+    from datetime import datetime, timedelta, timezone
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec, rsa
+    from cryptography.hazmat.primitives.serialization import pkcs12
+    from cryptography.x509.oid import NameOID
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048) if kind == "rsa" else ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([
+        x509.NameAttribute(NameOID.COUNTRY_NAME, "NO"),
+        x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Paperloom QA"),
+        x509.NameAttribute(NameOID.COMMON_NAME, common_name),
+    ])
+    today = datetime.now(timezone.utc)
+    usage = x509.KeyUsage(
+        digital_signature=True,
+        content_commitment=True,
+        key_encipherment=False,
+        data_encipherment=False,
+        key_agreement=False,
+        key_cert_sign=False,
+        crl_sign=False,
+        encipher_only=False,
+        decipher_only=False,
+    )
+    certificate = (
+        x509.CertificateBuilder()
+        .subject_name(name)
+        .issuer_name(name)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(today - timedelta(days=1))
+        .not_valid_after(today + timedelta(days=3650))
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .add_extension(usage, critical=True)
+        .sign(key, hashes.SHA256())
+    )
+    protection = serialization.BestAvailableEncryption(password.encode("utf-8"))
+    target.write_bytes(pkcs12.serialize_key_and_certificates(b"Paperloom test key", key, certificate, None, protection))
+
+
+def signed_by_another(source: Path, target: Path, certificate: Path, password: str) -> None:
+    """Signs a PDF with pyHanko, which adds its signature to the file as it is: a file as a second signer finds it."""
+    from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
+    from pyhanko.sign import signers
+
+    signer = signers.SimpleSigner.load_pkcs12(str(certificate), passphrase=password.encode("utf-8"))
+    with open(source, "rb") as handle:
+        writer = IncrementalPdfFileWriter(handle, strict=False)
+        metadata = signers.PdfSignatureMetadata(field_name="Signature1", reason="First signature", location="Bergen")
+        with open(target, "wb") as out:
+            signers.sign_pdf(writer, metadata, signer=signer, output=out)
+
+
+def book_with_markers(source: Path, target: Path, markers: Markers, what: str) -> None:
+    """Writes the book with a title, an author and a line of text that occur nowhere else - not compressed, so that they could be found in a copy of the file."""
+    with zipfile.ZipFile(source) as archive:
+        parts = [(info.filename, archive.read(info.filename)) for info in archive.infolist()]
+    changes = {
+        "OEBPS/content.opf": [("The Lighthouse", markers.new(f"the title in the details of {what}")), ("Mara Voss", markers.new(f"the author in the details of {what}"))],
+        "OEBPS/chapter1.xhtml": [("</body>", f"<p>{markers.new(f'a line of text in {what}')}</p></body>")],
+    }
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
+        for name, data in parts:
+            for old, new in changes.get(name, []):
+                text = data.decode("utf-8")
+                if text.count(old) != 1:
+                    raise SystemExit(f"{source.name}: {name} does not hold what is to carry a marker exactly once")
+                data = text.replace(old, new).encode("utf-8")
+            archive.writestr(name, data)
+
+
 def jpeg_with_marker(source: Path, target: Path, marker: str) -> None:
     data = source.read_bytes()
     comment = marker.encode("ascii")
@@ -167,6 +253,16 @@ def main() -> None:
         "formNotes": "Typed into the form",
         # A phrase of the report that is looked for, to be highlighted.
         "phrase": "committee",
+        # Sign PDF: what is typed beside the certificate, and a password that is not the one of its file.
+        "signerName": "Dana Whitfield",
+        "reason": "Approval",
+        "location": "Oslo",
+        "wrongCertificatePassword": "not-the-password",
+        # HTML to PDF: the name of the file that is written for it, its title, a line of it, and a line that is pasted.
+        "htmlName": "quarterly-report",
+        "htmlTitle": "Quarterly report",
+        "htmlLine": "Revenue grew by twelve percent.",
+        "pastedLine": "Pasted on this device",
     }
     if markers.wanted:
         secrets_typed["samplePassword"] = markers.new("the password of the protected sample file")
@@ -180,6 +276,14 @@ def main() -> None:
         secrets_typed["comment"] = markers.new("the text typed into a comment")
         secrets_typed["formName"] = markers.new("the name typed into a field of the form")
         secrets_typed["formNotes"] = markers.new("the notes typed into a field of the form")
+        secrets_typed["signerName"] = markers.new("the name of the signer typed into Sign PDF")
+        secrets_typed["reason"] = markers.new("the reason typed into Sign PDF")
+        secrets_typed["location"] = markers.new("the location typed into Sign PDF")
+        secrets_typed["wrongCertificatePassword"] = markers.new("a wrong password for the certificate that is typed first")
+        secrets_typed["htmlName"] = markers.new("the name of the HTML file")
+        secrets_typed["htmlTitle"] = markers.new("the title of the HTML file")
+        secrets_typed["htmlLine"] = markers.new("a line of text in the HTML file")
+        secrets_typed["pastedLine"] = markers.new("a line of the HTML code that is pasted")
 
     for key, name in SOURCES.items():
         source = samples / name
@@ -225,6 +329,47 @@ def main() -> None:
         if not markers.wanted:
             secrets_typed[f"{key}Line"] = line
         files[key] = str(destination)
+
+    # Sign PDF: the certificates, and a file that carries a signature already.
+    for key, (name, password, common_name, kind) in CERTIFICATES.items():
+        if not markers.wanted:
+            destination = target / name
+            shutil.copyfile(reference / name, destination)
+        else:
+            common_name = markers.new(f"the name in the certificate used as {key}")
+            password = markers.new(f"the password of the certificate used as {key}")
+            destination = target / f"{markers.new(f'the name of the file used as {key}')}.p12"
+            certificate_file(destination, common_name, password, kind)
+        files[key] = str(destination)
+        secrets_typed[f"{key}Password"] = password
+        secrets_typed[f"{key}Signer"] = common_name
+    if not markers.wanted:
+        destination = target / SIGNED_BY_ANOTHER[0]
+        shutil.copyfile(reference / SIGNED_BY_ANOTHER[0], destination)
+        secrets_typed["earlierSigner"] = SIGNED_BY_ANOTHER[1]
+    else:
+        # The report with markers of its own, signed by somebody who is neither of the two above.
+        what = "the file used as signedByAnother"
+        destination = target / f"{markers.new(f'the name of {what}')}.pdf"
+        secrets_typed["earlierSigner"] = markers.new("the name in the certificate of the earlier signer")
+        unsigned = target / "unsigned.pdf"
+        earlier = target / "earlier.p12"
+        earlier_password = secrets.token_hex(8)
+        pdf_with_markers(samples / "report.pdf", unsigned, markers, what)
+        certificate_file(earlier, secrets_typed["earlierSigner"], earlier_password, "p256")
+        signed_by_another(unsigned, destination, earlier, earlier_password)
+        unsigned.unlink()
+        earlier.unlink()
+    files["signedByAnother"] = str(destination)
+
+    # The book for the tool that still uses the server of a development build.
+    if not markers.wanted:
+        destination = target / BOOK
+        shutil.copyfile(samples / BOOK, destination)
+    else:
+        destination = target / f"{markers.new('the name of the file used as book')}.epub"
+        book_with_markers(samples / BOOK, destination, markers, "the file used as book")
+    files["book"] = str(destination)
 
     for index in range(SLOW_PICTURES):
         name = f"{markers.new(f'the name of large picture {index + 1}')}.png" if markers.wanted else f"large-picture-{index + 1}.png"

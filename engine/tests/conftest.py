@@ -150,8 +150,16 @@ RUST_TOOLS |= {
     "optimize-pdf",
     "redact-pdf",
 }
+# ... and the one tool of phase 4 that is the engine's own work from end to end: Sign PDF, with
+# the digital signature it makes itself (local-engine/crates/sign).
+RUST_TOOLS |= {
+    "sign-pdf",
+}
 if os.environ.get("PAPERLOOM_RUST_TOOLS"):
     RUST_TOOLS &= {name.strip() for name in os.environ["PAPERLOOM_RUST_TOOLS"].split(",")}
+# Whether `open_checked` also asks qpdf for every fault it finds in a result. Set to "all" for a
+# sweep over both engines; by default it holds for the engine of the visitor's device.
+STRICT_SYNTAX = os.environ.get("PAPERLOOM_STRICT_SYNTAX", "rust" if RUST_ENGINE else "") in {"rust", "all"}
 
 
 def runs_in_rust(tool: str, options: dict | None) -> bool:
@@ -159,8 +167,13 @@ def runs_in_rust(tool: str, options: dict | None) -> bool:
     return RUST_ENGINE and tool in RUST_TOOLS
 
 
-def run_rust_engine(tool: str, files: list[Any], options: dict | None, passwords: dict | None, output_dir: Path, assets: dict | None = None) -> SimpleNamespace:
-    """Run one job with the native build of the Rust engine; raises EngineError as the handlers do."""
+def run_rust_engine(tool: str, files: list[Any], options: dict | None, passwords: dict | None, output_dir: Path, assets: dict | None = None, env: dict | None = None) -> SimpleNamespace:
+    """Run one job with the native build of the Rust engine; raises EngineError as the handlers do.
+
+    ``env`` is what a test says about its surroundings: without the language data of Tesseract
+    there is no reader of scanned pages to hand to the engine.
+    """
+    tessdata = env["tessdata"] if env and "tessdata" in env else HOST_ENV.get("tessdata")
     payload = {
         "tool": tool,
         "options": dict(options or {}),
@@ -171,10 +184,10 @@ def run_rust_engine(tool: str, files: list[Any], options: dict | None, passwords
         # qpdf as a module of its own). Here the helper is the qpdf of this environment.
         "linearizer": [sys.executable, str(Path(__file__).with_name("linearize_helper.py"))],
     }
-    if HOST_ENV.get("tessdata"):
+    if tessdata:
         # Reading scanned pages is the work of such a helper as well (in a browser: Tesseract as a
         # module of its own). Here it is the Tesseract of this environment, with its language data.
-        payload["recogniser"] = [sys.executable, str(Path(__file__).with_name("ocr_helper.py")), str(HOST_ENV["tessdata"])]
+        payload["recogniser"] = [sys.executable, str(Path(__file__).with_name("ocr_helper.py")), str(tessdata)]
     completed = subprocess.run([str(RUST_BINARY)], input=json.dumps(payload).encode("utf-8"), capture_output=True, timeout=300)
     if os.environ.get("PAPERLOOM_ENGINE_LOG"):
         # Which tests really went through the Rust engine: one line per job.
@@ -244,7 +257,7 @@ class Runner:
 
     def run(self, tool: str, files: list[Any], options: dict | None = None, *, passwords: dict | None = None, assets: dict | None = None, env: dict | None = None) -> ToolResult:
         if runs_in_rust(tool, options):
-            job = run_rust_engine(tool, files, options, passwords, self._rust_output_dir(), assets)
+            job = run_rust_engine(tool, files, options, passwords, self._rust_output_dir(), assets, env)
         else:
             job = self._job(tool, files, options, passwords, assets, env)
             self.tools[tool](job)
@@ -258,7 +271,7 @@ class Runner:
         if runs_in_rust(tool, options):
             output_dir = self._rust_output_dir()
             with pytest.raises(EngineError) as caught:
-                run_rust_engine(tool, files, options, kwargs.get("passwords"), output_dir, kwargs.get("assets"))
+                run_rust_engine(tool, files, options, kwargs.get("passwords"), output_dir, kwargs.get("assets"), kwargs.get("env"))
             assert not any(output_dir.iterdir()), "a failed job left a file behind"
             return caught.value
         job = self._job(tool, files, options, kwargs.get("passwords"), kwargs.get("assets"), kwargs.get("env"))
@@ -287,9 +300,17 @@ def run(tmp_path: Path) -> Runner:
 
 
 def open_checked(path: Path, password: str | None = None) -> pymupdf.Document:
-    """Open a result the way a strict reader would: it must parse without repair."""
+    """Open a result the way a strict reader would: it must parse without repair.
+
+    Of what the engine of the visitor's device writes, qpdf is also asked what it finds wrong
+    with the file as a whole - every object and the content of every page. (It found a list of
+    page content with a "nothing" in it, left by a piece that a damaged file had lost.)
+    """
     with pikepdf.open(path, password=password or "") as strict:
         assert len(strict.pages) > 0
+        if STRICT_SYNTAX:
+            problems = [str(problem) for problem in strict.check_pdf_syntax()]
+            assert not problems, f"{path.name}: qpdf finds {problems[:3]}"
     document = pymupdf.open(str(path), filetype="pdf")
     if document.needs_pass:
         assert password and document.authenticate(password)

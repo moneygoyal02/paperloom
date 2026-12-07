@@ -212,3 +212,13 @@ The entries of 2 December were written by the first run through Firefox and stay
 3. **The nine findings of section 8** are marked as looked at. Any of them can be set to "open".
 4. **Left undone in step 4a**: zeros a sheet hides are printed; a print area that is calculated is taken as the whole sheet; a Word document without a paper size is set on A4 where Word takes Letter; the heights of rows (section 7); long presentations in pieces (section 3); the limits of phones.
 5. **What the copy of Firefox left on the development computer** (section 10): its start with Windows, its task and its entries in the Start menu are removed. Its folders in the profile of the user, its folder for updates and its keys in the registry are still there, because the default profile may hold something of the owner's. They can be deleted on a word; so can the copy itself, at the price of the Firefox column of the verification.
+
+**Answered on 6 December 2026** (`docs/08-local-processing-plan.md`, section 10):
+
+1. **All three tools ship in version 1**, Word to PDF among them: documents of text, headings and tables pass 18 of 18, and the sentence a document of shapes and text boxes is given before it is converted meets the bar.
+2. **The sentence about charts is accepted** as it stands.
+3. **The nine findings are accepted as recorded.**
+4. Of what was left undone, the limits of Excel to PDF **are to be said clearly on its page**: the two that were not said there - zeros a sheet hides, and text in a shape drawn on a sheet - have a sentence since step 4b. The others stay as listed.
+5. **The folders and the registry keys of the copy of Firefox were deleted** on 6 December 2026; the copy itself stays for the verification, and what a run of it writes anew is deleted after every run (`docs/19-phase-4b-verification.md`, section 11).
+
+Phones, Safari and the real host stay deferred. Steps 4b and 4c follow.

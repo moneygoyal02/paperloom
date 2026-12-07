@@ -13,6 +13,7 @@ path = "src/main.rs"
 paperloom-core = { path = "../core" }
 paperloom-edit = { path = "../edit" }
 paperloom-render = { path = "../render" }
+paperloom-sign = { path = "../sign" }
 paperloom-images = { path = "../images" }
 paperloom-fonts = { path = "../fonts" }
 paperloom-brotli = { path = "../brotli" }

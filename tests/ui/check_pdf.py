@@ -17,6 +17,9 @@ without repairing anything and reads its pages. Prints one JSON object with what
              each, what the picture ITSELF holds there - taken out of the file, not drawn with
              what lies over it: how far its pixels are apart, and its brightest one. Under a
              redaction that is one colour; anything else is what was to be removed.
+``colour``   ``{"page": 1, "rgb": [red, green, blue]}``: the answer says which part of that
+             page, as MuPDF draws it, has this colour - a background that was printed, or was
+             not.
 ``absent``   a list of texts that must not be in the file at all. qpdf unpacks every stream, and
              the answer names those that still stand somewhere - in what a page draws, in a
              remark, in what the document says about itself -, written plainly or as the
@@ -111,6 +114,18 @@ def blanked(document: pymupdf.Document, regions: list[list[float]]) -> list[dict
     return answers
 
 
+def coloured(document: pymupdf.Document, wanted: dict[str, object]) -> float:
+    """Which part of a page has a colour, give or take what a renderer does at the edge of a shape."""
+    pixels = document[int(wanted["page"]) - 1].get_pixmap(dpi=COMPARED_AT, alpha=False, colorspace=pymupdf.csRGB)
+    red, green, blue = (int(value) for value in wanted["rgb"])
+    samples = pixels.samples
+    count = 0
+    for at in range(0, pixels.width * pixels.height * 3, 3):
+        if abs(samples[at] - red) <= 12 and abs(samples[at + 1] - green) <= 12 and abs(samples[at + 2] - blue) <= 12:
+            count += 1
+    return round(count / max(1, pixels.width * pixels.height), 5)
+
+
 def still_there(pdf: pikepdf.Pdf, texts: list[str]) -> list[str]:
     """The texts that stand somewhere in the file once every stream is unpacked."""
     forms: dict[str, list[bytes]] = {}
@@ -151,7 +166,8 @@ def main() -> None:
             found["pages"] = len(pdf.pages)
             found["encrypted"] = bool(pdf.is_encrypted)
             found["problems"] = [str(problem) for problem in pdf.check_pdf_syntax()]
-            found["details"] = {str(key): str(value) for key, value in (pdf.docinfo or {}).items()}
+            # (An entry that holds "nothing" says nothing: it is the same as no entry, and a program that writes the file anew may leave it out.)
+            found["details"] = {str(key): str(value) for key, value in (pdf.docinfo or {}).items() if value is not None}
             found["hasXmp"] = "/Metadata" in pdf.Root
             found["outline"] = len(list(pdf.open_outline().root)) if "/Outlines" in pdf.Root else 0
             found["hasForm"] = "/AcroForm" in pdf.Root
@@ -228,6 +244,8 @@ def main() -> None:
         original.close()
     if look.get("blanked"):
         found["blanked"] = blanked(document, look["blanked"])
+    if look.get("colour"):
+        found["coloured"] = coloured(document, look["colour"])
     document.close()
     found["ok"] = not found["problems"] and not found["repairedByMuPDF"]
     print(json.dumps(found))

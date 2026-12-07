@@ -249,7 +249,8 @@ describe("Ownership and downloads", () => {
   });
 
   it("answers 409 for a download before the task has finished", async () => {
-    const created = await client.post("/api/jobs", { tool: "pdf-to-word", files: [{ id: await client.upload("pdf-to-word", "large-600-pages.pdf") }], options: {} });
+    // Six hundred pages drawn as pictures: long enough for the two requests that follow.
+    const created = await client.post("/api/jobs", { tool: "pdf-to-jpg", files: [{ id: await client.upload("pdf-to-jpg", "large-600-pages.pdf") }], options: { quality: "screen" } });
     assert.equal(created.status, 202);
     const early = await client.download(`/api/jobs/${created.body.id}/download`);
     assert.equal(early.status, 409);

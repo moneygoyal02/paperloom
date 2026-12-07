@@ -233,7 +233,7 @@ One machine with `QUEUE_MODE=external` and several workers handles a substantial
 
 ## 8. The static build
 
-`npm run build:static` writes a site of plain files to `out/`. It needs no server, no database and no Python: any static host can serve it. It contains only the tools that process files in the browser - 35 of the 46 since phase 3 (`docs/06-features-and-limitations.md`) - in 43 page files: the homepage, the list of tools, the 35 tool pages, privacy, security, terms, the engine check (`/engine-check`), and the not-found page in two files. No page of this build offers a tool that needs a server or speaks of one, and since step 3c no part of a local tool needs one: recognising the text of scanned pages in PDF to TXT and the eraser of Edit PDF work on the device like the rest.
+`npm run build:static` writes a site of plain files to `out/`. It needs no server, no database and no Python: any static host can serve it. It contains only the tools that process files in the browser - 42 of the 43 since step 4b of phase 4 (`docs/06-features-and-limitations.md`) - in 50 page files: the homepage, the list of tools, the 42 tool pages, privacy, security, terms, the engine check (`/engine-check`), and the not-found page in two files. No page of this build offers a tool that needs a server or speaks of one, and since step 3c no part of a local tool needs one: recognising the text of scanned pages in PDF to TXT and the eraser of Edit PDF work on the device like the rest.
 
 `APP_URL` is not needed for this build. Set it to the address the site will have - `APP_URL=https://pdf.example.org npm run build:static` - if the pages are to name their canonical address; without it they name none. An address of the build computer is refused.
 
@@ -241,9 +241,9 @@ What the build does besides exporting the pages (`scripts/harden-static.ts`):
 
 | | |
 | --- | --- |
-| A policy in every page | A `Content-Security-Policy` in a `<meta>` element with the checksum of each inline script of that page: nothing by default, scripts and styles of the site only, no inline script, no code from text, no connection to another origin |
+| A policy in every page | A `Content-Security-Policy` in a `<meta>` element with the checksum of each inline script of that page: nothing by default, scripts and styles of the site only, no inline script, no code from text, no connection to another origin. One page differs in one point: `/html-to-pdf` shows a visitor's own document in a frame, and allows the styles and the fonts that are written into such a document - which the document's own policy then narrows to nothing from anywhere (`docs/19-phase-4b-verification.md`, section 6) |
 | The lock-down | The first script of every page removes the interfaces the site does not use and limits `fetch` to GET requests for the site's own files (`src/engine/lockdown.ts`) |
-| `out/_headers` | Response headers for Cloudflare Pages and Netlify: the policy for every file (workers take theirs from here), `Connection-Allowlist`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, and long cache times for files that carry their content in their name |
+| `out/_headers` | Response headers for Cloudflare Pages and Netlify: the policy for every file (workers take theirs from here; since step 4b it allows styles written into a document and fonts written into one as `data:`, which every page but the one above forbids again for itself - one header goes with every file, and what holds on a page is what both allow), `Connection-Allowlist`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, and long cache times for files that carry their content in their name |
 | `out/vercel.json` | The same headers for Vercel, with addresses that need no `.html` |
 | `out/build-report.json` | What the build checked and found |
 
@@ -255,23 +255,24 @@ What `out/engine/` holds, and when a browser fetches it:
 | --- | ---: | --- |
 | `core-<checksum>.wasm` | 0.299 MB | by the first task of a tool that neither puts something on pages nor has to see them: the 16 tools of phase 2, and Crop PDF by frame or fixed margins |
 | `edit-<checksum>.wasm` | 0.358 MB (1.1 MB as it is) | instead of the core, by the first task of a tool that puts something on pages: the editor and its seven tools, Fill PDF forms, Flatten PDF, TXT to PDF. It holds the core |
-| `render-<checksum>.wasm` | 1.59 MB (5.7 MB as it is) | instead of either, by the first task that has to see the pages: PDF to JPG, PDF to PNG, PDF to TXT, PDF to HTML, Crop PDF with automatic margins, a mark that follows the lines of the text or a phrase that is looked for, Flatten PDF when it turns pages into pictures, Compress PDF, Optimize PDF, Compare PDF, Redact PDF and the eraser of an editor. It holds the core and the tools of the module above |
+| `render-<checksum>.wasm` | 1.59 MB (5.7 MB as it is) | instead of either, by the first task that has to see the pages: PDF to JPG, PDF to PNG, PDF to TXT, PDF to HTML, PDF to PowerPoint, Crop PDF with automatic margins, a mark that follows the lines of the text or a phrase that is looked for, Flatten PDF when it turns pages into pictures, Compress PDF, Optimize PDF, Compare PDF, Redact PDF and the eraser of an editor. It holds the core and the tools of the module above |
+| `sign-<checksum>.wasm` | 0.457 MB (1.5 MB as it is) | instead of the others, by a task of Sign PDF that brings a certificate. It holds the core, the tools that put something on pages, and what a digital signature takes |
 | `images-<checksum>.wasm` | 0.252 MB | by the first picture that is not a JPEG |
 | `fonts-<checksum>.wasm` | 0.060 MB | by the first text outside the Latin alphabet, with one of the font files |
 | `brotli-<checksum>.wasm` | 0.059 MB | by the first file whose streams are compressed with Brotli |
 | `saslprep-<checksum>.wasm` | 0.064 MB | by the first password beyond plain letters, digits and signs |
 | `NotoSans-*-<checksum>.ttf` (four styles) | 0.19 MB each | by text in Greek or Cyrillic, in the style that is asked for |
 | `DroidSansFallback-<checksum>.ttf` | 1.32 MB | by text in Chinese, Japanese or Korean |
-| `qpdf-<checksum>.wasm` | 0.355 MB (1.3 MB as it is) | by the first file that Optimize PDF is to arrange for fast web view. qpdf, a program from other authors |
+| `qpdf-<checksum>.wasm` | 0.355 MB (1.3 MB as it is) | by the first file of Linearize PDF - a task of that tool fetches nothing else -, and by the first file that Optimize PDF is to arrange for fast web view. qpdf, a program from other authors |
 | `tesseract-<checksum>.wasm`, `tesseract-plain-<checksum>.wasm` | 0.569 and 0.564 MB (1.8 MB each as they are) | one of the two, by the first page without text of its own when PDF to TXT is asked to recognise text: the first in a browser that has the SIMD instructions of WebAssembly, the second in one that has not. Tesseract, a program from other authors |
 | `tesseract-eng-<checksum>.traineddata` | 1.63 MB (4.11 MB as it is) | together with it: what Tesseract has learned about English, the one language of this build ("A language for the text recognition", below) |
 | `office-<checksum>.bin` | 12.78 MB as it is - it is compressed inside (46.2 MB unpacked) | by the first document that Word to PDF, Excel to PDF or PowerPoint to PDF converts. The converter and the typesetter of other authors |
 | `office-fonts-<checksum>.bin` | 2.96 MB as it is (7.4 MB unpacked) | together with it: the twenty fonts the converter sets text in |
 | `manifest.json`, `FONT-LICENSES.txt`, `THIRD-PARTY-LICENSES.txt`, `HELPER-LICENSES.txt`, `OFFICE-LICENSES.txt` | | never by a page; the terms page links to the licence files |
 
-Things a host has to do right, none of which has been checked on a real host yet (`docs/11-phase-2b-verification.md`, section 10; `docs/13-phase-3a-verification.md`, section 11; `docs/14-phase-3b-verification.md`, section 11; `docs/15-phase-3c-verification.md`, section 11):
+Things a host has to do right, none of which has been checked on a real host yet (`docs/11-phase-2b-verification.md`, section 10; `docs/13-phase-3a-verification.md`, section 11; `docs/14-phase-3b-verification.md`, section 11; `docs/15-phase-3c-verification.md`, section 11; `docs/19-phase-4b-verification.md`, section 12):
 
-- Send the headers. On a host that cannot (plain file storage), pages still carry their own policy, but the engine's worker is then protected by the lock-down alone.
+- Send the headers. On a host that cannot (plain file storage), pages still carry their own policy, but the engine's worker is then protected by the lock-down alone. HTML to PDF does not depend on them: the document in its frame carries its own policy.
 - Label `.wasm` files as `application/wasm`. Without it the engine still loads, more slowly.
 - Serve `.ttf` files. Their label does not matter: the worker reads them as bytes and compares them with their checksum.
 - Compress, `.wasm` and `.ttf` included. The core module is 0.299 MB at the highest Brotli setting; the test server, which compresses while it serves as hosts do (Brotli setting 9), sends 0.333 MB. For the module of the tools that put something on pages the two figures are 0.358 and 0.403 MB, for the module that draws pages 1.59 and 1.80 MB - and 5.7 MB from a host that does not compress `.wasm` files, or leaves large files as they are. The font files are 0.46 MB each and 3.56 MB as they are; a host that compresses them sends 0.19 MB and 1.32 MB.

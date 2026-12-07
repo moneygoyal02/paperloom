@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import HOST_ENV, open_checked
+from conftest import open_checked
 
 # Tool -> options. Each one runs on report.pdf (3 pages, "Alpha page n") and
 # mixed-sizes.pdf (12 pages, "Mixed page n") in a single task.
@@ -29,20 +29,16 @@ PDF_BATCH_TOOLS: dict[str, dict] = {
     "linearize-pdf": {},
     "pdf-to-jpg": {},
     "pdf-to-png": {},
-    "pdf-to-word": {},
-    "pdf-to-excel": {},
     "pdf-to-powerpoint": {},
     "pdf-to-html": {},
     "pdf-to-txt": {},
     "protect-pdf": {"password": "pw"},
     "change-permissions": {"ownerPassword": "pw"},
 }
-if HOST_ENV["ghostscript"]:
-    PDF_BATCH_TOOLS["pdf-to-pdfa"] = {}
 
 SOURCES = {"report": ("Alpha", 3), "mixed-sizes": ("Mixed", 12)}
 ONE_OUTPUT_PER_PAGE = {"pdf-to-jpg", "pdf-to-png"}
-WITHOUT_TEXT = {"flatten-pdf"} | ONE_OUTPUT_PER_PAGE  # rasterised pages and pictures carry no text
+WITHOUT_TEXT = {"flatten-pdf", "pdf-to-powerpoint"} | ONE_OUTPUT_PER_PAGE  # rasterised pages, slides and pictures carry no text
 
 
 def _text_of(path: Path, password: str | None = None) -> str:
@@ -91,6 +87,10 @@ def test_every_batch_tool_gives_each_pdf_its_own_result(run, text_pdf, mixed_pdf
                 document = open_checked(path, password)
                 assert document.page_count == pages
                 document.close()
+            if path.suffix == ".pptx":
+                with zipfile.ZipFile(path) as archive:
+                    slides = [name for name in archive.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", name)]
+                assert len(slides) == pages, f"{path.name} has {len(slides)} slides, {stem} has {pages} pages"
             if tool not in WITHOUT_TEXT:
                 text = _text_of(path, password)
                 assert marker in text, f"{path.name} does not contain the text of {stem}"

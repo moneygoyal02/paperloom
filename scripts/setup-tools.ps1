@@ -5,9 +5,9 @@
 .DESCRIPTION
     Paperloom works without these, but some tools use them when present:
 
-      ghostscript  -> PDF to PDF/A (required for that tool)
+      ghostscript  -> a last resort of Repair PDF, for files nothing else can read
       libreoffice  -> high-fidelity Word / Excel / PowerPoint to PDF
-      tessdata     -> OCR for scanned PDFs (PDF to TXT / Word / Excel)
+      tessdata     -> OCR for scanned PDFs (PDF to TXT)
 
     Nothing is installed system-wide: no administrator rights, no registry
     changes, no PATH changes. Everything lands in the project's ./tools folder,

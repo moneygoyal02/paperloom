@@ -108,6 +108,11 @@ pub fn readable_pages(document: &Document) -> (Vec<ObjectId>, usize) {
 ///
 /// It matters when objects get new numbers: a reference to a missing object would keep its old
 /// number and then point at whatever was given that number.
+///
+/// One list is shortened instead: the content of a page that is written as several streams. Its
+/// entries have no places of their own - a missing one is a piece of the page that is gone -, and
+/// a reader that expects streams there finds fault with a "nothing" among them (qpdf: "ignoring
+/// non-stream in an array of streams").
 pub fn clear_dangling(document: &mut Document) -> usize {
     fn visit(object: &Object, document: &Document, dangling: &mut BTreeSet<ObjectId>) {
         match object {
@@ -131,7 +136,14 @@ pub fn clear_dangling(document: &mut Document) -> usize {
                 }
             }
             Object::Array(items) => items.iter_mut().for_each(|item| clear(item, dangling, cleared)),
-            Object::Dictionary(dictionary) => dictionary.iter_mut().for_each(|(_, value)| clear(value, dangling, cleared)),
+            Object::Dictionary(dictionary) => dictionary.iter_mut().for_each(|(key, value)| {
+                if let (b"Contents", Object::Array(pieces)) = (key.as_slice(), &mut *value) {
+                    let before = pieces.len();
+                    pieces.retain(|piece| !matches!(piece, Object::Reference(id) if dangling.contains(id)));
+                    *cleared += before - pieces.len();
+                }
+                clear(value, dangling, cleared)
+            }),
             Object::Stream(stream) => stream.dict.iter_mut().for_each(|(_, value)| clear(value, dangling, cleared)),
             _ => {}
         }
@@ -611,6 +623,36 @@ mod tests {
         assert_eq!(later_version("1.7", "1.4"), "1.7");
         assert_eq!(later_version("1.4", "1.10"), "1.10");
         assert_eq!(later_version("2.0", "garbage"), "2.0");
+    }
+
+    #[test]
+    fn a_reference_to_a_missing_object_becomes_nothing_and_leaves_the_content_of_a_page() {
+        let mut document = Document::with_version("1.7");
+        let kept = document.add_object(Stream::new(dictionary! {}, b"q Q".to_vec()));
+        let missing = (900, 0);
+        let other = (901, 0);
+        // The content of a page in three pieces, of which two are gone; a remark that is gone;
+        // and a destination, whose entries have places of their own.
+        let page = document.add_object(dictionary! {
+            "Type" => "Page",
+            "Contents" => vec![Object::Reference(missing), Object::Reference(kept), Object::Reference(other)],
+            "Annots" => vec![Object::Reference(missing)],
+            "Thumb" => Object::Reference(other),
+        });
+        let action = document.add_object(dictionary! { "D" => vec![Object::Reference(missing), Object::Name(b"Fit".to_vec())] });
+        // A remark says what it says in an entry of the same name: text, which is left alone.
+        let remark = document.add_object(dictionary! { "Type" => "Annot", "Contents" => Object::string_literal("as it was") });
+
+        assert_eq!(clear_dangling(&mut document), 5);
+
+        let page = document.get_dictionary(page).unwrap();
+        assert_eq!(page.get(b"Contents").unwrap().as_array().unwrap(), &vec![Object::Reference(kept)], "the pieces that are gone leave the list");
+        assert_eq!(page.get(b"Annots").unwrap().as_array().unwrap(), &vec![Object::Null]);
+        assert_eq!(page.get(b"Thumb").unwrap(), &Object::Null);
+        let destination = document.get_dictionary(action).unwrap().get(b"D").unwrap().as_array().unwrap();
+        assert_eq!(destination, &vec![Object::Null, Object::Name(b"Fit".to_vec())], "a list whose entries have places keeps them");
+        assert_eq!(document.get_dictionary(remark).unwrap().get(b"Contents").unwrap(), &Object::string_literal("as it was"));
+        assert_eq!(clear_dangling(&mut document), 0);
     }
 
     #[test]

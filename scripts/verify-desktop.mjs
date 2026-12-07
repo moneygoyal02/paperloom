@@ -24,7 +24,7 @@
 // --no-control leaves it out and says so in the report).
 //
 // The report of each browser is written to the folder of the step that is being verified,
-// docs/verification/phase-4a/ (--out for another folder). The folders of earlier steps are
+// docs/verification/phase-4b/ (--out for another folder). The folders of earlier steps are
 // their records and are not written to again.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -51,7 +51,7 @@ function option(name, fallback) {
 const flag = (name) => process.argv.includes(`--${name}`);
 
 const wanted = option("browsers", "chrome,edge,brave").split(",").filter(Boolean);
-const target = option("out", join(projectRoot, "docs", "verification", "phase-4a"));
+const target = option("out", join(projectRoot, "docs", "verification", "phase-4b"));
 const port = Number(option("port", "4173"));
 const sinkPort = Number(option("sink-port", "4174"));
 const heavy = !flag("light");
@@ -495,6 +495,23 @@ function judgeRequests(requests, origin = site) {
   return problems;
 }
 
+/**
+ * A question to the browser with a deadline of its own. The driver waits two minutes for any
+ * answer, and a tab whose process was ended may never give one: without this, a loop of such
+ * questions holds a run up for hours (seen once, on 7 December 2026, in Chrome 139 on a
+ * computer that was busy with other work: after the walk through the tools the tab that had
+ * been ended did not come back).
+ */
+function within(promise, milliseconds, what) {
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what}: no answer within ${Math.round(milliseconds / 1000)} s`)), milliseconds);
+  });
+  // The question itself may still fail later, when nobody waits for it any more.
+  promise.catch(() => undefined);
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
 async function waitForCheck(page, minutes) {
   const deadline = Date.now() + minutes * 60_000;
   for (;;) {
@@ -529,9 +546,12 @@ function freePort() {
  * build with a server, which runs behind a small forwarder that keeps the log the file server of
  * the static build keeps. The file carries markers like the files of the real walk. The records
  * have to report the upload, and the search has to find the markers in it.
+ *
+ * Since step 4b of phase 4 one tool is left that does: EPUB to PDF. Its file is a book whose
+ * title, author and one line are markers, stored in it without compression.
  */
 async function controlOnAServerTool(browserId) {
-  const outcome = { tool: "linearize-pdf", build: "the build with a server (npm run build), behind a forwarder that logs every request", browser: BROWSERS[browserId].name, ok: false };
+  const outcome = { tool: "epub-to-pdf", build: "the build with a server (npm run build), behind a forwarder that logs every request", browser: BROWSERS[browserId].name, ok: false };
   const serverPort = await freePort();
   const forwarderPort = await freePort();
   const origin = `http://localhost:${forwarderPort}`;
@@ -599,8 +619,8 @@ async function controlOnAServerTool(browserId) {
     const page = await driver.newPage();
     observe(page, record);
     const ui = new Ui(page, { kind: driver.kind, base: origin });
-    await ui.open("/linearize-pdf");
-    await ui.upload([marked.files.report]);
+    await ui.open("/epub-to-pdf");
+    await ui.upload([marked.files.book]);
     await ui.wait(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]')?.textContent.trim() === "Uploaded");
     await ui.start();
     outcome.taskEndedWith = (await ui.outcome()).state;
@@ -612,8 +632,8 @@ async function controlOnAServerTool(browserId) {
     outcome.markersFound = findMarkers([...record.requests.map(sentByBrowser), ...log.map(sentToServer)]);
     const uploadSeenByBrowser = outcome.browserRecordFlags.some((problem) => /\/api\/uploads/.test(problem));
     const uploadSeenByServer = outcome.serverLogFlags.some((problem) => /\/api\/uploads.*with a body of \d+ bytes/.test(problem));
-    const nameFound = outcome.markersFound.some((found) => /the name of the file used as report/.test(found));
-    const contentFound = outcome.markersFound.some((found) => /(the title|the author|a line of text).*the file used as report.*the server's log/.test(found));
+    const nameFound = outcome.markersFound.some((found) => /the name of the file used as book/.test(found));
+    const contentFound = outcome.markersFound.some((found) => /(the title|the author|a line of text).*the file used as book.*the server's log/.test(found));
     outcome.ok = uploadSeenByBrowser && uploadSeenByServer && nameFound && contentFound;
     outcome.seen = { uploadInTheBrowsersRecord: uploadSeenByBrowser, uploadInTheServersLog: uploadSeenByServer, nameOfTheFile: nameFound, contentOfTheFile: contentFound };
   } catch (error) {
@@ -692,7 +712,7 @@ async function walkTheTools(driver, id) {
   const outcomes = [];
   for (const scenario of SCENARIOS) {
     const record = newRecord();
-    const outcome = { id: scenario.id, tool: scenario.tool, title: scenario.title, covers: scenario.covers, draws: scenario.draws === true, places: scenario.places === true, helpers: scenario.helpers ?? [], status: "pass" };
+    const outcome = { id: scenario.id, tool: scenario.tool, title: scenario.title, covers: scenario.covers, draws: scenario.draws === true, places: scenario.places === true, signs: scenario.signs === true, helpers: scenario.helpers ?? [], status: "pass" };
     const logStart = readServerLog().length;
     const sinkStart = sinkHits.length;
     let chosenAt = null;
@@ -709,7 +729,9 @@ async function walkTheTools(driver, id) {
           chosenAt ??= Date.now();
         },
       });
-      outcome.told = await scenario.run(ui, { files: marked.files, secrets: marked.secrets, folder: folders, saveByClick: driver.saveByClick });
+      // `elsewhere` is the listener on another origin: a document that names addresses names addresses there,
+      // and whatever was asked of them would stand in record (c).
+      outcome.told = await scenario.run(ui, { files: marked.files, secrets: marked.secrets, folder: folders, saveByClick: driver.saveByClick, elsewhere: sink });
     } catch (error) {
       outcome.status = "fail";
       outcome.error = String(error?.message ?? error).slice(0, 600);
@@ -808,7 +830,9 @@ async function verify(id) {
     const linkedTools = [...links].map((href) => new URL(href, site).pathname.slice(1)).filter((slug) => /^[a-z0-9]+(-[a-z0-9]+)+$/.test(slug) && !["engine-check", "verification-build"].includes(slug));
     const foreignTools = [...new Set(linkedTools)].filter((slug) => !LOCAL_TOOL_SLUGS.includes(slug));
     const missingTools = LOCAL_TOOL_SLUGS.filter((slug) => !builtFiles.has(`/${slug}.html`) || !linkedTools.includes(slug));
-    const serverTools = ["pdf-to-word", "pdf-to-excel", "pdf-to-powerpoint", "pdf-to-pdfa", "epub-to-pdf", "html-to-pdf", "sign-pdf", "linearize-pdf"].filter((slug) => builtFiles.has(`/${slug}.html`));
+    // The three tools that left with step 4b of phase 4, and whatever still needs the server of a
+    // development build: none of them has a page in a static build.
+    const serverTools = ["pdf-to-word", "pdf-to-excel", "pdf-to-pdfa", "pdf-to-powerpoint", "epub-to-pdf", "html-to-pdf", "sign-pdf", "linearize-pdf"].filter((slug) => !LOCAL_TOOL_SLUGS.includes(slug) && builtFiles.has(`/${slug}.html`));
     step(`The build holds the ${LOCAL_TOOL_SLUGS.length} local tools and no other tool`, foreignTools.length === 0 && missingTools.length === 0 && serverTools.length === 0, `not local: ${[...foreignTools, ...serverTools].join(", ")}; missing: ${missingTools.join(", ")}`, { tools: LOCAL_TOOL_SLUGS });
     // PDF to TXT had a choice that needed a server until step 3c (recognising the text of scans). The
     // page says that this, too, happens on the device - and nothing on it speaks of a server.
@@ -938,9 +962,11 @@ async function verify(id) {
       const outcomes = await walkTheTools(driver, id);
       result.tools = outcomes;
       const failed = outcomes.filter((outcome) => outcome.status !== "pass");
-      const covered = new Set(outcomes.filter((outcome) => outcome.status === "pass" && (outcome.told?.outputs?.length ?? 0) > 0).map((outcome) => outcome.tool));
+      // A complete run ends with a result that was read - or, for the one tool whose PDF the browser
+      // writes itself, with the document handed to the browser's print.
+      const covered = new Set(outcomes.filter((outcome) => outcome.status === "pass" && ((outcome.told?.outputs?.length ?? 0) > 0 || outcome.told?.printed === true)).map((outcome) => outcome.tool));
       const withoutRun = LOCAL_TOOL_SLUGS.filter((slug) => !covered.has(slug));
-      step(`Each of the ${LOCAL_TOOL_SLUGS.length} local tools runs from choosing files to reading the result`, withoutRun.length === 0, `no complete run for: ${withoutRun.join(", ")}`, {
+      step(`Each of the ${LOCAL_TOOL_SLUGS.length} local tools runs from choosing files to reading the result (HTML to PDF: to the browser's own print)`, withoutRun.length === 0, `no complete run for: ${withoutRun.join(", ")}`, {
         window: `${WALK_WINDOW.width} x ${WALK_WINDOW.height}`,
         runs: outcomes.length,
         results: outcomes.reduce((sum, outcome) => sum + (outcome.told?.outputs?.length ?? 0), 0),
@@ -957,19 +983,21 @@ async function verify(id) {
       const late = outcomes.flatMap((outcome) => outcome.notAllowedAfterTheFilesWereChosen.map((address) => `${outcome.id}: ${address}`));
       const kinds = Object.fromEntries(AFTER_THE_FILES.map((kind) => [kind.what, [...new Set(outcomes.flatMap((outcome) => outcome.fetchedAfterTheFilesWereChosen.filter((address) => kind.test.test(address))))].sort()]));
       step("After the files are chosen, a page fetches only engine modules, fonts and helpers, scripts of the build, and data of the site's own pages", late.length === 0, late.slice(0, 6).join(" | "), kinds);
-      // Three modules run tasks, and each of the two larger ones holds the core: a task fetches
+      // Four modules run tasks, and each of the three larger ones holds the core: a task fetches
       // one of them. The module that draws pages is five times the size of the core; the module
-      // of the tools that put something on pages is a little larger than the core.
-      const moduleOf = (outcome) => (outcome.draws ? "render" : outcome.places ? "edit" : "core");
-      const whatItDoes = { render: "has to see the pages", edit: "puts something on pages", core: "does neither" };
+      // of the tools that put something on pages is a little larger than the core; the module
+      // that signs holds that one and what a digital signature takes. (A task that fetches none
+      // of them - fast web view is qpdf's work, and a printout the browser's - breaks no rule.)
+      const moduleOf = (outcome) => (outcome.signs ? "sign" : outcome.draws ? "render" : outcome.places ? "edit" : "core");
+      const whatItDoes = { sign: "makes a digital signature", render: "has to see the pages", edit: "puts something on pages", core: "does none of these" };
       const wrongModule = outcomes
-        .filter((outcome) => ["core", "edit", "render"].some((module) => module !== moduleOf(outcome) && outcome.engineModules.includes(module)))
+        .filter((outcome) => ["core", "edit", "render", "sign"].some((module) => module !== moduleOf(outcome) && outcome.engineModules.includes(module)))
         .map((outcome) => `${outcome.id} (${whatItDoes[moduleOf(outcome)]}): ${outcome.engineModules.join(", ")}`);
       const fetchedBy = (module) => outcomes.filter((outcome) => moduleOf(outcome) === module && outcome.engineModules.includes(module)).length;
       step(
-        "A task fetches one of the three modules that run tasks, and the right one: the one that draws pages only where pages have to be seen, the one of the tools that put something on pages only for those, the core for everything else",
-        wrongModule.length === 0 && fetchedBy("render") > 0 && fetchedBy("edit") > 0 && fetchedBy("core") > 0,
-        wrongModule.join(" | ") || `runs that fetched their module: core ${fetchedBy("core")}, edit ${fetchedBy("edit")}, render ${fetchedBy("render")}`,
+        "A task fetches one of the four modules that run tasks, and the right one: the one that signs only for a digital signature, the one that draws pages only where pages have to be seen, the one of the tools that put something on pages only for those, the core for everything else",
+        wrongModule.length === 0 && fetchedBy("sign") > 0 && fetchedBy("render") > 0 && fetchedBy("edit") > 0 && fetchedBy("core") > 0,
+        wrongModule.join(" | ") || `runs that fetched their module: core ${fetchedBy("core")}, edit ${fetchedBy("edit")}, render ${fetchedBy("render")}, sign ${fetchedBy("sign")}`,
         { modulesByScenario: Object.fromEntries(outcomes.map((outcome) => [outcome.id, outcome.engineModules])) },
       );
       // The two helpers from other authors are larger than the core of the engine: a task fetches
@@ -1041,6 +1069,86 @@ async function verify(id) {
       step("The walk through the local tools", null, "left out on this run (--no-tools)");
     }
 
+    // ----------------------------------------------------------------------- 3c. HTML to PDF: the frame keeps its document to itself
+    if (walksTheTools) {
+      // The page takes out of a document whatever names an address; the walk above shows that, and
+      // would have reported a refusal of the policy as an error. This is the guard behind it: what
+      // names an address inside the frame all the same is not fetched - neither a file of this
+      // site, which the policy of the page around the frame allows, nor one of another origin.
+      const guard = newRecord();
+      const guardPage = await driver.newPage();
+      observe(guardPage, guard);
+      const picture = [...builtFiles].find((file) => /^\/[^/]+\.(svg|png|ico)$/.test(file)) ?? null;
+      try {
+        if (!picture) {
+          throw new Error("the build has no picture at its top to ask for");
+        }
+        const ui = new Ui(guardPage, { kind: driver.kind, base: site });
+        await ui.open("/html-to-pdf");
+        await ui.wait(() => document.querySelector('[data-testid="action-hint"]')?.textContent.trim() === "Choose the HTML file to print.");
+        await ui.press('[data-testid="html-tab-code"]');
+        await ui.type('[data-testid="html-code"]', '<p id="line">A document that asks for nothing.</p>');
+        await ui.wait(() => Boolean(document.querySelector('[data-testid="html-frame"]')?.contentDocument?.getElementById("line")));
+        await sleep(300);
+        const guardLogStart = readServerLog().length;
+        const guardSinkStart = sinkHits.length;
+        // Whether pictures come to be shown is asked of the pictures themselves, for two and a half
+        // seconds: `addresses` are put into the frame's document (`where` "frame") or made by the page.
+        const askFor = (where, addresses, sheet) =>
+          guardPage.evaluate(
+            async ({ place, wanted, styleSheet }) => {
+              const inner = document.querySelector('[data-testid="html-frame"]').contentDocument;
+              const images = wanted.map((address) => {
+                const image = place === "frame" ? inner.createElement("img") : new Image();
+                image.src = address;
+                if (place === "frame") {
+                  inner.body.appendChild(image);
+                }
+                return image;
+              });
+              if (styleSheet) {
+                const link = inner.createElement("link");
+                link.rel = "stylesheet";
+                link.href = styleSheet;
+                inner.head.appendChild(link);
+              }
+              const settle = (image) =>
+                new Promise((resolve) => {
+                  const started = Date.now();
+                  const look = () => {
+                    if (image.complete && image.naturalWidth > 0) {
+                      resolve("shown");
+                    } else if (Date.now() - started > 2500) {
+                      resolve("not shown");
+                    } else {
+                      setTimeout(look, 100);
+                    }
+                  };
+                  look();
+                });
+              return Promise.all(images.map(settle));
+            },
+            { place: where, wanted: addresses, styleSheet: sheet ?? null },
+          );
+        const inTheFrame = await askFor("frame", [picture, `${sink}/guard-picture.png`], `${sink}/guard-style.css`);
+        await sleep(500);
+        const arrived = readServerLog().slice(guardLogStart).map((entry) => `${entry.path}${entry.query}`);
+        const elsewhere = sinkHits.slice(guardSinkStart).map((hit) => `${hit.method} ${hit.url}`);
+        // The control: the same picture in the page around the frame, which may show the files of its own site.
+        const [aroundTheFrame] = await askFor("page", [picture]);
+        const kept = inTheFrame.every((state) => state === "not shown") && !arrived.includes(picture) && elsewhere.length === 0;
+        step(
+          "HTML to PDF: what names an address inside the frame is not fetched - a picture of this site, which the page around the frame does show, and a picture and a style sheet of another origin",
+          kept && aroundTheFrame === "shown",
+          JSON.stringify({ inTheFrame, aroundTheFrame, arrivedAtTheSite: arrived, arrivedElsewhere: elsewhere }),
+          { picture, inTheFrame, aroundTheFrame, arrivedAtTheSite: arrived, arrivedElsewhere: elsewhere, refusalsInTheConsole: guard.console.length },
+        );
+      } catch (error) {
+        step("HTML to PDF: what names an address inside the frame is not fetched", false, String(error?.message ?? error).slice(0, 300));
+      }
+      await guardPage.close().catch(() => undefined);
+    }
+
     // ----------------------------------------------------------------------- 4. memory until the browser refuses
     {
       const ramp = newRecord();
@@ -1094,18 +1202,40 @@ async function verify(id) {
         await sleep(2000);
         ended = `the ${renderers.length} processes that run this browser's pages were ended from outside`;
         // The page object of the test is as dead as the page; the tab itself is asked to open the address.
+        // A tab without a process does not have to answer at all, so every question to it has a
+        // deadline of its own: the driver's is three minutes for each, and this loop asks many.
         try {
-          const session = await tab.target().createCDPSession();
-          await session.send("Page.navigate", { url: `${site}/engine-check?auto=1&only=interrupted` });
+          const session = await within(tab.target().createCDPSession(), 15_000, "attaching to the tab");
+          await within(session.send("Page.navigate", { url: `${site}/engine-check?auto=1&only=interrupted` }), 30_000, "opening the address in the tab");
           const read = "JSON.stringify(window.__paperloomCheck && window.__paperloomCheck.state === 'done' ? window.__paperloomCheck.report : null)";
-          for (let round = 0; round < 120 && !section; round += 1) {
+          const deadline = Date.now() + 90_000;
+          let unanswered = 0;
+          while (!section && Date.now() < deadline && unanswered < 6) {
             await sleep(500);
-            const answer = await session.send("Runtime.evaluate", { expression: read, returnByValue: true }).catch(() => null);
+            const answer = await within(session.send("Runtime.evaluate", { expression: read, returnByValue: true }), 5_000, "the tab").catch(() => undefined);
+            unanswered = answer === undefined ? unanswered + 1 : 0;
             const report = answer?.result?.value ? JSON.parse(answer.result.value) : null;
             section = report?.sections.find((entry) => entry.id === "interrupted") ?? null;
           }
+          if (!section) {
+            ended += unanswered >= 6 ? " (the tab did not answer any more after it was asked to open the address)" : " (the tab gave no report within 90 s)";
+          }
         } catch (error) {
           ended += ` (the tab could not be opened again: ${String(error.message ?? error).slice(0, 120)})`;
+        }
+        if (!section) {
+          // What the step asks is what the next page of this site finds in the browser - and that
+          // is as true of a new tab as of the old one, which has not come back.
+          try {
+            const next = await within(driver.newPage(), 30_000, "a new tab");
+            await next.goto(`${site}/engine-check?auto=1&only=interrupted`, { waitUntil: "load", timeout: 60_000 });
+            const second = await waitForCheck(next, 2);
+            section = second?.sections.find((entry) => entry.id === "interrupted") ?? null;
+            ended += section ? "; the report was read in a new tab" : "; a new tab gave no report either";
+            await within(next.close(), 10_000, "closing the new tab").catch(() => undefined);
+          } catch (error) {
+            ended += `; a new tab could not be opened: ${String(error.message ?? error).slice(0, 120)}`;
+          }
         }
       } else if (driver.kind === "puppeteer") {
         // Firefox: the processes that run web pages are children of the browser, marked as "tab".
@@ -1136,7 +1266,8 @@ async function verify(id) {
         result.interrupted = { ended, checks: section.checks };
         step("A task that ends with the page is noticed afterwards, and the device gets a lower limit", failed.length === 0, failed.map((check) => `${check.name} (${check.detail ?? ""})`).join(" | "), { ended });
       }
-      await tab.close().catch(() => undefined);
+      // A tab whose process is gone may not answer the request to close either; the browser is closed after this anyway.
+      await within(tab.close(), 10_000, "closing the tab").catch(() => undefined);
     }
 
     // ----------------------------------------------------------------------- 6. after everything

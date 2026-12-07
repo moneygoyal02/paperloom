@@ -186,11 +186,9 @@ export interface ToolDefinition {
    * and the build checks are derived from it, so a tool that uses the server is never shown as local.
    */
   execution: ToolExecution;
-  /** True for the tools that never become local and leave the interface in phase 4. */
-  neverLocal: boolean;
 }
 
 export type ToolExecution = "local" | "server";
 
 /** A tool as it is written down in the registry, before where it runs is filled in. */
-export type ToolEntry = Omit<ToolDefinition, "execution" | "neverLocal">;
+export type ToolEntry = Omit<ToolDefinition, "execution">;

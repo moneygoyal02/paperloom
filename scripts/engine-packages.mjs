@@ -23,6 +23,7 @@ export const MODULES = {
   saslprep: "paperloom-saslprep",
   edit: "paperloom-wasm-edit",
   render: "paperloom-wasm-render",
+  sign: "paperloom-wasm-sign",
 };
 
 export const BROWSER = "wasm32-unknown-unknown";

@@ -100,7 +100,6 @@ def capabilities(job: Job) -> dict[str, Any]:
         "pymupdf": pymupdf.__version__,
         "mupdf": pymupdf.mupdf_version,
         "pikepdf": version("pikepdf"),
-        "pdf2docx": version("pdf2docx"),
         "pyhanko": version("pyHanko"),
         "libreoffice": bool(find_program(job, "soffice")),
         "ghostscript": bool(find_program(job, "ghostscript")),

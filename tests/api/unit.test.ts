@@ -184,11 +184,11 @@ describe("Content sniffing", () => {
 });
 
 describe("Tool registry", () => {
-  it("defines the 46 tools in six categories, each complete", () => {
-    assert.equal(TOOLS.length, 46);
-    assert.equal(new Set(TOOLS.map((tool) => tool.slug)).size, 46, "slugs are unique");
+  it("defines the 43 tools in six categories, each complete", () => {
+    assert.equal(TOOLS.length, 43);
+    assert.equal(new Set(TOOLS.map((tool) => tool.slug)).size, 43, "slugs are unique");
     const counts = Object.fromEntries(CATEGORIES.map((category) => [category.id, toolsInCategory(category.id).length]));
-    assert.deepEqual(counts, { organize: 10, optimize: 5, "to-pdf": 8, "from-pdf": 8, edit: 9, security: 6 });
+    assert.deepEqual(counts, { organize: 10, optimize: 5, "to-pdf": 8, "from-pdf": 5, edit: 9, security: 6 });
     const reserved = new Set(["api", "tools", "security", "privacy", "terms", "pdfjs", "_next", "engine", "engine-check", "check-samples", "verification-build"]);
     const icons = readFileSync(path.join(ROOT, "src", "components", "tool-icon.tsx"), "utf8");
     for (const tool of TOOLS) {

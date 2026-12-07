@@ -375,3 +375,17 @@ The decision of section 12.4 was taken on the set, as this plan asked. With the 
 - **The pages of the tools say more** than section 12.4 lists: Word to PDF says what it is made for, and tells a visitor before the conversion when a document places things on its pages; Excel to PDF names the print area that is calculated; PowerPoint to PDF names the decoration that is drawn in part.
 
 Section 5.4 let a tool ship with "a limit that one sentence can state". Whether "documents that are laid out with shapes and text boxes come out differently" is such a sentence for Word to PDF is put to the owner (`docs/18-phase-4a-verification.md`, section 10).
+
+## 14. Step 4b: what became of section 6 (6 and 7 December 2026)
+
+The record is `docs/19-phase-4b-verification.md`. The four tools work on the device, the three others have left, and 42 of the 43 tools are local. Where the step departs from section 6, and from the criteria of section 9:
+
+- **6.1, Linearize PDF**: a task fetches qpdf and no module of the engine - the page has asked for a password when the file was chosen, and qpdf's own answers are put into the words of the other tools. And **a damaged file is not linearized**: qpdf as it is built for a browser does not read around a fault in the structure of a file, nor objects packed with Brotli. The answer names Repair PDF, whose copy it arranges.
+- **6.2, PDF to PowerPoint**: as planned. A page is a PNG file up to 0.2 bytes for every pixel and a JPEG file above, which only photographs reach. PowerPoint itself was at hand after all, and opened every presentation.
+- **6.3, HTML to PDF**: "under the policy of the site" did not do - a frame is held to the policy of its page, which forbade the styles written into a document. The response header now allows them and every page but this one forbids them again for itself; the document in the frame begins with a policy of its own that lets nothing in. And **no person looked at the print dialog of each browser**: a test cannot press it, and no window was opened on the owner's computer. The print engines of Chromium and Firefox are asked through the driver instead, in every run.
+- **6.4, Sign PDF**: two ways of signing where the plan had one. With a certificate alone the signature is added to the file as it came, so that a signature it already carries stays valid; with something placed on the pages the file is written anew first. Three refusals follow from that, each to keep an earlier signature whole. OpenSSL joined pyHanko and MuPDF as a judge, and qpdf reads every signed file.
+- **6.5**: as planned. `pdf2docx` is the package nothing uses any more; it leaves with the server in phase 5.
+- **Criterion 3 of section 9** - every earlier result is the file it was - holds for all but two cases: what Repair PDF and Merge PDF make of a file that is cut short is five bytes shorter, after a fault that the judges of the signatures found in what those tools wrote (`docs/19-phase-4b-verification.md`, section 8).
+- **Criterion 5**: the judges are named there one by one. What was not to be had: Adobe Acrobat.
+
+Open after this step: 4c, EPUB to PDF - and, as before, phones, Safari and a real host.

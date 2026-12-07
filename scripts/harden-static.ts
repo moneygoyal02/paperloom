@@ -24,7 +24,7 @@ import { brotliCompressSync, constants as zlib } from "node:zlib";
 
 import { ENGINE_MANIFEST } from "../src/engine/generated/manifest";
 import { lockdown } from "../src/engine/lockdown";
-import { ALL_TOOLS, registryProblems, staticBuildProblems, TOOLS } from "../src/lib/tools/registry";
+import { ALL_TOOLS, PRINTED_TOOLS, registryProblems, REMOVED_TOOLS, staticBuildProblems, TOOLS } from "../src/lib/tools/registry";
 
 const projectRoot = join(__dirname, "..");
 const out = join(projectRoot, "out");
@@ -74,8 +74,27 @@ const COMMON: Array<[string, string]> = [
   // Chromium 152 and later, by the Connection-Allowlist header below.
 ];
 
-function policy(scriptSources: string, extra: Array<[string, string]> = []): string {
-  return [["default-src", "'none'"], ["script-src", scriptSources], ...COMMON.slice(1), ...extra].map(([name, value]) => `${name} ${value}`).join("; ");
+/**
+ * What a page needs that shows a visitor's own document in a frame, to print it (HTML to PDF;
+ * src/lib/html-print.ts). A frame takes over the policy of the page around it and can only
+ * narrow it: so the page has to allow what the document may use - the styles written into it,
+ * and fonts written into it as `data:` - and the document's own policy, first thing in it,
+ * forbids everything else: no script, nothing of this site, nothing of any other. Neither of the
+ * two can fetch anything. Measured in three browsers (docs/19-phase-4b-verification.md): without
+ * them a document comes out without its styles; with them, and with the policy of the frame,
+ * not one request is made.
+ */
+const FOR_A_FRAMED_DOCUMENT: Array<[string, string]> = [
+  ["style-src", "'self' 'unsafe-inline'"],
+  ["font-src", "'self' data:"],
+];
+
+/** The pages that show a document in a frame: those of the tools the browser itself prints. */
+const FRAMING_PAGES = new Set([...PRINTED_TOOLS].map((slug) => `/${slug}.html`));
+
+function policy(scriptSources: string, extra: Array<[string, string]> = [], replaced: Array<[string, string]> = []): string {
+  const common = COMMON.slice(1).map(([name, value]): [string, string] => [name, replaced.find(([other]) => other === name)?.[1] ?? value]);
+  return [["default-src", "'none'"], ["script-src", scriptSources], ...common, ...extra].map(([name, value]) => `${name} ${value}`).join("; ");
 }
 
 /**
@@ -83,8 +102,14 @@ function policy(scriptSources: string, extra: Array<[string, string]> = []): str
  * take their policy from their own response. It cannot list the checksums of every page's inline
  * scripts (hosts limit the length of a header rule), so for inline scripts it defers to the
  * stricter policy inside each page: both apply, and a script has to pass both.
+ *
+ * The same holds for styles and fonts. One header goes with every file - a rule for one address
+ * means something else on every host -, and a frame is held to the header of its page as well
+ * as to the page's own policy. So the header allows what the one page that frames a document
+ * needs (`FOR_A_FRAMED_DOCUMENT`), and every other page forbids it for itself, in the policy it
+ * carries: what is allowed on a page is what both allow.
  */
-const HEADER_POLICY = policy("'self' 'wasm-unsafe-eval' 'unsafe-inline'", [["frame-ancestors", "'none'"]]);
+const HEADER_POLICY = policy("'self' 'wasm-unsafe-eval' 'unsafe-inline'", [["frame-ancestors", "'none'"]], FOR_A_FRAMED_DOCUMENT);
 
 const HEADERS: Array<[string, string]> = [
   ["Content-Security-Policy", HEADER_POLICY],
@@ -114,6 +139,7 @@ const sha256 = (text: string): string => createHash("sha256").update(text, "utf8
 const INLINE_SCRIPT = /<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g;
 const CHARSET = /<meta charSet="utf-8"\/>/i;
 let inlineScripts = 0;
+let framingPages = 0;
 
 for (const page of pages) {
   let html = readFileSync(page, "utf8");
@@ -134,7 +160,13 @@ for (const page of pages) {
       inlineScripts += 1;
     }
   }
-  const pagePolicy = policy(`'self' 'wasm-unsafe-eval' ${[...hashes].join(" ")}`);
+  const framing = FRAMING_PAGES.has(web(page));
+  framingPages += framing ? 1 : 0;
+  const pagePolicy = policy(`'self' 'wasm-unsafe-eval' ${[...hashes].join(" ")}`, [], framing ? FOR_A_FRAMED_DOCUMENT : []);
+  // Only a page that frames a document may allow what such a document needs; every other page stays as closed as before.
+  if (/style-src [^;]*'unsafe-inline'/.test(pagePolicy) !== framing || /font-src [^;]*data:/.test(pagePolicy) !== framing) {
+    problems.push(`${web(page)} carries a policy for styles and fonts that is not the one of its kind of page.`);
+  }
   // The policy comes first, so that it governs every script; the lock-down is the first script.
   html = html.replace(CHARSET, (charset) => `${charset}<meta http-equiv="Content-Security-Policy" content="${pagePolicy}"/><script>${LOCKDOWN_SCRIPT}</script>`);
   writeFileSync(page, html);
@@ -145,6 +177,10 @@ for (const page of pages) {
   }
 }
 notes.push(`${pages.length} pages: policy and lock-down written, ${inlineScripts} inline scripts allowed by checksum`);
+if (framingPages !== FRAMING_PAGES.size) {
+  problems.push(`${FRAMING_PAGES.size} pages should show a document in a frame (${[...FRAMING_PAGES].join(", ")}), and ${framingPages} of them are in the build.`);
+}
+notes.push(`${framingPages} of them shows a visitor's document in a frame, and allows the styles and fonts written into such a document: ${[...FRAMING_PAGES].join(", ")}`);
 
 // --------------------------------------------------------------------------- the header files
 
@@ -197,11 +233,17 @@ for (const [name, value] of HEADERS) {
 problems.push(...registryProblems(), ...staticBuildProblems(TOOLS));
 for (const tool of ALL_TOOLS) {
   const built = existsSync(join(out, `${tool.slug}.html`)) || existsSync(join(out, tool.slug, "index.html"));
-  if (built && (tool.execution !== "local" || tool.neverLocal)) {
-    problems.push(`The page of ${tool.slug} is in the build, but the tool ${tool.neverLocal ? "never becomes local" : "still needs the server"}.`);
+  if (built && tool.execution !== "local") {
+    problems.push(`The page of ${tool.slug} is in the build, but the tool still needs the server.`);
   }
-  if (!built && tool.execution === "local" && !tool.neverLocal) {
+  if (!built && tool.execution === "local") {
     problems.push(`The page of the local tool ${tool.slug} is missing from the build.`);
+  }
+}
+// The tools that left the application must not have a page any more.
+for (const slug of REMOVED_TOOLS) {
+  if (existsSync(join(out, `${slug}.html`)) || existsSync(join(out, slug, "index.html"))) {
+    problems.push(`The page of ${slug} is in the build, but the tool was removed.`);
   }
 }
 if (existsSync(join(out, "api"))) {
@@ -331,7 +373,7 @@ const KNOWN_TEXTS: Record<string, string> = {
   "nextjs.org": "links inside the error messages of Next.js",
   "github.com": "the licence notice of core-js (in the script for old browsers and in PDF.js)",
   "www.apache.org": "the licence notice of PDF.js",
-  "example.com": "a placeholder: PDF.js uses it as a base to take addresses apart, and a help text of HTML to PDF names it as an example",
+  "example.com": "a placeholder: PDF.js uses it as a base to take addresses apart",
   "foo.bar": "a placeholder base PDF.js uses to take an address apart",
   a: "a placeholder in core-js' test of the browser's URL class",
   x: "a placeholder in core-js' test of the browser's URL class",
@@ -339,7 +381,9 @@ const KNOWN_TEXTS: Record<string, string> = {
   "127.0.0.1": "the engine check: the address its probes try to reach to show that they cannot (nothing listens there)",
   "scripts.sil.org": "the address of the Open Font License, inside the licence text that accompanies the font files",
   "www.typoland.com": "the address in the copyright notice of the font Carlito, inside the licence text that accompanies the font files",
-  "schemas.openxmlformats.org": "names of the XML vocabularies of Office documents - in the workbook the engine writes for a table of text, and in what it looks for in a document: identifiers, never fetched",
+  "schemas.openxmlformats.org":
+    "names of the XML vocabularies of Office documents - in the workbook the engine writes for a table of text, in the presentation PDF to PowerPoint writes, and in what the engine looks for in a document: identifiers, never fetched",
+  "purl.org": "the name of the vocabulary a document's title is written in (Dublin Core), in the presentation PDF to PowerPoint writes: an identifier, never fetched",
 };
 // The site's own address, where it was given when the build was made: the canonical links of its pages.
 const ownHost = process.env.APP_URL ? new URL(process.env.APP_URL).host.toLowerCase() : null;

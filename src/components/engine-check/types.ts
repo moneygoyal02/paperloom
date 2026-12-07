@@ -9,7 +9,7 @@ export interface CheckCase {
   id: string;
   tool: EngineTool;
   files: Array<{ name: string; password?: string }>;
-  /** Files that are used, not worked on: the picture of a watermark. */
+  /** Files that are used, not worked on: the picture of a watermark, a picture that is placed on a page, the certificate of a signer. */
   assets?: Array<{ key: string; name: string }>;
   options: Record<string, unknown>;
   seed: string;
@@ -33,6 +33,13 @@ export interface CheckCase {
    */
   office?: boolean;
   /**
+   * A case of a tool whose files the worker makes itself, out of what a helper from other
+   * authors or a module of the engine gives it (Linearize PDF, PDF to PowerPoint): the expected
+   * files are those the worker's code gave when the reference was made. No native program does
+   * this work either.
+   */
+  worker?: boolean;
+  /**
    * The files are pictures (PDF to JPG, PDF to PNG), or hold pictures the engine made (a
    * photograph made smaller, a picture with a part painted over): the expected ones are those of
    * the WebAssembly engine, and `expected.native` says how far the native ones are from them.
@@ -41,6 +48,8 @@ export interface CheckCase {
   inputBytes: number;
   expected: {
     error?: string;
+    /** The words of the error, for a case that has to fail. */
+    message?: string;
     outputs?: Array<{ name: string; size: number; mime: string; sha256: string; facts: Record<string, unknown> }>;
     stats?: Record<string, unknown>;
     notes?: string[];
@@ -55,6 +64,8 @@ export interface CheckManifest {
   nativeEngine: string;
   /** The Office module that gave the files of the cases marked `office`; null where there are none. */
   officeModule?: { version: string; file: string; sha256: string; fonts: string } | null;
+  /** The helpers from other authors that gave the files of the cases marked `worker`, by name; null where there are none. */
+  workerHelpers?: Record<string, { file: string; sha256: string }> | null;
   bulkThreshold: number;
   samples: Array<{ name: string; bytes: number; sha256: string }>;
   cases: CheckCase[];

@@ -141,3 +141,81 @@ export async function buildZip(entries: ZipEntry[], when: Date = new Date()): Pr
 
   return new Blob([...parts, ...(directory as BlobPart[]), end.buffer], { type: "application/zip" });
 }
+
+/** A part of a package: its path inside the archive, and what it holds. */
+export interface PackagePart {
+  name: string;
+  data: Uint8Array | Blob;
+}
+
+/**
+ * An archive whose files keep the paths they are given - a presentation is one: an archive of
+ * parts in folders (slides.ts). Like `buildZip`, the parts are stored as they are and the archive
+ * is put together from the `Blob`s without copying them; unlike it, nothing is renamed, and the
+ * archive carries no time of day: the same parts give the same bytes, wherever and whenever it
+ * is made. (The date every part gets is the first one the format can name, 1 January 1980.)
+ */
+export async function buildPackage(parts: PackagePart[], mime: string): Promise<Blob> {
+  if (parts.length > 0xffff) {
+    throw new RangeError("Too many files for one archive.");
+  }
+  const encoder = new TextEncoder();
+  const day = (1 << 5) | 1;
+  const pieces: BlobPart[] = [];
+  const directory: Uint8Array[] = [];
+  const taken = new Set<string>();
+  let offset = 0;
+
+  for (const part of parts) {
+    if (part.name === "" || part.name.startsWith("/") || part.name.includes("\\") || part.name.split("/").some((step) => step === "" || step === "." || step === "..") || taken.has(part.name.toLowerCase())) {
+      throw new RangeError(`“${part.name}” cannot be the path of a part of this archive.`);
+    }
+    taken.add(part.name.toLowerCase());
+    const name = encoder.encode(part.name);
+    const size = part.data instanceof Blob ? part.data.size : part.data.length;
+    if (size > 0xffffffff || offset + size > 0xffffffff || name.length > 0xffff) {
+      throw new RangeError("The files are too large for one archive.");
+    }
+    const checksum = part.data instanceof Blob ? await blobChecksum(part.data) : crc32(part.data);
+
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true); // version needed
+    local.setUint16(6, 0x0800, true); // names are UTF-8
+    local.setUint16(8, 0, true); // stored
+    local.setUint16(12, day, true);
+    local.setUint32(14, checksum, true);
+    local.setUint32(18, size, true);
+    local.setUint32(22, size, true);
+    local.setUint16(26, name.length, true);
+    pieces.push(local.buffer, name as BlobPart, part.data as BlobPart);
+
+    const central = new DataView(new ArrayBuffer(46));
+    central.setUint32(0, 0x02014b50, true);
+    central.setUint16(4, 20, true); // made by
+    central.setUint16(6, 20, true); // version needed
+    central.setUint16(8, 0x0800, true);
+    central.setUint16(14, day, true);
+    central.setUint32(16, checksum, true);
+    central.setUint32(20, size, true);
+    central.setUint32(24, size, true);
+    central.setUint16(28, name.length, true);
+    central.setUint32(42, offset, true);
+    directory.push(new Uint8Array(central.buffer), name);
+
+    offset += 30 + name.length + size;
+  }
+
+  const directorySize = directory.reduce((sum, piece) => sum + piece.length, 0);
+  if (offset + directorySize > 0xffffffff) {
+    throw new RangeError("The files are too large for one archive.");
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, parts.length, true);
+  end.setUint16(10, parts.length, true);
+  end.setUint32(12, directorySize, true);
+  end.setUint32(16, offset, true);
+
+  return new Blob([...pieces, ...(directory as BlobPart[]), end.buffer], { type: mime });
+}

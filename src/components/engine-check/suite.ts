@@ -450,9 +450,9 @@ const loading: SectionRun = async (context, record) => {
   });
   const otherPasswordAgain = await fetchedBy("unlock-unicode-password");
   record.expect("The next such password fetches nothing", otherPasswordAgain.metrics.modulesLoaded.length === 0, JSON.stringify(otherPasswordAgain.metrics.modulesLoaded));
-  const coreAndHelpers = MODULE_NAMES.filter((name) => name !== "render" && name !== "edit");
+  const coreAndHelpers = MODULE_NAMES.filter((name) => name !== "render" && name !== "edit" && name !== "sign");
   record.expect(
-    "The worker now holds the core and its four helpers, each fetched once, and neither of the two larger modules",
+    "The worker now holds the core and its four helpers, each fetched once, and none of the three larger modules",
     JSON.stringify(otherPasswordAgain.metrics.modules.slice().sort()) === JSON.stringify(coreAndHelpers.map(moduleFile).sort()),
     JSON.stringify(otherPasswordAgain.metrics.modules),
   );
@@ -515,7 +515,13 @@ const loading: SectionRun = async (context, record) => {
     later3c.every((loaded) => loaded.length === 0),
     JSON.stringify(later3c),
   );
-  record.expect(`The worker ends with all ${MODULE_NAMES.length} modules, each fetched once`, MODULE_NAMES.length === 7 && JSON.stringify(fixed.metrics.modules.slice().sort()) === JSON.stringify(MODULE_NAMES.map(moduleFile).sort()), JSON.stringify(fixed.metrics.modules));
+  // The module that signs is the one no task so far had any use for: none of them brought a certificate.
+  const allButSigning = MODULE_NAMES.filter((name) => name !== "sign");
+  record.expect(
+    `The worker ends with ${allButSigning.length} of the ${MODULE_NAMES.length} modules, each fetched once - all but the one that signs`,
+    MODULE_NAMES.length === 8 && JSON.stringify(fixed.metrics.modules.slice().sort()) === JSON.stringify(allButSigning.map(moduleFile).sort()),
+    JSON.stringify(fixed.metrics.modules),
+  );
 
   const snapshot = context.client.snapshot();
   record.expect(`All ${tasks} tasks ran in one worker`, snapshot.created === 1 && snapshot.alive <= 1, JSON.stringify(snapshot));
@@ -566,6 +572,42 @@ const loading: SectionRun = async (context, record) => {
     );
   } finally {
     editor.dispose();
+  }
+
+  // And as on the page of Sign PDF. A task that brings a certificate is the work of the module
+  // that signs, which holds the editor and the core: it comes alone, and a mark that comes with
+  // the certificate fetches nothing more. A mark without a certificate is the editor's work,
+  // and never fetches the module that signs.
+  const signer = new EngineClient({ profile: context.profile });
+  try {
+    const firstSignature = await runCase(context, signer, context.samples.find("sign-with-a-certificate"));
+    record.expect("A worker whose first task brings a certificate fetches the module that signs, and no other", JSON.stringify(firstSignature.metrics.modules) === JSON.stringify([moduleFile("sign")]), JSON.stringify(firstSignature.metrics.modules), {
+      totalMilliseconds: Math.round(firstSignature.metrics.milliseconds),
+      fetchAndCompileMilliseconds: Math.round(firstSignature.metrics.loadMilliseconds),
+      bytesOverTheNetwork: firstSignature.metrics.modulesLoadedBytes[0] ?? "not reported by this browser",
+      bytesOfTheFile: ENGINE_MANIFEST.modules.sign.bytes,
+      bytesAtTheHighestCompression: ENGINE_MANIFEST.modules.sign.brotliBytes,
+    });
+    const withMark = await runCase(context, signer, context.samples.find("sign-with-a-text-and-a-certificate"));
+    const beside = await runCase(context, signer, context.samples.find("sign-beside-another-signature"));
+    record.expect(
+      "There, a mark that comes with the certificate and a second signature on a signed file fetch nothing more",
+      withMark.metrics.modulesLoaded.length + beside.metrics.modulesLoaded.length === 0 && JSON.stringify(beside.metrics.modules) === JSON.stringify([moduleFile("sign")]),
+      JSON.stringify([withMark.metrics.modulesLoaded, beside.metrics.modulesLoaded, beside.metrics.modules]),
+    );
+  } finally {
+    signer.dispose();
+  }
+  const marker = new EngineClient({ profile: context.profile });
+  try {
+    const markAlone = await runCase(context, marker, context.samples.find("sign-with-a-text-alone"));
+    record.expect(
+      "A worker whose first task signs with a mark alone fetches the module of the tools that put something on pages, and not the one that signs",
+      JSON.stringify(markAlone.metrics.modules) === JSON.stringify([moduleFile("edit")]),
+      JSON.stringify(markAlone.metrics.modules),
+    );
+  } finally {
+    marker.dispose();
   }
 
   // The two helpers from other authors - qpdf, which arranges a file for fast web view, and
@@ -620,7 +662,8 @@ const loading: SectionRun = async (context, record) => {
 };
 
 /** What a case that gives files has to give. */
-const promise = (entry: CheckCase): string => (entry.pictures ? "the pictures of the reference" : entry.office ? "the files of the Office module" : "identical to the native engine");
+const promise = (entry: CheckCase): string =>
+  entry.pictures ? "the pictures of the reference" : entry.office ? "the files of the Office module" : entry.worker ? "the files of the reference" : "identical to the native engine";
 
 const results: SectionRun = async (context, record) => {
   const cases = context.samples.manifest.cases;
@@ -630,7 +673,8 @@ const results: SectionRun = async (context, record) => {
     try {
       if (entry.fails) {
         const error = await failureOf(runCase(context, context.client, entry));
-        const ok = error instanceof EngineError && error.code === entry.fails;
+        // The words are part of the answer: a visitor reads them.
+        const ok = error instanceof EngineError && error.code === entry.fails && (entry.expected.message === undefined || error.message === entry.expected.message);
         record.expect(`${entry.id}: refused with ${entry.fails}`, ok, error ? describe(error) : "the job gave a result");
         agreed += ok ? 1 : 0;
         continue;
@@ -1042,6 +1086,21 @@ const memory: SectionRun = async (context, record) => {
   await measure("a part of each page of a picture file (8 MB) erased in the editor", "edit-pdf", photos, { elements: onEveryPage(4, { type: "erase", x: 0.2, y: 0.2, w: 0.2, h: 0.1 }) }, true);
   await measure("the places of a word in 600 pages of text (0.5 MB)", "find-text", manyPages, { terms: ["committee"] }, true);
   await measure("the text of a scan (12 MB) recognised", "pdf-to-txt", scan, { ocr: true }, true);
+
+  // The tools of step 4b. Fast web view as a tool of its own is the work of qpdf alone, on the
+  // file as it came; the slides of a presentation are the pictures of the pages, kept until the
+  // presentation is written; and a signature is added to the file as it came - or, when a mark
+  // comes with the certificate, to the file written anew, which is then read once more.
+  await measure("a picture file (8 MB) arranged for fast web view", "linearize-pdf", photos, {}, true);
+  await measure("a scan (12 MB) arranged for fast web view", "linearize-pdf", scan, {}, true);
+  await measure("a picture file (8 MB) as a presentation", "pdf-to-powerpoint", photos, {}, true, { facts: { pages: 4 } });
+  await measure("600 pages of text as a presentation (0.5 MB)", "pdf-to-powerpoint", manyPages, {}, true, { facts: { pages: 600 } });
+  const certificate = await samples.assets([{ key: "certificate", name: "signer.p12" }]);
+  const signer = { certificatePassword: "p12-PASSWORD-7f3a" };
+  await measure("a scan (12 MB) signed with a certificate", "sign-pdf", scan, signer, true, { assets: certificate });
+  await measure("600 pages of text signed with a certificate (0.5 MB)", "sign-pdf", manyPages, signer, false, { assets: certificate });
+  await measure("one file of 64 MB signed with a certificate", "sign-pdf", large(64), signer, true, { assets: certificate });
+  await measure("a text placed on one file of 64 MB, which is then signed", "sign-pdf", large(64), { ...signer, elements: [{ type: "text", page: 1, x: 0.1, y: 0.05, text: "Signed" }] }, true, { assets: certificate });
 
   if (context.settings.heavy) {
     oneLarge.push(await measure("protect one file of 128 MB", "protect-pdf", large(128), password, true));

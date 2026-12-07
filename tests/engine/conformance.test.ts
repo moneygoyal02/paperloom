@@ -14,7 +14,9 @@
  * The cases of the tools that convert Office documents (`office`) have no native result: a
  * converter from another author does that work, in a module of its own. What is expected of
  * them is what that module gave when the reference was made, and it has to give it again - here,
- * and in every browser.
+ * and in every browser. The same holds for the cases of the tools whose files the worker makes
+ * itself (`worker`): Linearize PDF, where qpdf - a helper from other authors - does the work,
+ * and PDF to PowerPoint, where the worker puts the pictures of the pages into a presentation.
  *
  * The two helpers from other authors - Tesseract and qpdf - run here as they run in a browser:
  * the same WebAssembly files, read from disk (tests/engine/node-host.ts).
@@ -28,7 +30,7 @@ import { knownFailure } from "../../src/engine/failures";
 import { decodeBase64, mostPixels, runJob, takeInlinePictures } from "../../src/engine/jobs";
 import { ocrLanguageNames, ocrLanguages } from "../../src/engine/languages";
 import { ENGINE_MANIFEST } from "../../src/engine/generated/manifest";
-import { ENGINE_TOOLS, OFFICE_TOOLS, engineKindOf, needsPages, type JobRequest, type JobResult } from "../../src/engine/protocol";
+import { ENGINE_TOOLS, OFFICE_TOOLS, WORKER_TOOLS, engineKindOf, needsPages, type JobRequest, type JobResult } from "../../src/engine/protocol";
 import { nodeEngine, PROJECT_ROOT, readCheckManifest, sampleFile, sha256, type CheckCase } from "./node-host";
 
 const manifest = readCheckManifest();
@@ -97,7 +99,15 @@ function checkHelpers(entry: CheckCase, loadedBefore: string[]): void {
 }
 
 for (const entry of manifest.cases) {
-  const promise = entry.fails ? `fails with ${entry.fails}` : entry.pictures ? "gives the pictures of the reference" : entry.office ? "gives the files of the Office module" : "gives the files of the native engine";
+  const promise = entry.fails
+    ? `fails with ${entry.fails}`
+    : entry.pictures
+      ? "gives the pictures of the reference"
+      : entry.office
+        ? "gives the files of the Office module"
+        : entry.worker
+          ? "gives the files of the reference"
+          : "gives the files of the native engine";
   test(`${entry.id}: ${promise}`, async () => {
     const loadedBefore = [...engine.loaded];
     engine.reports.reset();
@@ -111,6 +121,8 @@ for (const entry of manifest.cases) {
       const failure = knownFailure(thrown);
       assert.ok(failure, `expected an error of the engine, got ${String(thrown)}`);
       assert.equal(failure.code, entry.expected.error);
+      // The words are part of the answer: a visitor reads them.
+      assert.equal(failure.message, entry.expected.message);
       assert.equal(engine.reports.outOfMemory, null);
       assert.equal(engine.reports.panic, null);
       checkModules(entry, loadedBefore);
@@ -152,7 +164,7 @@ test("every tool of the local engine has a case that gives files and a case that
 });
 
 test("the modules that only some jobs need are named by the cases that need them", () => {
-  for (const name of ["edit", "render", "images", "fonts", "brotli", "saslprep"]) {
+  for (const name of ["edit", "render", "sign", "images", "fonts", "brotli", "saslprep"]) {
     assert.ok(manifest.cases.some((entry) => entry.modules?.includes(name)), `no case needs the module "${name}"`);
     assert.ok(engine.loaded.includes(name), `the module "${name}" was never fetched`);
   }
@@ -190,6 +202,62 @@ test("the cases of the Office tools are those of the module that is published, a
       assert.equal(fetches, !entry.fails && entry.tool !== "describe-document", entry.id);
     } else {
       assert.ok(!entry.helpers?.some((name) => name.startsWith("office")), `${entry.id} names the Office module`);
+    }
+  }
+});
+
+test("the module that signs is fetched by the cases that bring a certificate, and by no other", () => {
+  const signing = manifest.cases.filter((entry) => entry.tool === "sign-pdf");
+  assert.ok(signing.length >= 50, `only ${signing.length} cases of Sign PDF`);
+  for (const entry of manifest.cases) {
+    const certificate = entry.tool === "sign-pdf" && (entry.assets ?? []).some((asset) => asset.key === "certificate");
+    if (entry.tool === "sign-pdf") {
+      // Every case of the tool says what it fetches, and fetches no helper.
+      assert.ok(entry.modules && entry.helpers, `${entry.id} does not say what it fetches`);
+      assert.deepEqual(entry.helpers, [], entry.id);
+      // With a certificate: the module that signs, which holds the editor and the core. Without
+      // one: the editor's module - or nothing at all, where there is nothing to do.
+      assert.equal(entry.modules.includes("sign"), certificate, entry.id);
+      assert.ok(!entry.modules.includes("core") && !entry.modules.includes("render"), entry.id);
+      assert.equal(entry.modules.includes("edit"), !certificate && entry.expected.error !== "NOTHING_TO_DO", entry.id);
+    } else {
+      assert.ok(!entry.modules?.includes("sign"), `${entry.id} names the module that signs`);
+    }
+  }
+  // What Sign PDF promises is in the reference: a second signature, a file that stays protected, every kind of key.
+  const signed = signing.filter((entry) => !entry.fails && entry.modules?.includes("sign"));
+  for (const entry of signed) {
+    const signature = entry.expected.stats?.digitalSignature as { subject?: string; field?: string } | undefined;
+    assert.match(String(signature?.subject), /^Common Name: Paperloom /, entry.id);
+    assert.match(String(signature?.field), /^Signature[12]$/, entry.id);
+    assert.equal(entry.expected.outputs?.[0].mime, "application/pdf", entry.id);
+  }
+  for (const entry of signing.filter((candidate) => !candidate.fails && !candidate.modules?.includes("sign"))) {
+    assert.equal(entry.expected.stats?.digitalSignature, null, entry.id);
+    assert.equal(entry.expected.notes?.[0], "This is an electronic signature (a visible mark). Add a certificate to also apply a cryptographic digital signature.", entry.id);
+  }
+});
+
+test("the cases of the tools whose files the worker makes itself say so, and name what they fetch", () => {
+  const made = manifest.cases.filter((entry) => entry.worker);
+  assert.ok(made.length >= 30, `only ${made.length} such cases`);
+  // The reference says which helper gave their files: the one this build ships.
+  assert.deepEqual(manifest.workerHelpers, { qpdf: { file: ENGINE_MANIFEST.helpers.qpdf.file, sha256: ENGINE_MANIFEST.helpers.qpdf.sha256 } });
+  for (const entry of manifest.cases) {
+    assert.equal(entry.worker === true, (WORKER_TOOLS as readonly string[]).includes(entry.tool), `${entry.id}: marked wrongly`);
+    if (entry.worker) {
+      assert.ok(entry.helpers && entry.modules, `${entry.id} does not say what it fetches`);
+      assert.ok(!entry.office && !entry.pictures, `${entry.id} is marked as two kinds of case`);
+    }
+    if (entry.tool === "linearize-pdf") {
+      // qpdf and nothing of the engine - and not even qpdf for a task without a file.
+      assert.deepEqual(entry.modules, [], entry.id);
+      assert.deepEqual(entry.helpers, entry.files.length > 0 ? ["qpdf"] : [], entry.id);
+    }
+    if (entry.tool === "pdf-to-powerpoint") {
+      // The module that draws pages and no helper - and nothing at all for a task without a file.
+      assert.deepEqual(entry.modules, entry.files.length > 0 ? ["render"] : [], entry.id);
+      assert.deepEqual(entry.helpers, [], entry.id);
     }
   }
 });

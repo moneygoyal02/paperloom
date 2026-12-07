@@ -67,6 +67,23 @@ export function archiveMembers(file) {
 }
 
 /**
+ * The digital signatures of a PDF as pyHanko judges them (tests/ui/check_signatures.py): a
+ * program that had no part in making them. With `original`, the answer also says whether the
+ * file begins with the bytes of that one - a signature that was added to a file as it came.
+ */
+export function checkSignatures(file, password = "", original = "") {
+  return JSON.parse(python([path.join(HERE, "check_signatures.py"), file, password, original]));
+}
+
+/**
+ * A presentation as python-pptx reads it (tests/ui/check_pptx.py). With `folder`, the picture
+ * of every slide is written there.
+ */
+export function checkPresentation(file, folder = null) {
+  return JSON.parse(python([path.join(HERE, "check_pptx.py"), file, ...(folder ? [folder] : [])]));
+}
+
+/**
  * The files the scenarios work with (tests/ui/make_local_files.py). With `markers`, every file has
  * a name of its own and carries random strings; the answer lists them all.
  */
@@ -359,6 +376,28 @@ export class Ui {
   }
 
   /**
+   * What the print engine of this browser makes of a document: the PDF it writes when it is
+   * asked through the driver, in a tab of its own that holds nothing but the document. This is
+   * the engine behind the browser's print dialog, not the dialog - which no driver can press.
+   * `background` is what the dialog calls "Background graphics". Gives null where the driver
+   * has no way to ask (the WebKit build for Windows).
+   */
+  async printed(html, file, { background = false } = {}) {
+    if (this.kind === "playwright") {
+      return null;
+    }
+    const tab = await this.page.browser().newPage();
+    try {
+      await tab.setContent(html, { waitUntil: "load" });
+      // The paper asked of the engine is deliberately another one (US Legal): the rule in the document has to win.
+      await tab.pdf({ path: file, preferCSSPageSize: true, format: "legal", printBackground: background });
+    } finally {
+      await tab.close().catch(() => undefined);
+    }
+    return file;
+  }
+
+  /**
    * The results as the page offers them, written into `folder`. They are read through the
    * addresses of the download links, which exist in this tab only.
    */
@@ -500,6 +539,73 @@ const told = (result, facts, extra = {}) => ({
   ...extra,
 });
 
+// --------------------------------------------------------------------------- what the tools of step 4b need
+
+/** A picture of four pixels as a PNG file in Base64: what a web page that was saved as one file carries its pictures as. */
+const DOT = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4nGP4z8DwH4QZYAwAR8oH+Rkn8RUAAAAASUVORK5CYII=";
+
+/**
+ * A web page as somebody saved it: one picture is written into it, and everything else a page
+ * can ask a browser for lies behind an address - a style sheet, pictures, a frame and what a
+ * script fetches at another origin (`elsewhere`), and files beside the page. It also says where
+ * its addresses start from, sends the reader on after no time, sets a paper of its own (A5), and
+ * runs scripts. None of the addresses may be asked for, and none of the scripts may run.
+ */
+function savedWebPage(secrets, elsewhere) {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>${secrets.htmlTitle}</title>
+<base href="${elsewhere}/base/">
+<meta http-equiv="refresh" content="0; url=${elsewhere}/refresh">
+<link rel="stylesheet" href="${elsewhere}/style.css">
+<link rel="icon" href="beside/icon.png">
+<style>
+@import url("${elsewhere}/imported.css");
+@page { size: A5; margin: 5mm; }
+body { font-family: Georgia, serif; }
+h1 { color: rgb(200, 0, 0); background: rgb(255, 240, 200) url("${elsewhere}/background.png"); padding: 12px; }
+</style>
+<script>document.title = "changed by a script"; document.write("<p id='written'>written by a script</p>"); fetch("${elsewhere}/fetched-by-a-script");</script>
+</head><body onload="document.body.dataset.ran = 'yes'">
+<h1 id="heading">${secrets.htmlTitle}</h1>
+<p id="line">${secrets.htmlLine}</p>
+<img id="inside" alt="inside" src="data:image/png;base64,${DOT}" width="40" height="40">
+<img id="beside" alt="beside" src="pictures/chart.png">
+<img id="elsewhere" alt="elsewhere" src="${elsewhere}/picture.png">
+<iframe src="${elsewhere}/frame.html"></iframe>
+<a id="link" href="https://example.org/more">More</a>
+<form action="${elsewhere}/form"><input name="q" value="kept as it is"></form>
+${"<p>Paragraph of the body text that makes the document longer than one page when it is printed.</p>".repeat(60)}
+</body></html>`;
+}
+
+/** Draw a signature in the dialog of the editor; it is put on the page, which then holds `count` elements. */
+async function drawSignature(ui, count) {
+  await ui.tool("signature");
+  const pad = await ui.boxOf('[data-testid="signature-pad"]');
+  await ui.drag({ x: pad.x + 40, y: pad.y + pad.height * 0.7 }, { x: pad.x + pad.width * 0.4, y: pad.y + pad.height * 0.3 }, 16);
+  await ui.drag({ x: pad.x + pad.width * 0.4, y: pad.y + pad.height * 0.3 }, { x: pad.x + pad.width - 40, y: pad.y + pad.height * 0.65 }, 16);
+  await ui.press('[data-testid="signature-apply"]');
+  await ui.wait(() => !document.querySelector('[data-testid="signature-pad"]') && Boolean(document.querySelector('[data-testid="editor-overlay"] img')));
+  await ui.placed(count);
+}
+
+/** Hand a certificate file to Sign PDF; the fields that belong to it appear when it has been checked. */
+async function chooseCertificate(ui, file) {
+  await ui.upload([file], 'aside input[type="file"]');
+  await ui.wait((name) => document.querySelector("aside").textContent.includes(name) && [...document.querySelectorAll("aside label[for]")].some((label) => label.textContent.trim().startsWith("Certificate password")), path.basename(file));
+}
+
+/** Start the task again after it was refused: what was said about the refusal goes, and the result comes. */
+async function runAfterARefusal(ui, timeout = 180_000) {
+  await ui.start();
+  await ui.wait(() => !document.querySelector('[data-testid="job-error"]'), undefined, 30_000);
+  const outcome = await ui.outcome(timeout);
+  if (outcome.state !== "result") {
+    throw new Error(`the task did not give a result (${outcome.state}): ${outcome.text}`);
+  }
+  return outcome;
+}
+
 // --------------------------------------------------------------------------- the scenarios
 
 /**
@@ -511,7 +617,9 @@ const told = (result, facts, extra = {}) => ({
  * module of those tools - or, where it has to see the pages (`draws`), in the one that draws -
  * and fetches neither of the other two. `helpers` names the helpers from other authors a
  * scenario needs - "qpdf" for fast web view, "tesseract" and "tesseract-eng" for the text of
- * scans: its task fetches them, and no task of any other scenario does.
+ * scans: its task fetches them, and no task of any other scenario does. `signs` marks a scenario
+ * whose task makes a digital signature: it runs in the module that signs - which holds the
+ * tools that put something on pages as well - and fetches none of the other three.
  */
 export const SCENARIOS = [
   {
@@ -2150,6 +2258,396 @@ export const SCENARIOS = [
       return told(result, [facts]);
     },
   },
+  // ------------------------------------------------------------------------- the tools of step 4b of phase 4
+  {
+    id: "linearize-pdf",
+    tool: "linearize-pdf",
+    title: "Linearize PDF: a report and a protected file are arranged for fast web view by qpdf, and the protected one stays protected as it was",
+    covers: ["a helper from other authors, fetched by the task that needs it", "password prompt", "batch", "ZIP download"],
+    helpers: ["qpdf"],
+    async run(ui, kit) {
+      await ui.openTool("linearize-pdf");
+      await ui.upload([kit.files.report, kit.files.locked]);
+      // The protected file asks for its password, as it does in every tool.
+      await ui.type("#pdf-password", kit.secrets.samplePassword);
+      await ui.page.keyboard.press("Enter");
+      await ui.wait(() => !document.querySelector("#pdf-password") && document.querySelectorAll('[data-testid="file-card"] canvas').length === 2 && document.querySelectorAll('[data-testid="file-card"] [data-testid="file-ready"]').length === 2);
+      const outcome = await ui.run(300_000);
+      const result = await ui.results(kit.folder("linearize-pdf"));
+      assert.equal(result.files.length, 2);
+      assert.ok(result.files.every((file) => /-web\.pdf$/.test(file.name)), `the results are named ${result.files.map((file) => file.name).join(", ")}`);
+
+      // The report: every page and every detail as it was, and qpdf - which wrote it - finds the tables of an arranged file in order.
+      const before = checkPdf(kit.files.report);
+      const plain = sound(result.files[0]);
+      assert.equal(plain.linearized, true, "the report is arranged for fast web view");
+      assert.equal(plain.linearizationSound, true, `qpdf finds fault with the arrangement: ${plain.linearizationSays}`);
+      assert.equal(plain.pages, before.pages);
+      assert.deepEqual(plain.texts, before.texts, "the text is as it was");
+      assert.deepEqual(plain.details, before.details, "what the document says about itself is as it was");
+      assert.equal(plain.encrypted, false);
+
+      // The protected file: still closed to whoever has no password, and open with the one it had.
+      assert.equal(checkPdf(result.files[1].path).passwordRequired, true, "the protected file opens without its password");
+      const closed = sound(result.files[1], kit.secrets.samplePassword);
+      const closedBefore = checkPdf(kit.files.locked, kit.secrets.samplePassword);
+      assert.equal(closed.linearized, true, "the protected file is arranged for fast web view");
+      assert.equal(closed.linearizationSound, true, `qpdf finds fault with the arrangement: ${closed.linearizationSays}`);
+      assert.deepEqual({ bits: closed.encryption.bits, revision: closed.encryption.revision, allow: closed.encryption.allow }, { bits: closedBefore.encryption.bits, revision: closedBefore.encryption.revision, allow: closedBefore.encryption.allow }, "its protection is the one it had");
+      assert.deepEqual(closed.texts, closedBefore.texts);
+      assert.ok(!/damaged|faults/.test(outcome.text), `the result speaks of a fault: ${outcome.text}`);
+      const members = soundArchive(result);
+
+      // A file whose table of objects is off: qpdf as it is built for a browser does not read
+      // around the fault, and the answer names the tool that does. The page is not opened anew
+      // for it: "Process another file" empties it, as a visitor would.
+      await ui.press('[data-testid="restart"]');
+      await ui.wait(() => !document.querySelector('[data-testid="result-panel"]') && document.querySelectorAll('[data-testid="file-card"]').length === 0);
+      await ui.addFiles([kit.files.brokenXref]);
+      await ui.start();
+      const refused = await ui.outcome();
+      assert.equal(refused.state, "error", `a damaged file gave: ${refused.text}`);
+      assert.match(refused.text, /cannot be linearized as it is: its structure could not be read\. Repair PDF writes a clean copy of it, which can be linearized\./);
+      return told(result, [plain, closed], { linearized: [plain.linearized, closed.linearized], archiveMembers: members, damagedFile: "sent to Repair PDF" });
+    },
+  },
+  {
+    id: "pdf-to-powerpoint",
+    tool: "pdf-to-powerpoint",
+    title: "PDF to PowerPoint: a report and a file of photographs become two presentations - a slide for every page, each a picture of its page",
+    covers: ["pages are drawn on the device", "several files, one result each", "ZIP download"],
+    draws: true,
+    async run(ui, kit) {
+      await ui.openTool("pdf-to-powerpoint");
+      const sources = [kit.files.report, kit.files.photos];
+      await ui.addFiles(sources);
+      const outcome = await ui.run(300_000);
+      const folder = kit.folder("pdf-to-powerpoint");
+      const result = await ui.results(folder);
+      assert.equal(result.files.length, 2);
+      const kinds = [];
+      const slideCounts = [];
+      for (const [index, file] of result.files.entries()) {
+        assert.match(file.name, /\.pptx$/, `result ${index + 1} is named ${file.name}`);
+        const before = checkPdf(sources[index]);
+        // python-pptx reads the presentation, Pillow its pictures; neither had a part in writing them.
+        const read = checkPresentation(file.path, path.join(folder, `pictures-${index + 1}`));
+        assert.equal(read.bad, null, `${file.name} has a damaged part`);
+        assert.equal(read.slides.length, before.pages, `${file.name}: a slide for every page`);
+        // The slides have the size of the first page.
+        assert.ok(Math.abs(read.slide[0] - before.sizes[0][0]) < 0.5 && Math.abs(read.slide[1] - before.sizes[0][1]) < 0.5, `${file.name}: slides of ${read.slide.join(" x ")} points, a first page of ${before.sizes[0].join(" x ")}`);
+        for (const [number, slide] of read.slides.entries()) {
+          const what = `${file.name}, slide ${number + 1}`;
+          assert.deepEqual({ shapes: slide.shapes, pictures: slide.pictures.length, texts: slide.texts }, { shapes: 1, pictures: 1, texts: [] }, `${what} holds one picture and nothing else`);
+          const picture = slide.pictures[0];
+          const [width, height] = before.sizes[number];
+          // The picture lies where the page lies in the slide: over all of it when the page has the size of the first one.
+          const scale = Math.min(read.slide[0] / width, read.slide[1] / height);
+          const expected = [(read.slide[0] - width * scale) / 2, (read.slide[1] - height * scale) / 2, width * scale, height * scale];
+          assert.ok(picture.box.every((value, at) => Math.abs(value - expected[at]) < 0.6), `${what}: the picture lies at ${picture.box.join(", ")}, the page at ${expected.map((value) => value.toFixed(1)).join(", ")}`);
+          // ... and shows what a second renderer makes of the page at the same 200 dots per inch.
+          const shown = showsThePage({ name: what, path: picture.file }, { pdf: sources[index], page: number + 1, dpi: 200 }, { format: picture.format, mode: "RGB", dpi: 200 });
+          assert.ok(["PNG", "JPEG"].includes(shown.format), `${what} is a ${shown.format} file`);
+          kinds.push(shown.format);
+        }
+        slideCounts.push(read.slides.length);
+      }
+      // Pages of text stay PNG files, every pixel as it was drawn; pages that are photographs become JPEG files.
+      assert.ok(kinds.slice(0, slideCounts[0]).every((kind) => kind === "PNG"), `the pages of the report are stored as ${kinds.slice(0, slideCounts[0]).join(", ")}`);
+      assert.ok(kinds.slice(slideCounts[0]).every((kind) => kind === "JPEG"), `the photographs are stored as ${kinds.slice(slideCounts[0]).join(", ")}`);
+      assert.match(outcome.text, new RegExp(`Slides made\\s*${slideCounts[0] + slideCounts[1]} slides`), `the result says how many slides were made: ${outcome.text}`);
+      return { ...told(result, []), slides: slideCounts, pictures: kinds, archiveMembers: soundArchive(result) };
+    },
+  },
+  {
+    id: "html-to-pdf",
+    tool: "html-to-pdf",
+    title: "HTML to PDF: a saved web page is shown without anything it names being asked for, with the paper that was chosen, and handed to the browser's own print",
+    covers: ["a document that is printed by the browser itself", "nothing a document names is fetched", "scripts of a document are not run"],
+    async run(ui, kit) {
+      await ui.open("/html-to-pdf");
+      // The page's scripts run: the button says what it waits for.
+      await ui.wait(() => document.querySelector('[data-testid="action-hint"]')?.textContent.trim() === "Choose the HTML file to print.");
+      const offered = await ui.evaluate(() => ({
+        ways: [...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent.trim()),
+        address: document.querySelectorAll('[data-testid="html-tab-url"], [data-testid="html-url"], input[type="url"]').length,
+        says: document.querySelector('[data-testid="print-hint"]')?.textContent ?? "",
+      }));
+      assert.deepEqual(offered.ways, ["HTML file", "Paste code"], "a file or pasted code - no web address");
+      assert.equal(offered.address, 0, "the page has no field for a web address");
+      assert.match(offered.says, /opens the print dialog of your browser\. Choose Save as PDF as the printer there/);
+
+      // A web page as somebody saved it, with everything a page can ask a browser for.
+      const folder = kit.folder("html-to-pdf");
+      const file = path.join(folder, `${kit.secrets.htmlName}.html`);
+      writeFileSync(file, savedWebPage(kit.secrets, kit.elsewhere ?? "http://127.0.0.1:9"));
+      await ui.upload([file], '[data-testid="html-file-input"]');
+      const frameShows = (id) => ui.wait((wanted) => Boolean(document.querySelector('[data-testid="html-frame"]')?.contentDocument?.getElementById(wanted)), id);
+      await frameShows("heading");
+      const rulesHold = (text) => ui.wait((wanted) => (document.querySelector('[data-testid="html-frame"]')?.contentDocument?.querySelector('style[data-paperloom="print"]')?.textContent ?? "").includes(wanted), text);
+      await rulesHold("210mm 297mm");
+
+      const shown = await ui.evaluate(() => {
+        const frame = document.querySelector('[data-testid="html-frame"]');
+        const inner = frame.contentDocument;
+        const rules = inner.querySelector('style[data-paperloom="print"]');
+        const first = inner.head.firstElementChild;
+        return {
+          rights: frame.getAttribute("sandbox"),
+          reachable: !frame.hasAttribute("inert"),
+          policyFirst: first?.getAttribute("http-equiv") === "Content-Security-Policy" ? first.getAttribute("content") : null,
+          title: inner.title,
+          heading: inner.getElementById("heading")?.textContent ?? null,
+          line: inner.getElementById("line")?.textContent ?? null,
+          writtenByAScript: Boolean(inner.getElementById("written")),
+          ranOnLoad: inner.body.dataset.ran ?? null,
+          taken: ["script", "iframe", "link", "base", "meta[http-equiv=refresh]"].filter((selector) => inner.querySelector(selector) !== null),
+          handler: inner.body.getAttribute("onload"),
+          inside: { written: (inner.getElementById("inside")?.getAttribute("src") ?? "").startsWith("data:image/png"), pixels: inner.getElementById("inside")?.naturalWidth ?? 0 },
+          beside: inner.getElementById("beside")?.getAttribute("src") ?? null,
+          elsewhere: inner.getElementById("elsewhere")?.getAttribute("src") ?? null,
+          link: inner.getElementById("link")?.getAttribute("href") ?? null,
+          form: inner.querySelector("form")?.getAttribute("action") ?? null,
+          field: inner.querySelector("form input")?.value ?? null,
+          styles: [...inner.querySelectorAll("style")].map((style) => style.textContent).join("\n"),
+          rules: rules?.textContent ?? "",
+          rulesLast: inner.body.lastElementChild === rules,
+          leftOut: [...document.querySelectorAll('[data-testid="html-left-out"] li')].map((item) => item.textContent.trim()),
+        };
+      });
+      assert.equal(shown.rights, "allow-same-origin allow-modals", "the frame may be read and printed by its page, and nothing else: no scripts, no forms, no windows");
+      assert.equal(shown.reachable, false, "nothing in the frame can be clicked or reached with the keyboard");
+      assert.equal(shown.policyFirst, "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:", "the document begins with a policy of its own that lets nothing in from anywhere");
+      assert.deepEqual({ title: shown.title, heading: shown.heading, line: shown.line }, { title: kit.secrets.htmlTitle, heading: kit.secrets.htmlTitle, line: kit.secrets.htmlLine }, "the document shows what is written in it");
+      assert.deepEqual({ written: shown.writtenByAScript, ran: shown.ranOnLoad, handler: shown.handler }, { written: false, ran: null, handler: null }, "no script of the document ran");
+      assert.deepEqual(shown.taken, [], "what would run, lead away or fetch something is not in the frame");
+      assert.deepEqual(shown.inside, { written: true, pixels: 2 }, "the picture that is written into the document is shown");
+      assert.deepEqual({ beside: shown.beside, elsewhere: shown.elsewhere, form: shown.form }, { beside: null, elsewhere: null, form: null }, "pictures behind an address have no address any more, and the form leads nowhere");
+      assert.equal(shown.link, "https://example.org/more", "a link stays a link in the PDF");
+      assert.equal(shown.field, "kept as it is", "what a field of a form shows is kept");
+      assert.ok(!/@import|background\.png|127\.0\.0\.1|localhost/.test(shown.styles), `the styles still name an address: ${shown.styles.slice(0, 300)}`);
+      assert.deepEqual(
+        shown.leftOut,
+        [
+          "Not shown: 2 pictures, 2 style sheets and one picture or font named in the styles that are not part of this file but lie behind an address. Nothing is fetched from anywhere.",
+          "Left out: one embedded page, plug-in or media file.",
+          "One script was not run: what a script would have written into the page is not there.",
+        ],
+        "the page says what it left out",
+      );
+      // The paper of the tool - A4 with small margins, backgrounds printed - comes after the document's own rule (A5), and so wins.
+      assert.ok(shown.rulesLast && shown.rules.includes("@page { size: 210mm 297mm; margin: 10mm; }") && shown.rules.includes("print-color-adjust: exact"), `the rules of the tool: ${shown.rules}`);
+      assert.ok(shown.styles.indexOf("size: A5") >= 0 && shown.styles.indexOf("size: A5") < shown.styles.indexOf("size: 210mm 297mm"), "the document's own paper stands before the tool's");
+
+      // What this browser's print engine makes of that document, backgrounds left to the document.
+      const firstDocument = await ui.evaluate(() => document.querySelector('[data-testid="html-frame"]').getAttribute("srcdoc"));
+      const firstPrint = await ui.printed(firstDocument, path.join(folder, "printed-a4.pdf"));
+
+      // Another paper, turned, with wide margins and without backgrounds.
+      await ui.select(await ui.field("Page size"), "letter");
+      await ui.choose("Landscape");
+      await ui.choose("Big");
+      await ui.toggle("Print background colours and images", false);
+      // The frame is written anew after every choice, and shows the last one a moment after it was made.
+      const chosen = "@page { size: 279.4mm 215.9mm; margin: 20mm; }";
+      await ui.wait((wanted) => document.querySelector('[data-testid="html-frame"]')?.contentDocument?.querySelector('style[data-paperloom="print"]')?.textContent === wanted, chosen, 30_000).catch(() => undefined);
+      const rules = await ui.evaluate(() => document.querySelector('[data-testid="html-frame"]').contentDocument.querySelector('style[data-paperloom="print"]').textContent);
+      assert.equal(rules, chosen, "the paper that was chosen, and no word about backgrounds");
+      const secondDocument = await ui.evaluate(() => document.querySelector('[data-testid="html-frame"]').getAttribute("srcdoc"));
+      const secondPrint = await ui.printed(secondDocument, path.join(folder, "printed-letter.pdf"));
+
+      // The button hands the document in the frame - and nothing else of the page - to the browser's own print.
+      const press = async () => {
+        await frameShows("heading");
+        await ui.evaluate(() => {
+          const frame = document.querySelector('[data-testid="html-frame"]');
+          window.__printed = [];
+          frame.contentWindow.print = () => window.__printed.push({ title: frame.contentDocument.title, frame: frame.contentWindow !== window });
+        });
+        await ui.start();
+        await ui.wait(() => Boolean(document.querySelector('[data-testid="html-printed"]')));
+        return ui.evaluate(() => ({
+          calls: window.__printed,
+          says: document.querySelector('[data-testid="html-printed"]').textContent,
+          result: document.querySelectorAll('[data-testid="result-panel"], [data-testid="output-link"], [data-testid="progress-panel"]').length,
+        }));
+      };
+      const handed = await press();
+      assert.deepEqual(handed.calls, [{ title: kit.secrets.htmlTitle, frame: true }], "the print of the frame was asked for once, with the title of the document");
+      assert.match(handed.says, /The print dialog of your browser was opened for this document\. Choose Save as PDF as the printer there/);
+      assert.equal(handed.result, 0, "there is no task and no result: the browser writes the PDF where its dialog is told to");
+
+      // Pasted code goes the same way.
+      await ui.press('[data-testid="html-tab-code"]');
+      await ui.type('[data-testid="html-code"]', `<h1 id="heading">Pasted</h1><p id="line">${kit.secrets.pastedLine}</p><script>document.title = "x"</script>`);
+      await ui.wait((wanted) => document.querySelector('[data-testid="html-frame"]')?.contentDocument?.getElementById("line")?.textContent === wanted, kit.secrets.pastedLine);
+      await ui.wait(() => document.querySelector('[data-testid="action-hint"]')?.textContent.trim() === "");
+      const pasted = await press();
+      assert.deepEqual(pasted.calls, [{ title: "document", frame: true }], "pasted code is printed under a name of its own, and its script did not run");
+
+      // The printouts of the engine behind the dialog, where the driver can ask for them.
+      let engine = "the driver of this browser cannot ask its print engine for a file";
+      if (firstPrint && secondPrint) {
+        const a4 = sound({ name: "the printout on A4", path: firstPrint }, "", { colour: { page: 1, rgb: [255, 240, 200] } });
+        const letter = sound({ name: "the printout on US Letter", path: secondPrint }, "", { colour: { page: 1, rgb: [255, 240, 200] } });
+        assert.ok(Math.abs(a4.sizes[0][0] - 595.3) < 1.5 && Math.abs(a4.sizes[0][1] - 841.9) < 1.5, `asked for US Legal, the document says A5 and the tool A4: the page is ${a4.sizes[0].join(" x ")} points`);
+        assert.ok(Math.abs(letter.sizes[0][0] - 792) < 1.5 && Math.abs(letter.sizes[0][1] - 612) < 1.5, `US Letter, turned: the page is ${letter.sizes[0].join(" x ")} points`);
+        assert.ok(a4.pages >= 2 && letter.pages > a4.pages, `the document runs over ${a4.pages} pages of A4 and ${letter.pages} of US Letter with wide margins`);
+        for (const printout of [a4, letter]) {
+          const text = printout.texts.join(" ").replace(/\s+/g, " ");
+          assert.ok(text.includes(kit.secrets.htmlTitle) && text.includes(kit.secrets.htmlLine), "the printout holds the text of the document");
+          assert.ok(!text.includes("written by a script"), "... and nothing a script would have written");
+          // The picture inside the document is printed. Where a picture lay behind an address, a browser
+          // may put its own small mark for a missing picture beside the text that stands for it.
+          const pictures = printout.pictures[0];
+          assert.equal(pictures.filter((picture) => picture.width === 2 && picture.height === 2).length, 1, `the picture inside the document is printed once: ${JSON.stringify(pictures)}`);
+          assert.ok(pictures.every((picture) => picture.width <= 24 && picture.height <= 24), `no other picture is printed than a browser's mark for a missing one: ${JSON.stringify(pictures)}`);
+          assert.ok(text.includes("beside") && text.includes("elsewhere"), "the words that stand for the missing pictures are printed");
+        }
+        // The background of the heading: printed because the tool says so, although the engine was asked to leave backgrounds out - and left out when the tool does not say so.
+        assert.ok(a4.coloured > 0.005, `with “Print background colours and images”, ${(a4.coloured * 100).toFixed(2)} % of the first page has the colour of the heading's background`);
+        assert.equal(letter.coloured, 0, "without it, the background is not printed");
+        engine = `A4 ${a4.sizes[0].join(" x ")} pt on ${a4.pages} pages, US Letter turned ${letter.sizes[0].join(" x ")} pt on ${letter.pages} pages; backgrounds follow the choice of the tool`;
+      }
+      return { outputs: [], printed: true, leftOut: shown.leftOut.length, printEngine: engine };
+    },
+  },
+  {
+    id: "sign-pdf-certificate",
+    tool: "sign-pdf",
+    title: "Sign PDF with a certificate alone: a wrong password is refused in words; with the right one the signature is added to the file as it came",
+    covers: ["a digital signature made on the device", "a certificate and its password that stay on the device", "a second file that is used, not worked on"],
+    signs: true,
+    async run(ui, kit) {
+      await openEditor(ui, "sign-pdf", kit.files.report);
+      await chooseCertificate(ui, kit.files.certificate);
+      await ui.type(await ui.field("Certificate password"), kit.secrets.wrongCertificatePassword);
+      await ui.start();
+      const refused = await ui.outcome();
+      assert.equal(refused.state, "error", `a wrong password gave: ${refused.text}`);
+      assert.ok(refused.text.includes(`The certificate could not be opened: the password for “${path.basename(kit.files.certificate)}” is not correct.`), refused.text);
+
+      // The certificate is still chosen, and the field still holds what was typed: only the password is typed again.
+      // (The options were drawn anew when the task ended, so the field is looked up again.)
+      assert.ok((await ui.text("aside")).includes(path.basename(kit.files.certificate)), "the certificate is still chosen after the refusal");
+      await ui.fill(await ui.field("Certificate password"), kit.secrets.certificatePassword);
+      await runAfterARefusal(ui);
+      const result = await ui.results(kit.folder("sign-pdf-certificate"));
+      assert.equal(result.files.length, 1);
+      assert.match(result.files[0].name, /-signed\.pdf$/);
+      // Nothing was placed on the pages: the file is the one that came, with the signature added behind it.
+      const facts = sound(result.files[0], "", { against: kit.files.report, regions: [[1, 0, 0, 0.02, 0.02]] });
+      assert.equal(facts.pages, 3);
+      showsOnlyThere(facts, [0], "a signature without a mark");
+      const judged = checkSignatures(result.files[0].path, "", kit.files.report);
+      assert.equal(judged.startsWithOriginal, true, "the result begins with the bytes of the file that came");
+      assert.equal(judged.signatures.length, 1);
+      const [signature] = judged.signatures;
+      assert.deepEqual({ intact: signature.intact, valid: signature.valid, covers: signature.covers, certifies: signature.certifies }, { intact: true, valid: true, covers: "ENTIRE_FILE", certifies: null }, "pyHanko finds the signature sound, over the whole file");
+      assert.equal(signature.signer, kit.secrets.certificateSigner, "the signature is the one of the certificate that was chosen");
+      assert.deepEqual(signature.how, { key: "sha256_rsa", checksum: "sha256" });
+      assert.match(result.panel, /Digital signature\s*Applied(?! and certified)/, "the result says that a digital signature was applied");
+      assert.ok(result.panel.includes("Signed by:") && result.panel.includes(kit.secrets.certificateSigner), "... and by whom");
+      return told(result, [facts], { signature: { field: signature.field, key: signature.how.key, covers: signature.covers, addedToTheFileAsItCame: judged.startsWithOriginal } });
+    },
+  },
+  {
+    id: "sign-pdf-mark-and-certificate",
+    tool: "sign-pdf",
+    title: "Sign PDF with a drawn signature and a certificate: the mark is on the page, and the signature certifies the document under the name, reason and place that were typed",
+    covers: ["a digital signature made on the device", "a picture that is made in the browser and travels inside the task"],
+    signs: true,
+    async run(ui, kit) {
+      await openEditor(ui, "sign-pdf", kit.files.report);
+      await drawSignature(ui, 1);
+      await chooseCertificate(ui, kit.files.certificateEc);
+      await ui.type(await ui.field("Certificate password"), kit.secrets.certificateEcPassword);
+      await ui.type(await ui.field("Signer name"), kit.secrets.signerName);
+      await ui.type(await ui.field("Reason"), kit.secrets.reason);
+      await ui.type(await ui.field("Location"), kit.secrets.location);
+      await ui.toggle("Certify: forbid any further changes", true);
+      await ui.run();
+      const result = await ui.results(kit.folder("sign-pdf-mark-and-certificate"));
+      // The signature is placed 28 % of the page wide, at 58 % from the left and 78 % from the top.
+      const facts = sound(result.files[0], "", { against: kit.files.report, regions: [[1, 0.56, 0.76, 0.9, 0.925]] });
+      assert.deepEqual(facts.images, [1, 0, 0], "the drawn signature is a picture on the first page");
+      showsOnlyThere(facts, [0.004], "sign with a mark");
+      const judged = checkSignatures(result.files[0].path, "", kit.files.report);
+      assert.equal(judged.startsWithOriginal, false, "with a mark on a page the file is written anew, and then signed");
+      assert.equal(judged.signatures.length, 1);
+      const [signature] = judged.signatures;
+      assert.deepEqual({ intact: signature.intact, valid: signature.valid, covers: signature.covers, certifies: signature.certifies, allowed: signature.allowed }, { intact: true, valid: true, covers: "ENTIRE_FILE", certifies: "NO_CHANGES", allowed: true }, "pyHanko finds a sound signature that certifies the document and allows no change");
+      assert.equal(signature.signer, kit.secrets.certificateEcSigner);
+      assert.deepEqual({ name: signature.says.name, reason: signature.says.reason, location: signature.says.location }, { name: kit.secrets.signerName, reason: kit.secrets.reason, location: kit.secrets.location }, "the signature says what was typed");
+      assert.deepEqual(signature.how, { key: "sha256_ecdsa", checksum: "sha256" });
+      // The time is the time of this device.
+      const stamped = /^D:(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(signature.says.time ?? "");
+      assert.ok(stamped, `the signature names a time: ${signature.says.time}`);
+      assert.match(result.panel, /Digital signature\s*Applied and certified/);
+      return told(result, [facts], { signature: { field: signature.field, key: signature.how.key, certifies: signature.certifies, time: signature.says.time } });
+    },
+  },
+  {
+    id: "sign-pdf-second-signature",
+    tool: "sign-pdf",
+    title: "Sign PDF on a file that is signed already: a mark on its pages is refused, because it would break the earlier signature; the certificate alone adds a second one, and the first stays valid",
+    covers: ["a digital signature made on the device", "an earlier signature that is not broken"],
+    signs: true,
+    async run(ui, kit) {
+      await openEditor(ui, "sign-pdf", kit.files.signedByAnother);
+      await chooseCertificate(ui, kit.files.certificate);
+      await ui.type(await ui.field("Certificate password"), kit.secrets.certificatePassword);
+      // Today's date placed on the page: the file would have to be written anew.
+      await ui.tool("date");
+      await ui.click(await ui.pagePoint(0.6, 0.9));
+      await ui.placed(1);
+      await ui.start();
+      const refused = await ui.outcome();
+      assert.equal(refused.state, "error", `a mark on a signed file gave: ${refused.text}`);
+      assert.match(refused.text, /is signed digitally already\. Anything placed on its pages would change the file and make that signature invalid\. To add your digital signature beside it, sign with the certificate alone and place nothing on the pages\./);
+
+      await ui.press('[role="toolbar"] [aria-label="Undo"]');
+      await ui.placed(0);
+      await runAfterARefusal(ui);
+      const result = await ui.results(kit.folder("sign-pdf-second-signature"));
+      const facts = sound(result.files[0]);
+      const judged = checkSignatures(result.files[0].path, "", kit.files.signedByAnother);
+      assert.equal(judged.startsWithOriginal, true, "the result begins with the signed file as it came");
+      assert.equal(judged.signatures.length, 2);
+      const [earlier, ours] = judged.signatures;
+      // The first signature covers what it covered, and what came after it is what a signature may be followed by.
+      assert.deepEqual({ intact: earlier.intact, valid: earlier.valid, covers: earlier.covers, changedSince: earlier.changedSince, allowed: earlier.allowed }, { intact: true, valid: true, covers: "ENTIRE_REVISION", changedSince: "FORM_FILLING", allowed: true }, "the earlier signature is still sound");
+      assert.equal(earlier.signer, kit.secrets.earlierSigner);
+      assert.deepEqual({ intact: ours.intact, valid: ours.valid, covers: ours.covers }, { intact: true, valid: true, covers: "ENTIRE_FILE" }, "the new signature is sound, over the whole file");
+      assert.equal(ours.signer, kit.secrets.certificateSigner);
+      assert.notEqual(ours.field, earlier.field, "each signature has a field of its own");
+      assert.ok(result.panel.includes("The file already carried 1 digital signature. Yours was added after it, and nothing of what was signed before was changed."), `the result does not speak of the earlier signature: ${result.panel}`);
+      return told(result, [facts], { signatures: judged.signatures.map((entry) => ({ field: entry.field, covers: entry.covers, sound: entry.intact && entry.valid })) });
+    },
+  },
+  {
+    id: "sign-pdf-mark-only",
+    tool: "sign-pdf",
+    title: "Sign PDF without a certificate: the drawn signature is put on the page, and the result says that this is a visible mark, not a digital signature",
+    covers: ["a picture that is made in the browser and travels inside the task"],
+    places: true,
+    async run(ui, kit) {
+      await openEditor(ui, "sign-pdf", kit.files.report);
+      // Nothing placed and no certificate: there is nothing to sign with, and the button says so.
+      const idle = await ui.evaluate(() => ({ hint: document.querySelector('[data-testid="action-hint"]')?.textContent.trim() ?? "", canRun: [...document.querySelectorAll('[data-testid="action-button"]')].some((button) => button.offsetParent !== null && !button.disabled) }));
+      assert.equal(idle.canRun, false, `with nothing placed and no certificate the action is offered (${idle.hint})`);
+      await drawSignature(ui, 1);
+      await ui.run();
+      const result = await ui.results(kit.folder("sign-pdf-mark-only"));
+      const facts = sound(result.files[0], "", { against: kit.files.report, regions: [[1, 0.56, 0.76, 0.9, 0.925]] });
+      assert.deepEqual(facts.images, [1, 0, 0], "the drawn signature is a picture on the first page");
+      showsOnlyThere(facts, [0.004], "a visible mark");
+      assert.equal(checkSignatures(result.files[0].path).signatures.length, 0, "the file carries no digital signature");
+      assert.ok(result.panel.includes("This is an electronic signature (a visible mark). Add a certificate to also apply a cryptographic digital signature."), `the result does not say what kind of signature this is: ${result.panel}`);
+      assert.doesNotMatch(result.panel, /Digital signature\s*Applied/);
+      return told(result, [facts], { digitalSignature: false });
+    },
+  },
 ];
 
 /** The local tools, for the check that each has a scenario. */
@@ -2192,6 +2690,10 @@ export const LOCAL_TOOL_SLUGS = [
   "word-to-pdf",
   "excel-to-pdf",
   "powerpoint-to-pdf",
+  "linearize-pdf",
+  "pdf-to-powerpoint",
+  "html-to-pdf",
+  "sign-pdf",
 ];
 
 /** A folder for the results of each scenario, below `root`. */

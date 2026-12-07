@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 
+import { REMOVED_TOOLS } from "../../src/lib/tools/registry";
 import { Client, sample, startServer, type TestServer } from "./harness";
 
 function megabytes(count: number, base = "report.pdf"): Buffer {
@@ -170,6 +171,31 @@ describe("No accounts", () => {
         assert.ok(!html.includes(link), `${page} still links to ${link}`);
       }
       assert.doesNotMatch(html, />\s*(Log in|Sign up|Pricing)\s*</, `${page} still shows an account or pricing button`);
+    }
+  });
+
+  it("has no PDF to Word, PDF to Excel or PDF to PDF/A: no page, no upload, no task and no link", async () => {
+    const client = new Client(server.url);
+    assert.deepEqual([...REMOVED_TOOLS].sort(), ["pdf-to-excel", "pdf-to-pdfa", "pdf-to-word"]);
+    for (const slug of REMOVED_TOOLS) {
+      const page = await client.raw("GET", `/${slug}`);
+      await page.arrayBuffer();
+      assert.equal(page.status, 404, `/${slug}`);
+      const upload = await client.tryUpload(slug, "report.pdf", sample("report.pdf"));
+      assert.equal(upload.status, 404, `an upload for ${slug}`);
+      assert.equal(upload.body.error.code, "UNKNOWN_TOOL");
+      const task = await client.post("/api/jobs", { tool: slug, files: [], options: {} });
+      assert.equal(task.status, 404, `a task for ${slug}`);
+      assert.equal(task.body.error.code, "UNKNOWN_TOOL");
+    }
+    for (const page of ["/", "/tools", "/pdf-to-jpg", "/word-to-pdf", "/security", "/privacy", "/terms"]) {
+      const response = await client.raw("GET", page);
+      const html = await response.text();
+      assert.equal(response.status, 200, page);
+      for (const slug of REMOVED_TOOLS) {
+        assert.ok(!html.includes(`/${slug}`), `${page} still links to /${slug}`);
+      }
+      assert.doesNotMatch(html, /PDF to Word|PDF to Excel|PDF\/A/, `${page} still names a tool that left`);
     }
   });
 

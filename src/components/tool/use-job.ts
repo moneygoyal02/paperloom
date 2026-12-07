@@ -110,10 +110,10 @@ const failed = (code: string, message: string, detail: Record<string, unknown> =
 
 /**
  * The tools that write down when something was made: those that can leave remarks on a page -
- * marks, notes, comments - and the report of a comparison. The engine has no clock: the time of
- * this device is handed to it with the task.
+ * marks, notes, comments -, the report of a comparison, and a digital signature, which says
+ * when it was made. The engine has no clock: the time of this device is handed to it with the task.
  */
-const TELLS_THE_TIME: ReadonlySet<string> = new Set(["edit-pdf", "highlight-text", "add-annotations", "compare-pdf"]);
+const TELLS_THE_TIME: ReadonlySet<string> = new Set(["edit-pdf", "highlight-text", "add-annotations", "compare-pdf", "sign-pdf"]);
 
 export function useJob() {
   const [state, setState] = useState<JobState>({ phase: "idle" });

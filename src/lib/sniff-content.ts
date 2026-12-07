@@ -2,7 +2,8 @@
  * What a file really is, judged by its first bytes - for the tools that work in the browser,
  * where no server looks at an upload. The rules are those of the server (src/server/sniff.ts)
  * for the kinds of file the local tools take: PDF files, pictures, plain text - with one
- * difference for text, which is said where it is made - and Office documents, of which the
+ * difference for text, which is said where it is made -, web pages, certificates with their keys
+ * (by what such a file begins with, where the server also went by its name), and Office documents, of which the
  * first bytes say only that the file is packed the way such documents are; what is in the
  * package is asked of the engine right after (src/engine/office.ts).
  */
@@ -25,6 +26,14 @@ export function sniffHead(head: Uint8Array, candidates: FileKind[]): FileKind | 
   const allows = (kind: FileKind): boolean => candidates.includes(kind);
   const startsWith = (...bytes: number[]): boolean => head.length >= bytes.length && bytes.every((byte, index) => head[index] === byte);
 
+  // A certificate with its key (PKCS#12, .p12 or .pfx) is a sequence that begins with the
+  // number 3 - whether its length is written out or left open.
+  if (startsWith(0x30) && head.length > 8 && (head[1] & 0x80) === 0x80) {
+    const first = 2 + (head[1] & 0x7f);
+    if (head[first] === 0x02 && head[first + 1] === 0x01 && head[first + 2] === 0x03) {
+      return allows("certificate") ? "certificate" : null;
+    }
+  }
   if (containsPdfHeader(head)) {
     return allows("pdf") ? "pdf" : null;
   }
@@ -57,6 +66,11 @@ export function sniffHead(head: Uint8Array, candidates: FileKind[]): FileKind | 
   // A table written as text (.csv) is what Excel to PDF takes besides workbooks.
   if (office === "excel" && looksLikeText(head)) {
     return "excel";
+  }
+  // A web page is text, and text is a web page - one without tags: HTML to PDF takes whatever
+  // is text, and a browser shows it the way it shows any page.
+  if (allows("html") && looksLikeText(head)) {
+    return "html";
   }
   // Text that holds the tags of a web page is still text here: TXT to PDF prints it as it
   // stands. (The server turns such a file away, because there it could have been meant for the

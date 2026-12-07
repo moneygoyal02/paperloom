@@ -4,7 +4,8 @@
  * - The lock-down runs first (first import).
  * - No engine module is fetched until a job needs it: the core with the first job of a tool of
  *   the core, the module of the tools that put something on pages with the first job of theirs,
- *   the module that draws pages with the first job that has to see a page, the picture decoders
+ *   the module that draws pages with the first job that has to see a page, the module that
+ *   signs with the first job that brings a certificate, the picture decoders
  *   with the first picture that is not a JPEG, a font with the first text outside the Latin
  *   alphabet, the Brotli decoder and the password preparation with the first file or password
  *   that needs them - and what comes from other authors likewise: the reader of scanned pages
@@ -63,7 +64,7 @@ interface Held<Bindings> {
 }
 
 /** What this worker holds. Nothing is here until a job needs it. */
-const held: { core?: Held<Core>; edit?: Held<Core>; render?: Held<Core>; images?: Held<Images>; fonts?: Held<Fonts>; brotli?: Held<Brotli>; saslprep?: Held<Saslprep> } = {};
+const held: { core?: Held<Core>; edit?: Held<Core>; render?: Held<Core>; sign?: Held<Core>; images?: Held<Images>; fonts?: Held<Fonts>; brotli?: Held<Brotli>; saslprep?: Held<Saslprep> } = {};
 const fontFiles = new Map<string, Uint8Array>();
 let loadLog = { milliseconds: 0, loaded: [] as string[], transferBytes: [] as Array<number | null> };
 /** True once the engine stopped unexpectedly: its memory may be in any state. */
@@ -118,9 +119,15 @@ async function needRender(): Promise<{ bindings: Core; memory: CoreMemory }> {
   return held.render as { bindings: Core; memory: CoreMemory };
 }
 
+/** The module that signs with a certificate. It, too, is called exactly like the core. */
+async function needSign(): Promise<{ bindings: Core; memory: CoreMemory }> {
+  held.sign ??= await load("sign", () => import("./generated/sign") as unknown as Promise<Core>);
+  return held.sign as { bindings: Core; memory: CoreMemory };
+}
+
 /** The module for a job: the one its tool needs. */
 function needEngine(kind: EngineKind): Promise<{ bindings: Core; memory: CoreMemory }> {
-  return kind === "render" ? needRender() : kind === "edit" ? needEdit() : needCore();
+  return kind === "render" ? needRender() : kind === "sign" ? needSign() : kind === "edit" ? needEdit() : needCore();
 }
 
 async function needImages(): Promise<{ bindings: Images; memory: ImagesMemory }> {
@@ -259,6 +266,7 @@ const LOADERS: Record<EngineModule | EngineHelper | "office", () => Promise<unkn
   core: needCore,
   edit: needEdit,
   render: needRender,
+  sign: needSign,
   images: needImages,
   fonts: needFonts,
   brotli: needBrotli,
@@ -343,6 +351,7 @@ async function diagnose(diagnostic: DiagnosticCommand): Promise<unknown> {
         engineVersion: held.core ? held.core.bindings.engineVersion() : null,
         editVersion: held.edit ? held.edit.bindings.engineVersion() : null,
         renderVersion: held.render ? held.render.bindings.engineVersion() : null,
+        signVersion: held.sign ? held.sign.bindings.engineVersion() : null,
         imagesVersion: held.images ? held.images.bindings.imagesVersion() : null,
         fontsVersion: held.fonts ? held.fonts.bindings.fontsVersion() : null,
         brotliVersion: held.brotli ? held.brotli.bindings.brotliVersion() : null,

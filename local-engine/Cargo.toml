@@ -11,9 +11,11 @@ members = [
     "crates/stringprep-shim",
     "crates/pixels",
     "crates/render",
+    "crates/sign",
     "crates/wasm",
     "crates/wasm-edit",
     "crates/wasm-render",
+    "crates/wasm-sign",
     "crates/cli",
 ]
 # The browser bindings only make sense for the WebAssembly target; they are built by name.
@@ -22,6 +24,7 @@ default-members = [
     "crates/edit",
     "crates/pixels",
     "crates/render",
+    "crates/sign",
     "crates/images",
     "crates/fonts",
     "crates/brotli",
@@ -228,6 +231,82 @@ opt-level = 3
 opt-level = 3
 
 [profile.wasm-render.package.paperloom-pixels]
+opt-level = 3
+
+# The browser build of the module that signs. It is fetched only by a task that brings a
+# certificate, and what takes its time is arithmetic with large numbers - an RSA signature, a
+# point on an elliptic curve, the many rounds that turn a password into a key - so that keeps
+# full optimisation; everything else is built for size like the core.
+[profile.wasm-sign]
+inherits = "wasm"
+
+[profile.wasm-sign.package.aes]
+opt-level = 3
+
+[profile.wasm-sign.package.cbc]
+opt-level = 3
+
+[profile.wasm-sign.package.ecb]
+opt-level = 3
+
+[profile.wasm-sign.package.cipher]
+opt-level = 3
+
+[profile.wasm-sign.package.sha2]
+opt-level = 3
+
+[profile.wasm-sign.package.md-5]
+opt-level = 3
+
+[profile.wasm-sign.package.miniz_oxide]
+opt-level = 3
+
+[profile.wasm-sign.package.zlib-rs]
+opt-level = 3
+
+[profile.wasm-sign.package.crc32fast]
+opt-level = 3
+
+[profile.wasm-sign.package.simd-adler32]
+opt-level = 3
+
+[profile.wasm-sign.package.adler2]
+opt-level = 3
+
+[profile.wasm-sign.package.crypto-bigint]
+opt-level = 3
+
+[profile.wasm-sign.package.rsa]
+opt-level = 3
+
+[profile.wasm-sign.package.primefield]
+opt-level = 3
+
+[profile.wasm-sign.package.primeorder]
+opt-level = 3
+
+[profile.wasm-sign.package.p256]
+opt-level = 3
+
+[profile.wasm-sign.package.p384]
+opt-level = 3
+
+[profile.wasm-sign.package.fiat-crypto]
+opt-level = 3
+
+[profile.wasm-sign.package.sha1]
+opt-level = 3
+
+[profile.wasm-sign.package.hmac]
+opt-level = 3
+
+[profile.wasm-sign.package.pbkdf2]
+opt-level = 3
+
+[profile.wasm-sign.package.des]
+opt-level = 3
+
+[profile.wasm-sign.package.rc2]
 opt-level = 3
 
 # The browser build of the picture decoders. It is fetched only when a picture needs decoding, and

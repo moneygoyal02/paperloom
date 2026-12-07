@@ -8,16 +8,19 @@
  * through the interface (files, options, progress, result, download).
  *
  * A tool either works on the visitor's device or still uses the server of this build
- * (src/lib/tools/registry.ts). The result of a server tool is sent back to the server's PDF
- * inspector. The result of a local tool exists in the browser tab only: it is read from there
- * and looked at in this process, with the same inspector called directly - and the test fails
- * if the page of a local tool sent anything at all (tests/ui/local-tools.mjs holds these runs,
- * which scripts/verify-desktop.mjs repeats on the static build in every desktop browser).
+ * (src/lib/tools/registry.ts) - since step 4b of phase 4 that is one tool, EPUB to PDF, and what
+ * is tested of uploading, of results kept on a server and of deleting them is tested with it.
+ * The result of a server tool is sent back to the server's PDF inspector. The result of a local
+ * tool exists in the browser tab only: it is read from there and looked at in this process,
+ * with the same inspector called directly - and the test fails if the page of a local tool sent
+ * anything at all (tests/ui/local-tools.mjs holds these runs, which scripts/verify-desktop.mjs
+ * repeats on the static build in every desktop browser).
  *
  * Screenshots are written to tests/ui/screenshots. Any browser console error fails the run.
  *
  * Environment: CHROME_PATH (browser to use), PAPERLOOM_URL (test a running server instead),
- * ONLY (run only the checks whose name contains this text, e.g. ONLY=crop).
+ * ONLY (run only the checks whose name contains this text, e.g. ONLY=crop; several texts are
+ * separated by "|").
  */
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
@@ -207,8 +210,14 @@ async function newPage(viewport = "desktop") {
   return page;
 }
 
+/** Whether a check is wanted: all are, unless ONLY names parts of the names of those that are (several, separated by "|"). */
+function wantedCheck(name) {
+  const only = (process.env.ONLY ?? "").split("|").map((part) => part.trim().toLowerCase()).filter(Boolean);
+  return only.length === 0 || only.some((part) => name.toLowerCase().includes(part));
+}
+
 async function step(name, action) {
-  if (process.env.ONLY && !name.toLowerCase().includes(process.env.ONLY.toLowerCase())) {
+  if (!wantedCheck(name)) {
     return;
   }
   const started = Date.now();
@@ -472,11 +481,11 @@ async function pagesAndLayout() {
     }));
     assert.match(facts.title, /Paperloom/);
     assert.ok(facts.h1.length > 10);
-    assert.equal(facts.toolLinks, 46, `the homepage links to ${facts.toolLinks} tools`);
+    assert.equal(facts.toolLinks, 43, `the homepage links to ${facts.toolLinks} tools`);
     assert.ok(facts.heroButton, "the hero upload button is missing");
     assert.ok(facts.headings.length >= 5, `sections found: ${facts.headings.join(" | ")}`);
     assert.ok(facts.faqItems >= 4, "the FAQ is missing");
-    assert.ok(facts.footerLinks >= 50, "the footer lists the tools and the service pages");
+    assert.ok(facts.footerLinks >= 47, `the footer lists the 43 tools and the service pages (${facts.footerLinks} links)`);
     await page.close();
   });
 
@@ -484,7 +493,7 @@ async function pagesAndLayout() {
     const page = await newPage("desktop");
     await open(page, "/");
     const shown = () => page.$$eval("#tools a[href^='/']", (links) => links.map((link) => link.getAttribute("href")));
-    assert.equal((await shown()).length, 46);
+    assert.equal((await shown()).length, 43);
     await clickText(page, '#tools [role="tab"]', "Optimize PDF");
     await page.waitForFunction(() => document.querySelectorAll("#tools a[href^='/']").length === 5);
     assert.ok((await shown()).includes("/compress-pdf"), "the Optimize tab lists the optimize tools");
@@ -503,7 +512,7 @@ async function pagesAndLayout() {
     const page = await newPage("desktop");
     await open(page, "/");
     await clickText(page, "header nav button", "All tools");
-    await page.waitForFunction(() => document.querySelectorAll("header a[href]").length > 46);
+    await page.waitForFunction(() => document.querySelectorAll("header a[href]").length > 43);
     await shot(page, "desktop-mega-menu");
     await Promise.all([page.waitForNavigation(), clickText(page, "header a", "Compress PDF")]);
     assert.ok(page.url().endsWith("/compress-pdf"));
@@ -593,7 +602,7 @@ const PHONE_WORKSPACES = [
   { tool: "/redact-pdf", files: ["customer-letter.pdf"], ready: () => document.querySelector('[data-testid="editor-overlay"]') !== null && document.querySelector("canvas")?.width > 100 },
   { tool: "/fill-pdf-forms", files: ["form.pdf"], ready: () => Boolean(document.querySelector('[data-field="full_name"]')) },
   { tool: "/compare-pdf", files: ["report.pdf", "appendix.pdf"], ready: () => [...document.querySelectorAll('[data-testid="file-card"]')].filter((card) => card.querySelector('[data-testid="file-ready"]')).length === 2 },
-  { tool: "/html-to-pdf", files: [], ready: () => Boolean(document.querySelector('[data-testid="html-tab-url"]')) },
+  { tool: "/html-to-pdf", files: [], ready: () => Boolean(document.querySelector('[data-testid="html-tab-code"]')) },
 ];
 
 /** A phone shows exactly one action button, pinned to the bottom edge of the screen. */
@@ -611,14 +620,14 @@ async function tap(page, target) {
 }
 
 async function phones() {
-  await step("all 46 tool pages on a phone: title, upload area, nothing wider than the screen", async () => {
+  await step("all 43 tool pages on a phone: title, upload area, nothing wider than the screen", async () => {
     const page = await newPage("mobile");
     await open(page, "/tools");
     const tools = await page.evaluate(
       (others) => [...new Set([...document.querySelectorAll("main a[href^='/']")].map((link) => link.getAttribute("href")))].filter((href) => /^\/[a-z0-9-]+$/.test(href) && !others.includes(href)),
       OTHER_PAGES,
     );
-    assert.equal(tools.length, 46, `the tool directory links to ${tools.length} tools: ${tools.join(" ")}`);
+    assert.equal(tools.length, 43, `the tool directory links to ${tools.length} tools: ${tools.join(" ")}`);
     for (const tool of tools) {
       await open(page, tool);
       const facts = await page.evaluate(() => {
@@ -627,13 +636,13 @@ async function phones() {
         return {
           title: document.querySelector("h1")?.textContent.trim() ?? "",
           upload: Boolean(document.querySelector('[data-testid="file-input"]')),
-          address: Boolean(document.querySelector('[data-testid="html-tab-url"]')),
+          pasting: Boolean(document.querySelector('[data-testid="html-tab-code"]')),
           start: start ? { label: start.textContent.trim(), left: Math.round(box.left), right: Math.round(box.right) } : null,
           width: document.documentElement.clientWidth,
         };
       });
       assert.ok(facts.title.length > 3, `${tool} has no title`);
-      assert.ok(facts.upload || facts.address, `${tool} has neither an upload area nor an address field`);
+      assert.ok(facts.upload || facts.pasting, `${tool} has neither an upload area nor a place to paste HTML`);
       if (facts.upload) {
         assert.ok(facts.start, `${tool} has no button to choose files`);
         assert.ok(facts.start.left >= 0 && facts.start.right <= facts.width, `${tool}: the “${facts.start.label}” button does not fit the screen (${facts.start.left} to ${facts.start.right} of ${facts.width})`);
@@ -750,16 +759,16 @@ async function phones() {
     assert.equal((await inspectResult(page, "info")).inspect.error?.code, "PASSWORD_REQUIRED", "the file was encrypted without the browser's own AES");
     assert.equal((await inspectResult(page, "info", { password: "typed on plain HTTP" })).inspect.pages, 3, "and opens with the password that was typed");
 
-    // A tool that still uses the server: the upload, the task and the download all depend on the
+    // The tool that still uses the server: the upload, the task and the download all depend on the
     // visitor cookie and the same-site check accepting the address the visitor really uses.
-    await page.goto(`${base}/linearize-pdf`, { waitUntil: "networkidle2" });
-    await upload(page, ["report.pdf"]);
+    await page.goto(`${base}/epub-to-pdf`, { waitUntil: "networkidle2" });
+    await upload(page, ["novella.epub"]);
     await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'), { timeout: 60_000 });
     await runTool(page);
     const served = await inspectResult(page, "info");
     assert.equal(served.status, 200);
     assert.equal(served.local, false);
-    assert.equal(served.inspect.pages, 3, "the file went to the server and the result can be downloaded through this address");
+    assert.ok(served.inspect.pages >= 2, "the file went to the server and the result can be downloaded through this address");
     assert.equal(new URL(page.url()).hostname, NETWORK_NAME, "the visitor stays on the address they came through");
     await page.close();
   });
@@ -1052,8 +1061,8 @@ async function coreTools() {
 
   await step("result: pass the file on to another tool, then delete everything from the server", async () => {
     const page = await newPage("desktop");
-    await open(page, "/linearize-pdf");
-    await upload(page, ["report.pdf"]);
+    await open(page, "/epub-to-pdf");
+    await upload(page, ["novella.epub"]);
     await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'));
     await runTool(page);
     const passedOn = await page.evaluate(async () => {
@@ -1065,8 +1074,8 @@ async function coreTools() {
       return { tool: button?.textContent.trim() ?? "", fileName };
     });
     assert.ok(passedOn.tool.length > 3, "the result offers tools to continue with");
-    assert.match(passedOn.fileName, /^report.*\.pdf$/, `unexpected result name “${passedOn.fileName}”`);
-    await page.waitForFunction(() => location.pathname !== "/linearize-pdf", { timeout: 30_000 });
+    assert.match(passedOn.fileName, /^novella.*\.pdf$/, `unexpected result name “${passedOn.fileName}”`);
+    await page.waitForFunction(() => location.pathname !== "/epub-to-pdf", { timeout: 30_000 });
     await page.waitForFunction(
       () => [...document.querySelectorAll('[data-testid="file-card"]')].some((card) => card.querySelector('[data-testid="file-ready"]')) || document.querySelector('[data-testid="page-card"] canvas, [data-testid="editor-overlay"], [data-testid="crop-frame"]'),
       { timeout: 60_000 },
@@ -1075,8 +1084,8 @@ async function coreTools() {
     await shot(page, "desktop-continue-with");
 
     // Second task, then "Delete files now": the result must be gone from the server, not just from the page.
-    await open(page, "/linearize-pdf");
-    await upload(page, ["appendix.pdf"]);
+    await open(page, "/epub-to-pdf");
+    await upload(page, ["novella.epub"]);
     await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'));
     await runTool(page);
     const link = await page.$eval('[data-testid="output-link"]', (anchor) => anchor.getAttribute("href"));
@@ -1129,6 +1138,13 @@ async function localTools() {
       "the search runs on the device",
       "what was redacted is in no byte of the result",
       "a picture under a mark is cut on the device",
+      // The tools of step 4b of phase 4.
+      "a document that is printed by the browser itself",
+      "nothing a document names is fetched",
+      "scripts of a document are not run",
+      "a digital signature made on the device",
+      "a certificate and its password that stay on the device",
+      "an earlier signature that is not broken",
     ]) {
       assert.ok(SCENARIOS.some((scenario) => scenario.covers.includes(wanted)), `no run covers: ${wanted}`);
     }
@@ -1137,7 +1153,7 @@ async function localTools() {
   // The files of these runs are made only if one of the runs is wanted (ONLY=... leaves most out).
   const smallScreens = (viewport) => `on this device, ${viewport} size: merge, split, rotate, page numbers, protect, unlock, pages as pictures, a form, flattening, a comparison, a redaction`;
   const names = [...SCENARIOS.map((scenario) => `on this device: ${scenario.title}`), smallScreens("tablet"), smallScreens("mobile")];
-  const wanted = names.some((name) => !process.env.ONLY || name.toLowerCase().includes(process.env.ONLY.toLowerCase()));
+  const wanted = names.some((name) => wantedCheck(name));
   const prepared = wanted ? prepareLocalFiles() : null;
   const folders = resultFolders(path.join(ROOT, "tests", ".tmp", "local-results"));
   const kit = prepared ? { files: prepared.files, secrets: prepared.secrets, folder: folders } : null;
@@ -1152,6 +1168,10 @@ async function localTools() {
     "redact-pdf": "desktop-redact-result",
     "optimize-pdf": "desktop-optimize-result",
     "pdf-to-txt-recognised": "desktop-recognised-text",
+    "pdf-to-powerpoint": "desktop-pdf-to-powerpoint-result",
+    "html-to-pdf": "desktop-html-to-pdf",
+    "sign-pdf-certificate": "desktop-sign-certificate-result",
+    "sign-pdf-second-signature": "desktop-sign-second-signature-result",
   };
   for (const scenario of SCENARIOS) {
     await step(`on this device: ${scenario.title}`, async () => {
@@ -1183,15 +1203,15 @@ async function localTools() {
     });
   }
 
-  await step("all 46 tool pages say where they work: 38 on this device, 8 on the server of this build", async () => {
+  await step("all 43 tool pages say where they work: 42 on this device, 1 on the server of this build", async () => {
     const page = await newPage("desktop");
     await open(page, "/tools");
     const tools = await page.evaluate(
       (others) => [...new Set([...document.querySelectorAll("main a[href^='/']")].map((link) => link.getAttribute("href")))].filter((href) => /^\/[a-z0-9-]+$/.test(href) && !others.includes(href)),
       OTHER_PAGES,
     );
-    assert.equal(tools.length, 46);
-    assert.equal(LOCAL_TOOL_SLUGS.length, 38);
+    assert.equal(tools.length, 43);
+    assert.equal(LOCAL_TOOL_SLUGS.length, 42);
     const places = {};
     for (const tool of tools) {
       await open(page, tool);
@@ -1199,16 +1219,22 @@ async function localTools() {
         place: document.querySelector('[data-testid="place-note"]')?.getAttribute("data-place") ?? null,
         note: document.querySelector('[data-testid="place-note"]')?.textContent.trim() ?? "",
         privacy: document.querySelector('[data-testid="privacy-line"]')?.textContent.trim() ?? "",
+        main: document.querySelector("main")?.textContent ?? "",
       }));
     }
     const onDevice = Object.keys(places).filter((slug) => places[slug].place === "device");
     assert.deepEqual(onDevice.sort(), [...LOCAL_TOOL_SLUGS].sort(), "the tools that say they work on this device");
+    assert.deepEqual(Object.keys(places).filter((slug) => places[slug].place !== "device"), ["epub-to-pdf"], "the one tool that still uses the server");
     for (const [slug, said] of Object.entries(places)) {
       if (LOCAL_TOOL_SLUGS.includes(slug)) {
         assert.match(said.note, /Works on this device\. Your files are not uploaded\./, slug);
-        assert.match(said.privacy, /stay on this device.*never uploaded/, slug);
-      } else if (slug !== "html-to-pdf") {
-        // HTML to PDF has no upload box on its first screen; its note comes with the options.
+        if (slug === "html-to-pdf") {
+          // No upload box on its first screen: the place for the file says it.
+          assert.match(said.main, /The file stays on this device\./, slug);
+        } else {
+          assert.match(said.privacy, /stay on this device.*never uploaded/, slug);
+        }
+      } else {
         assert.equal(said.place, "server", `${slug} does not say that it uses the server`);
         assert.match(said.note, /still sends your files to the server of this development build/, slug);
         assert.doesNotMatch(said.privacy, /stay on this device|never uploaded/, slug);
@@ -1334,20 +1360,17 @@ async function localTools() {
     await page.close();
   });
 
-  await step("a result is passed on: between local tools without a request, to a server tool by uploading it, and back by downloading it", async () => {
+  await step("a result is passed on: between local tools inside the tab, and from the tool on the server to a local one by one download", async () => {
     const page = await newPage("desktop");
-    const merged = async () => {
-      await open(page, "/merge-pdf");
-      await upload(page, ["report.pdf", "appendix.pdf"]);
-      await page.waitForFunction(() => document.querySelectorAll('[data-testid="file-card"] [data-testid="file-ready"]').length === 2, { timeout: 60_000 });
-      await runTool(page);
-      return page.$eval('[data-testid="output-link"]', (link) => link.getAttribute("download"));
-    };
     const nextCard = (state) =>
       page.waitForFunction((wanted) => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]')?.textContent.trim() === wanted, { timeout: 60_000 }, state);
 
     // 1. Local to local: the file is handed over inside the tab.
-    let name = await merged();
+    await open(page, "/merge-pdf");
+    await upload(page, ["report.pdf", "appendix.pdf"]);
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="file-card"] [data-testid="file-ready"]').length === 2, { timeout: 60_000 });
+    await runTool(page);
+    const name = await page.$eval('[data-testid="output-link"]', (link) => link.getAttribute("download"));
     await clickText(page, '[data-testid="result-panel"] button', "Add page numbers");
     await page.waitForFunction(() => location.pathname === "/add-page-numbers", { timeout: 30_000 });
     await nextCard("Ready");
@@ -1355,24 +1378,18 @@ async function localTools() {
     await runTool(page);
     await assertMadeOnThisDevice(page, "merge, then page numbers");
     assert.equal((await inspectResult(page, "info")).inspect.pages, 5);
+    assertNothingSent(page, "a result passed on between two local tools");
 
-    // 2. Local to server: the visitor chose a tool that uses the server, and the file is uploaded for it.
-    await open(page, "/optimize-pdf");
-    await upload(page, ["photos.pdf"]);
-    await nextCard("Ready");
-    await runTool(page);
-    await assertMadeOnThisDevice(page, "optimize, before a server tool is chosen");
-    name = await page.$eval('[data-testid="output-link"]', (link) => link.getAttribute("download"));
-    await clickText(page, '[data-testid="result-panel"] button', "Linearize PDF");
-    await page.waitForFunction(() => location.pathname === "/linearize-pdf", { timeout: 30_000 });
-    assert.equal(await page.$eval('[data-testid="place-note"]', (note) => note.getAttribute("data-place")), "server", "the next tool says that it uses the server");
+    // 2. Server to local: the book is uploaded for the one tool that still uses the server; its
+    // result is fetched into the tab - one download - and stays there. (The other direction has
+    // no tool left: nothing that still uses the server takes a PDF.)
+    await open(page, "/epub-to-pdf");
+    assert.equal(await page.$eval('[data-testid="place-note"]', (note) => note.getAttribute("data-place")), "server", "the tool says that it uses the server");
+    await upload(page, ["novella.epub"]);
     await nextCard("Uploaded");
-    assert.ok((await page.$eval("main", (main) => main.textContent)).includes(name), `“${name}” is loaded in the next tool`);
-    assert.equal(page.sent.filter((request) => request.method === "POST" && /\/api\/uploads/.test(request.url)).length, 1, "the optimized file was uploaded once");
+    assert.equal(page.sent.filter((request) => request.method === "POST" && /\/api\/uploads/.test(request.url)).length, 1, "the book was uploaded once");
     await runTool(page);
     assert.match(await page.$eval('[data-testid="result-place"]', (element) => element.textContent), /Available for/);
-
-    // 3. Server to local: the result is fetched into the tab - one download - and stays there.
     page.sent.length = 0;
     await clickText(page, '[data-testid="result-panel"] button', "Compress PDF");
     await page.waitForFunction(() => location.pathname === "/compress-pdf", { timeout: 30_000 });
@@ -1381,9 +1398,17 @@ async function localTools() {
     assert.ok(fetched.length === 1 && fetched[0].method === "GET" && /\/api\/jobs\/[^/]+\/files\/0/.test(fetched[0].url), `the result was downloaded from the server once: ${fetched.map((request) => `${request.method} ${new URL(request.url).pathname}`).join(", ")}`);
     page.sent.length = 0;
     await clickText(page, "label", "Extreme");
-    await runTool(page);
-    await assertMadeOnThisDevice(page, "linearize, then compress");
-    assert.equal((await inspectResult(page, "info")).inspect.pages, 4);
+    // A book of text has little to make smaller, and the tool says so instead of handing the same
+    // file back: either answer is the work of this device on the file that came from the server.
+    const answer = await runTool(page).then(
+      () => "smaller",
+      (error) => (/No smaller file could be produced/.test(error.message) ? "as small as it was" : Promise.reject(error)),
+    );
+    if (answer === "smaller") {
+      await assertMadeOnThisDevice(page, "a book from the server, then compress");
+      assert.ok((await inspectResult(page, "info")).inspect.pages >= 2);
+    }
+    assertNothingSent(page, "compressing what came from the server");
     await page.close();
   });
 }
@@ -1584,27 +1609,31 @@ async function editingTools() {
     await page.close();
   });
 
-  await step("HTML to PDF: paste code, run; private addresses are refused with a clear message", async () => {
+  await step("HTML to PDF: code typed quickly arrives whole, is shown, and the frame's own print is asked for - nothing is sent", async () => {
     const page = await newPage("desktop");
     await open(page, "/html-to-pdf");
     await page.click('[data-testid="html-tab-code"]');
     // Deliberately long and typed without pauses: fast input once made React abort with "Maximum update depth exceeded".
-    const markup = `<h1>Made in the browser test</h1>${"<p>Paragraph typed quickly, one key after the other.</p>".repeat(4)}`;
+    const markup = `<h1 id="heading">Made in the browser test</h1>${"<p>Paragraph typed quickly, one key after the other.</p>".repeat(4)}`;
     await page.type('[data-testid="html-code"]', markup);
     assert.equal(await page.$eval('[data-testid="html-code"]', (area) => area.value), markup, "every typed character arrived");
-    await shot(page, "desktop-html-to-pdf");
-    await runTool(page);
-    const found = await inspectResult(page, "search", { terms: ["Made in the browser test"] });
-    assert.equal(found.inspect.matches.length, 1);
-
-    await page.click('[data-testid="restart"]');
-    await page.click('[data-testid="html-tab-url"]');
-    assert.ok(await page.$eval('[data-testid="action-button"]', (button) => button.disabled), "no address yet, so the action is disabled");
-    await page.type('[data-testid="html-url"]', "http://127.0.0.1/admin");
-    await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="action-button"]')].some((button) => button.offsetParent !== null && !button.disabled));
+    await page.waitForFunction(() => document.querySelector('[data-testid="html-frame"]')?.contentDocument?.getElementById("heading")?.textContent === "Made in the browser test", { timeout: 30_000 });
+    await page.waitForFunction(() => document.querySelector('[data-testid="action-hint"]')?.textContent.trim() === "" && [...document.querySelectorAll('[data-testid="action-button"]')].some((button) => button.offsetParent !== null && !button.disabled));
+    // The print dialog cannot be pressed by a test: what is asked of the browser is counted instead.
+    await page.evaluate(() => {
+      const frame = document.querySelector('[data-testid="html-frame"]');
+      window.__printed = 0;
+      frame.contentWindow.print = () => {
+        window.__printed += 1;
+      };
+    });
     await page.evaluate(() => [...document.querySelectorAll('[data-testid="action-button"]')].find((button) => button.offsetParent !== null).click());
-    await page.waitForSelector('[data-testid="job-error"]');
-    assert.match(await page.$eval('[data-testid="job-error"]', (element) => element.textContent), /Private, local and internal addresses are blocked/);
+    await page.waitForSelector('[data-testid="html-printed"]');
+    assert.equal(await page.evaluate(() => window.__printed), 1, "the print of the frame was asked for once");
+    assert.equal((await page.$$('[data-testid="result-panel"], [data-testid="output-link"]')).length, 0, "there is no result to download: the browser writes the PDF itself");
+    assert.equal((await page.$$('[data-testid="html-tab-url"], [data-testid="html-url"]')).length, 0, "no web address can be entered");
+    assertNothingSent(page, "HTML to PDF");
+    await shot(page, "desktop-html-to-pdf-pasted");
     await page.close();
   });
 
@@ -1646,19 +1675,20 @@ async function noAccounts() {
       assert.ok(found.badge, `${target}: the header says that the tools are free and need no account`);
     }
 
-    // A whole task without ever being asked to sign in, and without a quota line under the button.
-    await open(page, "/linearize-pdf");
-    await upload(page, ["report.pdf"]);
+    // A whole task on the server without ever being asked to sign in, and without a quota line under the button.
+    await open(page, "/epub-to-pdf");
+    await upload(page, ["novella.epub"]);
     await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'), { timeout: 60_000 });
     const sidebar = await page.$eval("aside", (aside) => aside.textContent);
     assert.doesNotMatch(sidebar, /tasks left|plan\b|account/i, "the options panel mentions no quota, plan or account");
     await shot(page, "desktop-no-account-workspace");
     await runTool(page);
-    assert.equal((await inspectResult(page, "info")).inspect.pages, 3);
+    assert.ok((await inspectResult(page, "info")).inspect.pages >= 2);
     const cookies = (await page.cookies()).map((cookie) => cookie.name);
     assert.deepEqual(cookies, ["pl_visitor"], "the only cookie is the anonymous visitor identifier");
 
-    for (const removed of ["/login", "/register", "/account", "/pricing", "/api-docs"]) {
+    // The pages that left with the accounts, and those of the three tools that left with step 4b of phase 4.
+    for (const removed of ["/login", "/register", "/account", "/pricing", "/api-docs", "/pdf-to-word", "/pdf-to-excel", "/pdf-to-pdfa"]) {
       page.expectFailure(/404/);
       const response = await page.goto(`${server.url}${removed}`, { waitUntil: "networkidle2" });
       assert.equal(response.status(), 404, `${removed} is gone`);

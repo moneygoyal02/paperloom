@@ -65,11 +65,11 @@ def test_cli_reports_errors_with_stable_codes(tmp_path, encrypted_pdf, text_pdf)
     assert code == 2 and events[-1]["code"] == "INTERNAL"
 
 
-def test_cli_keeps_library_chatter_off_the_protocol_stream(tmp_path, text_pdf):
-    """pdf2docx logs heavily; none of it may reach stdout."""
-    code, events, stderr = _cli(_payload("pdf-to-word", [text_pdf], tmp_path, {"layout": "exact"}))
+def test_cli_keeps_library_chatter_off_the_protocol_stream(tmp_path, truncated_pdf):
+    """Libraries complain loudly about a damaged file; none of it may reach stdout."""
+    code, events, stderr = _cli(_payload("repair-pdf", [truncated_pdf], tmp_path))
     assert code == 0 and events[-1]["event"] == "result"
-    assert events[-1]["outputs"][0]["name"] == "report.docx"
+    assert events[-1]["outputs"][0]["name"] == f"{truncated_pdf.stem}-repaired.pdf"
     assert all(event["event"] in {"progress", "result"} for event in events)
 
 
@@ -121,8 +121,6 @@ SINGLE_PDF_TOOLS: dict[str, dict] = {
     "linearize-pdf": {},
     "pdf-to-jpg": {},
     "pdf-to-png": {},
-    "pdf-to-word": {},
-    "pdf-to-excel": {},
     "pdf-to-powerpoint": {},
     "pdf-to-html": {},
     "pdf-to-txt": {},
@@ -138,8 +136,6 @@ SINGLE_PDF_TOOLS: dict[str, dict] = {
     "redact-pdf": {"elements": [{"type": "redact", "page": 1, "x": 0.1, "y": 0.1, "w": 0.1, "h": 0.1}]},
     "change-permissions": {"ownerPassword": "pw"},
 }
-if HOST_ENV["ghostscript"]:
-    SINGLE_PDF_TOOLS["pdf-to-pdfa"] = {}
 
 
 @pytest.mark.parametrize("tool", sorted(SINGLE_PDF_TOOLS))
@@ -158,7 +154,7 @@ def test_every_pdf_tool_rejects_files_that_are_not_pdfs(run, request, tool, samp
     assert "Repair PDF" in error.message or "damaged" in error.message
 
 
-WORKS_ON_SCANS = [name for name in sorted(SINGLE_PDF_TOOLS) if name not in {"fill-pdf-forms", "unlock-pdf", "pdf-to-excel", "pdf-to-txt"}]
+WORKS_ON_SCANS = [name for name in sorted(SINGLE_PDF_TOOLS) if name not in {"fill-pdf-forms", "unlock-pdf", "pdf-to-txt"}]
 
 
 @pytest.mark.parametrize("tool", WORKS_ON_SCANS)

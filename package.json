@@ -2,7 +2,7 @@
   "name": "paperloom",
   "version": "1.0.0",
   "private": true,
-  "description": "Paperloom - an independent, self-hostable online PDF toolkit (46 tools).",
+  "description": "Paperloom - an independent, self-hostable online PDF toolkit (43 tools).",
   "license": "AGPL-3.0-or-later",
   "engines": {
     "node": ">=22.13.0"

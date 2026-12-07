@@ -88,18 +88,14 @@ function Summary({ tool, stats, outputs }: { tool: ToolDefinition; stats: Record
   if (number("images") !== null) {
     cards.push(<Stat key="images" label={tool.category === "to-pdf" ? "Images converted" : "Images created"} value={number("images")} />);
   }
-  if (number("tables") !== null) {
-    cards.push(<Stat key="tables" label="Tables found" value={number("tables")} />);
-    cards.push(<Stat key="cells" label="Cells filled" value={number("cells") ?? 0} />);
+  if (number("slides") !== null) {
+    cards.push(<Stat key="slides" label="Slides made" value={plural(number("slides") as number, "slide")} />);
   }
   if (number("characters") !== null) {
     cards.push(<Stat key="characters" label="Characters extracted" value={(number("characters") as number).toLocaleString("en")} />);
   }
   if (number("ocrPages")) {
     cards.push(<Stat key="ocr" label="Pages read with OCR" value={number("ocrPages")} />);
-  }
-  if (typeof stats.conformance === "string") {
-    cards.push(<Stat key="conformance" label="Conformance" value={stats.conformance} />);
   }
   if (number("applied") !== null) {
     cards.push(<Stat key="applied" label="Changes applied" value={number("applied")} />);

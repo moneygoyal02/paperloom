@@ -1,0 +1,26 @@
+[package]
+name = "paperloom-wasm-sign"
+description = "The Paperloom engine with the digital signature of Sign PDF, for a browser worker"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["edit"]
+# What only the modules with the tools for forms can be asked (see crates/wasm/src/bindings.rs).
+edit = []
+# Never switched on here: what the bindings hold only for the module that draws pages
+# (crates/wasm-render).
+render = []
+# See the feature of the same name in crates/core.
+trace-alloc = ["paperloom-core/trace-alloc"]
+
+[dependencies]
+paperloom-core = { path = "../core" }
+paperloom-edit = { path = "../edit" }
+paperloom-sign = { path = "../sign" }
+wasm-bindgen.workspace = true
+js-sys.workspace = true

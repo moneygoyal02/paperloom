@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 #
 # Paperloom with every converter included: LibreOffice (Office files), Ghostscript
-# (PDF/A), Chromium (HTML to PDF) and English OCR data.
+# (a last resort of Repair PDF), Chromium (HTML to PDF) and English OCR data.
 #
 #   docker build -t paperloom .
 #   docker run -p 3000:3000 -v paperloom-data:/data -e APP_SECRET=... -e APP_URL=https://pdf.example.com paperloom

@@ -13,6 +13,9 @@
 import { arrangeForWeb, type TextReader } from "./helpers";
 import { ocrLanguageOf, type OcrLanguage } from "./languages";
 import { answerAboutDocument, runOfficeJob, type OfficeConverter } from "./office";
+import { CERTIFICATE, bringsCertificate, runMarkJob } from "./sign";
+import { runSlidesJob } from "./slides";
+import { runLinearizeJob } from "./web-view";
 import { EngineError, LOCAL_CODES, engineKindOf, isEngineQuestion, isOfficeTool, isSwitchedOn, type EngineKind, type JobAsset, type JobFile, type JobMetrics, type JobOutput, type JobRequest, type JobResult, type WantedModule } from "./protocol";
 
 /**
@@ -37,7 +40,7 @@ export type SaslprepMemory = import("./generated/saslprep").InitOutput;
 
 /** What a job needs from its surroundings. Every module is fetched on first use, and only then. */
 export interface JobHost {
-  /** The module that runs the job: the core, or one of the two that hold more tools besides it. */
+  /** The module that runs the job: the core, or one of the three that hold more tools besides it. */
   engine(kind: EngineKind): Promise<{ bindings: Core; memory: CoreMemory }>;
   /** The picture decoders: for a picture that is not a JPEG. */
   images(): Promise<{ bindings: Images; memory: ImagesMemory }>;
@@ -86,6 +89,13 @@ function release(session: { free(): void } | null): void {
 const PIECE = 1024 * 1024;
 
 /**
+ * What a digital signature adds to a file: the signature with the certificates it brings - twice
+ * their size, written out as text - and a few small objects around it. A certificate with the
+ * chain of its issuers is a few kilobytes; this is room for the longest chains there are.
+ */
+const SIGNATURE_ROOM = 96 * 1024;
+
+/**
  * A result is gathered in pieces of this size, each of which is handed to the browser as a `Blob`
  * as soon as it is full. A browser may keep a `Blob` outside the memory of its scripts, so a large
  * result does not have to fit into the worker's memory twice - or at all.
@@ -111,9 +121,13 @@ function unreadable(file: { name: string }): EngineError {
   });
 }
 
-/** Copy a file into the engine piece by piece, so that no second complete copy is held outside it. */
-async function readInto(engine: Core, file: { blob: Blob; name: string }, host: JobHost): Promise<InstanceType<Core["InputBuffer"]>> {
-  const buffer = new engine.InputBuffer(file.blob.size);
+/**
+ * Copy a file into the engine piece by piece, so that no second complete copy is held outside it.
+ * `room` is what the engine may add to the file where it holds it: with that much room to spare,
+ * the file does not have to move for it.
+ */
+async function readInto(engine: Core, file: { blob: Blob; name: string }, host: JobHost, room = 0): Promise<InstanceType<Core["InputBuffer"]>> {
+  const buffer = new engine.InputBuffer(file.blob.size + room);
   try {
     if (typeof file.blob.stream === "function") {
       const reader = file.blob.stream().getReader();
@@ -311,9 +325,13 @@ async function addPicture(engine: Core, session: Session, file: JobFile, index: 
  * page. A file that is no picture is handed over all the same - a JPEG as it is, anything else
  * without frames - and the tool it was given to refuses it in its own words. A picture with more
  * pixels than this device can unpack is refused here, in the words of the engine.
+ *
+ * `asItIs` is for the one file that is no picture and is not meant to be one: the certificate
+ * of a signer. It goes in as the file it is, by the way a JPEG takes, and nothing looks into it
+ * on the way.
  */
-async function giveAsset(engine: Core, session: Session, asset: JobAsset, host: JobHost, most: number): Promise<void> {
-  if (await isJpeg(asset)) {
+async function giveAsset(engine: Core, session: Session, asset: JobAsset, host: JobHost, most: number, asItIs = false): Promise<void> {
+  if (asItIs || (await isJpeg(asset))) {
     // `assetJpeg` takes the buffer over, also when it fails.
     session.assetJpeg(asset.key, asset.name, await readInto(engine, asset, host));
     return;
@@ -483,8 +501,21 @@ interface Summary {
   notes: string[];
 }
 
+/**
+ * Lets whoever asked for a job look at each of its files as soon as it is written, and say
+ * whether the file is kept. One that is not kept is let go at once: it stands in the result with
+ * its name, its size and what is said of it, and with nothing in it. (slides.ts asks for the
+ * pictures of pages, and does not hold on to a picture it is going to ask for again in another
+ * format.) A job that is run again from its first file - because it turned out to need another
+ * module - asks again about every file.
+ */
+export type Keeps = (file: Blob, index: number) => boolean | Promise<boolean>;
+
+/** What stands in the place of a file that was not kept. */
+const NOT_KEPT = new Blob([]);
+
 /** One job from its first file to its last result. */
-async function runSession(engine: Core, memory: CoreMemory, job: JobRequest, host: JobHost, cipher: CipherLog): Promise<{ summary: Summary; blobs: Blob[] }> {
+async function runSession(engine: Core, memory: CoreMemory, job: JobRequest, host: JobHost, cipher: CipherLog, keeps?: Keeps): Promise<{ summary: Summary; blobs: Blob[] }> {
   const pictures = job.tool === "jpg-to-pdf" || job.tool === "png-to-pdf";
   const blobs: Blob[] = [];
   const keys: KeyCache = { label: "", key: null };
@@ -500,7 +531,7 @@ async function runSession(engine: Core, memory: CoreMemory, job: JobRequest, hos
     const most = mostPixels(job.memoryLimit);
     await giveFonts(session, host);
     for (const asset of job.assets ?? []) {
-      await giveAsset(engine, session, asset, host, most);
+      await giveAsset(engine, session, asset, host, most, job.tool === "sign-pdf" && asset.key === CERTIFICATE);
     }
     for (const picture of inline) {
       if (!picture.bytes) {
@@ -514,7 +545,8 @@ async function runSession(engine: Core, memory: CoreMemory, job: JobRequest, hos
         if (active.currentProtected()) {
           cipher.used = usePlatform ? "platform" : "engine";
         }
-        blobs.push(await writeResult(active, memory, keys, cipher, host));
+        const written = await writeResult(active, memory, keys, cipher, host);
+        blobs.push(!keeps || (await keeps(written, blobs.length)) ? written : NOT_KEPT);
       }
     };
     for (let index = 0; index < job.files.length; index += 1) {
@@ -522,8 +554,9 @@ async function runSession(engine: Core, memory: CoreMemory, job: JobRequest, hos
       if (pictures) {
         await addPicture(engine, session, file, index, host, most);
       } else {
-        // `add` takes the buffer over, also when it fails.
-        session.add(file.name, await readInto(engine, file, host), file.password);
+        // `add` takes the buffer over, also when it fails. A file that is signed as it came
+        // grows by its signature where it lies: it is given the room for that from the start.
+        session.add(file.name, await readInto(engine, file, host, job.tool === "sign-pdf" ? SIGNATURE_ROOM : 0), file.password);
       }
       // A tool that learns from the file which characters it has to write asks for their font now.
       await giveFonts(session, host);
@@ -639,7 +672,7 @@ async function arrangeResult(outcome: { summary: Summary; blobs: Blob[] }, job: 
 }
 
 
-export async function runJob(job: JobRequest, host: JobHost): Promise<JobResult> {
+export async function runJob(job: JobRequest, host: JobHost, keeps?: Keeps): Promise<JobResult> {
   // Office documents are the work of a module of their own (office.ts). Nothing of the engine is
   // fetched for them - and nothing at all for the question about what a document holds.
   if (isOfficeTool(job.tool)) {
@@ -648,11 +681,26 @@ export async function runJob(job: JobRequest, host: JobHost): Promise<JobResult>
   if (job.tool === "describe-document") {
     return answerAboutDocument(job, host);
   }
+  // Linearize PDF is the work of qpdf alone: no module of the engine is fetched for it.
+  if (job.tool === "linearize-pdf") {
+    return runLinearizeJob(job, host);
+  }
+  // PDF to PowerPoint asks the engine for the pictures of the pages - jobs of their own, run
+  // here like any other - and puts them into a presentation itself (slides.ts).
+  if (job.tool === "pdf-to-powerpoint") {
+    return runSlidesJob(job, host, (inner, progress, innerKeeps) => runJob(inner, { ...host, progress }, innerKeeps));
+  }
+  // Sign PDF without a certificate is a mark on a page: a job of the editor, in the editor's
+  // module, said in the words of Sign PDF (sign.ts). With a certificate it is the work of the
+  // module that signs, which no other job fetches.
+  if (job.tool === "sign-pdf" && !bringsCertificate(job)) {
+    return runMarkJob(job, () => host.alive(), (inner) => runJob(inner, host, keeps));
+  }
   const started = performance.now();
   // The language scanned pages are read in. One this build has no data for is refused here,
   // before the engine is fetched and before a file is opened.
   const language = ocrLanguageOf(job.tool === "pdf-to-txt" && isSwitchedOn(job.options.ocr) ? job.options : {});
-  const { bindings: engine, memory } = await host.engine(engineKindOf(job.tool, job.options));
+  const { bindings: engine, memory } = await host.engine(job.tool === "sign-pdf" ? "sign" : engineKindOf(job.tool, job.options));
   engine.setMemoryLimit(job.memoryLimit > 0 ? job.memoryLimit : 0);
   engine.resetMemoryPeak();
   const inputBytes = job.files.reduce((sum, file) => sum + file.blob.size, 0);
@@ -675,7 +723,7 @@ export async function runJob(job: JobRequest, host: JobHost): Promise<JobResult>
       if (isEngineQuestion(job.tool)) {
         facts = await answerQuestion(engine, memory, job, host);
       } else {
-        outcome = await runSession(engine, memory, job, host, cipher);
+        outcome = await runSession(engine, memory, job, host, cipher, keeps);
       }
     } catch (thrown) {
       failure = { thrown };
@@ -728,10 +776,10 @@ export async function runJob(job: JobRequest, host: JobHost): Promise<JobResult>
     const outputs: JobOutput[] = summary.outputs.map((entry, index) => {
       const { name, mime, size, ...rest } = entry;
       const written = blobs[index];
-      if (written.size !== Number(size)) {
+      if (written !== NOT_KEPT && written.size !== Number(size)) {
         throw new Error(`The file “${String(name)}” came out of the engine with ${written.size} bytes instead of ${String(size)}.`);
       }
-      const blob = written.type === String(mime) ? written : written.slice(0, written.size, String(mime));
+      const blob = written === NOT_KEPT || written.type === String(mime) ? written : written.slice(0, written.size, String(mime));
       return { name: String(name), mime: String(mime), size: Number(size), blob, facts: rest };
     });
     return { outputs, stats: summary.stats, notes: summary.notes, metrics: metrics(outputs.reduce((sum, output) => sum + output.size, 0)) };

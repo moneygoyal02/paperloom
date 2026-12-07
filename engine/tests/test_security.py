@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import base64
+from pathlib import Path
 
 import pikepdf
 import pymupdf
 import pytest
 from PIL import Image, ImageStat
 
-from conftest import A4, open_checked, page_texts
+from conftest import A4, PROJECT_ROOT, RUST_ENGINE, open_checked, page_texts
 from test_optimize import _expanded_bytes
 
 
@@ -161,7 +162,8 @@ def test_sign_visually(run, text_pdf, signature_png):
     assert run.fails("sign-pdf", [text_pdf], {"elements": [{"type": "rect", "page": 1, "x": 0, "y": 0, "w": 0.1, "h": 0.1}]}).code == "INVALID_OPTIONS"
 
 
-def _validate_signature(path, certificate_pem, password: str | None = None):
+def _validate_signature(path, certificate_pem, password: str | None = None, expected: int = 1, which: int = -1, others=()):
+    """Let pyHanko judge one signature of a file - the last one, unless another is asked for."""
     from pyhanko.keys import load_cert_from_pemder
     from pyhanko.pdf_utils.reader import PdfFileReader
     from pyhanko.sign.validation import validate_pdf_signature
@@ -169,13 +171,13 @@ def _validate_signature(path, certificate_pem, password: str | None = None):
 
     with open(path, "rb") as handle:
         reader = PdfFileReader(handle, strict=False)
-        if password is not None:
-            reader.decrypt(password)
+        if reader.encrypted:
+            reader.decrypt(password or "")
         signatures = reader.embedded_signatures
-        assert len(signatures) == 1
-        context = ValidationContext(trust_roots=[load_cert_from_pemder(str(certificate_pem))])
-        status = validate_pdf_signature(signatures[0], context)
-        return status, signatures[0]
+        assert len(signatures) == expected
+        context = ValidationContext(trust_roots=[load_cert_from_pemder(str(certificate_pem))], other_certs=[load_cert_from_pemder(str(other)) for other in others])
+        status = validate_pdf_signature(signatures[which], context)
+        return status, signatures[which]
 
 
 def test_sign_with_a_certificate_produces_a_valid_digital_signature(run, text_pdf, signature_png, certificate):
@@ -208,6 +210,11 @@ def test_certificate_only_signature_with_lock_and_protected_input(run, text_pdf,
     status, signature = _validate_signature(locked.path, certificate["pem"])
     assert status.intact and status.valid and "/Reference" in signature.sig_object
     assert locked.stats["digitalSignature"]["locked"] is True
+    # The signature certifies the document, and says that nothing may change after it.
+    from pyhanko.sign.fields import MDPPerm
+
+    assert signature.docmdp_level == MDPPerm.NO_CHANGES and status.docmdp_ok
+    assert status.coverage.name == "ENTIRE_FILE"
 
     protected = run.run("sign-pdf", [encrypted_pdf], {"certificatePassword": certificate["password"]}, passwords={0: "s3cret!"}, assets={"certificate": certificate["p12"]})
     with pytest.raises(pikepdf.PasswordError):
@@ -220,6 +227,177 @@ def test_sign_rejects_bad_certificates(run, text_pdf, certificate, fake_pdf):
     wrong = run.fails("sign-pdf", [text_pdf], {"certificatePassword": "nope"}, assets={"certificate": certificate["p12"]})
     assert wrong.code == "INVALID_CERTIFICATE"
     assert run.fails("sign-pdf", [text_pdf], {"certificatePassword": "x"}, assets={"certificate": fake_pdf}).code == "INVALID_CERTIFICATE"
+
+
+# What follows holds for the engine that signs on the visitor's device (local-engine/crates/sign).
+# Today's server writes every file anew before it signs, which makes a signature the file
+# already carries invalid, and it reads a certificate file with OpenSSL, which no longer opens
+# the oldest ways of protecting one without being told to.
+local_engine_only = pytest.mark.skipif(not RUST_ENGINE, reason="what only the engine on the visitor's device does")
+
+REFERENCE_FILES = PROJECT_ROOT / "tests" / "engine" / "reference" / "files"
+# The sample certificates of the engine check (scripts/make-signing-samples.py), with the
+# passwords of their files: every kind of key that signs, and every way such a file is
+# protected and written.
+SIGNERS = {
+    "signer.p12": "p12-PASSWORD-7f3a",
+    "signer-3des.p12": "old pässword €",
+    "signer-rc2.p12": "rc2-pass",
+    "signer-rc2-128.p12": "rc2-pass",
+    "signer-aes-128.p12": "aes-pass",
+    "signer-pbmac1.p12": "pbmac1-pass",
+    "signer-empty-password.p12": "",
+    "signer-unprotected.p12": "",
+    "signer-ber.p12": "p12-PASSWORD-7f3a",
+    "signer-chain.p12": "chain-pass",
+    "signer-p256.p12": "p256-pass",
+    "signer-p384.p12": "p384-pass",
+    "signer-expired.p12": "expired-pass",
+}
+
+
+def _certificates_of(name: str, folder: Path) -> list[Path]:
+    """The certificates of a sample file as PEM files: the signer's first, then those of its issuers."""
+    import warnings
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.serialization import pkcs12
+
+    password = SIGNERS[name]
+    # The oldest protection is one OpenSSL only reads from the library when asked nicely; the
+    # same key and certificate stand in signer.p12.
+    source = "signer.p12" if name in ("signer-rc2.p12", "signer-rc2-128.p12") else name
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        _, leaf, others = pkcs12.load_key_and_certificates((REFERENCE_FILES / source).read_bytes(), SIGNERS[source].encode("utf-8") if SIGNERS[source] else None)
+    assert password == SIGNERS[name]
+    paths = []
+    for index, found in enumerate([leaf, *others]):
+        path = folder / f"{name}-{index}.pem"
+        path.write_bytes(found.public_bytes(serialization.Encoding.PEM))
+        paths.append(path)
+    return paths
+
+
+@local_engine_only
+@pytest.mark.parametrize("name", sorted(SIGNERS))
+def test_every_kind_of_certificate_file_signs(run, text_pdf, tmp_path, name):
+    result = run.run("sign-pdf", [text_pdf], {"certificatePassword": SIGNERS[name], "now": "D:20261206205053+05'30'"}, assets={"certificate": REFERENCE_FILES / name})
+    chain = _certificates_of(name, tmp_path)
+    # The root is the last certificate of the file - or the only one, which then stands for itself.
+    status, signature = _validate_signature(result.path, chain[-1], others=chain[1:-1])
+    assert status.intact and status.valid and status.trusted
+    assert status.coverage.name == "ENTIRE_FILE" and status.modification_level.name == "NONE"
+    assert status.md_algorithm == "sha256"
+    assert status.pkcs7_signature_mechanism == ("sha256_ecdsa" if name in ("signer-p256.p12", "signer-p384.p12") else "sha256_rsa")
+    # The time the signature names is the time it was given, in universal time.
+    assert status.signer_reported_dt.isoformat() == "2026-12-06T15:20:53+00:00"
+    assert signature.sig_object["/M"] == "D:20261206205053+05'30'"
+    subject = result.stats["digitalSignature"]["subject"]
+    assert subject == status.signing_cert.subject.human_friendly
+    assert result.stats["digitalSignature"]["certificateExpires"] == status.signing_cert["tbs_certificate"]["validity"]["not_after"].native.isoformat()
+    assert any("expired" in note for note in result.notes) == (name == "signer-expired.p12")
+    # The file itself is the one that came, with the signature after it.
+    assert result.path.read_bytes().startswith(Path(text_pdf).read_bytes())
+    open_checked(result.path).close()
+    with pikepdf.open(result.path) as pdf:
+        assert len(pdf.pages) == 3 and int(pdf.Root.AcroForm.SigFlags) == 3
+
+
+@local_engine_only
+def test_a_second_signature_leaves_the_first_one_valid(run, text_pdf, certificate, tmp_path):
+    from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
+    from pyhanko.sign import signers
+
+    # Somebody else signs first, with another program and another key ...
+    first = signers.SimpleSigner.load_pkcs12(str(REFERENCE_FILES / "signer-p256.p12"), passphrase=SIGNERS["signer-p256.p12"].encode())
+    once = tmp_path / "signed-once.pdf"
+    with open(text_pdf, "rb") as handle:
+        writer = IncrementalPdfFileWriter(handle, strict=False)
+        with open(once, "wb") as out:
+            signers.sign_pdf(writer, signers.PdfSignatureMetadata(field_name="Signature1"), signer=first, output=out)
+    # ... and then this tool, with a certificate alone.
+    result = run.run("sign-pdf", [once], {"certificatePassword": certificate["password"]}, assets={"certificate": certificate["p12"]})
+    assert result.path.read_bytes().startswith(once.read_bytes()), "the file that came stays, byte for byte"
+    assert result.stats["digitalSignature"]["field"] == "Signature2"
+    assert any("already carried 1 digital signature" in note for note in result.notes)
+    status, signature = _validate_signature(result.path, certificate["pem"], expected=2)
+    assert signature.field_name == "Signature2"
+    assert status.intact and status.valid and status.coverage.name == "ENTIRE_FILE"
+    # The first signature is what it was: intact, over the whole of what it signed, and what
+    # came after it is no more than a signature may add.
+    other = _certificates_of("signer-p256.p12", tmp_path)[0]
+    earlier, _ = _validate_signature(result.path, other, expected=2, which=0)
+    assert earlier.intact and earlier.valid and earlier.trusted
+    assert earlier.coverage.name == "ENTIRE_REVISION" and earlier.modification_level.name in ("LTA_UPDATES", "FORM_FILLING")
+    assert earlier.docmdp_ok
+
+    # A third one, on top of the two.
+    third = run.run("sign-pdf", [result.path], {"certificatePassword": SIGNERS["signer-p384.p12"]}, assets={"certificate": REFERENCE_FILES / "signer-p384.p12"})
+    assert third.stats["digitalSignature"]["field"] == "Signature3"
+    for index, pem in enumerate([other, certificate["pem"], _certificates_of("signer-p384.p12", tmp_path)[0]]):
+        status, _ = _validate_signature(third.path, pem, expected=3, which=index)
+        assert status.intact and status.valid, f"signature {index + 1}"
+
+
+@local_engine_only
+def test_what_would_break_an_earlier_signature_is_refused(run, certificate):
+    options = {"certificatePassword": certificate["password"]}
+    mark = [{"type": "text", "page": 1, "x": 0.1, "y": 0.8, "text": "Signed", "fontSize": 10}]
+    certified = run.fails("sign-pdf", [REFERENCE_FILES / "certified-no-changes.pdf"], options, assets={"certificate": certificate["p12"]})
+    assert certified.code == "UNSUPPORTED_FILE" and "allowed no further change" in certified.message
+    again = run.fails("sign-pdf", [REFERENCE_FILES / "signed-by-another.pdf"], {**options, "lockDocument": True}, assets={"certificate": certificate["p12"]})
+    assert again.code == "INVALID_OPTIONS" and "first signature" in again.message
+    marked = run.fails("sign-pdf", [REFERENCE_FILES / "signed-by-another.pdf"], {**options, "elements": mark}, assets={"certificate": certificate["p12"]})
+    assert marked.code == "INVALID_OPTIONS" and "signed digitally already" in marked.message
+    # A certification that allows signatures takes one, and stays satisfied.
+    allowed = run.run("sign-pdf", [REFERENCE_FILES / "certified-form-filling.pdf"], options, assets={"certificate": certificate["p12"]})
+    status, _ = _validate_signature(allowed.path, certificate["pem"], expected=2)
+    assert status.intact and status.valid
+    # A mark alone is allowed, and the visitor is told what it does to the signature that was there.
+    visible = run.run("sign-pdf", [REFERENCE_FILES / "signed-by-another.pdf"], {"elements": mark})
+    assert visible.stats["digitalSignature"] is None
+    assert any("will report that signature as invalid" in note for note in visible.notes)
+
+
+@local_engine_only
+@pytest.mark.parametrize("name", ["locked-by-mupdf.pdf", "locked-by-mupdf-aes128.pdf", "locked-by-ghostscript.pdf", "locked-by-libreoffice.pdf", "locked-and-signed.pdf", "restricted.pdf", "linearized.pdf", "form-kinds.pdf"])
+def test_files_as_other_programs_write_them_are_signed(run, certificate, name):
+    password = None if name in ("restricted.pdf", "linearized.pdf", "form-kinds.pdf") else "s3cret!"
+    source = REFERENCE_FILES / name
+    result = run.run("sign-pdf", [source], {"certificatePassword": certificate["password"]}, passwords={0: password} if password else None, assets={"certificate": certificate["p12"]})
+    assert result.path.read_bytes().startswith(source.read_bytes())
+    expected = 2 if name == "locked-and-signed.pdf" else 1
+    status, _ = _validate_signature(result.path, certificate["pem"], password=password, expected=expected)
+    assert status.intact and status.valid and status.coverage.name == "ENTIRE_FILE"
+    with pikepdf.open(source, password=password or "") as before, pikepdf.open(result.path, password=password or "") as after:
+        # Protected as it was, by the same means; and nothing a reader would count as a fault.
+        assert after.is_encrypted == before.is_encrypted
+        if before.is_encrypted:
+            assert (after.encryption.R, after.encryption.bits) == (before.encryption.R, before.encryption.bits)
+        assert len(after.pages) == len(before.pages)
+        assert not after.check_pdf_syntax()
+    if password:
+        with pytest.raises(pikepdf.PasswordError):
+            pikepdf.open(result.path)
+
+
+@local_engine_only
+def test_certificates_that_cannot_be_used_say_why(run, text_pdf):
+    def refusal(name: str, password: str):
+        return run.fails("sign-pdf", [text_pdf], {"certificatePassword": password}, assets={"certificate": REFERENCE_FILES / name})
+
+    for name, password, reason in [
+        ("signer.p12", "nope", "wrong-password"),
+        ("signer.p12", "", "password-required"),
+        ("certificate-without-key.p12", "p12-PASSWORD-7f3a", "no-key"),
+        ("signer-ed25519.p12", "ed-pass", "unsupported-key"),
+        ("signer-p521.p12", "p521-pass", "unsupported-key"),
+        ("report.pdf", "x", "not-pkcs12"),
+    ]:
+        failure = refusal(name, password)
+        assert failure.code == "INVALID_CERTIFICATE" and failure.detail["reason"] == reason, name
+        assert name in failure.message and (len(password) < 2 or password not in failure.message), name
 
 
 # --------------------------------------------------------------------------- redact

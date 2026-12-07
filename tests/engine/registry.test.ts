@@ -1,16 +1,16 @@
 /**
  * Where each tool runs (docs/09-phase-2-plan.md, section 3.3, docs/12-phase-3-plan.md and
  * docs/17-phase-4-plan.md): the registry says it in one place, a static build can only hold
- * local tools, and three tools never become local.
+ * local tools, and the three tools that left with step 4b do not come back.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { ENGINE_MANIFEST } from "../../src/engine/generated/manifest";
 import { ocrLanguageNames, ocrLanguageOf, ocrLanguages } from "../../src/engine/languages";
-import { MEMORY_MODELS } from "../../src/engine/limits";
-import { EDITOR_TOOLS, EngineError, engineKindOf, ENGINE_QUESTIONS, ENGINE_TOOLS, LOCAL_TOOLS as ENGINE_LOCAL_TOOLS, needsPages, OFFICE_TOOLS as ENGINE_OFFICE_TOOLS } from "../../src/engine/protocol";
-import { ALL_TOOLS, LOCAL_TOOLS, NEVER_LOCAL_TOOLS, registryProblems, staticBuildProblems, TOOLS } from "../../src/lib/tools/registry";
+import { estimatePeakBytes, MEMORY_MODELS, pageBytes, resultBytes } from "../../src/engine/limits";
+import { EDITOR_TOOLS, EngineError, engineKindOf, ENGINE_QUESTIONS, ENGINE_TOOLS, LOCAL_TOOLS as ENGINE_LOCAL_TOOLS, needsPages, OFFICE_TOOLS as ENGINE_OFFICE_TOOLS, WORKER_TOOLS } from "../../src/engine/protocol";
+import { ALL_TOOLS, LOCAL_TOOLS, PRINTED_TOOLS, registryProblems, REMOVED_TOOLS, staticBuildProblems, TOOLS } from "../../src/lib/tools/registry";
 
 /** The 16 tools of phase 2, in the order of the plan. They are local since step 2b. */
 const PHASE_2 = [
@@ -46,7 +46,24 @@ const STEP_3C = ["txt-to-pdf", ...STEP_3C_SEEING];
 /** The tools of step 4a: Office documents, converted by a module of their own. */
 const STEP_4A = ["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf"];
 
-const LOCAL_NOW = [...PHASE_2, ...STEP_3A, ...STEP_3B, ...STEP_3C, ...STEP_4A];
+/**
+ * The tools of step 4b: built around what was there. Linearize PDF hands its files to qpdf, a
+ * helper from other authors; PDF to PowerPoint puts the pictures of the pages into a
+ * presentation; Sign PDF places a mark with the editor, and signs with a certificate in a module
+ * of its own.
+ */
+const STEP_4B = ["linearize-pdf", "pdf-to-powerpoint", "sign-pdf"];
+
+/** The tools the engine works for. */
+const ENGINE_NOW = [...PHASE_2, ...STEP_3A, ...STEP_3B, ...STEP_3C, ...STEP_4A, ...STEP_4B];
+
+/** Local as well since step 4b, and no work of the engine: the browser itself prints the document, through its print dialog. */
+const PRINTED = ["html-to-pdf"];
+
+const LOCAL_NOW = [...ENGINE_NOW, ...PRINTED];
+
+/** What still uses the server of a development build: it moves with the last step of phase 4. */
+const STILL_SERVER = ["epub-to-pdf"];
 
 /** The kinds of element an editor places, and whether one has to see the page: to read its text, or to take something out of it. */
 const ELEMENT_KINDS: Array<[string, boolean]> = [
@@ -66,44 +83,45 @@ const ELEMENT_KINDS: Array<[string, boolean]> = [
 ];
 
 test("every tool says where it runs, and the answer comes from one place", () => {
-  assert.equal(ALL_TOOLS.length, 46);
+  assert.equal(ALL_TOOLS.length, 43);
   for (const tool of ALL_TOOLS) {
     assert.equal(tool.execution, LOCAL_TOOLS.has(tool.slug) ? "local" : "server", tool.slug);
-    assert.equal(tool.neverLocal, NEVER_LOCAL_TOOLS.has(tool.slug), tool.slug);
   }
   assert.deepEqual(registryProblems(), []);
 });
 
-test("PDF to Word, PDF to Excel and PDF to PDF/A never become local", () => {
-  assert.deepEqual([...NEVER_LOCAL_TOOLS].sort(), ["pdf-to-excel", "pdf-to-pdfa", "pdf-to-word"]);
-  for (const slug of NEVER_LOCAL_TOOLS) {
-    const tool = ALL_TOOLS.find((candidate) => candidate.slug === slug);
-    assert.ok(tool, `${slug} is still a tool of the development build`);
-    assert.equal(tool.execution, "server");
-    assert.equal(tool.neverLocal, true);
+test("PDF to Word, PDF to Excel and PDF to PDF/A left with step 4b and do not come back", () => {
+  assert.deepEqual([...REMOVED_TOOLS].sort(), ["pdf-to-excel", "pdf-to-pdfa", "pdf-to-word"]);
+  for (const slug of REMOVED_TOOLS) {
+    assert.equal(ALL_TOOLS.find((candidate) => candidate.slug === slug), undefined, `${slug} is a tool again`);
     assert.ok(!LOCAL_TOOLS.has(slug));
+    assert.ok(!(ENGINE_LOCAL_TOOLS as readonly string[]).includes(slug));
     assert.ok(!LOCAL_NOW.includes(slug));
+    // No other tool sends its visitor on to one of them.
+    for (const tool of ALL_TOOLS) {
+      assert.ok(!(tool.next ?? []).includes(slug), `${tool.slug} still points at ${slug}`);
+    }
   }
-  // The final local version has 43 tools.
-  assert.equal(ALL_TOOLS.filter((tool) => !tool.neverLocal).length, 43);
+  // Nothing of them is left in what a visitor reads on a tool's page.
+  for (const tool of ALL_TOOLS) {
+    const texts = [tool.title, tool.tagline, tool.description, tool.actionLabel, tool.doneTitle, ...tool.steps, ...(tool.notes ?? []), ...tool.faq.flatMap((entry) => [entry.question, entry.answer])].join(" ");
+    assert.ok(!/PDF to Word|PDF to Excel|PDF\/A/i.test(texts), tool.slug);
+  }
 });
 
-test("step 4a adds three tools to the 35 before it: 38 are local, the other 8 still use the server", () => {
-  assert.equal(LOCAL_NOW.length, 38);
-  assert.equal(new Set(LOCAL_NOW).size, 38);
+test("every one of the 43 tools is local or still uses the server, and the lists say which", () => {
+  assert.equal(new Set(LOCAL_NOW).size, LOCAL_NOW.length);
+  assert.equal(LOCAL_NOW.length + STILL_SERVER.length, 43);
   assert.deepEqual([...LOCAL_TOOLS].sort(), [...LOCAL_NOW].sort());
-  assert.equal(TOOLS.length, 46, "the tests run as a build with a server");
+  assert.equal(TOOLS.length, 43, "the tests run as a build with a server");
   assert.deepEqual(
     TOOLS.filter((tool) => tool.execution === "local").map((tool) => tool.slug).sort(),
     [...LOCAL_NOW].sort(),
   );
-  assert.equal(TOOLS.filter((tool) => tool.execution === "server").length, 8);
-  // What still uses the server: the five tools of the rest of phase 4 - two conversions that need
-  // a reader of their own or the browser's print dialog, pages as slides, a certificate, and a
-  // tool of its own for what Optimize PDF already does - and the three that never move.
+  // What still uses the server: the tools of the rest of phase 4.
   assert.deepEqual(
     TOOLS.filter((tool) => tool.execution === "server").map((tool) => tool.slug).sort(),
-    ["epub-to-pdf", "html-to-pdf", "linearize-pdf", "pdf-to-excel", "pdf-to-pdfa", "pdf-to-powerpoint", "pdf-to-word", "sign-pdf"],
+    [...STILL_SERVER].sort(),
   );
   // The three kinds of Office document are converted on the device, each by its own tool.
   assert.deepEqual([...ENGINE_OFFICE_TOOLS].sort(), [...STEP_4A].sort());
@@ -117,13 +135,89 @@ test("step 4a adds three tools to the 35 before it: 38 are local, the other 8 st
   assert.deepEqual([...EDITOR_TOOLS].sort(), [...EDITORS].sort());
 });
 
-test("the registry and the engine name the same local tools, and every one has a memory model", () => {
-  assert.deepEqual([...ENGINE_LOCAL_TOOLS].sort(), [...LOCAL_TOOLS].sort());
-  assert.deepEqual([...ENGINE_TOOLS].sort(), [...LOCAL_NOW, ...ENGINE_QUESTIONS].sort());
+test("the registry and the engine name the same local tools - but for the one the browser prints -, and every one has a memory model", () => {
+  assert.deepEqual([...PRINTED_TOOLS], PRINTED);
+  assert.deepEqual([...ENGINE_LOCAL_TOOLS, ...PRINTED_TOOLS].sort(), [...LOCAL_TOOLS].sort());
+  assert.deepEqual([...ENGINE_LOCAL_TOOLS].sort(), [...ENGINE_NOW].sort());
+  assert.deepEqual([...ENGINE_TOOLS].sort(), [...ENGINE_NOW, ...ENGINE_QUESTIONS].sort());
   for (const tool of ENGINE_TOOLS) {
     const model = MEMORY_MODELS[tool];
     assert.ok(model && model.perTotal + model.perLargest > 0 && model.fixedBytes > 0, `${tool} has no memory model`);
   }
+});
+
+test("Linearize PDF is the work of qpdf alone: a tool of the worker, counted like the fast web view of Optimize PDF", () => {
+  assert.deepEqual([...WORKER_TOOLS], ["linearize-pdf", "pdf-to-powerpoint"]);
+  // Three and a half times the largest file, and what qpdf itself takes: no module of the engine holds anything beside it.
+  assert.deepEqual(MEMORY_MODELS["linearize-pdf"], { perTotal: 0, perLargest: 3.5, fixedBytes: 24 * 1024 * 1024 });
+  const tool = ALL_TOOLS.find((candidate) => candidate.slug === "linearize-pdf");
+  assert.ok(tool && tool.execution === "local" && tool.batch && tool.maxFiles === 20);
+  // Nothing to choose: the file is arranged, and everything else about it stays.
+  assert.deepEqual(tool.fields, []);
+  assert.ok(tool.notes?.some((note) => /stays protected exactly as it was/.test(note)));
+  assert.ok(tool.notes?.some((note) => /Repair PDF/.test(note)));
+});
+
+test("Sign PDF signs on the device: a mark with the editor, a certificate with the module that signs", () => {
+  const tool = ALL_TOOLS.find((candidate) => candidate.slug === "sign-pdf");
+  assert.ok(tool && tool.execution === "local" && !tool.batch && tool.maxFiles === 1);
+  // What a job of the tool takes: the editor's elements, a certificate with its password, what the signature says of itself, and whether it certifies.
+  assert.deepEqual(tool.fields.map((field) => field.key), ["certificate", "certificatePassword", "signerName", "reason", "location", "lockDocument"]);
+  const certificate = tool.fields[0];
+  assert.ok(certificate.type === "asset" && certificate.assetKey === "certificate");
+  assert.deepEqual(certificate.kinds, ["certificate"]);
+  assert.match(certificate.help ?? "", /read on this device and go nowhere/);
+  // Whether a job brings a certificate is not among its options: the options alone never name the module that signs.
+  assert.equal(engineKindOf("sign-pdf", { certificatePassword: "x", lockDocument: true }), "core");
+  assert.ok(!(WORKER_TOOLS as readonly string[]).includes("sign-pdf") && !EDITOR_TOOLS.has("sign-pdf"));
+  // The page says what the tool does with the file, and what it does not do.
+  assert.ok(tool.notes?.some((note) => /added to your file as it is/.test(note) && /stays valid/.test(note)));
+  assert.ok(tool.notes?.some((note) => /time of this device/.test(note) && /time-stamping service is not added/.test(note)));
+  const answers = tool.faq.map((entry) => entry.answer).join(" ");
+  assert.match(answers, /RSA key of 2048 bits or more/);
+  assert.match(answers, /P-256 or P-384/);
+  assert.match(answers, /neither the file nor its password is sent anywhere/);
+  assert.ok(!/deleted|server|upload/i.test(answers), "nothing is uploaded, so nothing has to be deleted");
+  // One file: read and added to where it lies - twice the file -, or, with something placed on
+  // its pages, written anew and read once more - three times.
+  assert.deepEqual(MEMORY_MODELS["sign-pdf"], { perTotal: 0, perLargest: 3.25, fixedBytes: 24 * 1024 * 1024 });
+  const megabyte = 1024 * 1024;
+  assert.equal(estimatePeakBytes("sign-pdf", [64 * megabyte], {}), (64 * 2.25 + 24) * megabyte);
+  assert.equal(estimatePeakBytes("sign-pdf", [64 * megabyte], { elements: [] }), (64 * 2.25 + 24) * megabyte);
+  assert.equal(estimatePeakBytes("sign-pdf", [64 * megabyte], { elements: [{ type: "text", page: 1 }] }), (64 * 3.25 + 24) * megabyte);
+});
+
+test("PDF to PowerPoint makes slides that are pictures of the pages, and has nothing to choose", () => {
+  const tool = ALL_TOOLS.find((candidate) => candidate.slug === "pdf-to-powerpoint");
+  assert.ok(tool && tool.execution === "local" && tool.batch && tool.maxFiles === 5);
+  // The choice between text boxes and pictures is gone: text boxes made of a PDF are not the page.
+  assert.deepEqual(tool.fields, []);
+  assert.ok(!/editable/i.test(`${tool.tagline} ${tool.description}`));
+  assert.ok(tool.notes?.some((note) => /Every slide is a picture of its page/.test(note) && /cannot be changed/.test(note)));
+  // Drawn like the pages of PDF to PNG, at 200 dots per inch, and the pictures are kept until the presentation is written.
+  assert.deepEqual(MEMORY_MODELS["pdf-to-powerpoint"], MEMORY_MODELS["pdf-to-png"]);
+  assert.equal(pageBytes("pdf-to-powerpoint"), pageBytes("pdf-to-png", { dpi: 200 }));
+  assert.equal(pageBytes("pdf-to-powerpoint", { dpi: 72, quality: "screen" }), pageBytes("pdf-to-png", { dpi: 200 }), "whatever is asked");
+  assert.equal(resultBytes("pdf-to-powerpoint", {}, 0), 0);
+  assert.equal(resultBytes("pdf-to-powerpoint", {}, 10), 10 * resultBytes("pdf-to-powerpoint", {}, 1));
+  // A sheet of A4 at 200 dots per inch has 3.9 million pixels; a quarter of a byte for each is 1 MB a slide.
+  assert.ok(resultBytes("pdf-to-powerpoint", {}, 1) > 0.9e6 && resultBytes("pdf-to-powerpoint", {}, 1) < 1.1e6);
+  assert.ok(estimatePeakBytes("pdf-to-powerpoint", [10e6], {}, { pages: 100 }) > estimatePeakBytes("pdf-to-png", [10e6], { dpi: 200 }) + 90e6);
+});
+
+test("HTML to PDF is printed by the browser: no task of the engine, no web address, nothing fetched", () => {
+  const tool = ALL_TOOLS.find((candidate) => candidate.slug === "html-to-pdf");
+  assert.ok(tool && tool.execution === "local" && tool.workspace.type === "html");
+  assert.ok(PRINTED_TOOLS.has("html-to-pdf") && !(ENGINE_LOCAL_TOOLS as readonly string[]).includes("html-to-pdf"));
+  // What the print engine of a browser can be told: the paper, how it lies, its margins, and backgrounds.
+  assert.deepEqual(tool.fields.map((field) => field.key), ["pageSize", "orientation", "margin", "printBackground"]);
+  // "Screen width" and "one long page" left with the server's browser: a print dialog knows neither.
+  const size = tool.fields.find((field) => field.key === "pageSize");
+  assert.ok(size && size.type === "select" && !size.choices.some((choice) => choice.value === "single"));
+  assert.equal(tool.actionLabel, "Print to PDF");
+  const said = [tool.tagline, tool.description, ...tool.steps, ...(tool.notes ?? [])].join(" ");
+  assert.ok(!/web address or|Enter a web address|Convert a web address/i.test(said), "a web address is not offered any more");
+  assert.ok(/Save as PDF/.test(said) && /not fetched/.test(said) && /Scripts in the document are not run/.test(said));
 });
 
 test("only a job that has to see the pages fetches the module that draws them", () => {
@@ -230,16 +324,13 @@ test("trimming white margins automatically is local since step 3a", () => {
   assert.deepEqual(mode.choices.map((choice) => choice.value), ["box", "margins", "auto"]);
 });
 
-test("a static build refuses a tool that needs the server, and the three tools in any case", () => {
+test("a static build refuses a tool that needs the server", () => {
   assert.deepEqual(staticBuildProblems([]), []);
-  assert.deepEqual(staticBuildProblems([{ slug: "merge-pdf", execution: "local", neverLocal: false }]), []);
-  assert.deepEqual(staticBuildProblems([{ slug: "epub-to-pdf", execution: "server", neverLocal: false }]), ["epub-to-pdf still needs the server and must not be in a static build."]);
-  // Even if someone marked one of the three as local by mistake.
-  assert.deepEqual(staticBuildProblems([{ slug: "pdf-to-word", execution: "local", neverLocal: true }]), ["pdf-to-word never becomes local and must not be in a static build."]);
-  // What a static build is given - the local tools - is fine; all 46 would not be.
+  assert.deepEqual(staticBuildProblems([{ slug: "merge-pdf", execution: "local" }]), []);
+  assert.deepEqual(staticBuildProblems([{ slug: "epub-to-pdf", execution: "server" }]), ["epub-to-pdf still needs the server and must not be in a static build."]);
+  // What a static build is given - the local tools - is fine; all of them would not be while one still needs the server.
   assert.deepEqual(staticBuildProblems(ALL_TOOLS.filter((tool) => tool.execution === "local")), []);
-  assert.equal(staticBuildProblems(ALL_TOOLS).length, 8);
-  assert.equal(staticBuildProblems(ALL_TOOLS).filter((problem) => problem.includes("never becomes local")).length, 3);
+  assert.equal(staticBuildProblems(ALL_TOOLS).length, STILL_SERVER.length);
 });
 
 test("text recognition reads the languages of the build - English only - and the tool says so", () => {

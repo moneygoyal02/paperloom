@@ -24,7 +24,7 @@ import { Dropzone } from "./dropzone";
 import { EditorView } from "./editor-view";
 import { FilesView } from "./files-view";
 import { FormsView } from "./forms-view";
-import { HtmlSource } from "./html-source";
+import { HtmlSource, type PrintsDocument } from "./html-source";
 import { defaultValues, formProblem, OptionsForm, submittedValues, type AssetItems, type FieldValues } from "./options-form";
 import { PagesView } from "./pages-view";
 import { engineClient, interruptedTask, localLimits, officeLimitsText, roundedSize, useDeviceProfile } from "./local-engine";
@@ -118,6 +118,8 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
     }
   }, []);
   const job = useJob();
+  /** HTML to PDF: the view holds the document in a frame, and this is how its print dialog is opened. */
+  const printDocument = useRef<PrintsDocument | null>(null);
   const [dismissedPrompts, setDismissedPrompts] = useState<Set<string>>(new Set());
   const [preview, setPreview] = useState<{ localId: string; page: number; rotation: number } | null>(null);
   const [draggingOver, setDraggingOver] = useState(false);
@@ -340,8 +342,12 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
       setDismissedPrompts(new Set());
       return;
     }
-    const sendsFiles = !isHtml || (current.options.source as { type?: string } | undefined)?.type === "file";
-    const files = sendsFiles ? items.filter((item) => item.status === "ready" && (item.local || item.uploadId)) : [];
+    if (isHtml) {
+      // No task and no result: the browser prints the document itself, and writes the PDF where its dialog is told to.
+      printDocument.current?.();
+      return;
+    }
+    const files = items.filter((item) => item.status === "ready" && (item.local || item.uploadId));
     // The files that accompany the task: the one of the option form (a watermark) and those a
     // view placed itself (the pictures of the editor), each under the name the engine knows it by.
     const jobAssets = { ...(current.localAssets ?? {}), ...(assetField && assetItem?.status === "ready" && assets[assetField.key] ? { [assetField.assetKey]: assetItem } : {}) };
@@ -534,7 +540,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   } else if (workspace.type === "forms" && singleItem) {
     view = <FormsView key={singleItem.localId} item={singleItem} pdf={singleState} local={local} busy={busy} onPayload={setPayload} />;
   } else if (workspace.type === "html") {
-    view = <HtmlSource uploads={uploads} busy={busy} chromium={limits.capabilities.chromium} onPayload={setPayload} />;
+    view = <HtmlSource uploads={uploads} busy={busy} values={values} printRef={printDocument} onPayload={setPayload} />;
   } else {
     view = (
       <FilesView
@@ -645,6 +651,11 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
             <p className="mt-3 min-h-5 text-center text-sm text-slate-600" data-testid="action-hint">
               {problem ?? (lockedItems.length ? "A file still needs its password." : "")}
             </p>
+            {isHtml ? (
+              <p className="mt-1 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600 ring-1 ring-slate-200" data-testid="print-hint">
+                The button opens the print dialog of your browser. Choose <strong className="text-slate-900">Save as PDF</strong> as the printer there: the browser writes the PDF, and asks you where to save it.
+              </p>
+            ) : null}
             {meter ? (
               <div className="mt-3 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200" data-testid="device-meter" data-verdict={meter.verdict}>
                 <p className="text-xs leading-5 text-slate-600">

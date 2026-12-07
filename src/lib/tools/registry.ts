@@ -14,7 +14,7 @@ export const CATEGORIES: ToolCategory[] = [
   { id: "organize", title: "Organize PDF", description: "Merge, split and rearrange pages." },
   { id: "optimize", title: "Optimize PDF", description: "Make files smaller, flatter and faster." },
   { id: "to-pdf", title: "Convert to PDF", description: "Turn images, Office files and web pages into PDF." },
-  { id: "from-pdf", title: "Convert from PDF", description: "Export PDF pages to images, Office and text." },
+  { id: "from-pdf", title: "Convert from PDF", description: "Export PDF pages to images, slides, web pages and text." },
   { id: "edit", title: "Edit PDF", description: "Add text, images, drawings and annotations." },
   { id: "security", title: "PDF Security", description: "Protect, sign, redact and compare documents." },
 ];
@@ -763,8 +763,19 @@ const ENTRIES: ToolEntry[] = [
     actionLabel: "Linearize PDF",
     busyLabel: "Linearizing PDF",
     doneTitle: "Your PDF is ready for fast web view",
-    steps: ["Select the PDF files.", "Press Linearize PDF.", "Download the web-optimized file and publish it."],
-    faq: [{ question: "What does linearizing change?", answer: "Only the internal order of the data. Pages, text and images look exactly the same; the file simply starts to display sooner when served over the web." }],
+    steps: ["Select the PDF files.", "Press Linearize PDF. A helper of about 0.4 MB is fetched the first time; after that your browser has it.", "Download the web-optimized file and publish it."],
+    notes: [
+      "Nothing but the order of the data is changed. A password-protected file stays protected exactly as it was - with the same password and the same permissions - and its password is needed to work on it.",
+      "A file whose structure cannot be read as it is - a damaged file, mostly - is not linearized: Repair PDF writes a clean copy of it first, and that copy can be linearized.",
+    ],
+    faq: [
+      { question: "What does linearizing change?", answer: "Only the internal order of the data. Pages, text and images look exactly the same; the file simply starts to display sooner when served over the web." },
+      {
+        question: "Does it matter where I publish the file?",
+        answer: "Yes. Fast web view pays off when a reader fetches the file piece by piece from a web server that allows that, which most do. Opened from a disk, a linearized file behaves like any other.",
+      },
+      { question: "My file was signed. Is the signature still valid afterwards?", answer: "No. The file is written again in another order, and a digital signature covers the bytes as they were. Sign the file after linearizing it." },
+    ],
     next: ["compress-pdf"],
   },
 
@@ -889,6 +900,7 @@ const ENTRIES: ToolEntry[] = [
       "A sheet is printed the way the workbook sets it up: its paper and orientation, its print area, its scaling and page breaks, the rows it repeats. Sheets the workbook hides are not printed. To change how a sheet prints, change its page setup in Excel and save.",
       "Columns are as wide as Excel for Windows prints them. A row can be a few hundredths higher or lower than Excel prints it, so a long sheet can end a page a row or two earlier or later.",
       "What a workbook works out with a formula when it prints is not worked out here: a conditional format that depends on a formula is not always applied, and a print area that is calculated is taken as the whole sheet. Such a sheet can print cells that Excel leaves out.",
+      "A sheet that is set not to show zero values shows them here: a cell that holds 0 is printed as 0, where Excel leaves it empty. Text in a shape or a text box that is drawn on a sheet can be cut off where it is longer than its box.",
       "The values saved in the workbook are printed; no formula is calculated again. Numbers, dates and currencies are written the way Excel writes them with English (United States) settings, whatever the language of your device.",
       "A .csv file is a table of text: every field is printed as it is written - nothing is taken for a number or a date and written another way - on the paper you choose, turned or made smaller where the table is wide.",
       OFFICE_FONTS_NOTE,
@@ -940,31 +952,17 @@ const ENTRIES: ToolEntry[] = [
     title: "HTML to PDF",
     category: "to-pdf",
     icon: "Globe",
-    tagline: "Save a web page or HTML file as PDF.",
-    description: "Convert a web address, an HTML file or pasted HTML code to PDF with a real browser engine.",
+    tagline: "Save an HTML file or pasted HTML as PDF.",
+    description: "Print an HTML file or pasted HTML code to a PDF with your own browser: set the paper, the margins and the backgrounds, and save the result from the print dialog.",
     accepts: ["html"],
     minFiles: 0,
     maxFiles: 1,
     batch: false,
-    sizeClass: "office",
+    sizeClass: "standard",
     workspace: { type: "html" },
     fields: [
-      {
-        key: "viewportWidth",
-        type: "select",
-        label: "Screen width",
-        choices: [
-          { value: "1920", label: "Desktop HD (1920 px)" },
-          { value: "1440", label: "Desktop (1440 px)" },
-          { value: "1200", label: "Laptop (1200 px)" },
-          { value: "768", label: "Tablet (768 px)" },
-          { value: "390", label: "Phone (390 px)" },
-        ],
-        default: "1200",
-        numeric: true,
-      },
-      { key: "pageSize", type: "select", label: "Page size", choices: [...PAGE_SIZES, { value: "single", label: "One long page" }], default: "a4" },
-      { key: "orientation", type: "segmented", label: "Orientation", choices: PORTRAIT_LANDSCAPE, default: "portrait", showWhen: { field: "pageSize", is: ["a4", "letter", "a3", "a5", "legal"] } },
+      { key: "pageSize", type: "select", label: "Page size", choices: PAGE_SIZES, default: "a4" },
+      { key: "orientation", type: "segmented", label: "Orientation", choices: PORTRAIT_LANDSCAPE, default: "portrait" },
       {
         key: "margin",
         type: "segmented",
@@ -978,13 +976,33 @@ const ENTRIES: ToolEntry[] = [
       },
       { key: "printBackground", type: "toggle", label: "Print background colours and images", default: true },
     ],
-    actionLabel: "Convert to PDF",
-    busyLabel: "Converting HTML to PDF",
-    doneTitle: "Your page has been converted to PDF",
-    steps: ["Enter a web address, upload an HTML file or paste HTML code.", "Choose the screen width, page size and margins.", "Press Convert to PDF and download the result."],
+    actionLabel: "Print to PDF",
+    busyLabel: "Opening the print dialog",
+    doneTitle: "The print dialog was opened",
+    steps: ["Choose an HTML file or paste HTML code.", "Choose the page size, the margins and whether backgrounds are printed.", "Press Print to PDF, and choose “Save as PDF” in the print dialog of your browser."],
+    notes: [
+      "Your browser itself prints the document: the button opens its print dialog, where you choose “Save as PDF” as the printer and say where the file goes. This page never holds the PDF, so there is nothing to download here afterwards.",
+      "What is shown is what is written in the file. Pictures, style sheets and fonts that lie behind an address - on the web, or in a folder beside the file - are not fetched: nothing leaves this device, and nothing is asked of any server. A page saved as a single file, with its pictures and styles inside it, loses nothing.",
+      "Scripts in the document are not run, so what a script would have written into the page is missing. A web address cannot be converted: save the page as an HTML file first.",
+      "The document is printed the way it says a printout should look: where it has rules of its own for print, those apply.",
+    ],
     faq: [
-      { question: "Can it convert pages behind a login?", answer: "No. The page is loaded by the server without your cookies, so only publicly reachable pages can be converted. Save the page as HTML and upload it instead." },
-      { question: "Why is an address refused?", answer: "Addresses that point to private networks or to the server itself are blocked for security." },
+      {
+        question: "Why is there no web address to enter any more?",
+        answer: "A page of this application cannot read another site, and this application fetches nothing for you. Open the page in your browser and use its own “Print” and “Save as PDF” - or save the page as an HTML file and bring it here.",
+      },
+      {
+        question: "The date and an address are printed at the top and bottom of every page. How do I get rid of them?",
+        answer: "Those are the headers and footers of your browser. Switch them off in its print dialog: “Headers and footers” under “More settings” in Chrome and Edge, “Print headers and footers” in Firefox.",
+      },
+      {
+        question: "My pictures are missing.",
+        answer: "They are not part of the HTML file: the file only names where they are. Save the page as a single file (“Web page, single file” in Chrome and Edge), or use a version of the document with the pictures written into it.",
+      },
+      {
+        question: "Which page size wins when the document sets its own?",
+        answer: "The one chosen here. The rules of this tool are added after those of the document.",
+      },
     ],
     next: ["compress-pdf", "merge-pdf"],
   },
@@ -1120,139 +1138,43 @@ const ENTRIES: ToolEntry[] = [
     next: ["png-to-pdf"],
   },
   {
-    slug: "pdf-to-word",
-    title: "PDF to Word",
-    category: "from-pdf",
-    icon: "FileText",
-    tagline: "Convert PDF to an editable DOCX.",
-    description: "Turn a PDF into a Word document you can edit, keeping text, images and tables.",
-    accepts: ["pdf"],
-    minFiles: 1,
-    maxFiles: 5,
-    batch: true,
-    sizeClass: "office",
-    workspace: { type: "files" },
-    fields: [
-      {
-        key: "layout",
-        type: "segmented",
-        label: "Conversion style",
-        choices: [
-          { value: "exact", label: "Keep the layout", hint: "Looks like the PDF: columns, positions and tables are rebuilt." },
-          { value: "flow", label: "Flowing text", hint: "Simple paragraphs and headings that are easy to rewrite." },
-        ],
-        default: "exact",
-      },
-      ocrField,
-    ],
-    actionLabel: "Convert to Word",
-    busyLabel: "Converting PDF to Word",
-    doneTitle: "Your PDF has been converted to Word",
-    steps: ["Select the PDF.", "Choose whether to keep the layout or get flowing text.", "Press Convert to Word and download the DOCX file."],
-    faq: [{ question: "What about scanned PDFs?", answer: "A scan is a picture of text. Turn on OCR to recognise the text; without OCR the scanned pages are inserted as pictures and the result tells you so." }],
-    popular: true,
-    next: ["word-to-pdf"],
-  },
-  {
-    slug: "pdf-to-excel",
-    title: "PDF to Excel",
-    category: "from-pdf",
-    icon: "FileSpreadsheet",
-    tagline: "Pull tables from a PDF into XLSX.",
-    description: "Extract tables and column data from a PDF into an Excel workbook with real numbers.",
-    accepts: ["pdf"],
-    minFiles: 1,
-    maxFiles: 5,
-    batch: true,
-    sizeClass: "office",
-    workspace: { type: "files" },
-    fields: [
-      {
-        key: "layout",
-        type: "segmented",
-        label: "Sheets",
-        choices: [
-          { value: "multiple", label: "One sheet per page" },
-          { value: "single", label: "Everything on one sheet" },
-        ],
-        default: "multiple",
-      },
-      ocrField,
-    ],
-    actionLabel: "Convert to Excel",
-    busyLabel: "Converting PDF to Excel",
-    doneTitle: "Your PDF has been converted to Excel",
-    steps: ["Select the PDF.", "Choose one sheet per page or a single sheet.", "Press Convert to Excel and download the XLSX file."],
-    faq: [{ question: "Are numbers stored as numbers?", answer: "Yes. Values such as 1,250.00 or 12% become numeric cells with a matching number format, so you can calculate with them." }],
-    next: ["excel-to-pdf"],
-  },
-  {
     slug: "pdf-to-powerpoint",
     title: "PDF to PowerPoint",
     category: "from-pdf",
     icon: "Presentation",
-    tagline: "Turn pages into editable slides.",
-    description: "Convert each PDF page into a PowerPoint slide with editable text boxes.",
-    accepts: ["pdf"],
-    minFiles: 1,
-    maxFiles: 5,
-    batch: true,
-    sizeClass: "office",
-    workspace: { type: "files" },
-    fields: [
-      {
-        key: "mode",
-        type: "segmented",
-        label: "Slides",
-        choices: [
-          { value: "editable", label: "Editable text", hint: "Text becomes text boxes over the page graphics." },
-          { value: "image", label: "Page pictures", hint: "Each slide is an exact picture of the page." },
-        ],
-        default: "editable",
-      },
-    ],
-    actionLabel: "Convert to PowerPoint",
-    busyLabel: "Converting PDF to PowerPoint",
-    doneTitle: "Your PDF has been converted to PowerPoint",
-    steps: ["Select the PDF.", "Choose editable text or page pictures.", "Press Convert to PowerPoint and download the PPTX file."],
-    faq: [{ question: "What slide size is used?", answer: "The size of the first PDF page, so the slides keep the proportions of your document." }],
-    next: ["powerpoint-to-pdf"],
-  },
-  {
-    slug: "pdf-to-pdfa",
-    title: "PDF to PDF/A",
-    category: "from-pdf",
-    icon: "Archive",
-    tagline: "Convert for long-term archiving.",
-    description: "Convert a PDF to PDF/A, the ISO standard for long-term archiving, with embedded fonts and a colour profile.",
+    tagline: "Turn pages into slides.",
+    description: "Make a PowerPoint presentation of a PDF: one slide for every page, each showing the page exactly as it is.",
     accepts: ["pdf"],
     minFiles: 1,
     maxFiles: 5,
     batch: true,
     sizeClass: "standard",
     workspace: { type: "files" },
-    fields: [
+    fields: [],
+    actionLabel: "Convert to PowerPoint",
+    busyLabel: "Converting PDF to PowerPoint",
+    doneTitle: "Your PDF has been converted to PowerPoint",
+    steps: ["Select the PDF.", "Press Convert to PowerPoint.", "Download the presentation (.pptx), one for every PDF."],
+    notes: [
+      "Every slide is a picture of its page, drawn at 200 dots per inch: it looks exactly like the page - fonts, layout and all - and can be shown, moved, cropped and drawn over in PowerPoint. The text on it is part of the picture and cannot be changed there.",
+      "The slides have the size of the first page. A page of another size is fitted into the slide and centred.",
+    ],
+    faq: [
+      { question: "What slide size is used?", answer: "The size of the first PDF page, so the slides keep the proportions of your document." },
       {
-        key: "conformance",
-        type: "segmented",
-        label: "Conformance level",
-        choices: [
-          { value: "1b", label: "PDF/A-1b", hint: "Based on PDF 1.4. Widest acceptance; no transparency." },
-          { value: "2b", label: "PDF/A-2b", hint: "Based on PDF 1.7. Allows transparency and JPEG 2000." },
-          { value: "3b", label: "PDF/A-3b", hint: "Like 2b, and may carry attached files." },
-        ],
-        default: "2b",
+        question: "Can I edit the text of the slides?",
+        answer: "No. A PDF says where every letter stands, not which words form a paragraph or which font a program on your computer should use; text boxes made from it come out with other fonts and other line breaks than the page. This tool makes slides that look like the pages. To change words, put a text box of PowerPoint over them.",
+      },
+      {
+        question: "How large does the presentation get?",
+        answer: "A page of text takes about 50 kB, a page that is a photograph about 300 kB. Pages are stored without loss where that is small, and as JPEG pictures where they are photographs or noisy scans.",
+      },
+      {
+        question: "Is anything left out of the slides?",
+        answer: "If something on a page could not be drawn, the result says so. Known today: Chinese, Japanese or Korean text in a font that is not stored in the PDF itself is not drawn yet.",
       },
     ],
-    actionLabel: "Convert to PDF/A",
-    busyLabel: "Converting to PDF/A",
-    doneTitle: "Your PDF has been converted to PDF/A",
-    steps: ["Select the PDF.", "Choose the conformance level your archive requires.", "Press Convert to PDF/A and download the result."],
-    faq: [
-      { question: "Which level should I choose?", answer: "PDF/A-2b suits most archives. Choose PDF/A-1b only if the recipient requires it, and PDF/A-3b for e-invoices that carry attachments." },
-      { question: "Is the result validated?", answer: "The converter re-creates the document under PDF/A rules and refuses to deliver a file that does not declare conformance. For regulated archives, confirm the result with a validator such as veraPDF." },
-    ],
-    next: ["compress-pdf"],
+    next: ["powerpoint-to-pdf"],
   },
   {
     slug: "pdf-to-html",
@@ -1628,7 +1550,16 @@ const ENTRIES: ToolEntry[] = [
     sizeClass: "standard",
     workspace: { type: "editor", tools: ["select", "signature", "text", "date"] },
     fields: [
-      { key: "certificate", type: "asset", label: "Certificate (.p12 or .pfx)", help: "Optional. Adds a digital signature that reveals any later change.", assetKey: "certificate", kinds: ["certificate"], buttonLabel: "Choose certificate", group: "Digital signature" },
+      {
+        key: "certificate",
+        type: "asset",
+        label: "Certificate (.p12 or .pfx)",
+        help: "Optional. Adds a digital signature that reveals any later change. The file, its password and its key are read on this device and go nowhere.",
+        assetKey: "certificate",
+        kinds: ["certificate"],
+        buttonLabel: "Choose certificate",
+        group: "Digital signature",
+      },
       { key: "certificatePassword", type: "password", label: "Certificate password", group: "Digital signature", showWhen: { field: "certificate", filled: true } },
       { key: "signerName", type: "text", label: "Signer name", default: "", maxLength: 120, placeholder: "Optional", group: "Digital signature", showWhen: { field: "certificate", filled: true } },
       { key: "reason", type: "text", label: "Reason", default: "", maxLength: 200, placeholder: "e.g. Approval", group: "Digital signature", showWhen: { field: "certificate", filled: true } },
@@ -1639,9 +1570,32 @@ const ENTRIES: ToolEntry[] = [
     busyLabel: "Signing PDF",
     doneTitle: "Your PDF has been signed",
     steps: ["Select the PDF.", "Create your signature and place it. Add a certificate if you need a digital signature.", "Press Sign PDF and download the signed document."],
+    notes: [
+      "With a certificate and nothing placed on the pages, the signature is added to your file as it is: nothing else in it changes, and a signature it already carries stays valid. If you also place something on the pages, the file is written anew with it and then signed.",
+      "A digital signature carries the time of this device. A time stamp from a time-stamping service is not added: that would be a request to another computer, and this tool makes none.",
+    ],
     faq: [
       { question: "What is the difference between the two kinds of signature?", answer: "A visible signature is a picture of your signature on the page. A digital signature is cryptographic: it identifies the certificate holder and shows whether the file was changed afterwards." },
-      { question: "Where do I get a certificate?", answer: "From a certificate authority or your organisation's IT department, as a .p12 or .pfx file with a password. The certificate is used for this task only and then deleted." },
+      {
+        question: "Where do I get a certificate?",
+        answer: "From a certificate authority or your organisation's IT department, as a .p12 or .pfx file with a password. It is read on this device, used for this one task and not kept; neither the file nor its password is sent anywhere.",
+      },
+      {
+        question: "Which certificates can be used?",
+        answer: "PKCS#12 files (.p12 or .pfx) with an RSA key of 2048 bits or more, or an elliptic-curve key on P-256 or P-384 - protected the current way (AES) or the older ways (Triple DES, RC2). The certificates of the issuers that the file brings are put into the signature with yours.",
+      },
+      {
+        question: "Why does my PDF reader say that the signer could not be verified?",
+        answer: "A reader trusts a signature when its certificate leads to an issuer the reader knows. With a certificate you made yourself, or one from an issuer the reader does not know, the signature is shown as intact and its signer as not verified, until that certificate is trusted in the reader. The reader decides that, not this tool.",
+      },
+      {
+        question: "Can I sign a file that is signed already?",
+        answer: "Yes - with a certificate, and without placing anything on the pages. Your signature is then added after the earlier one, which stays valid. A file whose signer certified it with “no changes allowed” cannot take another signature.",
+      },
+      {
+        question: "What does “Certify” do?",
+        answer: "It makes yours the signature that certifies the document and allows no change after it: a reader reports every later change, another signature included. Only the first signature of a document can certify it.",
+      },
     ],
     next: ["protect-pdf"],
   },
@@ -1783,9 +1737,11 @@ const ENTRIES: ToolEntry[] = [
  * the 19 tools of phase 3 (docs/12-phase-3-plan.md): those that draw pages and read their
  * text, those that put something on pages - the editor, the form filler and Flatten PDF - and
  * those of its last step: TXT to PDF, PDF to HTML, Compress PDF, Optimize PDF, Compare PDF and
- * Redact PDF - and the three of step 4a (docs/17-phase-4-plan.md) that convert Office
- * documents with a module of their own: Word to PDF, Excel to PDF and PowerPoint to PDF.
- * 38 of the 46 tools.
+ * Redact PDF -, the three of step 4a (docs/17-phase-4-plan.md) that convert Office
+ * documents with a module of their own: Word to PDF, Excel to PDF and PowerPoint to PDF - and
+ * the tools of step 4b, which are built around what was there: Linearize PDF, PDF to
+ * PowerPoint, Sign PDF and HTML to PDF. The last one is no work of the engine at all
+ * (`PRINTED_TOOLS`).
  */
 export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([
   "merge-pdf",
@@ -1826,51 +1782,66 @@ export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([
   "word-to-pdf",
   "excel-to-pdf",
   "powerpoint-to-pdf",
+  "linearize-pdf",
+  "pdf-to-powerpoint",
+  "sign-pdf",
+  "html-to-pdf",
 ]);
 
 /**
- * These never become local: their quality is not good enough for version 1 of the local
- * application. They keep the server path in development builds until phase 4 and then leave the
- * interface. No static build may contain them (docs/09-phase-2-plan.md, section 3.3).
+ * The local tools whose PDF the browser itself writes: the document is shown in a frame without
+ * rights and printed through the browser's own print dialog (src/lib/html-print.ts). No task of
+ * the engine is started for them and no result is handed back: the engine does not know them.
  */
-export const NEVER_LOCAL_TOOLS: ReadonlySet<string> = new Set(["pdf-to-word", "pdf-to-excel", "pdf-to-pdfa"]);
+export const PRINTED_TOOLS: ReadonlySet<string> = new Set<string>(["html-to-pdf"]);
+
+/**
+ * The tools that left with step 4b of phase 4: PDF to Word, PDF to Excel and PDF to PDF/A. What
+ * they made was not good enough for version 1 of the local application
+ * (docs/08-local-processing-plan.md, section 6), so they never became local; they kept the
+ * server path of development builds until the other tools had moved, and are gone from the
+ * registry, the pages and the server since. Their addresses answer "not found". The list is
+ * kept so that a test can hold that none of them comes back by accident.
+ */
+export const REMOVED_TOOLS: readonly string[] = ["pdf-to-word", "pdf-to-excel", "pdf-to-pdfa"];
 
 /** Every tool, whatever the build. */
 export const ALL_TOOLS: ToolDefinition[] = ENTRIES.map((entry) => ({
   ...entry,
   execution: LOCAL_TOOLS.has(entry.slug) ? "local" : "server",
-  neverLocal: NEVER_LOCAL_TOOLS.has(entry.slug),
 }));
 
 /**
  * What is wrong with a list of tools meant for a static build; empty when nothing is. A static
- * build has no server, so a tool that needs one must not be in it - and the three tools above
- * must not be in it under any circumstances.
+ * build has no server, so a tool that needs one must not be in it.
  */
-export function staticBuildProblems(tools: ReadonlyArray<Pick<ToolDefinition, "slug" | "execution" | "neverLocal">>): string[] {
+export function staticBuildProblems(tools: ReadonlyArray<Pick<ToolDefinition, "slug" | "execution">>): string[] {
   const problems: string[] = [];
   for (const tool of tools) {
-    if (tool.neverLocal) {
-      problems.push(`${tool.slug} never becomes local and must not be in a static build.`);
-    } else if (tool.execution !== "local") {
+    if (tool.execution !== "local") {
       problems.push(`${tool.slug} still needs the server and must not be in a static build.`);
     }
   }
   return problems;
 }
 
-/** What is wrong with the two lists above themselves; empty when nothing is. */
+/** What is wrong with the lists above themselves; empty when nothing is. */
 export function registryProblems(): string[] {
   const slugs = new Set(ENTRIES.map((entry) => entry.slug));
   const problems: string[] = [];
-  for (const slug of [...LOCAL_TOOLS, ...NEVER_LOCAL_TOOLS]) {
+  for (const slug of LOCAL_TOOLS) {
     if (!slugs.has(slug)) {
       problems.push(`${slug} is listed as a place to run but is not a tool.`);
     }
   }
-  for (const slug of LOCAL_TOOLS) {
-    if (NEVER_LOCAL_TOOLS.has(slug)) {
-      problems.push(`${slug} is listed both as local and as never local.`);
+  for (const slug of PRINTED_TOOLS) {
+    if (!LOCAL_TOOLS.has(slug)) {
+      problems.push(`${slug} is printed by the browser and is not listed as local.`);
+    }
+  }
+  for (const slug of REMOVED_TOOLS) {
+    if (slugs.has(slug)) {
+      problems.push(`${slug} was removed and is a tool again.`);
     }
   }
   return problems;
@@ -1880,7 +1851,7 @@ export function registryProblems(): string[] {
  * The tools of this build: all of them where there is a server, only the local ones in a static
  * build. Pages, menus, counts and searches all read this list.
  */
-export const TOOLS: ToolDefinition[] = STATIC_BUILD ? ALL_TOOLS.filter((tool) => tool.execution === "local" && !tool.neverLocal) : ALL_TOOLS;
+export const TOOLS: ToolDefinition[] = STATIC_BUILD ? ALL_TOOLS.filter((tool) => tool.execution === "local") : ALL_TOOLS;
 
 /** The categories that have a tool in this build. A static build holds the local tools only, so some are empty there. */
 export const ACTIVE_CATEGORIES: ToolCategory[] = CATEGORIES.filter((category) => TOOLS.some((tool) => tool.category === category.id));

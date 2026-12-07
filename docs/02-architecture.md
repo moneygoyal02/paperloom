@@ -9,8 +9,11 @@ The workspace was empty (no existing repository or framework), so the recommende
 > and no longer use the server, since the first step of phase 3 nineteen, since its second step
 > twenty-nine, and since its third thirty-five; that path is described in section 9. Since the
 > first step of phase 4 three more - Word, Excel and PowerPoint to PDF - are converted in the
-> browser by a module of other authors (section 9.10): thirty-eight. The other 8 tools use the
-> design of sections 1 to 8 unchanged.
+> browser by a module of other authors (section 9.10): thirty-eight. Its second step moved
+> Linearize PDF, PDF to PowerPoint, HTML to PDF and Sign PDF and took PDF to Word, PDF to Excel
+> and PDF to PDF/A out of the application (section 9.11): forty-two of forty-three. One tool,
+> EPUB to PDF, uses the design of sections 1 to 8 unchanged; for the others the server path is
+> kept only as the yardstick of the tests.
 
 ## 1. Overview
 
@@ -100,7 +103,7 @@ tests/ui/                browser smoke tests (puppeteer-core) and the walk throu
 - **Tool registry** (`src/lib/tools`) - one declarative entry per tool: copy, category, accepted
   types, file-count rules, workspace type, option fields, engine id. Pages, navigation, option
   forms and server-side validation are all generated from it.
-- **Workspaces** - four interaction models cover all 46 tools: file list, page grid
+- **Workspaces** - four interaction models cover all 43 tools: file list, page grid
   (select / reorder / rotate / delete), visual editor (overlay elements on rendered pages) and
   specialised panels (forms, compare, HTML source).
 - **Upload manager**, **PDF preview**, **options form**, **job runner hook**, **result panel** -
@@ -166,9 +169,10 @@ The tests behind each item are listed in `docs/05-testing.md`.
 
 ## 9. The local engine (phases 2 and 3 of the local-processing plan)
 
-Thirty-eight of the 46 tools no longer use anything of sections 1 to 7: they run in the
-visitor's browser - thirty-five on the engine this section describes, and Word, Excel and
-PowerPoint to PDF on a converter of other authors that is fetched for them (section 9.10).
+Forty-two of the 43 tools no longer use anything of sections 1 to 7: they run in the
+visitor's browser - thirty-eight on the engine this section describes, with qpdf for one of
+them, Word, Excel and PowerPoint to PDF on a converter of other authors that is fetched for them
+(section 9.10), and HTML to PDF on the print of the browser itself (section 9.11).
 This section describes that path as it is built. The plans behind it are
 `docs/09-phase-2-plan.md` and `docs/12-phase-3-plan.md`; what was measured is in
 `docs/10-phase-2-verification.md` (the foundation, step 2a), `docs/11-phase-2b-verification.md`
@@ -293,7 +297,7 @@ next to them (`public/engine/FONT-LICENSES.txt`).
 
 ### 9.4 The page side
 
-- `src/lib/tools/registry.ts` gives every tool the field `execution`. Thirty-eight tools are
+- `src/lib/tools/registry.ts` gives every tool the field `execution`. Forty-two tools are
   `local`, and no choice of any of them needs the server: the mark for such a choice
   (`needsServer`) went with step 3c, when the recognition of scanned text and the eraser of
   Edit PDF became local.
@@ -325,8 +329,8 @@ next to them (`public/engine/FONT-LICENSES.txt`).
 
 | Build | Command | Contains |
 | --- | --- | --- |
-| Development and server | `npm run dev`, `npm run build` | All 46 tools: 38 on the device, 8 through the server, each marked on its page |
-| Static | `npm run build:static` | The 38 local tools only, as files for any static host. `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a server tool, a server text, an address of another origin or an engine file outside the manifest is in it |
+| Development and server | `npm run dev`, `npm run build` | All 43 tools: 42 on the device, 1 through the server, each marked on its page |
+| Static | `npm run build:static` | The 42 local tools only, as files for any static host. `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a server tool, a server text, an address of another origin or an engine file outside the manifest is in it |
 
 The engine modules are committed under names that carry their checksums, with a manifest
 (`public/engine/manifest.json`), so installing and building need no Rust toolchain.
@@ -542,3 +546,34 @@ scripts/
 - **Memory has two guards**: the estimate from what a document holds (`limits.ts`), asked before the task starts, and the module's own count, which ends a conversion that takes more than the task was given. A worker whose module has grown is let go by the rule that holds for every worker.
 - **What the converter cannot do is said, not hidden.** Its remarks are put into the words of the application; a slide it had to leave out ends the task; a Word document that places shapes or text boxes on its pages is told so before and after (`placed`).
 - **The corrections are not a fork.** A crate is taken as it was published - its archive has to hash to what `patches.json` records - and every correction replaces a text that must stand in a file exactly once. A new version of a crate does not get an old correction silently: the build fails where one no longer fits.
+
+### 9.11 The tools around what exists (phase 4, step 4b)
+
+Four tools moved to the device, and each does its work somewhere else. The plan is `docs/17-phase-4-plan.md`, section 6; what was built, and where it departs from the plan, is `docs/19-phase-4b-verification.md`.
+
+```
+src/engine/
+  web-view.ts                 Linearize PDF: the file as it came through qpdf, and what the result
+                              says of itself - no module of the engine
+  slides.ts                   PDF to PowerPoint: pages drawn by the module that draws, put into a
+                              presentation by the worker (zip.ts, buildPackage)
+  sign.ts                     Sign PDF without a certificate is a job of the editor; what the page
+                              asks of a file before it signs
+src/lib/html-print.ts         HTML to PDF: the document for the frame - what is taken out of it,
+                              the policy it begins with, the rules for the paper
+src/components/tool/html-source.tsx   the frame, and the button that asks the browser to print it
+local-engine/crates/sign/     the digital signature
+  der.rs                      the notation certificates and signatures are written in, read and written
+  protection.rs, pkcs12.rs    a certificate file: the ways it is protected, and what it holds
+  x509.rs, keys.rs            a certificate; RSA and the curves P-256 and P-384
+  cms.rs                      the signed message a PDF reader expects
+  field.rs, update.rs         the field of a signature, and the addition to a file that holds it
+  untouched.rs                a file as it came, where the engine read it through a changed copy
+local-engine/crates/wasm-sign/   the module `sign`: the core, the tools that put something on
+                              pages, and the signing
+```
+
+- **Four modules run tasks now, and a task still fetches at most one.** A task that brings a certificate fetches `sign` (0.46 MB) instead of the module of the editor; it holds that module, because a signature may come with a mark on a page. A task of Sign PDF without a certificate is a task of the editor and fetches what Add signatures fetches. Linearize PDF fetches qpdf and nothing of the engine; HTML to PDF fetches nothing at all.
+- **A signature is an addition to a file, not a new file.** `update.rs` writes what a signature needs - its field, the entry of the form, the page that lists it - behind the bytes that are there, in the manner the file itself uses for its table of objects, and encrypts its strings as the file encrypts its own. So a signature that was there stays valid, and the result of a certificate alone begins with the file that came. Only where something is placed on the pages, or a file had to be repaired, is the file written anew first.
+- **HTML to PDF has no task.** The browser prints a frame; the page makes the document for it and never holds a PDF. What keeps the document to itself is described where it is made (`src/lib/html-print.ts`): what is taken out, the policy the document begins with, and the frame without rights. For the styles written into a document to be allowed inside a frame at all, the response header allows them and every other page forbids them for itself (`FOR_A_FRAMED_DOCUMENT`, `scripts/harden-static.ts`).
+- **The registry knows three more kinds of tool** (`src/lib/tools/registry.ts`): `PRINTED_TOOLS`, whose result the browser writes; `WORKER_TOOLS` (`src/engine/protocol.ts`), whose files the worker makes itself and for which the reference has no native program to agree with; and `REMOVED_TOOLS`, which have no page, and which a static build is checked not to hold.

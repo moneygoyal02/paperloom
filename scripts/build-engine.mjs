@@ -77,6 +77,13 @@ const MODULES = [
   // fetched by the first such job and by nothing else: the build of the pages checks that
   // (scripts/harden-static.ts), and the plan gives it 1.6 MB.
   { name: "render", crate: "paperloom-wasm-render", artifact: "paperloom_wasm_render.wasm", profile: "wasm-render", target: 1_600_000, limit: 1_760_000 },
+  // The digital signature of Sign PDF (docs/17-phase-4-plan.md, section 6.4): the certificate
+  // with its key is read, and the signature made - RSA, or ECDSA on two curves. The module
+  // holds the tools that put something on pages and the core as well, so a task that brings a
+  // certificate fetches it instead of them, never besides them; no other task fetches it. Its
+  // target is what it measured when it was built first, rounded up
+  // (docs/19-phase-4b-verification.md).
+  { name: "sign", crate: "paperloom-wasm-sign", artifact: "paperloom_wasm_sign.wasm", profile: "wasm-sign", target: 460_000, limit: 506_000 },
 ];
 
 /**

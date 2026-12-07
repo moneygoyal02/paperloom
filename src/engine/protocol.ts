@@ -7,8 +7,10 @@
 
 /**
  * The tools that run on the visitor's device: the 16 of phase 2 (docs/09-phase-2-plan.md,
- * section 3.1), the 19 of phase 3 (docs/12-phase-3-plan.md) and the three of step 4a that
- * convert Office documents (docs/17-phase-4-plan.md).
+ * section 3.1), the 19 of phase 3 (docs/12-phase-3-plan.md), the three of step 4a that
+ * convert Office documents and the tools of step 4b, which are built around what was there
+ * (docs/17-phase-4-plan.md). HTML to PDF is local as well and is not in this list: the
+ * visitor's browser prints the page itself, and no worker has any part in it.
  */
 export const LOCAL_TOOLS = [
   "merge-pdf",
@@ -49,6 +51,9 @@ export const LOCAL_TOOLS = [
   "word-to-pdf",
   "excel-to-pdf",
   "powerpoint-to-pdf",
+  "linearize-pdf",
+  "pdf-to-powerpoint",
+  "sign-pdf",
 ] as const;
 
 export type LocalTool = (typeof LOCAL_TOOLS)[number];
@@ -67,8 +72,24 @@ export function isOfficeTool(tool: string): tool is OfficeTool {
 }
 
 /**
- * The module that runs a job. There are three, and each of the two larger ones holds the core as
- * well, so a job fetches exactly one of them:
+ * The tools whose files the worker makes itself, out of what a helper from other authors or a
+ * module of the engine gives it. Linearize PDF hands every file to qpdf as it came (web-view.ts)
+ * and fetches no module of the engine at all. PDF to PowerPoint asks the module that draws
+ * pages for their pictures - jobs of PDF to PNG and PDF to JPG, for which `engineKindOf` is
+ * asked - and puts them into a presentation (slides.ts). `engineKindOf` is never asked about
+ * these tools themselves.
+ */
+export const WORKER_TOOLS = ["linearize-pdf", "pdf-to-powerpoint"] as const;
+
+export type WorkerTool = (typeof WORKER_TOOLS)[number];
+
+export function isWorkerTool(tool: string): tool is WorkerTool {
+  return (WORKER_TOOLS as readonly string[]).includes(tool);
+}
+
+/**
+ * The module that runs a job. There are four, and each of the three larger ones holds the core
+ * as well, so a job fetches exactly one of them:
  *
  * - `core`: every tool that only rearranges, marks or protects a PDF.
  * - `edit`: the tools that put something on pages - the editor, the form filler, Flatten PDF.
@@ -77,8 +98,12 @@ export function isOfficeTool(tool: string): tool is OfficeTool {
  *   take something out of it. That module is several times the size of the others. It holds
  *   the tools of `edit` too, for those of their jobs that have to see the pages (`needsPages`);
  *   every other job of theirs never fetches it.
+ * - `sign`: a job of Sign PDF that brings a certificate. The module reads the certificate with
+ *   its key and makes the digital signature; it holds the tools of `edit` too, for a mark that
+ *   comes with the certificate. `engineKindOf` never names it: whether a job brings a
+ *   certificate is not among its options but among its files (sign.ts).
  */
-export type EngineKind = "core" | "edit" | "render";
+export type EngineKind = "core" | "edit" | "render" | "sign";
 
 const RENDER_TOOLS: ReadonlySet<string> = new Set(["pdf-to-jpg", "pdf-to-png", "pdf-to-txt", "pdf-to-html", "compress-pdf", "optimize-pdf", "compare-pdf", "redact-pdf", "find-text"]);
 
@@ -164,10 +189,10 @@ export function isEngineQuestion(tool: string): tool is EngineQuestion {
 }
 
 /**
- * The modules of the engine. A job needs `core`, `edit` or `render` (see `engineKindOf`); the
- * others are fetched by the job that needs them.
+ * The modules of the engine. A job needs `core`, `edit`, `render` or `sign` (see `EngineKind`);
+ * the others are fetched by the job that needs them.
  */
-export type EngineModule = "core" | "edit" | "render" | "images" | "fonts" | "brotli" | "saslprep";
+export type EngineModule = "core" | "edit" | "render" | "sign" | "images" | "fonts" | "brotli" | "saslprep";
 
 /**
  * The helpers from other authors, which are no part of the engine: `ocr` (Tesseract) reads the
@@ -191,9 +216,9 @@ export interface JobFile {
   password?: string;
 }
 
-/** A file that is used, not worked on: the picture of a watermark, or one that is placed on a page. */
+/** A file that is used, not worked on: the picture of a watermark, one that is placed on a page, or the certificate of a signer. */
 export interface JobAsset {
-  /** What it is used as: "watermark", or the name by which elements name the picture. */
+  /** What it is used as: "watermark", "certificate", or the name by which elements name the picture. */
   key: string;
   blob: Blob;
   name: string;

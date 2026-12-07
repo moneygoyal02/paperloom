@@ -229,6 +229,25 @@ const ONE_FILE_REDACTED: MemoryModel = { perTotal: 0, perLargest: 3.6, fixedByte
 const ARRANGED_FOR_WEB = { perLargest: 3.5, fixedBytes: 24 * MB };
 
 /**
+ * Sign PDF with the module that signs (docs/19-phase-4b-verification.md, "Sign PDF"; measured
+ * with `tests/engine/measure-job.ts`, each job in an engine of its own).
+ *
+ * - A certificate alone: the file is read, and the signature is added to it where it lies - it
+ *   is given the room for that from the start (`SIGNATURE_ROOM` in jobs.ts), and the document is
+ *   let go before. A file of 64 MB took 130 MB, a scan of 11 MB 25 MB: twice the file, as for a
+ *   tool that changes one file.
+ * - A mark with the certificate: the file is written anew with the mark, read once more as it
+ *   was written, and then signed. The same 64 MB took 198 MB: three times the file.
+ *
+ * The fixed part is the module's own memory and what the arithmetic of a signature takes. A
+ * mark without a certificate is a job of the editor, which takes twice the file; it is counted
+ * like the mark with a certificate, because whether a certificate comes with a task is not
+ * among its options.
+ */
+const SIGNED_AS_IT_CAME: MemoryModel = { perTotal: 0, perLargest: 2.25, fixedBytes: 24 * MB };
+const SIGNED_AFTER_A_MARK: MemoryModel = { perTotal: 0, perLargest: 3.25, fixedBytes: 24 * MB };
+
+/**
  * Recognising the text of a scanned page: the page is drawn at 300 dots per inch - at most 12
  * million pixels, four bytes each - and Tesseract takes its picture over. Tesseract with what it
  * has learned about English held 28 MB, 90 MB after a sheet of A4 and 115 MB after the largest
@@ -377,6 +396,11 @@ export const MEMORY_MODELS: Record<EngineTool, MemoryModel> = {
   "word-to-pdf": OFFICE_DOCUMENT,
   "excel-to-pdf": OFFICE_DOCUMENT,
   "powerpoint-to-pdf": OFFICE_DOCUMENT,
+  // qpdf alone, on the file as it came: no module of the engine holds anything beside it.
+  "linearize-pdf": { perTotal: 0, perLargest: ARRANGED_FOR_WEB.perLargest, fixedBytes: ARRANGED_FOR_WEB.fixedBytes },
+  // The pages are drawn like those of PDF to PNG; their pictures are kept until the presentation is written (`resultBytes`).
+  "pdf-to-powerpoint": ONE_FILE_LOOKED_AT,
+  "sign-pdf": SIGNED_AFTER_A_MARK,
   "find-text": ONE_FILE_LOOKED_AT,
   // The file is read whole, and its parts are unpacked a piece at a time.
   "describe-document": { perTotal: 0, perLargest: 1.25, fixedBytes: 4 * MB },
@@ -395,7 +419,8 @@ function erases(tool: EngineTool, options: Record<string, unknown>): boolean {
  * The model of a job. Some tools have two: cropping looks at the pages only when asked to find
  * the margins itself, Flatten PDF draws them only when asked to turn them into pictures, an
  * editor takes content out of a page only with its eraser, a web page costs most with the
- * pictures in it, and Optimize PDF calls qpdf only for fast web view.
+ * pictures in it, Optimize PDF calls qpdf only for fast web view, and Sign PDF writes a file
+ * anew only when something is placed on its pages.
  */
 export function memoryModel(tool: EngineTool, options: Record<string, unknown> = {}): MemoryModel {
   if (tool === "crop-pdf" && options.mode === "auto") {
@@ -409,6 +434,9 @@ export function memoryModel(tool: EngineTool, options: Record<string, unknown> =
   }
   if (tool === "pdf-to-html" && options.images !== undefined && !isSwitchedOn(options.images)) {
     return ONE_FILE_LOOKED_AT;
+  }
+  if (tool === "sign-pdf" && !(Array.isArray(options.elements) && options.elements.length > 0)) {
+    return SIGNED_AS_IT_CAME;
   }
   if (tool === "optimize-pdf" && isSwitchedOn(options.linearize)) {
     const model = MEMORY_MODELS[tool];
@@ -538,13 +566,20 @@ const COMMON_PAGE = { width: 612, height: 842 };
  * that is a photograph is half the size of its pixels, and it is held next to them until the
  * worker has taken it. Pages that are flattened to pictures become JPEG files.
  */
-const PAGE_FACTOR: Record<string, number> = { "pdf-to-jpg": 1.15, "pdf-to-png": 1.75, "flatten-pdf": 1.15 };
+const PAGE_FACTOR: Record<string, number> = { "pdf-to-jpg": 1.15, "pdf-to-png": 1.75, "flatten-pdf": 1.15, "pdf-to-powerpoint": 1.75 };
+
+/** The dots per inch at which PDF to PowerPoint draws its pages (`SLIDE_DPI` in slides.ts). */
+const SLIDE_RESOLUTION = 200;
+
+/** The pixels of the page the estimate assumes, drawn at so many dots per inch. */
+function commonPagePixels(dpi: number): number {
+  return Math.min(Math.ceil((COMMON_PAGE.width * dpi) / 72) * Math.ceil((COMMON_PAGE.height * dpi) / 72), MOST_PIXELS);
+}
 
 /** The pixels of a page that Flatten PDF turns into a picture: at the resolution that was asked for, 200 dots per inch unless said otherwise. */
 function flattenedPixels(options: Record<string, unknown>): number {
   const wanted = Number(options.dpi);
-  const resolution = Number.isFinite(wanted) && wanted > 0 ? Math.min(600, Math.max(72, wanted)) : 200;
-  return Math.min(Math.ceil((COMMON_PAGE.width * resolution) / 72) * Math.ceil((COMMON_PAGE.height * resolution) / 72), MOST_PIXELS);
+  return commonPagePixels(Number.isFinite(wanted) && wanted > 0 ? Math.min(600, Math.max(72, wanted)) : 200);
 }
 
 /**
@@ -567,6 +602,10 @@ export function pageBytes(tool: EngineTool, options: Record<string, unknown> = {
     }
     return Math.ceil(flattenedPixels(options) * 4 * PAGE_FACTOR[tool]) + PICTURE_BYTES;
   }
+  if (tool === "pdf-to-powerpoint") {
+    // Every page is drawn as a PNG file first, at one resolution: there is nothing to choose.
+    return Math.ceil(commonPagePixels(SLIDE_RESOLUTION) * 4 * PAGE_FACTOR[tool]) + PICTURE_BYTES;
+  }
   if (tool !== "pdf-to-jpg" && tool !== "pdf-to-png") {
     return 0;
   }
@@ -577,8 +616,7 @@ export function pageBytes(tool: EngineTool, options: Record<string, unknown> = {
   }
   const asked = Number(options.dpi);
   const dpi = Number.isFinite(asked) && asked > 0 ? Math.min(600, Math.max(36, asked)) : (RESOLUTIONS[String(options.quality ?? "normal")] ?? RESOLUTIONS.normal);
-  const pixels = Math.min(Math.ceil((COMMON_PAGE.width * dpi) / 72) * Math.ceil((COMMON_PAGE.height * dpi) / 72), MOST_PIXELS);
-  return Math.ceil(pixels * 4 * PAGE_FACTOR[tool]) + PICTURE_BYTES;
+  return Math.ceil(commonPagePixels(dpi) * 4 * PAGE_FACTOR[tool]) + PICTURE_BYTES;
 }
 
 /**
@@ -594,6 +632,12 @@ const RESULT_BYTES_PER_PIXEL = 0.25;
  * of pages nothing can be said, and the engine's own limit ends such a job.
  */
 export function resultBytes(tool: EngineTool, options: Record<string, unknown> = {}, pages = 0): number {
+  if (tool === "pdf-to-powerpoint" && pages > 0) {
+    // The pictures of the slides are held until the presentation is written. A page stays a PNG
+    // file up to 0.2 bytes a pixel and becomes a JPEG file above that (slides.ts), so no picture
+    // takes more than a page as a JPEG picture is counted here.
+    return Math.ceil(pages * commonPagePixels(SLIDE_RESOLUTION) * RESULT_BYTES_PER_PIXEL);
+  }
   if (tool !== "flatten-pdf" || !needsPages(tool, options) || !(pages > 0)) {
     return 0;
   }

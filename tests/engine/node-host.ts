@@ -129,6 +129,8 @@ export function nodeEngine(choices: { plainTextReader?: boolean } = {}): NodeEng
   let core: { bindings: Core; memory: CoreMemory } | null = null;
   let edit: { bindings: Core; memory: CoreMemory } | null = null;
   let render: { bindings: Core; memory: CoreMemory } | null = null;
+  /** The module that signs with a certificate. */
+  let signing: { bindings: Core; memory: CoreMemory } | null = null;
   let images: { bindings: Images; memory: ImagesMemory } | null = null;
   let fonts: { bindings: Fonts; memory: FontsMemory } | null = null;
   let brotli: { bindings: Brotli; memory: BrotliMemory } | null = null;
@@ -151,6 +153,15 @@ export function nodeEngine(choices: { plainTextReader?: boolean } = {}): NodeEng
           loaded.push("render");
         }
         return render;
+      }
+      if (kind === "sign") {
+        // So is the module that signs with a certificate.
+        if (!signing) {
+          const bindings = (await import("../../src/engine/generated/sign.js")) as unknown as Core;
+          signing = { bindings, memory: bindings.initSync({ module: moduleFromDisk("sign") }) };
+          loaded.push("sign");
+        }
+        return signing;
       }
       if (kind === "edit") {
         // So is the module of the tools that put something on pages.
@@ -268,13 +279,13 @@ export function nodeEngine(choices: { plainTextReader?: boolean } = {}): NodeEng
     alive() {
       signs += 1;
     },
-    memoryBytes: () => [core, edit, render, images, fonts, brotli, saslprep].reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0) + (reader?.memoryBytes() ?? 0) + (office?.memory.buffer.byteLength ?? 0),
+    memoryBytes: () => [core, edit, render, signing, images, fonts, brotli, saslprep].reduce((sum, module) => sum + (module?.memory.memory.buffer.byteLength ?? 0), 0) + (reader?.memoryBytes() ?? 0) + (office?.memory.buffer.byteLength ?? 0),
     modules: () => [...loaded],
     loadLog: () => ({ milliseconds: 0, loaded: [...loaded], transferBytes: loaded.map(() => null) }),
   };
   const memoryByModule = (): Record<string, number> => ({
     ...Object.fromEntries(
-      Object.entries({ core, edit, render, images, fonts, brotli, saslprep })
+      Object.entries({ core, edit, render, sign: signing, images, fonts, brotli, saslprep })
         .filter(([, module]) => module !== null)
         .map(([name, module]) => [name, module?.memory.memory.buffer.byteLength ?? 0]),
     ),

@@ -1,0 +1,28 @@
+[package]
+name = "paperloom-sign"
+description = "Signs a PDF with a certificate: reads the PKCS#12 file, builds the signature PDF readers expect, and writes it as an addition to the file"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+paperloom-core = { path = "../core" }
+# The visible signature - a picture or a text on a page - is the work of the editor.
+paperloom-edit = { path = "../edit" }
+# The digest of the signature, and the checksum and key of a current PKCS#12 file. The core uses it already.
+sha2.workspace = true
+# What a current PKCS#12 file is encrypted with. The core uses both already.
+aes.workspace = true
+cbc.workspace = true
+# What an older PKCS#12 file is protected with: SHA-1 for its checksum and its keys, Triple DES
+# and RC2 for its content. Never used for anything that is written.
+sha1 = "0.11"
+des = "0.9"
+rc2 = "0.9"
+# The checksum of a PKCS#12 file, and the key of a current one.
+hmac = "0.13"
+pbkdf2 = { version = "0.13", default-features = false, features = ["hmac"] }
+# The signature itself: RSA (PKCS #1 v1.5), and ECDSA on the curves P-256 and P-384.
+rsa = { version = "0.10", default-features = false, features = ["std", "pkcs1v15"] }
+p256 = { version = "0.14", default-features = false, features = ["alloc", "ecdsa"] }
+p384 = { version = "0.14", default-features = false, features = ["alloc", "ecdsa"] }

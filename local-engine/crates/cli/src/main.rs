@@ -188,6 +188,14 @@ fn give_reader(recogniser: &[String]) {
     }));
 }
 
+/// The tool with this name, whichever crate makes it.
+fn every_tool(tool: &str, options: &paperloom_core::options::Options, cx: &mut paperloom_core::session::Context) -> Outcome<Box<dyn paperloom_core::session::Tool>> {
+    match tool {
+        "sign-pdf" => paperloom_sign::create(tool, options, cx),
+        other => paperloom_render::create(other, options, cx),
+    }
+}
+
 /// The results that are due, each into a buffer of its own.
 fn drain(session: &mut Session, files: &mut Vec<Vec<u8>>) -> Outcome<()> {
     while session.next()? {
@@ -235,8 +243,9 @@ fn run(request: &Request) -> Outcome<(JobResult, Vec<Vec<u8>>)> {
     let mut options = request.options.clone();
     let inline = paperloom_edit::inline::take(&mut options);
 
-    // Every tool there is: those that draw pages, and through them all the others.
-    let mut session = Session::with_tools(&request.tool, &options, request.inputs.len(), env, paperloom_render::create)?;
+    // Every tool there is: those that draw pages, and through them all the others - and the
+    // one that signs, which in a browser is a module of its own.
+    let mut session = Session::with_tools(&request.tool, &options, request.inputs.len(), env, every_tool)?;
     session.set_bulk_threshold(request.bulk_threshold);
     let pictures = matches!(request.tool.as_str(), "jpg-to-pdf" | "png-to-pdf");
     let mut files = Vec::new();
@@ -247,6 +256,11 @@ fn run(request: &Request) -> Outcome<(JobResult, Vec<Vec<u8>>)> {
         let bytes = std::fs::read(&source.path)
             .map_err(|_| EngineError::new("INTERNAL", "An uploaded file is no longer available. Please upload it again."))?;
         let key = source.key.as_deref().unwrap_or_default();
+        if key == paperloom_sign::CERTIFICATE {
+            // A certificate is no picture: it goes in as the file it is.
+            session.asset(key, &source.name, Picture::Jpeg(bytes))?;
+            continue;
+        }
         // A file that is no picture arrives as a picture without frames: the tool it was given to
         // says in its own words that it cannot use it.
         let picture = picture(&source.name, 0, bytes).unwrap_or_else(|_| Picture::Frames(Vec::new()));

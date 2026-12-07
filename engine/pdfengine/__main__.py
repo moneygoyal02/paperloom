@@ -44,10 +44,7 @@ def _tool_table() -> dict[str, Callable[[Job], None]]:
         # Convert from PDF
         "pdf-to-jpg": lambda job: from_pdf.pdf_to_images(job, "jpg"),
         "pdf-to-png": lambda job: from_pdf.pdf_to_images(job, "png"),
-        "pdf-to-word": from_pdf.pdf_to_word,
-        "pdf-to-excel": from_pdf.pdf_to_excel,
         "pdf-to-powerpoint": from_pdf.pdf_to_powerpoint,
-        "pdf-to-pdfa": from_pdf.pdf_to_pdfa,
         "pdf-to-html": from_pdf.pdf_to_html,
         "pdf-to-txt": from_pdf.pdf_to_txt,
         # Edit

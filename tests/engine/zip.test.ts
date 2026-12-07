@@ -7,49 +7,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { crc32 as nodeCrc32 } from "node:zlib";
 
-import { archiveName, buildZip, crc32 } from "../../src/engine/zip";
-
-interface Entry {
-  name: string;
-  data: Uint8Array;
-  crc: number;
-  flags: number;
-  method: number;
-}
-
-async function readArchive(blob: Blob): Promise<Entry[]> {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  const view = new DataView(bytes.buffer);
-  const end = bytes.length - 22;
-  assert.equal(view.getUint32(end, true), 0x06054b50, "the archive ends with its directory record");
-  const count = view.getUint16(end + 10, true);
-  assert.equal(view.getUint16(end + 8, true), count);
-  const directorySize = view.getUint32(end + 12, true);
-  let position = view.getUint32(end + 16, true);
-  assert.equal(position + directorySize, end, "nothing sits between the directory and its end record");
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  const entries: Entry[] = [];
-  for (let index = 0; index < count; index += 1) {
-    assert.equal(view.getUint32(position, true), 0x02014b50);
-    const flags = view.getUint16(position + 8, true);
-    const method = view.getUint16(position + 10, true);
-    const crc = view.getUint32(position + 16, true);
-    const size = view.getUint32(position + 20, true);
-    assert.equal(view.getUint32(position + 24, true), size, "stored: both sizes are equal");
-    const nameLength = view.getUint16(position + 28, true);
-    const local = view.getUint32(position + 42, true);
-    const name = decoder.decode(bytes.subarray(position + 46, position + 46 + nameLength));
-    // The local header has to say the same as the directory.
-    assert.equal(view.getUint32(local, true), 0x04034b50);
-    assert.equal(view.getUint32(local + 14, true), crc);
-    assert.equal(view.getUint32(local + 18, true), size);
-    assert.equal(decoder.decode(bytes.subarray(local + 30, local + 30 + view.getUint16(local + 26, true))), name);
-    const start = local + 30 + nameLength + view.getUint16(local + 28, true);
-    entries.push({ name, data: bytes.subarray(start, start + size), crc, flags, method });
-    position += 46 + nameLength + view.getUint16(position + 30, true) + view.getUint16(position + 32, true);
-  }
-  return entries;
-}
+import { archiveName, buildPackage, buildZip, crc32 } from "../../src/engine/zip";
+import { readArchive } from "./read-archive";
 
 test("CRC-32 agrees with Node's, also when computed in pieces", () => {
   const data = new Uint8Array(100_000).map((_, index) => (index * 31 + 7) & 0xff);
@@ -117,4 +76,40 @@ test("an empty archive is still an archive", async () => {
   const archive = await buildZip([]);
   assert.equal(archive.size, 22);
   assert.deepEqual(await readArchive(archive), []);
+});
+
+test("a package keeps the paths of its parts, stores them as they are, and is the same bytes every time", async () => {
+  const picture = new Uint8Array(70_000).map((_, index) => (index * 13 + 5) & 0xff);
+  const parts = () => [
+    { name: "[Content_Types].xml", data: new TextEncoder().encode("<Types/>") },
+    { name: "_rels/.rels", data: new TextEncoder().encode("<Relationships/>") },
+    { name: "ppt/media/image1.png", data: new Blob([picture]) },
+    { name: "ppt/slides/_rels/slide1.xml.rels", data: new Uint8Array(0) },
+  ];
+  const archive = await buildPackage(parts(), "application/x-test");
+  assert.equal(archive.type, "application/x-test");
+  const entries = await readArchive(archive);
+  assert.deepEqual(entries.map((entry) => entry.name), ["[Content_Types].xml", "_rels/.rels", "ppt/media/image1.png", "ppt/slides/_rels/slide1.xml.rels"]);
+  assert.deepEqual(entries[2].data, picture);
+  for (const entry of entries) {
+    assert.equal(entry.crc, nodeCrc32(entry.data));
+    assert.equal(entry.method, 0, "stored, not compressed");
+    assert.equal(entry.flags, 0x0800, "names are marked as UTF-8");
+  }
+  // No time of day in it: made again a moment later, it is the same archive.
+  await new Promise((resolve) => setTimeout(resolve, 2100));
+  const again = await buildPackage(parts(), "application/x-test");
+  assert.deepEqual(new Uint8Array(await again.arrayBuffer()), new Uint8Array(await archive.arrayBuffer()));
+  // The date of every part is the first one the format has: 1 January 1980, midnight.
+  const bytes = new DataView(await archive.arrayBuffer());
+  assert.equal(bytes.getUint16(10, true), 0);
+  assert.equal(bytes.getUint16(12, true), (1 << 5) | 1);
+});
+
+test("a package refuses a path that leaves it, and a path it has already", async () => {
+  const data = new Uint8Array(1);
+  for (const name of ["", "/ppt/a.xml", "ppt\\a.xml", "ppt//a.xml", "../a.xml", "ppt/../../a.xml", "./a.xml"]) {
+    await assert.rejects(buildPackage([{ name, data }], "application/x-test"), RangeError, JSON.stringify(name));
+  }
+  await assert.rejects(buildPackage([{ name: "ppt/a.xml", data }, { name: "PPT/A.xml", data }], "application/x-test"), RangeError);
 });

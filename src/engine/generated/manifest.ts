@@ -10,12 +10,12 @@ export const ENGINE_MANIFEST = {
   },
   "modules": {
     "core": {
-      "file": "core-2d241c799a7888ba.wasm",
-      "bytes": 927242,
-      "gzipBytes": 381334,
-      "brotliBytes": 298771,
-      "sha256": "2d241c799a7888ba09f67cdcdc377719818b50655dd14d0630ffbca0b856561e",
-      "integrity": "sha256-LSQceZp4iLoJ9nzc3Dd3GYGLUGVd0U0GMP+8oLhWVh4=",
+      "file": "core-0b77ea6c0ca4a906.wasm",
+      "bytes": 927666,
+      "gzipBytes": 381560,
+      "brotliBytes": 299008,
+      "sha256": "0b77ea6c0ca4a9062edbf125ff4eb198941c080b44803b8eca086304f18b150c",
+      "integrity": "sha256-C3fqbAykqQYu2/El/06xmJQcCAtEgDuOyghjBPGLFQw=",
       "budget": {
         "targetBrotliBytes": 300000,
         "limitBrotliBytes": 330000
@@ -70,27 +70,39 @@ export const ENGINE_MANIFEST = {
       }
     },
     "edit": {
-      "file": "edit-4aa822649f963b11.wasm",
-      "bytes": 1116106,
-      "gzipBytes": 460849,
-      "brotliBytes": 358383,
-      "sha256": "4aa822649f963b11a2836e4bdd062922aa7d4122d36cfbc658f8690eaa545136",
-      "integrity": "sha256-SqgiZJ+WOxGig25L3QYpIqp9QSLTbPvGWPhpDqpUUTY=",
+      "file": "edit-4d2e97718bcc80b9.wasm",
+      "bytes": 1116530,
+      "gzipBytes": 461045,
+      "brotliBytes": 358368,
+      "sha256": "4d2e97718bcc80b94a22cca52904c308c4a3f9150658a6c61055fabcb46d5baa",
+      "integrity": "sha256-TS6XcYvMgLlKIsylKQTDCMSj+RUGWKbGEFX6vLRtW6o=",
       "budget": {
         "targetBrotliBytes": 360000,
         "limitBrotliBytes": 396000
       }
     },
     "render": {
-      "file": "render-8ec893321da81f16.wasm",
-      "bytes": 5667557,
-      "gzipBytes": 2150542,
-      "brotliBytes": 1590380,
-      "sha256": "8ec893321da81f169d28cf279165ab9d21108cff33fd5a74d13a68aac8255c5e",
-      "integrity": "sha256-jsiTMh2oHxadKM8nkWWrnSEQjP8z/Vp00TpoqsglXF4=",
+      "file": "render-ce1cb4a732f0cf51.wasm",
+      "bytes": 5667981,
+      "gzipBytes": 2150822,
+      "brotliBytes": 1590762,
+      "sha256": "ce1cb4a732f0cf51a73db3d5a7a7628c0db19a3fe37b6a7db1ebc4ebab338db2",
+      "integrity": "sha256-zhy0pzLwz1GnPbPVp6dijA2xmj/je2p9sevE66szjbI=",
       "budget": {
         "targetBrotliBytes": 1600000,
         "limitBrotliBytes": 1760000
+      }
+    },
+    "sign": {
+      "file": "sign-ba06839f10ec7fec.wasm",
+      "bytes": 1512032,
+      "gzipBytes": 601767,
+      "brotliBytes": 456814,
+      "sha256": "ba06839f10ec7feca85ba33ec2f9b11137c42a77d8efcaf211709768bbfb4c01",
+      "integrity": "sha256-ugaDnxDsf+yoW6M+wvmxETfEKnfY78ryEXCXaLv7TAE=",
+      "budget": {
+        "targetBrotliBytes": 460000,
+        "limitBrotliBytes": 506000
       }
     }
   },

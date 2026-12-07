@@ -1,6 +1,8 @@
 /**
- * Every one of the 46 tools, exercised over HTTP exactly as the website does it:
- * upload -> start task -> poll -> download, followed by a check of what came back.
+ * Every one of the 43 tools, exercised over HTTP exactly as the website did it while each still
+ * used the server: upload -> start task -> poll -> download, followed by a check of what came
+ * back. (Since phase 4 the pages run 42 of them on the visitor's device; the server path of
+ * each stays, as the yardstick of the local engine, until the server leaves in phase 5.)
  *
  * "It returned 200" is never accepted as proof. Results are re-inspected with the
  * server's own PDF inspector, searched for text, unzipped, or rendered to pixels.
@@ -9,7 +11,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 
 import { TOOLS } from "../../src/lib/tools/registry";
-import { assertPdf, Client, databaseText, isJpeg, isPng, sample, sha256, startServer, unzip, xmlText, type TestServer } from "./harness";
+import { assertPdf, Client, databaseText, isJpeg, isPng, sample, sha256, startServer, unzip, type TestServer } from "./harness";
 import { countPixels, decodePng, isBlack, isBlue, isInk, isOrange, isRed, isWhite, isYellowish, pixelAt, type Bitmap } from "./png";
 
 let server: TestServer;
@@ -571,64 +573,24 @@ describe("Convert from PDF", { concurrency: 3 }, () => {
     assert.equal(decodePng(await client.output(gray)).channels, 1);
   });
 
-  it("pdf-to-word writes an editable .docx with the document's text", async () => {
-    const job = await run("pdf-to-word", ["report.pdf"]);
-    const output = job.result.outputs[0];
-    assert.match(output.name, /\.docx$/);
+  it("pdf-to-powerpoint makes one slide per page, each a picture of its page", async () => {
+    const job = await run("pdf-to-powerpoint", ["report.pdf"]);
+    assert.match(job.result.outputs[0].name, /\.pptx$/);
+    assert.deepEqual(job.result.stats, { files: 1, slides: 3 });
     const parts = unzip(await client.output(job));
-    assert.ok(parts.has("[Content_Types].xml") && parts.has("word/document.xml"), "the result is a Word package");
-    const text = xmlText(parts.get("word/document.xml") as Buffer);
-    for (const phrase of ["Alpha page 1", "Alpha page 2", "Alpha page 3"]) {
-      assert.ok(text.includes(phrase), `“${phrase}” is missing from the Word document`);
-    }
-  });
-
-  it("pdf-to-excel finds the table and writes its cells", async () => {
-    const job = await run("pdf-to-excel", ["invoice-table.pdf"]);
-    assert.match(job.result.outputs[0].name, /\.xlsx$/);
-    const parts = unzip(await client.output(job));
-    assert.ok(parts.has("xl/workbook.xml"), "the result is an Excel package");
-    const text = [...parts].filter(([name]) => name.startsWith("xl/") && name.endsWith(".xml")).map(([, data]) => xmlText(data)).join(" ");
-    for (const phrase of ["Item", "Quantity", "Paper A4", "Toner", "Staples"]) {
-      assert.ok(text.includes(phrase), `“${phrase}” is missing from the workbook`);
-    }
-    assert.ok(/3750|3,750/.test(text), "the amounts are in the sheet");
-  });
-
-  it("pdf-to-powerpoint makes one slide per page, editable or as pictures", async () => {
-    const editable = await run("pdf-to-powerpoint", ["report.pdf"], { mode: "editable" });
-    assert.match(editable.result.outputs[0].name, /\.pptx$/);
-    const parts = unzip(await client.output(editable));
     const slides = [...parts.keys()].filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name));
     assert.equal(slides.length, 3);
-    const text = slides.map((name) => xmlText(parts.get(name) as Buffer)).join(" ");
-    assert.ok(text.includes("Alpha page 1") && text.includes("Alpha page 3"));
-
-    const image = await run("pdf-to-powerpoint", ["report.pdf"], { mode: "image" });
-    const imageParts = unzip(await client.output(image));
-    assert.ok([...imageParts.keys()].filter((name) => name.startsWith("ppt/media/")).length >= 3, "each slide carries a picture of its page");
-  });
-
-  it("pdf-to-pdfa produces a file that declares PDF/A conformance (needs Ghostscript)", async () => {
-    if (!converters.ghostscript) {
-      const error = await fail("pdf-to-pdfa", ["report.pdf"], { conformance: "2b" });
-      assert.equal(error.code, "TOOL_UNAVAILABLE", "without Ghostscript the tool must say so rather than pretend");
-      return;
+    assert.equal([...parts.keys()].filter((name) => name.startsWith("ppt/media/")).length, 3, "each slide carries a picture of its page");
+    // The text is part of the picture: no slide holds a text box.
+    for (const name of slides) {
+      const slide = (parts.get(name) as Buffer).toString("utf8");
+      assert.ok(slide.includes("<p:pic>") && !slide.includes("<p:txBody>"), name);
     }
-    for (const [level, part] of [
-      ["1b", "1"],
-      ["2b", "2"],
-      ["3b", "3"],
-    ]) {
-      const job = await run("pdf-to-pdfa", ["report.pdf"], { conformance: level });
-      const pdf = await client.output(job);
-      assertPdf(pdf);
-      const raw = pdf.toString("latin1");
-      assert.match(raw, new RegExp(`pdfaid:part(>|=["'])${part}`), `the XMP metadata does not declare PDF/A-${level}`);
-      assert.match(raw, /pdfaid:conformance(>|=["'])B/);
-      assert.ok(raw.includes("/OutputIntent"), "an output intent (colour profile) is embedded");
-      assert.equal((await client.pdfInfo(pdf)).pages, 3);
-    }
+    // An option of the earlier tool is not an option any more, and changes nothing.
+    const asked = unzip(await client.output(await run("pdf-to-powerpoint", ["report.pdf"], { mode: "editable" })));
+    const askedSlides = [...asked.keys()].filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name));
+    assert.equal(askedSlides.length, 3);
+    assert.ok(askedSlides.every((name) => !(asked.get(name) as Buffer).toString("utf8").includes("<p:txBody>")), "no slide holds a text box");
   });
 
   it("pdf-to-html writes a self-contained page", async () => {
@@ -1037,18 +999,14 @@ describe("Difficult inputs", { concurrency: 2 }, () => {
     assert.equal((await client.pdfInfo(await client.output(rotated))).pageSizes[0][2], 90);
     const compressed = await run("compress-pdf", ["scanned.pdf"], { level: "extreme" });
     assert.ok(compressed.result.outputs[0].size < input.length, `${input.length} -> ${compressed.result.outputs[0].size}`);
-    const word = await run("pdf-to-word", ["scanned.pdf"]);
-    assert.ok(
-      // The hint to switch on OCR is only given where OCR is installed.
-      word.result.notes.some((note: string) => /no selectable text/.test(note) && (!converters.ocr || /OCR/.test(note))),
-      `a scan converted without OCR must come with an explanation, got ${JSON.stringify(word.result.notes)}`,
-    );
-    const parts = unzip(await client.output(word));
-    assert.ok([...parts.keys()].some((name) => name.startsWith("word/media/")), "the scanned pages are in the document as pictures");
+    const slides = await run("pdf-to-powerpoint", ["scanned.pdf"]);
+    const parts = unzip(await client.output(slides));
+    assert.equal([...parts.keys()].filter((name) => name.startsWith("ppt/media/")).length, 3, "the scanned pages are in the presentation as pictures");
+    const unread = await fail("pdf-to-txt", ["scanned.pdf"]);
+    assert.equal(unread.code, "NO_TEXT");
     if (converters.ocr) {
-      const recognised = await run("pdf-to-word", ["scanned.pdf"], { ocr: true });
-      const text = xmlText(unzip(await client.output(recognised)).get("word/document.xml") as Buffer);
-      assert.match(text, /Alpha\s+page/i, "with OCR the text becomes editable");
+      const recognised = await run("pdf-to-txt", ["scanned.pdf"], { ocr: true });
+      assert.match((await client.output(recognised)).toString("utf8"), /Alpha\s+page/i, "with OCR the text can be read");
     }
   });
 
@@ -1133,10 +1091,7 @@ const BATCHES: Record<string, BatchCase> = {
   "epub-to-pdf": { files: ["novella.epub", "novella.epub"], phrases: ["lighthouse", "lighthouse"] },
   "pdf-to-jpg": { files: PDF_PAIR, textless: true },
   "pdf-to-png": { files: PDF_PAIR, options: { quality: "screen" }, textless: true },
-  "pdf-to-word": { files: PDF_PAIR },
-  "pdf-to-excel": { files: PDF_PAIR },
   "pdf-to-powerpoint": { files: PDF_PAIR },
-  "pdf-to-pdfa": { files: PDF_PAIR },
   "pdf-to-html": { files: PDF_PAIR },
   "pdf-to-txt": { files: PDF_PAIR },
   "protect-pdf": { files: PDF_PAIR, options: { password: "open-sesame-123" }, password: "open-sesame-123" },
@@ -1153,11 +1108,7 @@ describe("Several files in one task", { concurrency: 2 }, () => {
   });
 
   for (const [tool, batch] of Object.entries(BATCHES)) {
-    it(`${tool} gives each of two files its own result`, async (context) => {
-      if (tool === "pdf-to-pdfa" && !converters.ghostscript) {
-        context.skip("Ghostscript is not installed");
-        return;
-      }
+    it(`${tool} gives each of two files its own result`, async () => {
       const job = await run(tool, batch.files, batch.options ?? {});
       const outputs = job.result.outputs as Array<{ name: string; size: number }>;
       const names = outputs.map((output) => output.name);
@@ -1199,11 +1150,15 @@ describe("Several files in one task", { concurrency: 2 }, () => {
           assert.ok(isJpeg(data), `${output.name} is not a JPEG`);
         } else if (extension === "png") {
           assert.ok(isPng(data), `${output.name} is not a PNG`);
+        } else if (extension === "pptx") {
+          // The slides are pictures of the pages: one for every page of the file the result is named after.
+          assert.ok(facts, `no sample facts for ${output.name}`);
+          const parts = [...unzip(data).keys()];
+          assert.equal(parts.filter((part) => /^ppt\/slides\/slide\d+\.xml$/.test(part)).length, facts.pages, `${output.name} has the wrong number of slides`);
+          assert.equal(parts.filter((part) => part.startsWith("ppt/media/")).length, facts.pages);
         } else {
           assert.ok(facts, `no sample facts for ${output.name}`);
-          const text = ["docx", "xlsx", "pptx"].includes(extension)
-            ? [...unzip(data)].filter(([part]) => part.endsWith(".xml")).map(([, content]) => xmlText(content)).join(" ")
-            : data.toString("utf8");
+          const text = data.toString("utf8");
           const other = Object.values(SAMPLE_FACTS).find((entry) => entry.marker !== facts.marker && inputNames.some((name) => SAMPLE_FACTS[name] === entry));
           assert.ok(text.includes(facts.marker), `${output.name} does not contain the text of ${source}`);
           assert.ok(!other || !text.includes(`${other.marker} page`), `${output.name} contains text of the other file`);
@@ -1232,6 +1187,6 @@ describe("Coverage", () => {
   it("every tool in the registry was exercised by this file", () => {
     const missing = TOOLS.map((tool) => tool.slug).filter((slug) => !covered.has(slug));
     assert.deepEqual(missing, [], `tools without an HTTP test: ${missing.join(", ")}`);
-    assert.equal(TOOLS.length, 46);
+    assert.equal(TOOLS.length, 43);
   });
 });
