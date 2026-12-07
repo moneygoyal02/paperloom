@@ -2,7 +2,7 @@
 
 Written on 7 December 2026. It follows `docs/08-local-processing-plan.md`, section 9, and the word of 7 December 2026 (section 10 there): EPUB to PDF ships in version 1 with one sentence on its page about links inside a book, phase 5 follows at once, and phones, Safari and a live host stay deferred. After this phase the repository holds **no server**: no route, no database, no queue, no Python engine, no container. `npm run build` writes a folder of files, and that folder is the site.
 
-**Read sections 2, 5, 7 and 9 first.** Section 2 is what left and what stayed. Section 5 is what became of Python, which is still used - by the checks, never by the site. Section 7 is what the last verification found: two notices of the database of known faults that are a day old, and a check of the browser test that had read a page before it was drawn. Section 9 is what is left for the owner.
+**Read sections 2, 5, 7 and 9 first.** Section 2 is what left and what stayed. Section 5 is what became of Python, which is still used - by the checks, never by the site. Section 7 is what the last verification found: two notices of the database of known faults that are a day old, a check of the browser test that had read a page before it was drawn, and one notice about a tool of the linter. Section 9 is what is left for the owner.
 
 ## 1. What is verified, and what is not
 
@@ -34,7 +34,7 @@ Written on 7 December 2026. It follows `docs/08-local-processing-plan.md`, secti
 
 With them went what only they used: in `src/lib` the validation of a task's options for the server (`tools/validate.ts`), the limits of an upload (`limits.ts`) and the question which of two builds this is (`build-target.ts`); four experiments that compared the engine with the Python engine (`scripts/experiments/compare-edits.py`, `compare-form-fields.py`, `result-sizes.py`, `time-server-engine.py` - what they found stays in `docs/verification`); and the folder `tools/` of the development computer, with LibreOffice, Ghostscript and the language data of a server, which was never in a commit.
 
-**In numbers.** Outside `docs/`, the commit of the phase changes 200 files, removes 15,909 lines and adds 2,488; the repository had 812 files before it and has 766 after it. `package.json` names 11 packages the site is built from (16 before: the database driver, the archive writer and the validation library left, and the browser driver and the TypeScript runner are named as what they are, tools for development); the lock file has 506 packages, six fewer. `.env.example` has five settings where it had 31. The Python environment names 11 packages where it named 13: the three that turned PDFs into Word documents, Word documents into web pages and read old workbooks for the server left, and one that was always there because another needs it is named, since a script of the samples uses it itself.
+**In numbers.** Outside `docs/`, the commit that removes the server (`09a7077`) changes 200 files, removes 15,909 lines and adds 2,488; the repository had 812 files before it and has 766 after it. `package.json` names 11 packages the site is built from (16 before: the database driver, the archive writer and the validation library left, and the browser driver and the TypeScript runner are named as what they are, tools for development); the lock file has 506 packages, six fewer. `.env.example` has five settings where it had 31. The Python environment names 11 packages where it named 13: the three that turned PDFs into Word documents, Word documents into web pages and read old workbooks for the server left, and one that was always there because another needs it is named, since a script of the samples uses it itself.
 
 **What stayed, and why it is no server.**
 
@@ -153,9 +153,17 @@ So every run of the check had two or three frames in which it could read the emp
 
 One thing it showed about the application, which was left as it is: for those few frames the viewer - and likewise the editor, the crop tool and the form view - shows a small white sheet of 300 by 150 pixels where the page is about to appear. It is not wrong, and not pretty.
 
+### 7.3 One notice about a tool of the linter
+
+The fresh clone of the phase's first commit (`09a7077`) installed its packages with `npm ci`, and npm ended with a line of its own: "1 low severity vulnerability". `npm audit` names it: `minimatch` 11.0.9, the package that matches file names against patterns, in a notice of 4 December 2026 (GHSA-3924-r96c-gp9w) - whoever can hand it a prepared set of options can change what a later match of the same pattern answers.
+
+It is in the repository through the linter alone - ESLint, and the reader of TypeScript the linter uses; the lock file marks it as a package of development -, it is given the project's own patterns, and nothing of it is in a build. The mended version, 11.0.10, is a week old and needs the same two packages. **The lock file names it now**: three lines - the version, the address and the checksum, which `npm ci` compares with what it fetches. With it `npm audit` finds nothing, and the linter reads the same 142 files as before and finds nothing in them.
+
+`npm run check:advisories` asks about the Rust packages and the two helpers. For the packages from npm the tool is `npm audit`; `docs/04-deployment.md`, section 7, names it now, and says which of its findings concern what a visitor fetches: those in the 28 packages the pages are built from.
+
 ## 8. Tests
 
-All on 7 December 2026, one after the other. The build is the one of the commit: after it was made and went through the browsers, three files outside `docs/` changed, none of them part of a build - the check of section 7.2, the list of section 7.1, and the test of two presentations (section 5) -, and the type check, the lint and the tests in Node were run again on the tree as it is committed.
+All on 7 December 2026, one after the other. The build is the one the repository gives: after it was made and went through the browsers, four files outside `docs/` changed, none of them part of a build - the check of section 7.2, the list of section 7.1, the test of two presentations (section 5) and the lock file with the linter's package (section 7.3) -, and the type check, the lint and the tests in Node were run again after each.
 
 | Suite | Result |
 | --- | --- |
@@ -166,6 +174,7 @@ All on 7 December 2026, one after the other. The build is the one of the commit:
 | The files of the engine, of the Office module and of the helpers against their records (`check:engine`, `check:helpers`) | as recorded |
 | Licences (`check:licences`) | 140 packages in the modules a browser fetches, 349 in the Office module, every one named in the files that travel with the build |
 | Known faults (`check:advisories`) | 11 findings, each looked at: the nine of step 4a and the two of section 7.1 |
+| Known faults of the packages from npm (`npm audit`) | none, since the lock file names the mended version of one tool of the linter (section 7.3) |
 | The build (`npm run build`) | 51 pages, 43 tools, 695 files; every check of section 3 passes |
 | Browser test in Chrome at three screen sizes (`npm run test:ui`) | 108 of 108 checks (13 min 9 s), on the second run; 107 on the first (section 7.2) |
 | The development server (`npm run dev`), with a one-off script | 40 checks: what the routes of the first version answered is "not found", asked six ways; the server sends its policy; the homepage says that nothing is uploaded and counts 43 tools; the pages of seven tools say that the files stay on this device, and the page of EPUB to PDF says its sentence first; the three tools that left and a page of phase 1 answer "not found"; the four modules that run tasks, the decoder, qpdf and the two files of the Office module arrive with the bytes of the manifest; nine runs go through it on the device, each fetching what it should and nothing else of the engine; a Word document with a text box and two shapes, and a book that is protected against copying, are answered when they are chosen; no warning or error in its log |

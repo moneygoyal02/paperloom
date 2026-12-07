@@ -190,6 +190,12 @@ browsers; pointing it at a live address is not built.
 - **The engine modules** change only when the Rust sources change: `npm run build:engine`
   (needs the Rust toolchain; `docs/05-testing.md` says what has to be run after it).
   `npm run check:licences` and `npm run check:advisories` look at the packages inside them.
+- **The packages from npm**: `npm audit` asks npm's database of known faults about the versions
+  `package-lock.json` names. Of its 506 packages, 28 are what the pages are built from - Next.js,
+  React, PDF.js and what they need -, and a finding in one of them is a reason to take the mended
+  version and build again. The others are tools of development - the linter, the type checker,
+  the driver of the browser tests -, and nothing of them is in a build
+  (`docs/21-phase-5-verification.md`, section 7.3, is such a finding and what was done about it).
 
 ## 8. A language for the text recognition
 
