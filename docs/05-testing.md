@@ -10,7 +10,7 @@ Three automated suites test the product, plus the type checker and the linter: t
 | --- | --- | --- | --- |
 | Type check | `npm run typecheck` | no errors | |
 | Lint | `npm run lint` | no errors, no warnings | |
-| Tests of the tools (node:test) | `npm run test:local` | 697 of 697 passed | about 1 min |
+| Tests of the tools (node:test) | `npm run test:local` | 698 of 698 passed | about 1 min |
 | Tests of the engine as a native program (pytest) | `npm run test:native` | 313 passed, 0 failed, none skipped; 442 jobs in 304 of the tests went through the program | 47 s, without building the program |
 | Rust tests of the engine | `cargo test --workspace` in `local-engine/` | 263 passed, 0 failed | 43 s, built already |
 | Browser test (headless Chrome) | `npm run test:ui` | 108 of 108 checks passed | 13 min 9 s |
@@ -18,7 +18,7 @@ Three automated suites test the product, plus the type checker and the linter: t
 
 Machine: Windows 11, Node.js 22.14, Python 3.13, Rust 1.100.1, Chrome 139. No test needs LibreOffice or Ghostscript any more. Where a computer has Ghostscript, the tests of the native program make one more sample with it, a file that Ghostscript protected; it was there for this run.
 
-These are the figures of 7 December 2026, after phase 5 (section 19) and after the owner's decisions that followed it (section 20, which added one test to the tests of the tools: the licence), with the computer in use by its owner while they were taken. The first run of the browser test that day passed 107 of 108 checks; the one that failed had read a page before it was drawn, which was a fault of the check (section 19).
+These are the figures of 7 December 2026, after phase 5 (section 19) and after the owner's decisions that followed it (section 20, which added one test to the tests of the tools: the licence), with the computer in use by its owner while they were taken. The tests of the tools were run again the day after, with the one test more of section 21. The first run of the browser test that day passed 107 of 108 checks; the one that failed had read a page before it was drawn, which was a fault of the check (section 19).
 
 After phase 1 the suites of that time were also run on a fresh installation without LibreOffice, Ghostscript and OCR data (section 10), and the running development server was checked from outside (section 11); both sections are history. What is repeated for every step since - a fresh clone of the commit, built with nothing but Node, and a check of the development server - is in the section of each step.
 
@@ -530,3 +530,18 @@ Everything was run again in the new folder, from a fresh installation (`npm ci`,
 | A fresh clone of the commit (`ffedf6c`), with nothing but Node | `npm ci`, `npm run typecheck`, `npm run lint`, `npm run test:local`, `npm run check:engine`, `npm run check:helpers`, `npm run build` | no known fault among the packages; type check and lint clean; 697 of 697 tests; the engine files and the helpers as they are recorded; and the build is the build without the samples that was made in the repository's folder - 278 of its 580 files byte for byte, the others equal once the name of the build, the checksums of the inline scripts that carry it and one date are set aside. No file of the clone differed from the commit afterwards |
 
 The other four browsers were not run again: no file of the engine and no script of a tool changed, which the comparison of the two builds shows file by file.
+
+## 21. The file server takes the folder of a build
+
+On 8 December 2026 the owner asked for `npm run serve:static` and was told that there is no such command. It was the name of the file server while there were two builds; since phase 5 it is `npm run serve`, as `npm run build:static` is `npm run build`. Looking at it showed what was missing: the server handed out `out/` and nothing else, so the build that is kept beside it with the samples of the engine check (`out-preview/`; `docs/04-deployment.md`, section 2) could be looked at on a host only. `scripts/serve-static.mjs` now takes the folder (`--dir`), `npm run serve:preview` hands out `out-preview/` on port 4174, and the first line the server writes names the folder and says whether `/engine-check` has its samples there. No file of the site changed: the two builds are those of section 20.
+
+| What | Result |
+| --- | --- |
+| The server as it was started before, with nothing named, and `npm run serve` | `out/`: the homepage and the list of tools with the policy in their headers, the page of the engine check, no sample files, a `POST` refused |
+| `--dir out-preview`, with the folder's name and with its full path, and `npm run serve:preview` | that build with the headers of its own header file; the samples of the engine check are there; the header file itself and an address that leads out of the folder are "not found"; of a port given twice the last one counts; `--no-headers` as before |
+| Started wrongly: a folder without a build, in the project and outside it; `--dir` without a value; a port that is no number, or none there is; a port that is taken | each ends with one sentence that says what is wrong - a taken port used to end in a stack trace, and an option without its value gave the default without a word |
+| The tools in Node (`npm run test:local`) | 698 of 698: one more, in `tests/engine/site.test.ts`. `README.md`, `docs/02-architecture.md`, `docs/04-deployment.md` and `.env.example` name no command that `package.json` does not have; the two commands are what these documents say; a folder without a build is refused |
+| Type check and lint | clean |
+| The browser test, which starts this server itself (`ONLY=...`, four of its checks, on `out/`) | 4 of 4: the pages on a desktop, the 43 tool pages, Merge PDF from the files to the download, and that there are no accounts |
+
+The first three rows are 25 checks made with requests from a script, not kept in the repository. Nothing else was run again: no source of the site, no file of the engine and no other script changed.

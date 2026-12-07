@@ -11,6 +11,7 @@
     "dev": "node scripts/copy-pdf-worker.mjs && next dev",
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve-static.mjs",
+    "serve:preview": "node scripts/serve-static.mjs --dir out-preview --port 4174",
     "setup:pdfjs": "node scripts/copy-pdf-worker.mjs",
     "setup:checks": "node scripts/setup-checks.mjs",
     "build:engine": "node scripts/build-engine.mjs",

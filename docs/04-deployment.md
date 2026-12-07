@@ -83,10 +83,16 @@ Two things to know when building:
   mv out out-preview                # PowerShell: Rename-Item out out-preview
   rm -r public/check-samples        # PowerShell: Remove-Item -Recurse public\check-samples
   npm run build                     # out/ without them: the build for visitors
+  npm run serve:preview             # optional: look at out-preview/ on http://localhost:4174
   ```
 
-  The tests and `npm run serve` read `out/`: run them before the folder is renamed when the
-  build with the samples is the one to be tested.
+  `npm run serve` hands out `out/` and `npm run serve:preview` hands out `out-preview/`, each on
+  a port of its own, so that both can be looked at at once. Each says in its first line which
+  folder it serves and whether `/engine-check` has its samples there - the two builds look alike
+  otherwise. For another folder or port:
+  `node scripts/serve-static.mjs --dir <folder> --port <number>`; a folder without a build is
+  refused. The tests read `out/`: run them before the folder is renamed when the build with the
+  samples is the one to be tested.
 
 ### What can be set
 

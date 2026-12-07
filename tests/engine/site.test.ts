@@ -51,6 +51,34 @@ test("the site has pages and nothing else: no route, no server, no database, no 
   assert.equal(manifest.scripts.build, "node scripts/build.mjs");
 });
 
+test("the instructions name commands that exist, and the file server says which build it hands out", () => {
+  const manifest = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8")) as { scripts: Record<string, string> };
+  // What somebody follows to run, build and publish the site. The records of the phases name the
+  // commands of their time - `npm run serve:static` was one, while there were two builds - and
+  // are not read here.
+  for (const file of ["README.md", "docs/02-architecture.md", "docs/04-deployment.md", ".env.example"]) {
+    const named = new Set(Array.from(readFileSync(path.join(ROOT, file), "utf8").matchAll(/npm run ([a-z][a-z0-9]*(?:[:-][a-z0-9]+)*)/g), (match) => match[1]));
+    assert.ok(named.size > 0, `${file} names no command`);
+    for (const name of named) {
+      assert.ok(name in manifest.scripts, `${file} names "npm run ${name}", which package.json does not have`);
+    }
+  }
+
+  // One server for the two builds that are kept side by side (docs/04-deployment.md, section 2),
+  // each on a port of its own.
+  assert.equal(manifest.scripts.serve, "node scripts/serve-static.mjs");
+  assert.equal(manifest.scripts["serve:preview"], "node scripts/serve-static.mjs --dir out-preview --port 4174");
+  const serve = (...given: string[]) => spawnSync(process.execPath, [path.join(ROOT, "scripts", "serve-static.mjs"), ...given], { cwd: ROOT, encoding: "utf8", timeout: 30_000 });
+  // A folder without a build is refused in a sentence that names it - not handed out as an empty site.
+  const empty = serve("--dir", "tests", "--port", "0");
+  assert.equal(empty.status, 1, empty.stderr);
+  assert.match(empty.stderr, /^\[serve\] No built site was found in tests\/ - it has no index\.html\./);
+  // And an option without its value is not taken for the default without a word.
+  const unnamed = serve("--dir");
+  assert.equal(unnamed.status, 1, unnamed.stderr);
+  assert.match(unnamed.stderr, /^\[serve\] --dir needs a value\./);
+});
+
 test("the build is an export of plain files, and the development server is only that", () => {
   // The configuration as each of the two reads it, in a process of its own.
   const read = (mode: "production" | "development"): { output: string | null; headers: string[]; origins: string[]; policy: string } => {

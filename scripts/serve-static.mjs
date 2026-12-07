@@ -1,10 +1,15 @@
-// Serves the built site (out/) the way a static host does, for a look at it and for the tests.
+// Serves a built site the way a static host does, for a look at it and for the tests.
 //
-//   npm run serve                     http://localhost:4173
-//   node scripts/serve-static.mjs --port 4173 --host 127.0.0.1 --log requests.jsonl [--no-headers]
+//   npm run serve                     out/ on http://localhost:4173
+//   npm run serve:preview             out-preview/ on http://localhost:4174 - the build that was
+//                                     kept with the samples of the engine check
+//                                     (docs/04-deployment.md, section 2)
+//   node scripts/serve-static.mjs --dir out --port 4173 --host 127.0.0.1 --log requests.jsonl [--no-headers]
 //
-// - Sends the response headers of out/_headers, the file that Cloudflare Pages and Netlify read,
-//   so that what is tested locally is what such a host sends.
+// - --dir names the folder of the build: from the folder of the project, or with its full path.
+//   Of an option that is given twice the last one counts.
+// - Sends the response headers of the build's _headers file, the file that Cloudflare Pages and
+//   Netlify read, so that what is tested locally is what such a host sends.
 // - Addresses without ".html" work (/tools gives tools.html), as on those hosts.
 // - Answers GET and HEAD only. Anything else is refused - and written to the log, where the tests
 //   look for it: the static site must never send one.
@@ -13,19 +18,40 @@
 // - Compresses text files, so that the sizes seen in a browser are those of a real host.
 import { createReadStream, existsSync, readFileSync, statSync, appendFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { dirname, extname, join, normalize, sep } from "node:path";
+import { dirname, extname, isAbsolute, join, normalize, relative, resolve as resolvePath, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants as zlib } from "node:zlib";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-const root = join(projectRoot, "out");
 
-function option(name, fallback) {
-  const position = process.argv.indexOf(`--${name}`);
-  return position > 0 && process.argv[position + 1] ? process.argv[position + 1] : fallback;
+/** Says what is wrong with how the server was started, and ends. */
+function refuse(message) {
+  console.error(`[serve] ${message}`);
+  process.exit(1);
 }
 
+function option(name, fallback) {
+  // The last one counts: what is added to an npm script comes after what the script itself gives.
+  const position = process.argv.lastIndexOf(`--${name}`);
+  if (position < 0) {
+    return fallback;
+  }
+  const value = process.argv[position + 1];
+  if (value === undefined || value.startsWith("--")) {
+    refuse(`--${name} needs a value.`);
+  }
+  return value;
+}
+
+const root = resolvePath(projectRoot, option("dir", "out"));
+/** The folder as the messages name it: from the folder of the project where it lies in it. */
+const fromProject = relative(projectRoot, root);
+const shown = fromProject && !fromProject.startsWith("..") && !isAbsolute(fromProject) ? `${fromProject.split(sep).join("/")}/` : `${root}${sep}`;
+
 const port = Number(option("port", process.env.PORT || "4173"));
+if (!Number.isInteger(port) || port < 0 || port > 65535) {
+  refuse("--port needs a number from 0 to 65535.");
+}
 const host = option("host", "127.0.0.1");
 const logFile = option("log", "");
 const withHeaders = !process.argv.includes("--no-headers");
@@ -185,9 +211,22 @@ const server = createServer((request, response) => {
 });
 
 if (!existsSync(join(root, "index.html"))) {
-  console.error("[serve] The built site was not found in out/. Run `npm run build` first.");
-  process.exit(1);
+  refuse(
+    shown === "out/"
+      ? "The built site was not found in out/. Run `npm run build` first."
+      : `No built site was found in ${shown} - it has no index.html. \`npm run build\` writes out/; how a build with the samples of the engine check comes to be kept as out-preview/ is in docs/04-deployment.md, section 2.`,
+  );
 }
+server.on("error", (error) => {
+  if (error.code === "EADDRINUSE") {
+    const folder = shown === "out/" ? "" : ` --dir "${fromProject || root}"`;
+    refuse(`Port ${port} is taken - by a server that was started earlier, perhaps. Stop that one, or name another port: node scripts/serve-static.mjs${folder} --port ${port + 1}`);
+  }
+  throw error;
+});
 server.listen(port, host, () => {
-  console.log(`[serve] http://${host === "127.0.0.1" ? "localhost" : host}:${port}  (${rules.length ? `headers of out/_headers: ${rules.length} rules` : "no response headers"})`);
+  // The two builds look alike but for the engine check; say which one this is.
+  const samples = existsSync(join(root, "check-samples", "manifest.json")) ? "/engine-check has its samples" : "/engine-check has no samples: a build for visitors";
+  const headers = rules.length ? `the headers of ${shown}_headers: ${rules.length} rules` : "no response headers";
+  console.log(`[serve] ${shown} on http://${host === "127.0.0.1" ? "localhost" : host}:${server.address().port}  (${headers}; ${samples})`);
 });

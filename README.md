@@ -82,6 +82,7 @@ To try the development server on a phone, connect the phone to the same network 
 | `npm run dev` | development server |
 | `npm run build` | the site in `out/`: all 43 tools, with its policy, lock-down, header files and build checks (`docs/04-deployment.md`) |
 | `npm run serve` | serves `out/` on http://localhost:4173 with the headers a host would send |
+| `npm run serve:preview` | the same for `out-preview/`, on http://localhost:4174: the build that was kept with the samples of the engine check, where both builds are kept side by side (`docs/04-deployment.md`, section 2). Another folder or port: `node scripts/serve-static.mjs --dir <folder> --port <number>` |
 | `npm run typecheck`, `npm run lint` | TypeScript and ESLint. The lint rules also hold that nothing in `src/` makes a request, but for the one module that fetches the engine's own files and the check page |
 | `npm run test:local` | tests without a browser: the WebAssembly build and the worker's own work against the reference (503 cases), the worker pool, limits, archive, registry, the Office tools, e-books, fast web view, slides, signing, the document HTML to PDF hands to the print dialog - and that the site has no server |
 | `npm run test:ui` | browser test in headless Chrome, on the built site (needs `npm run build` and `npm run setup:checks`) |

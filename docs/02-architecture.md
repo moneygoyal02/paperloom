@@ -348,7 +348,7 @@ it, and a static one that held the local tools only. Since phase 5 there is one.
 | | Command | What it is |
 | --- | --- | --- |
 | The site | `npm run build` | All 43 tools, as files for any static host (`out/`). `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a page is missing, a script names a route of a server, an address of another origin is in the files, or an engine file is not the one of the manifest |
-| Development | `npm run dev` | The development server of Next.js, for working on the site: the same pages, built as they are asked for, without the lock-down and under a wider policy (hot reload needs both). `npm run serve` serves the built site the way a host does |
+| Development | `npm run dev` | The development server of Next.js, for working on the site: the same pages, built as they are asked for, without the lock-down and under a wider policy (hot reload needs both). `npm run serve` serves the built site the way a host does, and `npm run serve:preview` a build that was kept beside it as `out-preview/` (`docs/04-deployment.md`, section 2) |
 
 The engine modules are committed under names that carry their checksums, with a manifest
 (`public/engine/manifest.json`), so installing and building need no Rust toolchain.
