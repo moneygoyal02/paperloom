@@ -158,6 +158,8 @@ Two parts of the tests were made with a tool that uses a server, and there is no
 | HTTP tests of the server (`npm run test:api`) | 131 of 131, in 32 groups |
 | Browser test in Chrome at three screen sizes (`npm run test:ui`) | 108 of 108 checks |
 | Licences, known faults, the committed modules and helpers | as in step 4b: no package was added, and no module was built anew |
+| A fresh clone of the commit (`407ab40`), installed and built with nothing but Node - no Rust toolchain, no Python environment | type check and lint clean; 690 of 690 tests; the engine files, the Office module and the helpers as they are recorded; the static build is the one that went through the browsers - 393 of its 695 files byte for byte, the others equal once the name of the build, the checksums of the inline scripts and one date are set aside; its server starts, its pages say that nothing is uploaded, and it serves the Office module at its full length |
+| The development server (`npm run dev`), with a one-off script | 35 checks: the pages, the engine files with the bytes of the manifest, nine runs on the device - EPUB to PDF among them, each fetching what it should -, and a protected book turned away when it is chosen; no warning or error in its log |
 
 **Five browsers on one computer** (Windows 11 Pro 10.0.26300, Intel Core i5-12500H with 16 logical processors, 31.7 GB of memory, Node.js 22.14.0), each with a profile of its own, on the static build with the headers a host would send. `docs/verification/phase-4c/` holds the report of each.
 
