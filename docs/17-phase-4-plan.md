@@ -389,3 +389,16 @@ The record is `docs/19-phase-4b-verification.md`. The four tools work on the dev
 - **Criterion 5**: the judges are named there one by one. What was not to be had: Adobe Acrobat.
 
 Open after this step: 4c, EPUB to PDF - and, as before, phones, Safari and a real host.
+
+## 15. Step 4c: what became of section 7 (7 December 2026)
+
+The record is `docs/20-phase-4c-verification.md`. EPUB to PDF works on the device, and with it all 43 tools are local: phase 4 is done on desktop browsers.
+
+- **Both routes were tried on nine books before one was built**, as section 7 asked, with prototypes in Python. Both hold the text of every book whole and in order. The print engine of a browser was the faster one and draws a book as a browser draws it; it gives no file a page could offer, takes one book at a time, has bookmarks only where a test asks its engine for them, and its dialog cannot be pressed by a test.
+- **Route A was built**: the worker reads the book and writes it as a Word document, and the Office module of step 4a - unchanged - sets its pages. Paper, orientation, font size and margin are the choices; the choice of a table of contents left with the server's way of making one.
+- **Against the bar of section 7**: the text of every chapter in its order - 0.994 to 1.000 of the text of nine books, measured against the books themselves; pictures in their place - 165 of 165; headings as headings - each a bookmark that leads to its page. **"The table of contents leading to the right pages" is met by the bookmarks of the PDF and not by the contents page of the book**: the converter makes no link to a place inside a document, so the links of a contents page, of notes and of an index are text. The server's result had them. The tool says so, and it is put to the owner (`docs/08-local-processing-plan.md`, section 10, E1).
+- **Criterion 3 of section 9** - every earlier result is the file it was - holds for every file. Five answers to the question the page asks about a document have one number more, and one of them a higher estimate: the estimate of what pictures take was found to be too low for photographs stored as PNG, in this tool and in the three of step 4a, and is corrected for all four (`docs/20-phase-4c-verification.md`, section 6).
+- **Criterion 2**: the Office module and its fonts are fetched by the tasks of four tools now, and by nothing else; the modules of the engine are the bytes of step 4b.
+- **The control of the verification** could no longer be a tool that uploads. A page of the site now sends the site a marked file on purpose, and the records have to show it.
+
+Open after this phase: what section 10 of `docs/08-local-processing-plan.md` puts to the owner, phase 5, and - as before - phones, Safari and a real host.

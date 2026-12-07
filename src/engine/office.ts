@@ -354,7 +354,7 @@ async function prepare(file: JobFile, tool: OfficeTool, options: Record<string, 
       data: workbookOf(table, { paper }),
       kind,
       // The text of a table is about what its file holds: every field is printed as it is written.
-      facts: { kind, slides: 0, sheets: 1, effects: 0, cells: table.rows.length * table.columns, textBytes: bytes.length, pictures: 0, picturePixels: 0, otherPictureBytes: 0, wideText, placed: 0, damagedPart: null },
+      facts: { kind, slides: 0, sheets: 1, effects: 0, cells: table.rows.length * table.columns, textBytes: bytes.length, pictures: 0, picturePixels: 0, losslessPictureBytes: 0, otherPictureBytes: 0, wideText, placed: 0, damagedPart: null },
       wideText,
       notes: [
         `A .csv file is a table of text: its ${counted(table.rows.length, "row", "rows")} are laid out as a sheet on ${paper === "a4" ? "A4" : "Letter"} paper, every field as it is written.`,
@@ -413,6 +413,7 @@ export async function describeDocument(job: JobRequest): Promise<Record<string, 
     textBytes: facts.textBytes,
     pictures: facts.pictures,
     picturePixels: facts.picturePixels,
+    losslessPictureBytes: facts.losslessPictureBytes,
     otherPictureBytes: facts.otherPictureBytes,
     wideText: facts.wideText,
     placed: facts.placed,
@@ -422,10 +423,17 @@ export async function describeDocument(job: JobRequest): Promise<Record<string, 
   };
 }
 
-/** The question as a job: its answer, and what the worker held while it gave it. */
-export async function answerAboutDocument(job: JobRequest, host: Pick<OfficeHost, "memoryBytes" | "modules" | "loadLog">): Promise<JobResult> {
+/**
+ * The question as a job: its answer, and what the worker held while it gave it. `describe` is
+ * who answers: this file for the documents of Office, book.ts for an e-book.
+ */
+export async function answerAboutDocument(
+  job: JobRequest,
+  host: Pick<OfficeHost, "memoryBytes" | "modules" | "loadLog">,
+  describe: (job: JobRequest) => Promise<Record<string, unknown>> = describeDocument,
+): Promise<JobResult> {
   const started = performance.now();
-  const stats = await describeDocument(job);
+  const stats = await describe(job);
   const log = host.loadLog();
   return {
     outputs: [],

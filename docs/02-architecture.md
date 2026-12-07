@@ -11,9 +11,9 @@ The workspace was empty (no existing repository or framework), so the recommende
 > first step of phase 4 three more - Word, Excel and PowerPoint to PDF - are converted in the
 > browser by a module of other authors (section 9.10): thirty-eight. Its second step moved
 > Linearize PDF, PDF to PowerPoint, HTML to PDF and Sign PDF and took PDF to Word, PDF to Excel
-> and PDF to PDF/A out of the application (section 9.11): forty-two of forty-three. One tool,
-> EPUB to PDF, uses the design of sections 1 to 8 unchanged; for the others the server path is
-> kept only as the yardstick of the tests.
+> and PDF to PDF/A out of the application (section 9.11): forty-two of forty-three. Its third
+> step moved the last one, EPUB to PDF (section 9.12). No tool uses the design of sections 1
+> to 8 any more: the server path is kept only as the yardstick of the tests, until phase 5.
 
 ## 1. Overview
 
@@ -329,8 +329,8 @@ next to them (`public/engine/FONT-LICENSES.txt`).
 
 | Build | Command | Contains |
 | --- | --- | --- |
-| Development and server | `npm run dev`, `npm run build` | All 43 tools: 42 on the device, 1 through the server, each marked on its page |
-| Static | `npm run build:static` | The 42 local tools only, as files for any static host. `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a server tool, a server text, an address of another origin or an engine file outside the manifest is in it |
+| Development and server | `npm run dev`, `npm run build` | All 43 tools, each on the device and marked so on its page. The routes of the server are part of the build and no page calls them (since step 4c of phase 4) |
+| Static | `npm run build:static` | The same 43 tools, as files for any static host. `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a server tool, a server text, an address of another origin or an engine file outside the manifest is in it |
 
 The engine modules are committed under names that carry their checksums, with a manifest
 (`public/engine/manifest.json`), so installing and building need no Rust toolchain.
@@ -577,3 +577,31 @@ local-engine/crates/wasm-sign/   the module `sign`: the core, the tools that put
 - **A signature is an addition to a file, not a new file.** `update.rs` writes what a signature needs - its field, the entry of the form, the page that lists it - behind the bytes that are there, in the manner the file itself uses for its table of objects, and encrypts its strings as the file encrypts its own. So a signature that was there stays valid, and the result of a certificate alone begins with the file that came. Only where something is placed on the pages, or a file had to be repaired, is the file written anew first.
 - **HTML to PDF has no task.** The browser prints a frame; the page makes the document for it and never holds a PDF. What keeps the document to itself is described where it is made (`src/lib/html-print.ts`): what is taken out, the policy the document begins with, and the frame without rights. For the styles written into a document to be allowed inside a frame at all, the response header allows them and every other page forbids them for itself (`FOR_A_FRAMED_DOCUMENT`, `scripts/harden-static.ts`).
 - **The registry knows three more kinds of tool** (`src/lib/tools/registry.ts`): `PRINTED_TOOLS`, whose result the browser writes; `WORKER_TOOLS` (`src/engine/protocol.ts`), whose files the worker makes itself and for which the reference has no native program to agree with; and `REMOVED_TOOLS`, which have no page, and which a static build is checked not to hold.
+
+### 9.12 An e-book as a document (phase 4, step 4c)
+
+EPUB to PDF is the one tool whose input has no pages. It does not typeset: the application has a
+typesetter, inside the Office module, and the tool uses it. `src/engine/book.ts` reads the book -
+the archive (`openArchive`, `package.ts`), the list of its parts, the chapters in their order -
+with a reader of web pages of its own (`markup.ts`: a worker has none, and chapters are not
+always well formed) and a reader of the part of style sheets that a typeset page can show
+(`book-styles.ts`). `src/engine/word.ts` writes what was read as a Word document: paragraphs,
+headings by their rank, lists whose signs are text, tables, pictures. The module converts that
+document as it converts any other; it is the module of step 4a, unchanged.
+
+| What | Where | Why so |
+| --- | --- | --- |
+| Headings as bookmarks | a paragraph style with an outline level for each rank | the converter takes bookmarks from the outline level of a style, and from nothing else |
+| The sign of a list item | text with a tab, in a paragraph whose first line stands out | the converter counts lists that follow each other as one; written as text, a number is the number the book gives it |
+| Links | to the web only | the converter makes no link to a place inside a document: a link inside a book is text, and the result says how many there were |
+| Lengths of a style sheet | a pixel is a sixteenth of the size of ordinary text | a book that says "16px" for its text gets the size that was chosen for the PDF |
+| A line end between two letters of Chinese or Japanese | none, also across elements (`settleLineEnds`) | such text has no spaces; a file breaks its lines to be readable as a file |
+| The reader as a script of its own | `bookReader` in `jobs.ts`, a dynamic import | 55 kB that only a task of this tool needs; the static build is checked for it |
+| The question about a book | `describeBook`, asked when a book is chosen | a protected or damaged book is refused before a task, and the estimate is made from what the book holds |
+
+What a conversion takes is estimated from the letters, the paragraphs and the bytes of the
+document, and from the pictures three ways - unpacked, as they lie in the book, and the largest
+once more (`BOOK_MEMORY`, `bookBytes` in `limits.ts`); the measurements are in
+`docs/20-phase-4c-verification.md`, section 6. With this step no page of the application calls a
+route of the server, and the texts of the site, which follow from where the tools run
+(`src/lib/build-texts.ts`), say in both builds that nothing is uploaded.

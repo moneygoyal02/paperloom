@@ -14,13 +14,15 @@ each built and verified on desktop browsers on 3 and 4 December 2026: 3a - pages
 as text (`docs/13-phase-3a-verification.md`) -, 3b - the editor, forms and Flatten PDF
 (`docs/14-phase-3b-verification.md`) - and 3c - Redact, Compare, Compress, Optimize, PDF to HTML,
 TXT to PDF, the recognition of scanned text and the eraser of Edit PDF
-(`docs/15-phase-3c-verification.md`). Phase 4 is under way (`docs/17-phase-4-plan.md`): its
-first step, 4a - Word, Excel and PowerPoint to PDF on the device, by a module of other authors -
-was built and verified on desktop browsers on 4 and 5 December 2026
-(`docs/18-phase-4a-verification.md`), with what it left for the owner to decide at the end of
-section 10. **38 of the 46 tools process files in the browser**. Phones, Safari and the real host
-are deferred by decision and still open. The other 8 tools use the server until the rest of
-phase 4.
+(`docs/15-phase-3c-verification.md`). Phase 4 was done in three steps as well
+(`docs/17-phase-4-plan.md`), each built and verified on desktop browsers between 4 and 7 December
+2026: 4a - Word, Excel and PowerPoint to PDF on the device, by a module of other authors
+(`docs/18-phase-4a-verification.md`) -, 4b - Linearize PDF, PDF to PowerPoint, HTML to PDF and
+Sign PDF, while PDF to Word, PDF to Excel and PDF to PDF/A left the application
+(`docs/19-phase-4b-verification.md`) - and 4c - EPUB to PDF (`docs/20-phase-4c-verification.md`).
+What each step left for the owner to decide is at the end of section 10. **All 43 tools process
+files in the browser**; no page uses the server any more. Phones, Safari and the real host are
+deferred by decision and still open. What remains of the plan is phase 5: the server leaves.
 
 How to read the figures: everything in section 4 was measured with a throw-away **prototype**, in
 headless Chrome 139 on one Windows computer and in Node. None of it is a result of the production
@@ -28,8 +30,9 @@ engine. The results of the **production** engine - the 16 tools of phase 2, the 
 3a, the ten of step 3b and the six of step 3c, in five browsers on one computer - are in
 `docs/10-phase-2-verification.md`, `docs/11-phase-2b-verification.md`,
 `docs/13-phase-3a-verification.md`, `docs/14-phase-3b-verification.md` and
-`docs/15-phase-3c-verification.md`; where they correct a figure of this page (memory above all),
-those pages say so. What is still only **planned** is listed at the end of section 4.3 and in
+`docs/15-phase-3c-verification.md`, and those of the eight tools of phase 4 in
+`docs/18-phase-4a-verification.md` to `docs/20-phase-4c-verification.md`; where they correct a
+figure of this page (memory above all), those pages say so. What is still only **planned** is listed at the end of section 4.3 and in
 `docs/09-phase-2-plan.md`, section 2.
 
 ## 1. What was asked
@@ -495,18 +498,18 @@ keep using the server path in development builds, so nothing is ever half-broken
 | 1 - Accounts out | Remove login, registration, password reset, account, pricing and API pages, their routes and tables, plans, quotas, billing, teams, API keys and history. Today's version is tagged in git first | No sign-in anywhere; every tool open to everyone; tests green | Done |
 | 2 - Foundation and 16 structural tools | Step 2a: Rust workspace, build script, adaptive worker pool, local engine client behind the four seams, loading rules, network restrictions, three operations, and their verification in Chrome, Firefox and Safari on a computer and on real phones. Step 2b: the 16 tools, the phone safeguards with measured thresholds, tests that inspect every request. Detailed in `docs/09-phase-2-plan.md` | The acceptance criteria of that page. Among them: these tools transmit nothing; results match today's engine on the sample set; the core download stays at about 0.3 MB; the checks are recorded for every browser and device | **Done on desktop browsers on 2 December 2026.** Step 2a: built, and verified in Chrome, Edge, Brave and Firefox on the development computer (`docs/10-phase-2-verification.md`). Step 2b: the 16 tools run locally, the static build holds exactly these, and the acceptance criteria are met in the same browsers (`docs/11-phase-2b-verification.md`). **Open by decision**: every check on a phone, in Safari and on the real host; the memory limits for phones stay provisional until then |
 | 3 - 19 rendering and text tools | Render module, text extraction with reading order, OCR through Tesseract, image pipeline, overlay writer, form appearances, redaction with proof. In three steps, detailed in `docs/12-phase-3-plan.md` | Same checks, plus redaction and extraction tests, and what the renderer draws and reads compared with a second renderer | **Done on desktop browsers on 3 and 4 December 2026.** 3a: PDF to JPG, PDF to PNG, PDF to TXT and the automatic margins of Crop PDF run locally; the renderer was compared with MuPDF page by page (`docs/13-phase-3a-verification.md`). 3b: the eight tools of the editor, Fill PDF forms and Flatten PDF run locally, in a module of their own; what they write was compared with the server engine page by page (`docs/14-phase-3b-verification.md`). 3c: Redact PDF, Compare PDF, Compress PDF, Optimize PDF, PDF to HTML and TXT to PDF run locally, and so do the recognition of scanned text - by Tesseract, compiled to WebAssembly - and the eraser of Edit PDF; a redaction is proven by reading its result again, and what the new tools write was judged by programs that had no part in it (`docs/15-phase-3c-verification.md`). The static build holds 35 tools. **Not built, though planned for this phase**: East Asian text in fonts that are not part of a file, other languages than English for the recognition of text, results that are written piece by piece, several workers for one file (`docs/12-phase-3-plan.md`, section 8). **Open by decision**, as for phase 2: phones, Safari, the real host. **Before phase 4**, on 4 December 2026, two faults that step 3c had found and left open were closed - hidden layers that showed after Merge, Split, Extract pages and Organize, and form fields and remarks without a picture of their own that pages as pictures and as text left out - with the core at 298,771 bytes of its 300,000 (`docs/16-two-faults-closed.md`) |
-| 4 - 8 conversion and signing tools | Office module and fonts, HTML through the print dialog, PDF to PowerPoint as pictures, signing, Linearize through qpdf; the tools of section 6 that are not in version 1 leave the interface | Same checks, plus the visual regression set for the Office conversions; a conversion that does not pass is held back | **Steps 4a and 4b done on desktop browsers (5 to 7 December 2026); step 4c open.** The plan, with the steps, the acceptance criteria and the thresholds for the Office conversions fixed before the first run: `docs/17-phase-4-plan.md`. Step 4a: Word to PDF, Excel to PDF and PowerPoint to PDF convert on the device, with the Office module (`local-engine/office`, 12.8 MB as it is fetched, and its fonts) fetched by a task of these three tools; they pass the set they were measured with - Word 18 of 18, Excel 14 of 15, PowerPoint 9 of 10 against Microsoft Office -, and say for each document what they do not draw as Office does (`docs/18-phase-4a-verification.md`). Step 4b: Linearize PDF (qpdf), PDF to PowerPoint (slides as pictures of the pages), HTML to PDF (a file or pasted code, printed by the browser itself) and Sign PDF (the visible signature, and a digital signature made on the device in a module of its own) run locally; PDF to Word, PDF to Excel and PDF to PDF/A have left the application; the static build holds 42 tools, and what the new tools write was judged by programs that had no part in it (`docs/19-phase-4b-verification.md`). **Open**: step 4c, EPUB to PDF - the one tool that still uses the server. **Open by decision**, as before: phones, Safari, the real host |
+| 4 - 8 conversion and signing tools | Office module and fonts, HTML through the print dialog, PDF to PowerPoint as pictures, signing, Linearize through qpdf; the tools of section 6 that are not in version 1 leave the interface | Same checks, plus the visual regression set for the Office conversions; a conversion that does not pass is held back | **Done on desktop browsers (5 to 7 December 2026).** The plan, with the steps, the acceptance criteria and the thresholds for the Office conversions fixed before the first run: `docs/17-phase-4-plan.md`. Step 4a: Word to PDF, Excel to PDF and PowerPoint to PDF convert on the device, with the Office module (`local-engine/office`, 12.8 MB as it is fetched, and its fonts) fetched by a task of these three tools; they pass the set they were measured with - Word 18 of 18, Excel 14 of 15, PowerPoint 9 of 10 against Microsoft Office -, and say for each document what they do not draw as Office does (`docs/18-phase-4a-verification.md`). Step 4b: Linearize PDF (qpdf), PDF to PowerPoint (slides as pictures of the pages), HTML to PDF (a file or pasted code, printed by the browser itself) and Sign PDF (the visible signature, and a digital signature made on the device in a module of its own) run locally; PDF to Word, PDF to Excel and PDF to PDF/A have left the application; and what the new tools write was judged by programs that had no part in it (`docs/19-phase-4b-verification.md`). Step 4c: EPUB to PDF - the page writes a book as a document, and the Office module sets its pages; the text whole and in order, headings as bookmarks, links inside a book as text. **All 43 tools are local, and the static build holds every one of them** (`docs/20-phase-4c-verification.md`). **Open by decision**, as before: phones, Safari, the real host |
 | 5 - Server removal | Delete the server, database, internal upload and task routes and the Python engine; static export; Content-Security-Policy; rewritten privacy, security and help texts; new deployment guide; optional offline mode | The site runs from static files only; the tests that inspect every request pass for all 43 tools on the chosen host | |
 
 Testing replaces the current suites tool by tool: Rust unit tests for the engine, validation of
 every produced file with qpdf and MuPDF as development-only checkers, comparison with today's
 engine while it still exists, and the browser test adapted to run every tool end to end.
 
-What each phase changed is recorded in `docs/07-phase-log.md`. One thing remains from the old
-design until phase 5, for the tools that are not local yet: their files are uploaded to the server
-for processing, owned by an anonymous browser cookie and deleted after the retention period. Every
-tool page says which of the two it is; only the pages of local tools say that files stay on the
-device.
+What each phase changed is recorded in `docs/07-phase-log.md`. Until step 4c of phase 4 one thing remained
+from the old design for the tools that were not local yet: their files were uploaded to the server
+for processing, owned by an anonymous browser cookie and deleted after the retention period. Since
+that step no tool is left that does: every tool page says that files stay on the device, and the
+routes of the server are called by its tests only, until phase 5 removes them.
 
 ## 10. Decisions (confirmed on 1 December 2026)
 
@@ -577,6 +580,13 @@ What the second run made of them (`docs/17-phase-4-plan.md`, section 12): the nu
 | O4 | Excel to PDF | Ships; **its known limits are to be said clearly on its page**. They are, each in a sentence of the tool page (`src/lib/tools/registry.ts`): what is read and what is not; that a sheet prints as its workbook sets it up; that a row can stand a few hundredths higher or lower than Excel prints it; that what a formula would work out when a sheet prints is not worked out - a conditional format that depends on a formula, a print area that is calculated; that zeros a sheet hides are printed, and text in a shape drawn on a sheet can be cut off (both added with step 4b); that saved values are printed, written as Excel writes them with English (United States) settings; and how a chart is drawn |
 | O5 | The copy of Firefox for tests | Its folders in the profile of the user (`AppData\Roaming\Mozilla`, `AppData\Local\Mozilla`), its folder for updates under `C:\ProgramData` and its keys under `HKCU\Software\Mozilla` **were deleted on 6 December 2026**. A run of the copy makes the folders again; they are deleted after every run of the verification (`docs/19-phase-4b-verification.md`, section 11) |
 | | Devices | Phones, Safari and the real host **stay deferred** |
+
+**Open, after step 4c** (7 December 2026, `docs/20-phase-4c-verification.md`, section 10):
+
+| | Subject | What is asked |
+| --- | --- | --- |
+| E1 | EPUB to PDF, and links inside a book | The tool passes the bar of the plan with the bookmarks of the PDF as its contents: the text of nine books whole and in order, every heading a bookmark that leads to its page, the pictures in their places. **A link inside a book - a contents page, the number of a note, an index - is text in the PDF, not a link**; the server's result had them. The tool says so on its page and with every result. **Does EPUB to PDF ship in version 1 with that limit said, or wait until such links are made?** The recommendation is to ship it; holding it back is one line of the registry, and making the links is work on the converter of the Office module and a new run of step 4a's verification. |
+| E2 | What a conversion takes where photographs are stored as PNG | Found with step 4c, also for Word, Excel and PowerPoint to PDF of step 4a: the estimate was down to half of what such a document took. Corrected for all four tools and held by tests; nothing to decide, only to know: on a device with a small limit such a document was converted or refused without the question the page promises. |
 
 ## 11. The prototype
 

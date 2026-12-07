@@ -8,9 +8,10 @@
 /**
  * The tools that run on the visitor's device: the 16 of phase 2 (docs/09-phase-2-plan.md,
  * section 3.1), the 19 of phase 3 (docs/12-phase-3-plan.md), the three of step 4a that
- * convert Office documents and the tools of step 4b, which are built around what was there
- * (docs/17-phase-4-plan.md). HTML to PDF is local as well and is not in this list: the
- * visitor's browser prints the page itself, and no worker has any part in it.
+ * convert Office documents, the tools of step 4b, which are built around what was there, and
+ * the tool for e-books of step 4c (docs/17-phase-4-plan.md). HTML to PDF is local as well and
+ * is not in this list: the visitor's browser prints the page itself, and no worker has any
+ * part in it.
  */
 export const LOCAL_TOOLS = [
   "merge-pdf",
@@ -54,6 +55,7 @@ export const LOCAL_TOOLS = [
   "linearize-pdf",
   "pdf-to-powerpoint",
   "sign-pdf",
+  "epub-to-pdf",
 ] as const;
 
 export type LocalTool = (typeof LOCAL_TOOLS)[number];
@@ -69,6 +71,19 @@ export type OfficeTool = (typeof OFFICE_TOOLS)[number];
 
 export function isOfficeTool(tool: string): tool is OfficeTool {
   return (OFFICE_TOOLS as readonly string[]).includes(tool);
+}
+
+/**
+ * The tool that converts an e-book. The worker reads the book and writes it as a Word document
+ * itself (book.ts), and the Office module typesets that document: a task of this tool fetches
+ * the Office module like the three tools above, and nothing of the engine. `engineKindOf` is
+ * never asked about it either.
+ */
+export const BOOK_TOOL = "epub-to-pdf";
+
+/** Whether the pages of a tool's results are set by the Office module: the three Office tools, and the tool for e-books. */
+export function usesOfficeModule(tool: string): boolean {
+  return isOfficeTool(tool) || tool === BOOK_TOOL;
 }
 
 /**

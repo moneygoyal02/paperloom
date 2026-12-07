@@ -11,8 +11,8 @@
 import { useSyncExternalStore } from "react";
 
 import type { EngineClient } from "@/engine/client";
-import { currentDeviceProfile, inputLimits, officeCapacity, takeInterruptedTask, type DeviceProfile, type LimitBasis, type TaskNote } from "@/engine/limits";
-import { isLocalTool, isOfficeTool } from "@/engine/protocol";
+import { bookCapacity, currentDeviceProfile, inputLimits, officeCapacity, takeInterruptedTask, type DeviceProfile, type LimitBasis, type TaskNote } from "@/engine/limits";
+import { BOOK_TOOL, isLocalTool, usesOfficeModule } from "@/engine/protocol";
 
 let client: Promise<EngineClient> | null = null;
 
@@ -80,17 +80,21 @@ export function roundedSize(bytes: number): string {
 }
 
 /**
- * What an Office document may hold on this device, in words; null for a tool that converts no
- * such documents. The size of a document's file says little about what its conversion takes -
+ * What an Office document - or an e-book - may hold on this device, in words; null for a tool
+ * that converts neither. The size of a document's file says little about what its conversion takes -
  * its slides, its cells and the pixels of its pictures do (src/engine/limits.ts) - so that is
  * what a visitor is told, and each document is looked into when it is chosen.
  */
 export function officeLimitsText(slug: string, device: DeviceProfile | null): string | null {
-  if (!device || !isOfficeTool(slug)) {
+  if (!device || !usesOfficeModule(slug)) {
     return null;
   }
-  const most = officeCapacity(device.budgetBytes);
   const count = (value: number): string => value.toLocaleString("en");
+  if (slug === BOOK_TOOL) {
+    // A book is typeset by the same module; what it takes goes by the length of its text and by its pictures.
+    return `on this device a book of about ${count(bookCapacity(device.budgetBytes).pages)} pages of text, fewer with pictures`;
+  }
+  const most = officeCapacity(device.budgetBytes);
   if (slug === "powerpoint-to-pdf") {
     return `on this device a presentation of about ${count(most.slides)} slides of text, fewer with photographs`;
   }

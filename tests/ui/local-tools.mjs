@@ -2648,6 +2648,43 @@ export const SCENARIOS = [
       return told(result, [facts], { digitalSignature: false });
     },
   },
+  // ------------------------------------------------------------------------- the tool of step 4c of phase 4
+  {
+    id: "epub-to-pdf",
+    tool: "epub-to-pdf",
+    title: "EPUB to PDF: a book of two chapters is set on the paper that was chosen, with its headings as bookmarks, by the converter of the Office tools",
+    covers: ["the converter for Office documents is fetched by the task that needs it", "an e-book is read on this device and written as a document, which the converter sets on pages"],
+    helpers: ["office", "office-fonts"],
+    async run(ui, kit) {
+      await ui.openTool("epub-to-pdf");
+      // Before anything is chosen the page says what a task of this tool fetches.
+      assert.match(await ui.text('[data-testid="office-download"]'), /The converter that sets the pages of a book - the one Word to PDF uses - is fetched when the first book is converted: about \d+ MB, once/);
+      await ui.addFiles([kit.files.book]);
+      await ui.select(await ui.field("Page size"), "a4");
+      await ui.run();
+      const result = await ui.results(kit.folder("epub-to-pdf"));
+      assert.equal(result.files.length, 1);
+      assert.match(result.files[0].name, /\.pdf$/);
+      const facts = sound(result.files[0]);
+      // The paper that was chosen, on every page.
+      assert.ok(facts.pages >= 2 && facts.sizes.every((size) => size[0] === 595.3 && size[1] === 841.9), `${facts.pages} pages of ${JSON.stringify(facts.sizes[0])}`);
+      // A second reader finds the text of both chapters, in their order, and the line that was written into the first.
+      const text = facts.texts.join("\n").replace(/\s+/g, " ");
+      const places = ["Chapter One", kit.secrets.bookLine, "Chapter Two"].map((words) => text.indexOf(words));
+      assert.ok(places.every((place) => place >= 0) && places[0] < places[1] && places[1] < places[2], `the text of the book is not on the pages in its order: ${places.join(", ")}`);
+      assert.ok(facts.texts[0].trim().startsWith("Chapter One"), "the first page begins with the first heading");
+      assert.ok(text.split("The lighthouse keeper counted the ships each evening.").length - 1 >= 30, "the paragraphs of the first chapter");
+      // The headings of the book are the bookmarks of the PDF, and what the book says of itself is what the PDF says of itself.
+      assert.equal(facts.outline, 2, "a bookmark for each of the two headings");
+      assert.equal(facts.details["/Title"], kit.secrets.bookTitle);
+      assert.equal(facts.details["/Author"], kit.secrets.bookAuthor);
+      assert.ok(facts.fonts.some((font) => font.includes("LiberationSerif")), `fonts: ${facts.fonts.join(", ")}`);
+      // The result says how much was converted, and what became of the headings.
+      assert.match(result.panel, /Converted\s*1 book, \d+ pages/);
+      assert.ok(result.panel.includes("The bookmarks of the PDF are the 2 headings of the book."), `the result does not say what the bookmarks are: ${result.panel}`);
+      return told(result, [facts], { bookmarks: facts.outline });
+    },
+  },
 ];
 
 /** The local tools, for the check that each has a scenario. */
@@ -2694,6 +2731,7 @@ export const LOCAL_TOOL_SLUGS = [
   "pdf-to-powerpoint",
   "html-to-pdf",
   "sign-pdf",
+  "epub-to-pdf",
 ];
 
 /** A folder for the results of each scenario, below `root`. */

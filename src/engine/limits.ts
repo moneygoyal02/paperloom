@@ -13,7 +13,7 @@
  * docs/14-phase-3b-verification.md, docs/15-phase-3c-verification.md).
  */
 import type { PackageKind } from "./package";
-import { EDITOR_TOOLS, isOfficeTool, isSwitchedOn, needsPages, type EngineTool } from "./protocol";
+import { EDITOR_TOOLS, isSwitchedOn, needsPages, usesOfficeModule, type EngineTool } from "./protocol";
 
 const MB = 1024 * 1024;
 
@@ -297,6 +297,16 @@ export const OFFICE_MEMORY = {
   tableCellBytes: 80_000,
   textFactor: 130,
   pixelBytes: 10,
+  /**
+   * A picture that is not a JPEG file - PNG, GIF, BMP - is unpacked and packed anew for the PDF,
+   * and what was packed is held several times over while the PDF is written: this much for
+   * every byte of it as it lies in the document, on top of its pixels. It counts for
+   * photographs stored as PNG; a drawing or a screenshot is a small file. Measured on Word
+   * documents with such pictures, of two and of eight megapixels: 4.9 to 6.5 - the number
+   * here leaves the whole estimate a seventh above the nearest of them
+   * (docs/20-phase-4c-verification.md).
+   */
+  losslessPictureFactor: 9,
   /** A picture whose size could not be read - a drawing in an old format, say: this much for every byte of it. */
   otherPictureFactor: 30,
   /** The file as the worker holds it and as the converter holds it, and the PDF likewise. */
@@ -311,6 +321,8 @@ export interface DocumentContent {
   cells: number;
   textBytes: number;
   picturePixels: number;
+  /** Of the pictures whose size could be read, the bytes of those that are no JPEG files, as they are stored. */
+  losslessPictureBytes: number;
   otherPictureBytes: number;
 }
 
@@ -320,9 +332,79 @@ export function officeBytes(kind: PackageKind, content: DocumentContent, fileByt
   // The text of any document is laid out letter by letter: a table of long texts takes what a
   // Word document of the same text takes, on top of what its cells take.
   const text = content.textBytes * OFFICE_MEMORY.textFactor;
-  const pictures = content.picturePixels * OFFICE_MEMORY.pixelBytes + content.otherPictureBytes * OFFICE_MEMORY.otherPictureFactor;
+  const pictures =
+    content.picturePixels * OFFICE_MEMORY.pixelBytes + content.losslessPictureBytes * OFFICE_MEMORY.losslessPictureFactor + content.otherPictureBytes * OFFICE_MEMORY.otherPictureFactor;
   const parts = content.slides * OFFICE_MEMORY.slideBytes + content.effects * OFFICE_MEMORY.effectBytes + content.sheets * OFFICE_MEMORY.sheetBytes;
   return Math.ceil(OFFICE_MEMORY.fixedBytes + OFFICE_MEMORY.documentBytes + parts + cells + text + pictures + fileBytes * OFFICE_MEMORY.fileFactor);
+}
+
+/**
+ * What the conversion of an e-book takes. The book is written as a Word document and set on
+ * pages by the Office module (book.ts), so what is fixed is what is fixed for every conversion
+ * of that module. What comes on top was measured with the module that ships, each book in a
+ * process of its own (docs/20-phase-4c-verification.md).
+ *
+ * The text, on eight books of 160,000 to 1.2 million letters: 121 bytes for every letter, 48 for
+ * every byte of the document's text part and 11 kB for every paragraph say what seven of them
+ * took to within a tenth. The numbers here are those, rounded up.
+ *
+ * The pictures, on sixteen books made for it and one with 165 illustrations: a picture is
+ * unpacked, and unpacked pictures are packed anew - every one for the reader of the document,
+ * and those that are no JPEG files once more for the PDF. So a picture counts by what it holds
+ * unpacked and by what it takes packed, and the largest picture once more for the moment it is
+ * worked on. With these numbers the estimate was above what each of the seventeen took: by an
+ * eighth where photographs are stored as PNG, by a third to a little more than twice where
+ * they are stored as JPEG.
+ */
+export const BOOK_MEMORY = {
+  /** For every letter of the text: what laying it out takes. */
+  characterBytes: 135,
+  /** For every byte of the document's text part: what reading it takes. */
+  textFactor: 53,
+  paragraphBytes: 12_500,
+  /** For every byte a picture has when it is unpacked - a grey picture one for a pixel, a coloured one three, one with transparency four. */
+  pictureFactor: 1.5,
+  /** For every byte a picture takes as it lies in the book: what is packed is held several times over, and packed anew. */
+  pictureFileFactor: 11,
+  /** For the largest picture, unpacked, on top of the above: the copies that exist while one picture is worked on. */
+  largestPictureFactor: 2,
+  /**
+   * For the sentence on the page only: what a letter of a book of plain text comes to with its
+   * share of the text part and of its paragraphs, and how many letters a page of A5 holds at
+   * eleven points - both as the measured novels have them.
+   */
+  proseBytes: 250,
+  pageCharacters: 2_150,
+} as const;
+
+/** What a book that was written as a document holds, as far as its conversion depends on it (book.ts). */
+export interface BookContent {
+  characters: number;
+  paragraphs: number;
+  /** The cells of its tables. */
+  cells: number;
+  /** What its pictures hold once they are unpacked, in bytes. */
+  pictureBytes: number;
+  /** What they take as they lie in the book, packed, in bytes. */
+  pictureFileBytes: number;
+  /** What the largest of them holds once it is unpacked, in bytes. */
+  largestPictureBytes: number;
+}
+
+/** The memory the conversion of a book needs: from what it holds, the bytes of its text part, and the bytes of the document it is handed over as. */
+export function bookBytes(content: BookContent, textBytes: number, documentBytes: number): number {
+  return Math.ceil(
+    OFFICE_MEMORY.fixedBytes +
+      OFFICE_MEMORY.documentBytes +
+      content.characters * BOOK_MEMORY.characterBytes +
+      textBytes * BOOK_MEMORY.textFactor +
+      content.paragraphs * BOOK_MEMORY.paragraphBytes +
+      content.cells * OFFICE_MEMORY.tableCellBytes +
+      content.pictureBytes * BOOK_MEMORY.pictureFactor +
+      content.pictureFileBytes * BOOK_MEMORY.pictureFileFactor +
+      content.largestPictureBytes * BOOK_MEMORY.largestPictureFactor +
+      documentBytes * OFFICE_MEMORY.fileFactor,
+  );
 }
 
 /** A number as a promise: rounded down to its first two digits. */
@@ -347,6 +429,12 @@ export function officeCapacity(budgetBytes: number): { slides: number; sheetCell
     tableCells: atLeast(room / OFFICE_MEMORY.tableCellBytes),
     megapixels: atLeast(room / OFFICE_MEMORY.pixelBytes / 1_000_000),
   };
+}
+
+/** How long a book of plain text a device with this budget can take, in pages of a paperback - for the sentence on the page. */
+export function bookCapacity(budgetBytes: number): { pages: number } {
+  const room = Math.max(0, budgetBytes - OFFICE_MEMORY.fixedBytes - OFFICE_MEMORY.documentBytes);
+  return { pages: atLeast(room / BOOK_MEMORY.proseBytes / BOOK_MEMORY.pageCharacters) };
 }
 
 /**
@@ -401,6 +489,8 @@ export const MEMORY_MODELS: Record<EngineTool, MemoryModel> = {
   // The pages are drawn like those of PDF to PNG; their pictures are kept until the presentation is written (`resultBytes`).
   "pdf-to-powerpoint": ONE_FILE_LOOKED_AT,
   "sign-pdf": SIGNED_AFTER_A_MARK,
+  // A book is written as a Word document and converted by the Office module: until it was looked into, like a document of Office.
+  "epub-to-pdf": OFFICE_DOCUMENT,
   "find-text": ONE_FILE_LOOKED_AT,
   // The file is read whole, and its parts are unpacked a piece at a time.
   "describe-document": { perTotal: 0, perLargest: 1.25, fixedBytes: 4 * MB },
@@ -661,7 +751,7 @@ export function estimatePeakBytes(tool: EngineTool, fileSizes: number[], options
   const total = fileSizes.reduce((sum, size) => sum + size, 0);
   const largest = Math.max(0, ...fileSizes);
   const bySize = Math.ceil(total * perTotal + largest * perLargest) + fixedBytes + besidesTheFiles(tool, options, facts);
-  if (isOfficeTool(tool) && facts.documents?.length) {
+  if (usesOfficeModule(tool) && facts.documents?.length) {
     // One document at a time, in a module whose memory is used again for the next: the task
     // takes what its most demanding document takes. A document nothing is known of yet counts
     // by its size - never less than that.

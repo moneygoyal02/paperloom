@@ -7,14 +7,14 @@
  * walks through the pages on desktop, tablet and phone sizes, and runs real tasks
  * through the interface (files, options, progress, result, download).
  *
- * A tool either works on the visitor's device or still uses the server of this build
- * (src/lib/tools/registry.ts) - since step 4b of phase 4 that is one tool, EPUB to PDF, and what
- * is tested of uploading, of results kept on a server and of deleting them is tested with it.
- * The result of a server tool is sent back to the server's PDF inspector. The result of a local
- * tool exists in the browser tab only: it is read from there and looked at in this process,
- * with the same inspector called directly - and the test fails if the page of a local tool sent
- * anything at all (tests/ui/local-tools.mjs holds these runs, which scripts/verify-desktop.mjs
- * repeats on the static build in every desktop browser).
+ * Every tool works on the visitor's device (src/lib/tools/registry.ts): since step 4c of phase 4
+ * none is left that uses the server of this build, and what was tested of uploading, of results
+ * kept on a server and of deleting them left this test with the last of them - the routes are
+ * still there until phase 5, and tests/api holds them. The result of a tool exists in the
+ * browser tab only: it is read from there and looked at in this process, with the inspector of
+ * the server's engine called directly - and the test fails if the page of a tool sent anything
+ * at all (tests/ui/local-tools.mjs holds these runs, which scripts/verify-desktop.mjs repeats on
+ * the static build in every desktop browser).
  *
  * Screenshots are written to tests/ui/screenshots. Any browser console error fails the run.
  *
@@ -326,33 +326,16 @@ function inspectFile(file, action, extra = {}) {
 }
 
 /**
- * Look at a result file. One that a server tool made is sent back to the server's inspector, from
- * inside the page (same cookies). One that a local tool made is read out of the tab - its address
- * starts with "blob:" - and inspected in this process; `local` tells which it was.
+ * Look at a result file. It exists in the tab only - its address starts with "blob:" -, so it is
+ * read out of the tab and inspected in this process. (Until step 4c of phase 4 a result could
+ * also lie on the server; `local` said which it was, and still says that it is here.)
  */
 async function inspectResult(page, action = "info", extra = {}, index = 0) {
   const link = await page.evaluate((position) => {
     const anchor = document.querySelectorAll('[data-testid="output-link"]')[position];
     return { address: anchor.getAttribute("href"), name: anchor.getAttribute("download") };
   }, index);
-  if (!link.address.startsWith("blob:")) {
-    const checked = await page.evaluate(
-      async (inspection, more, position) => {
-        const anchor = document.querySelectorAll('[data-testid="output-link"]')[position];
-        const file = await fetch(anchor.getAttribute("href"));
-        const blob = await file.blob();
-        const head = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
-        const sent = await fetch("/api/uploads?tool=compress-pdf", { method: "POST", headers: { "X-File-Name": "check.pdf", "Content-Type": "application/octet-stream" }, body: blob });
-        const uploaded = await sent.json();
-        const response = await fetch("/api/inspect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ uploadId: uploaded.id, action: inspection, ...more }) });
-        return { status: file.status, disposition: file.headers.get("content-disposition"), magic: String.fromCharCode(...head), size: blob.size, inspect: await response.json() };
-      },
-      action,
-      extra,
-      index,
-    );
-    return { ...checked, local: false, name: /filename="([^"]+)"/.exec(checked.disposition ?? "")?.[1] ?? link.name };
-  }
+  assert.ok(link.address.startsWith("blob:"), `a result is offered at ${link.address}, which is not in this tab`);
   const data = await page.evaluate(async (address) => {
     const bytes = new Uint8Array(await (await fetch(address)).arrayBuffer());
     let text = "";
@@ -759,16 +742,6 @@ async function phones() {
     assert.equal((await inspectResult(page, "info")).inspect.error?.code, "PASSWORD_REQUIRED", "the file was encrypted without the browser's own AES");
     assert.equal((await inspectResult(page, "info", { password: "typed on plain HTTP" })).inspect.pages, 3, "and opens with the password that was typed");
 
-    // The tool that still uses the server: the upload, the task and the download all depend on the
-    // visitor cookie and the same-site check accepting the address the visitor really uses.
-    await page.goto(`${base}/epub-to-pdf`, { waitUntil: "networkidle2" });
-    await upload(page, ["novella.epub"]);
-    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'), { timeout: 60_000 });
-    await runTool(page);
-    const served = await inspectResult(page, "info");
-    assert.equal(served.status, 200);
-    assert.equal(served.local, false);
-    assert.ok(served.inspect.pages >= 2, "the file went to the server and the result can be downloaded through this address");
     assert.equal(new URL(page.url()).hostname, NETWORK_NAME, "the visitor stays on the address they came through");
     await page.close();
   });
@@ -1058,46 +1031,6 @@ async function coreTools() {
     assert.equal(checked.inspect.pages, 17, "the three dropped files were merged: 3 + 2 + 12 pages");
     await page.close();
   });
-
-  await step("result: pass the file on to another tool, then delete everything from the server", async () => {
-    const page = await newPage("desktop");
-    await open(page, "/epub-to-pdf");
-    await upload(page, ["novella.epub"]);
-    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'));
-    await runTool(page);
-    const passedOn = await page.evaluate(async () => {
-      const heading = [...document.querySelectorAll('[data-testid="result-panel"] p')].find((paragraph) => paragraph.textContent.trim() === "Continue with this file");
-      const button = heading?.parentElement.querySelector("button");
-      const download = await fetch(document.querySelector('[data-testid="output-link"]').getAttribute("href"));
-      const fileName = /filename="([^"]+)"/.exec(download.headers.get("content-disposition") ?? "")?.[1] ?? "";
-      button?.click();
-      return { tool: button?.textContent.trim() ?? "", fileName };
-    });
-    assert.ok(passedOn.tool.length > 3, "the result offers tools to continue with");
-    assert.match(passedOn.fileName, /^novella.*\.pdf$/, `unexpected result name “${passedOn.fileName}”`);
-    await page.waitForFunction(() => location.pathname !== "/epub-to-pdf", { timeout: 30_000 });
-    await page.waitForFunction(
-      () => [...document.querySelectorAll('[data-testid="file-card"]')].some((card) => card.querySelector('[data-testid="file-ready"]')) || document.querySelector('[data-testid="page-card"] canvas, [data-testid="editor-overlay"], [data-testid="crop-frame"]'),
-      { timeout: 60_000 },
-    );
-    assert.ok((await page.$eval("main", (main) => main.textContent)).includes(passedOn.fileName), `“${passedOn.fileName}” is loaded in the next tool (${passedOn.tool})`);
-    await shot(page, "desktop-continue-with");
-
-    // Second task, then "Delete files now": the result must be gone from the server, not just from the page.
-    await open(page, "/epub-to-pdf");
-    await upload(page, ["novella.epub"]);
-    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'));
-    await runTool(page);
-    const link = await page.$eval('[data-testid="output-link"]', (anchor) => anchor.getAttribute("href"));
-    assert.equal(await page.evaluate(async (target) => (await fetch(target)).status, link), 200);
-    await clickText(page, '[data-testid="result-panel"] button', "Delete files now");
-    await page.waitForFunction(() => document.querySelector('[data-testid="result-panel"]').textContent.includes("have been deleted from the server"));
-    assert.equal((await page.$$('[data-testid="output-link"]')).length, 0, "no download links are offered for deleted files");
-    page.expectFailure(/404|410|\/api\/jobs\//);
-    const after = await page.evaluate(async (target) => (await fetch(target)).status, link);
-    assert.ok(after === 404 || after === 410, `a deleted result still answers ${after}`);
-    await page.close();
-  });
 }
 
 // --------------------------------------------------------------------------- the tools that work on the device
@@ -1172,6 +1105,7 @@ async function localTools() {
     "html-to-pdf": "desktop-html-to-pdf",
     "sign-pdf-certificate": "desktop-sign-certificate-result",
     "sign-pdf-second-signature": "desktop-sign-second-signature-result",
+    "epub-to-pdf": "desktop-epub-to-pdf-result",
   };
   for (const scenario of SCENARIOS) {
     await step(`on this device: ${scenario.title}`, async () => {
@@ -1203,7 +1137,7 @@ async function localTools() {
     });
   }
 
-  await step("all 43 tool pages say where they work: 42 on this device, 1 on the server of this build", async () => {
+  await step("all 43 tool pages say where they work: every one on this device, and none speaks of a server", async () => {
     const page = await newPage("desktop");
     await open(page, "/tools");
     const tools = await page.evaluate(
@@ -1211,7 +1145,7 @@ async function localTools() {
       OTHER_PAGES,
     );
     assert.equal(tools.length, 43);
-    assert.equal(LOCAL_TOOL_SLUGS.length, 42);
+    assert.equal(LOCAL_TOOL_SLUGS.length, 43);
     const places = {};
     for (const tool of tools) {
       await open(page, tool);
@@ -1224,20 +1158,15 @@ async function localTools() {
     }
     const onDevice = Object.keys(places).filter((slug) => places[slug].place === "device");
     assert.deepEqual(onDevice.sort(), [...LOCAL_TOOL_SLUGS].sort(), "the tools that say they work on this device");
-    assert.deepEqual(Object.keys(places).filter((slug) => places[slug].place !== "device"), ["epub-to-pdf"], "the one tool that still uses the server");
     for (const [slug, said] of Object.entries(places)) {
-      if (LOCAL_TOOL_SLUGS.includes(slug)) {
-        assert.match(said.note, /Works on this device\. Your files are not uploaded\./, slug);
-        if (slug === "html-to-pdf") {
-          // No upload box on its first screen: the place for the file says it.
-          assert.match(said.main, /The file stays on this device\./, slug);
-        } else {
-          assert.match(said.privacy, /stay on this device.*never uploaded/, slug);
-        }
+      assert.match(said.note, /Works on this device\. Your files are not uploaded\./, slug);
+      // Since step 4c of phase 4 no tool is left that uses the server of this build.
+      assert.doesNotMatch(said.note, /server|development build/, slug);
+      if (slug === "html-to-pdf") {
+        // No upload box on its first screen: the place for the file says it.
+        assert.match(said.main, /The file stays on this device\./, slug);
       } else {
-        assert.equal(said.place, "server", `${slug} does not say that it uses the server`);
-        assert.match(said.note, /still sends your files to the server of this development build/, slug);
-        assert.doesNotMatch(said.privacy, /stay on this device|never uploaded/, slug);
+        assert.match(said.privacy, /stay on this device.*never uploaded/, slug);
       }
     }
     assertNothingSent(page, "opening the tool pages");
@@ -1360,7 +1289,7 @@ async function localTools() {
     await page.close();
   });
 
-  await step("a result is passed on: between local tools inside the tab, and from the tool on the server to a local one by one download", async () => {
+  await step("a result is passed on to another tool inside the tab: a merged file to Add page numbers, a converted book to Compress PDF", async () => {
     const page = await newPage("desktop");
     const nextCard = (state) =>
       page.waitForFunction((wanted) => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]')?.textContent.trim() === wanted, { timeout: 60_000 }, state);
@@ -1379,36 +1308,34 @@ async function localTools() {
     await assertMadeOnThisDevice(page, "merge, then page numbers");
     assert.equal((await inspectResult(page, "info")).inspect.pages, 5);
     assertNothingSent(page, "a result passed on between two local tools");
+    await shot(page, "desktop-continue-with");
 
-    // 2. Server to local: the book is uploaded for the one tool that still uses the server; its
-    // result is fetched into the tab - one download - and stays there. (The other direction has
-    // no tool left: nothing that still uses the server takes a PDF.)
+    // 2. The tool that was the last to use a server: the book is read on this device, its PDF is
+    // made here, and what the next tool is given never left the tab either.
     await open(page, "/epub-to-pdf");
-    assert.equal(await page.$eval('[data-testid="place-note"]', (note) => note.getAttribute("data-place")), "server", "the tool says that it uses the server");
+    assert.equal(await page.$eval('[data-testid="place-note"]', (note) => note.getAttribute("data-place")), "device", "the tool says that it works on this device");
     await upload(page, ["novella.epub"]);
-    await nextCard("Uploaded");
-    assert.equal(page.sent.filter((request) => request.method === "POST" && /\/api\/uploads/.test(request.url)).length, 1, "the book was uploaded once");
+    await nextCard("Ready");
     await runTool(page);
-    assert.match(await page.$eval('[data-testid="result-place"]', (element) => element.textContent), /Available for/);
-    page.sent.length = 0;
+    await assertMadeOnThisDevice(page, "a book converted on this device");
+    const book = await page.$eval('[data-testid="output-link"]', (link) => link.getAttribute("download"));
+    assert.match(book, /^novella.*\.pdf$/, `unexpected result name “${book}”`);
     await clickText(page, '[data-testid="result-panel"] button', "Compress PDF");
     await page.waitForFunction(() => location.pathname === "/compress-pdf", { timeout: 30_000 });
     await nextCard("Ready");
-    const fetched = page.sent.filter((request) => /\/api\//.test(request.url) && !/\/api\/session/.test(request.url));
-    assert.ok(fetched.length === 1 && fetched[0].method === "GET" && /\/api\/jobs\/[^/]+\/files\/0/.test(fetched[0].url), `the result was downloaded from the server once: ${fetched.map((request) => `${request.method} ${new URL(request.url).pathname}`).join(", ")}`);
-    page.sent.length = 0;
+    assert.ok((await page.$eval("main", (main) => main.textContent)).includes(book), `“${book}” is loaded in the next tool`);
     await clickText(page, "label", "Extreme");
     // A book of text has little to make smaller, and the tool says so instead of handing the same
-    // file back: either answer is the work of this device on the file that came from the server.
+    // file back: either answer is the work of this device on a file that was made on it.
     const answer = await runTool(page).then(
       () => "smaller",
       (error) => (/No smaller file could be produced/.test(error.message) ? "as small as it was" : Promise.reject(error)),
     );
     if (answer === "smaller") {
-      await assertMadeOnThisDevice(page, "a book from the server, then compress");
+      await assertMadeOnThisDevice(page, "a book, then compress");
       assert.ok((await inspectResult(page, "info")).inspect.pages >= 2);
     }
-    assertNothingSent(page, "compressing what came from the server");
+    assertNothingSent(page, "a book converted and passed on");
     await page.close();
   });
 }
@@ -1675,17 +1602,19 @@ async function noAccounts() {
       assert.ok(found.badge, `${target}: the header says that the tools are free and need no account`);
     }
 
-    // A whole task on the server without ever being asked to sign in, and without a quota line under the button.
+    // A whole task without ever being asked to sign in, and without a quota line under the button - with the
+    // tool that was the last to use a server. Nothing identifies a visitor any more: the site sets no cookie.
     await open(page, "/epub-to-pdf");
     await upload(page, ["novella.epub"]);
-    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]'), { timeout: 60_000 });
+    await page.waitForFunction(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]')?.textContent.trim() === "Ready", { timeout: 60_000 });
     const sidebar = await page.$eval("aside", (aside) => aside.textContent);
     assert.doesNotMatch(sidebar, /tasks left|plan\b|account/i, "the options panel mentions no quota, plan or account");
     await shot(page, "desktop-no-account-workspace");
     await runTool(page);
+    await assertMadeOnThisDevice(page, "a book converted without an account");
     assert.ok((await inspectResult(page, "info")).inspect.pages >= 2);
     const cookies = (await page.cookies()).map((cookie) => cookie.name);
-    assert.deepEqual(cookies, ["pl_visitor"], "the only cookie is the anonymous visitor identifier");
+    assert.deepEqual(cookies, [], "the site sets no cookie");
 
     // The pages that left with the accounts, and those of the three tools that left with step 4b of phase 4.
     for (const removed of ["/login", "/register", "/account", "/pricing", "/api-docs", "/pdf-to-word", "/pdf-to-excel", "/pdf-to-pdfa"]) {

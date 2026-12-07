@@ -1,8 +1,8 @@
 /**
  * Every one of the 43 tools, exercised over HTTP exactly as the website did it while each still
  * used the server: upload -> start task -> poll -> download, followed by a check of what came
- * back. (Since phase 4 the pages run 42 of them on the visitor's device; the server path of
- * each stays, as the yardstick of the local engine, until the server leaves in phase 5.)
+ * back. (Since step 4c of phase 4 the pages run all of them on the visitor's device; the server
+ * path of each stays, as the yardstick of the local engine, until the server leaves in phase 5.)
  *
  * "It returned 200" is never accepted as proof. Results are re-inspected with the
  * server's own PDF inspector, searched for text, unzipped, or rendered to pixels.

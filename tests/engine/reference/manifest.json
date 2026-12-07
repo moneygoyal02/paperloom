@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T17:56:41.720Z",
+  "generated": "2026-12-07T08:07:31.462Z",
   "nativeEngine": "paperloom-core 0.1.0; paperloom-edit 0.1.0; paperloom-render 0.1.0 (hayro 0.9.0); paperloom-images 0.1.0; paperloom-fonts 0.1.0; paperloom-brotli 0.1.0; paperloom-saslprep 0.1.0",
   "officeModule": {
     "version": "paperloom-office 0.1.0 (office2pdf 0.11.1)",
@@ -539,6 +539,56 @@
       "name": "locked-and-signed.pdf",
       "bytes": 10691,
       "sha256": "2bb25a080db9a3ef654b40f3ac10e0f0bb5c98928aa9f9e31c55522ce146aff2"
+    },
+    {
+      "name": "book-sampler.epub",
+      "bytes": 84279,
+      "sha256": "7539f36205765bf42bfd17bee1c845532523b2af3b06ceae441ef9a52598a2ee"
+    },
+    {
+      "name": "book-older.epub",
+      "bytes": 3354,
+      "sha256": "acbec8658dbb3c0e33add1b3cfe39417e1a4895ad92c90bded2d6347a7c52b2a"
+    },
+    {
+      "name": "book-east-asian.epub",
+      "bytes": 1739,
+      "sha256": "c04371322af967c471fe8d0bcf2f7ab0335ecc461589f1395e5eb047cdbc1f2c"
+    },
+    {
+      "name": "book-unmarked.epub",
+      "bytes": 1838,
+      "sha256": "f4c5bf3e862633807da5409c2d93c7821b95cb24c8a21109d8a6992b17874b25"
+    },
+    {
+      "name": "book-fonts-hidden.epub",
+      "bytes": 2252,
+      "sha256": "7bf36eb9cc8da48c131f15abfc6240b4e1864a9f61c7985326aec13f894f6dfb"
+    },
+    {
+      "name": "book-protected.epub",
+      "bytes": 1890,
+      "sha256": "6bc4ad47d99b6b978db798f693be05b71d7d5a176373a7a5722ccd61b50f169f"
+    },
+    {
+      "name": "book-damaged.epub",
+      "bytes": 2212,
+      "sha256": "e579deeb174367c57032b0f72be3bd4e538c8eb651b3462f71f6e5ff89174272"
+    },
+    {
+      "name": "book-chapter-gone.epub",
+      "bytes": 1193,
+      "sha256": "56fc0b2e98ce7f3a9ed808158744c6bcde2075eefe3252f26a549f272bd4e7f6"
+    },
+    {
+      "name": "book-empty.epub",
+      "bytes": 1171,
+      "sha256": "799c96c259a7a174693a32ef3c5aa7d1f70d19fa221d9c7cca39bf022ba0e436"
+    },
+    {
+      "name": "book-without-list.epub",
+      "bytes": 445,
+      "sha256": "6655aa1c0474264eaa69db6551bbc5d05ba3e64ba7735bc025c089e017811aa7"
     }
   ],
   "cases": [
@@ -19491,6 +19541,646 @@
       }
     },
     {
+      "id": "book-everything-a-book-holds",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-sampler.epub"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:book-everything-a-book-holds",
+      "inputBytes": 84279,
+      "expected": {
+        "outputs": [
+          {
+            "name": "book-sampler.pdf",
+            "size": 139843,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 9,
+              "source": "book-sampler.epub",
+              "chapters": 7,
+              "headings": 9,
+              "pictures": 4
+            },
+            "sha256": "bb9a14c783e5427411fc94d04d1fa1aa29312cb3b5c30944bcc63cb5a2e4f064"
+          }
+        ],
+        "stats": {
+          "books": 1,
+          "pages": 9
+        },
+        "notes": [
+          "The bookmarks of the PDF are the 9 headings of the book.",
+          "8 links inside the book - to a note, to a chapter - are text in the PDF, not links. Links to the web work.",
+          "Not shown: 2 pictures in a format the converter does not read (WebP, SVG and others). Where the book says what such a picture shows, those words stand in its place.",
+          "One picture the book names is not in its file.",
+          "Not drawn: one drawing written into the text (SVG).",
+          "One formula is written as plain text, without the layout of a formula.",
+          "Left out: one film, sound or embedded page."
+        ]
+      }
+    },
+    {
+      "id": "book-on-a4-with-large-letters",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-sampler.epub"
+        }
+      ],
+      "options": {
+        "pageSize": "a4",
+        "fontSize": 14,
+        "margin": 25
+      },
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:book-on-a4-with-large-letters",
+      "inputBytes": 84279,
+      "expected": {
+        "outputs": [
+          {
+            "name": "book-sampler.pdf",
+            "size": 140040,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 9,
+              "source": "book-sampler.epub",
+              "chapters": 7,
+              "headings": 9,
+              "pictures": 4
+            },
+            "sha256": "75b03af0100c5049786461611ba9a2bd62eb20ac1439a10a1a2d796f9e4c9124"
+          }
+        ],
+        "stats": {
+          "books": 1,
+          "pages": 9
+        },
+        "notes": [
+          "The bookmarks of the PDF are the 9 headings of the book.",
+          "8 links inside the book - to a note, to a chapter - are text in the PDF, not links. Links to the web work.",
+          "Not shown: 2 pictures in a format the converter does not read (WebP, SVG and others). Where the book says what such a picture shows, those words stand in its place.",
+          "One picture the book names is not in its file.",
+          "Not drawn: one drawing written into the text (SVG).",
+          "One formula is written as plain text, without the layout of a formula.",
+          "Left out: one film, sound or embedded page."
+        ]
+      }
+    },
+    {
+      "id": "book-on-letter-paper-turned",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-sampler.epub"
+        }
+      ],
+      "options": {
+        "pageSize": "letter",
+        "orientation": "landscape",
+        "fontSize": 9,
+        "margin": 0
+      },
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:book-on-letter-paper-turned",
+      "inputBytes": 84279,
+      "expected": {
+        "outputs": [
+          {
+            "name": "book-sampler.pdf",
+            "size": 139327,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 9,
+              "source": "book-sampler.epub",
+              "chapters": 7,
+              "headings": 9,
+              "pictures": 4
+            },
+            "sha256": "67d79ea0633eb9200d206183927c7ef930b7418ff23197430e4fc0b9bd355a3c"
+          }
+        ],
+        "stats": {
+          "books": 1,
+          "pages": 9
+        },
+        "notes": [
+          "The bookmarks of the PDF are the 9 headings of the book.",
+          "8 links inside the book - to a note, to a chapter - are text in the PDF, not links. Links to the web work.",
+          "Not shown: 2 pictures in a format the converter does not read (WebP, SVG and others). Where the book says what such a picture shows, those words stand in its place.",
+          "One picture the book names is not in its file.",
+          "Not drawn: one drawing written into the text (SVG).",
+          "One formula is written as plain text, without the layout of a formula.",
+          "Left out: one film, sound or embedded page."
+        ]
+      }
+    },
+    {
+      "id": "book-in-the-older-format",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-older.epub"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:book-in-the-older-format",
+      "inputBytes": 3354,
+      "expected": {
+        "outputs": [
+          {
+            "name": "book-older.pdf",
+            "size": 31001,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4,
+              "source": "book-older.epub",
+              "chapters": 4,
+              "headings": 4,
+              "pictures": 0
+            },
+            "sha256": "9e55e06e8f718d34ea620f401d3594a250991e273ca5196b308842d4194560f2"
+          }
+        ],
+        "stats": {
+          "books": 1,
+          "pages": 4
+        },
+        "notes": [
+          "The bookmarks of the PDF are the 4 headings of the book.",
+          "One link inside the book - to a note, to a chapter - is text in the PDF, not a link. Links to the web work."
+        ]
+      }
+    },
+    {
+      "id": "book-in-east-asian-scripts",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-east-asian.epub"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:book-in-east-asian-scripts",
+      "inputBytes": 1739,
+      "expected": {
+        "outputs": [
+          {
+            "name": "book-east-asian.pdf",
+            "size": 21447,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2,
+              "source": "book-east-asian.epub",
+              "chapters": 2,
+              "headings": 2,
+              "pictures": 0
+            },
+            "sha256": "6a525a2156907f109e82794c48cb6ce2879d018b6569c2ad116d275ead809250"
+          }
+        ],
+        "stats": {
+          "books": 1,
+          "pages": 2
+        },
+        "notes": [
+          "The bookmarks of the PDF are the 2 headings of the book.",
+          "Text in Chinese, Japanese or Korean is set in Droid Sans Fallback, whatever font the document names; a script beyond those and the Latin, Greek and Cyrillic alphabets appears as empty boxes."
+        ]
+      }
+    },
+    {
+      "id": "book-without-headings",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-unmarked.epub"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:book-without-headings",
+      "inputBytes": 1838,
+      "expected": {
+        "outputs": [
+          {
+            "name": "book-unmarked.pdf",
+            "size": 19659,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2,
+              "source": "book-unmarked.epub",
+              "chapters": 2,
+              "headings": 0,
+              "pictures": 0
+            },
+            "sha256": "0a93b764818b9d9fb63605ab03971e8c8f5f500a7d7faf821ea55cfe6dd3df08"
+          }
+        ],
+        "stats": {
+          "books": 1,
+          "pages": 2
+        },
+        "notes": [
+          "This book marks none of its text as a heading, so the PDF has no bookmarks."
+        ]
+      }
+    },
+    {
+      "id": "book-that-hides-its-font",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-fonts-hidden.epub"
+        }
+      ],
+      "options": {},
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:book-that-hides-its-font",
+      "inputBytes": 2252,
+      "expected": {
+        "outputs": [
+          {
+            "name": "book-fonts-hidden.pdf",
+            "size": 18386,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 1,
+              "source": "book-fonts-hidden.epub",
+              "chapters": 1,
+              "headings": 1,
+              "pictures": 0
+            },
+            "sha256": "5d64b15c000a869d6b5fd7a712422cf40b8580f679890fe150ef4c4be5b12799"
+          }
+        ],
+        "stats": {
+          "books": 1,
+          "pages": 1
+        },
+        "notes": [
+          "The PDF has one bookmark: the one heading of the book."
+        ]
+      }
+    },
+    {
+      "id": "book-several-in-one-task",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-older.epub"
+        },
+        {
+          "name": "book-unmarked.epub"
+        },
+        {
+          "name": "book-older.epub"
+        }
+      ],
+      "options": {
+        "pageSize": "a4"
+      },
+      "office": true,
+      "modules": [
+        "brotli"
+      ],
+      "helpers": [
+        "office",
+        "office-fonts"
+      ],
+      "seed": "check:book-several-in-one-task",
+      "inputBytes": 8546,
+      "expected": {
+        "outputs": [
+          {
+            "name": "book-older.pdf",
+            "size": 30996,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4,
+              "source": "book-older.epub",
+              "chapters": 4,
+              "headings": 4,
+              "pictures": 0
+            },
+            "sha256": "cafec62d190b949aea6cb7f1323274434b033e2dd6ce14f7830023db72611bb6"
+          },
+          {
+            "name": "book-unmarked.pdf",
+            "size": 19658,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 2,
+              "source": "book-unmarked.epub",
+              "chapters": 2,
+              "headings": 0,
+              "pictures": 0
+            },
+            "sha256": "be0d927438447461f5fd4e826e80533d67c7850f8ad43d91f744354d1d7f1615"
+          },
+          {
+            "name": "book-older (2).pdf",
+            "size": 30996,
+            "mime": "application/pdf",
+            "facts": {
+              "pages": 4,
+              "source": "book-older.epub",
+              "chapters": 4,
+              "headings": 4,
+              "pictures": 0
+            },
+            "sha256": "cafec62d190b949aea6cb7f1323274434b033e2dd6ce14f7830023db72611bb6"
+          }
+        ],
+        "stats": {
+          "books": 3,
+          "pages": 10
+        },
+        "notes": [
+          "book-older.epub: The bookmarks of the PDF are the 4 headings of the book.",
+          "book-older.epub: One link inside the book - to a note, to a chapter - is text in the PDF, not a link. Links to the web work.",
+          "book-unmarked.epub: This book marks none of its text as a heading, so the PDF has no bookmarks."
+        ]
+      }
+    },
+    {
+      "id": "book-protected-against-copying",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-protected.epub"
+        }
+      ],
+      "options": {},
+      "fails": "UNSUPPORTED_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:book-protected-against-copying",
+      "inputBytes": 1890,
+      "expected": {
+        "error": "UNSUPPORTED_FILE",
+        "message": "“book-protected.epub” is protected against copying (DRM): its chapters are encrypted, and only the program of the shop it came from can read them. It cannot be converted."
+      }
+    },
+    {
+      "id": "book-with-a-damaged-chapter",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-damaged.epub"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:book-with-a-damaged-chapter",
+      "inputBytes": 2212,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“book-damaged.epub” is a damaged e-book: a part of it (OEBPS/c1.xhtml) cannot be read. Nothing was converted. If you have another copy of the book, use that."
+      }
+    },
+    {
+      "id": "book-that-lacks-a-chapter",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-chapter-gone.epub"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:book-that-lacks-a-chapter",
+      "inputBytes": 1193,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“book-chapter-gone.epub” is a damaged e-book: a part of it (OEBPS/c2.xhtml) cannot be read. Nothing was converted. If you have another copy of the book, use that."
+      }
+    },
+    {
+      "id": "book-that-shows-nothing",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-empty.epub"
+        }
+      ],
+      "options": {},
+      "fails": "EMPTY_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:book-that-shows-nothing",
+      "inputBytes": 1171,
+      "expected": {
+        "error": "EMPTY_FILE",
+        "message": "“book-empty.epub” has no text and no pictures that could be put on a page."
+      }
+    },
+    {
+      "id": "book-an-archive-without-a-list",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-without-list.epub"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:book-an-archive-without-a-list",
+      "inputBytes": 445,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“book-without-list.epub” is not a readable EPUB file. It may be damaged, or be another kind of file than its name says."
+      }
+    },
+    {
+      "id": "book-a-word-document-under-its-name",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "word-tables.docx"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:book-a-word-document-under-its-name",
+      "inputBytes": 37152,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“word-tables.docx” is not a readable EPUB file. It may be damaged, or be another kind of file than its name says."
+      }
+    },
+    {
+      "id": "book-text-under-its-name",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "renamed-text.pdf"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:book-text-under-its-name",
+      "inputBytes": 1120,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“renamed-text.pdf” is not a readable EPUB file. It may be damaged, or be another kind of file than its name says."
+      }
+    },
+    {
+      "id": "book-one-of-two-is-damaged",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-damaged.epub"
+        },
+        {
+          "name": "book-older.epub"
+        }
+      ],
+      "options": {},
+      "fails": "CORRUPT_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:book-one-of-two-is-damaged",
+      "inputBytes": 5566,
+      "expected": {
+        "error": "CORRUPT_FILE",
+        "message": "“book-damaged.epub” is a damaged e-book: a part of it (OEBPS/c1.xhtml) cannot be read. Nothing was converted. If you have another copy of the book, use that."
+      }
+    },
+    {
+      "id": "book-a-paper-there-is-none-of",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-older.epub"
+        }
+      ],
+      "options": {
+        "pageSize": "a7"
+      },
+      "fails": "INVALID_OPTIONS",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:book-a-paper-there-is-none-of",
+      "inputBytes": 3354,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "The page size is one of A5, A4, US Letter, A3 and US Legal."
+      }
+    },
+    {
+      "id": "book-letters-too-large",
+      "tool": "epub-to-pdf",
+      "files": [
+        {
+          "name": "book-older.epub"
+        }
+      ],
+      "options": {
+        "fontSize": 72
+      },
+      "fails": "INVALID_OPTIONS",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:book-letters-too-large",
+      "inputBytes": 3354,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "The font size is a number from 6 to 30."
+      }
+    },
+    {
+      "id": "book-no-file",
+      "tool": "epub-to-pdf",
+      "files": [],
+      "options": {},
+      "fails": "INVALID_OPTIONS",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:book-no-file",
+      "inputBytes": 0,
+      "expected": {
+        "error": "INVALID_OPTIONS",
+        "message": "Choose at least one e-book."
+      }
+    },
+    {
       "id": "describe-plain",
       "tool": "describe-pdf",
       "files": [
@@ -20850,6 +21540,7 @@
           "textBytes": 5763,
           "pictures": 0,
           "picturePixels": 0,
+          "losslessPictureBytes": 0,
           "otherPictureBytes": 0,
           "wideText": false,
           "placed": 0,
@@ -20887,6 +21578,7 @@
           "textBytes": 411,
           "pictures": 0,
           "picturePixels": 0,
+          "losslessPictureBytes": 0,
           "otherPictureBytes": 0,
           "wideText": false,
           "placed": 0,
@@ -20924,10 +21616,11 @@
           "textBytes": 1894,
           "pictures": 3,
           "picturePixels": 602000,
+          "losslessPictureBytes": 2752,
           "otherPictureBytes": 0,
           "wideText": false,
           "placed": 0,
-          "estimateBytes": 193545702,
+          "estimateBytes": 193570470,
           "holds": "1 slide, pictures of 1 megapixel",
           "caution": ""
         },
@@ -20961,6 +21654,7 @@
           "textBytes": 229,
           "pictures": 0,
           "picturePixels": 0,
+          "losslessPictureBytes": 0,
           "otherPictureBytes": 0,
           "wideText": false,
           "placed": 0,
@@ -20998,6 +21692,7 @@
           "textBytes": 733,
           "pictures": 0,
           "picturePixels": 0,
+          "losslessPictureBytes": 0,
           "otherPictureBytes": 0,
           "wideText": true,
           "placed": 0,
@@ -21070,6 +21765,98 @@
       "expected": {
         "error": "INVALID_OPTIONS",
         "message": "A question about a document names the tool that is to convert it, and one file."
+      }
+    },
+    {
+      "id": "document-what-a-book-holds",
+      "tool": "describe-document",
+      "files": [
+        {
+          "name": "book-sampler.epub"
+        }
+      ],
+      "options": {
+        "tool": "epub-to-pdf"
+      },
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:document-what-a-book-holds",
+      "inputBytes": 84279,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "kind": "epub",
+          "chapters": 7,
+          "paragraphs": 94,
+          "headings": 9,
+          "characters": 3070,
+          "pictures": 4,
+          "picturePixels": 660576,
+          "tables": 2,
+          "wideText": false,
+          "estimateBytes": 191442684,
+          "holds": "7 chapters, 4 pictures, 2 tables",
+          "caution": "2 of its pictures are in a format that cannot be shown (WebP, SVG and others)."
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "document-east-asian-text-in-a-book",
+      "tool": "describe-document",
+      "files": [
+        {
+          "name": "book-east-asian.epub"
+        }
+      ],
+      "options": {
+        "tool": "epub-to-pdf"
+      },
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:document-east-asian-text-in-a-book",
+      "inputBytes": 1739,
+      "expected": {
+        "outputs": [],
+        "stats": {
+          "kind": "epub",
+          "chapters": 2,
+          "paragraphs": 5,
+          "headings": 2,
+          "characters": 115,
+          "pictures": 0,
+          "picturePixels": 0,
+          "tables": 0,
+          "wideText": true,
+          "estimateBytes": 180531103,
+          "holds": "2 chapters",
+          "caution": ""
+        },
+        "notes": []
+      }
+    },
+    {
+      "id": "document-a-protected-book",
+      "tool": "describe-document",
+      "files": [
+        {
+          "name": "book-protected.epub"
+        }
+      ],
+      "options": {
+        "tool": "epub-to-pdf"
+      },
+      "fails": "UNSUPPORTED_FILE",
+      "office": true,
+      "modules": [],
+      "helpers": [],
+      "seed": "check:document-a-protected-book",
+      "inputBytes": 1890,
+      "expected": {
+        "error": "UNSUPPORTED_FILE",
+        "message": "“book-protected.epub” is protected against copying (DRM): its chapters are encrypted, and only the program of the shop it came from can read them. It cannot be converted."
       }
     }
   ]

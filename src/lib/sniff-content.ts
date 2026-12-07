@@ -3,9 +3,9 @@
  * where no server looks at an upload. The rules are those of the server (src/server/sniff.ts)
  * for the kinds of file the local tools take: PDF files, pictures, plain text - with one
  * difference for text, which is said where it is made -, web pages, certificates with their keys
- * (by what such a file begins with, where the server also went by its name), and Office documents, of which the
- * first bytes say only that the file is packed the way such documents are; what is in the
- * package is asked of the engine right after (src/engine/office.ts).
+ * (by what such a file begins with, where the server also went by its name), and Office documents and e-books,
+ * of which the first bytes say only that the file is packed the way such files are; what is in the
+ * package is asked of the engine right after (src/engine/office.ts, src/engine/book.ts).
  */
 import type { FileKind } from "./file-kinds";
 
@@ -56,6 +56,11 @@ export function sniffHead(head: Uint8Array, candidates: FileKind[]): FileKind | 
   const office = candidates.find((kind) => kind === "word" || kind === "excel" || kind === "powerpoint");
   if (office && (startsWith(0x50, 0x4b, 0x03, 0x04) || startsWith(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1))) {
     return office;
+  }
+  // An e-book is a ZIP archive too. Whether the archive is a book, whether it can be read and
+  // whether it is protected against copying, the engine says when it looks into it (src/engine/book.ts).
+  if (allows("epub") && startsWith(0x50, 0x4b, 0x03, 0x04)) {
+    return "epub";
   }
   // A document of an office program is not plain text, whatever its name says: those that are
   // packed (ZIP, the older container) hold bytes no text has; the one that is written out as

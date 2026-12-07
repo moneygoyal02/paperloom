@@ -1,7 +1,8 @@
 /**
  * Where each tool runs (docs/09-phase-2-plan.md, section 3.3, docs/12-phase-3-plan.md and
  * docs/17-phase-4-plan.md): the registry says it in one place, a static build can only hold
- * local tools, and the three tools that left with step 4b do not come back.
+ * local tools, the three tools that left with step 4b do not come back, and since step 4c no
+ * tool is left that uses a server.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -9,7 +10,8 @@ import { test } from "node:test";
 import { ENGINE_MANIFEST } from "../../src/engine/generated/manifest";
 import { ocrLanguageNames, ocrLanguageOf, ocrLanguages } from "../../src/engine/languages";
 import { estimatePeakBytes, MEMORY_MODELS, pageBytes, resultBytes } from "../../src/engine/limits";
-import { EDITOR_TOOLS, EngineError, engineKindOf, ENGINE_QUESTIONS, ENGINE_TOOLS, LOCAL_TOOLS as ENGINE_LOCAL_TOOLS, needsPages, OFFICE_TOOLS as ENGINE_OFFICE_TOOLS, WORKER_TOOLS } from "../../src/engine/protocol";
+import { BOOK_PAPER } from "../../src/engine/book";
+import { BOOK_TOOL, EDITOR_TOOLS, EngineError, engineKindOf, ENGINE_QUESTIONS, ENGINE_TOOLS, LOCAL_TOOLS as ENGINE_LOCAL_TOOLS, needsPages, OFFICE_TOOLS as ENGINE_OFFICE_TOOLS, usesOfficeModule, WORKER_TOOLS } from "../../src/engine/protocol";
 import { ALL_TOOLS, LOCAL_TOOLS, PRINTED_TOOLS, registryProblems, REMOVED_TOOLS, staticBuildProblems, TOOLS } from "../../src/lib/tools/registry";
 
 /** The 16 tools of phase 2, in the order of the plan. They are local since step 2b. */
@@ -54,16 +56,22 @@ const STEP_4A = ["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf"];
  */
 const STEP_4B = ["linearize-pdf", "pdf-to-powerpoint", "sign-pdf"];
 
+/**
+ * The tool of step 4c: the worker reads an e-book and writes it as a Word document, and the
+ * module of the Office tools sets that document on pages.
+ */
+const STEP_4C = ["epub-to-pdf"];
+
 /** The tools the engine works for. */
-const ENGINE_NOW = [...PHASE_2, ...STEP_3A, ...STEP_3B, ...STEP_3C, ...STEP_4A, ...STEP_4B];
+const ENGINE_NOW = [...PHASE_2, ...STEP_3A, ...STEP_3B, ...STEP_3C, ...STEP_4A, ...STEP_4B, ...STEP_4C];
 
 /** Local as well since step 4b, and no work of the engine: the browser itself prints the document, through its print dialog. */
 const PRINTED = ["html-to-pdf"];
 
 const LOCAL_NOW = [...ENGINE_NOW, ...PRINTED];
 
-/** What still uses the server of a development build: it moves with the last step of phase 4. */
-const STILL_SERVER = ["epub-to-pdf"];
+/** What still uses the server of a development build: nothing, since step 4c. */
+const STILL_SERVER: string[] = [];
 
 /** The kinds of element an editor places, and whether one has to see the page: to read its text, or to take something out of it. */
 const ELEMENT_KINDS: Array<[string, boolean]> = [
@@ -109,7 +117,7 @@ test("PDF to Word, PDF to Excel and PDF to PDF/A left with step 4b and do not co
   }
 });
 
-test("every one of the 43 tools is local or still uses the server, and the lists say which", () => {
+test("all 43 tools are local, none still uses the server, and the lists say so", () => {
   assert.equal(new Set(LOCAL_NOW).size, LOCAL_NOW.length);
   assert.equal(LOCAL_NOW.length + STILL_SERVER.length, 43);
   assert.deepEqual([...LOCAL_TOOLS].sort(), [...LOCAL_NOW].sort());
@@ -118,7 +126,7 @@ test("every one of the 43 tools is local or still uses the server, and the lists
     TOOLS.filter((tool) => tool.execution === "local").map((tool) => tool.slug).sort(),
     [...LOCAL_NOW].sort(),
   );
-  // What still uses the server: the tools of the rest of phase 4.
+  // What still uses the server: nothing.
   assert.deepEqual(
     TOOLS.filter((tool) => tool.execution === "server").map((tool) => tool.slug).sort(),
     [...STILL_SERVER].sort(),
@@ -203,6 +211,38 @@ test("PDF to PowerPoint makes slides that are pictures of the pages, and has not
   // A sheet of A4 at 200 dots per inch has 3.9 million pixels; a quarter of a byte for each is 1 MB a slide.
   assert.ok(resultBytes("pdf-to-powerpoint", {}, 1) > 0.9e6 && resultBytes("pdf-to-powerpoint", {}, 1) < 1.1e6);
   assert.ok(estimatePeakBytes("pdf-to-powerpoint", [10e6], {}, { pages: 100 }) > estimatePeakBytes("pdf-to-png", [10e6], { dpi: 200 }) + 90e6);
+});
+
+test("EPUB to PDF is local since step 4c: the worker writes the book as a document, and the module of the Office tools sets it on pages", () => {
+  const tool = ALL_TOOLS.find((candidate) => candidate.slug === "epub-to-pdf");
+  assert.ok(tool && tool.execution === "local" && tool.batch && tool.maxFiles === 5);
+  assert.deepEqual(tool.accepts, ["epub"]);
+  // What a task of the tool takes: the paper, how it is turned, the size of the letters, the margin.
+  assert.deepEqual(tool.fields.map((field) => field.key), ["pageSize", "orientation", "fontSize", "margin"]);
+  const paper = tool.fields[0];
+  assert.ok(paper.type === "select" && paper.default === "a5");
+  // Every paper the page offers is one the worker knows.
+  assert.deepEqual(paper.choices.map((choice) => choice.value), ["a5", "a4", "letter"]);
+  for (const choice of paper.choices) {
+    assert.ok(Object.hasOwn(BOOK_PAPER, choice.value), choice.value);
+  }
+  // It is no Office tool - it takes no Office document -, and it fetches the same module.
+  assert.ok(!(ENGINE_OFFICE_TOOLS as readonly string[]).includes(BOOK_TOOL) && !(WORKER_TOOLS as readonly string[]).includes(BOOK_TOOL));
+  assert.equal(BOOK_TOOL, "epub-to-pdf");
+  assert.ok(usesOfficeModule(BOOK_TOOL));
+  for (const slug of STEP_4A) {
+    assert.ok(usesOfficeModule(slug), slug);
+  }
+  assert.deepEqual(ALL_TOOLS.filter((candidate) => usesOfficeModule(candidate.slug)).map((candidate) => candidate.slug).sort(), [...STEP_4A, ...STEP_4C].sort());
+  assert.deepEqual(MEMORY_MODELS["epub-to-pdf"], MEMORY_MODELS["word-to-pdf"]);
+  // The page says what is kept and what is not, and that a protected book is turned away.
+  assert.ok(tool.notes?.some((note) => /headings of the book become the bookmarks/.test(note) && /plain text in the PDF, not a link/.test(note)));
+  assert.ok(tool.notes?.some((note) => /^Not kept: the fonts and the colours/.test(note)));
+  assert.ok(tool.notes?.some((note) => /WebP, SVG/.test(note) && /are left out/.test(note)));
+  assert.ok(tool.notes?.some((note) => /protected against copying \(DRM\)/.test(note) && /turned away/.test(note)));
+  const answers = tool.faq.map((entry) => entry.answer).join(" ");
+  assert.match(answers, /Your book is not sent anywhere/);
+  assert.ok(!/deleted|uploaded/i.test(answers), "nothing is uploaded, so nothing has to be deleted");
 });
 
 test("HTML to PDF is printed by the browser: no task of the engine, no web address, nothing fetched", () => {
@@ -327,10 +367,11 @@ test("trimming white margins automatically is local since step 3a", () => {
 test("a static build refuses a tool that needs the server", () => {
   assert.deepEqual(staticBuildProblems([]), []);
   assert.deepEqual(staticBuildProblems([{ slug: "merge-pdf", execution: "local" }]), []);
-  assert.deepEqual(staticBuildProblems([{ slug: "epub-to-pdf", execution: "server" }]), ["epub-to-pdf still needs the server and must not be in a static build."]);
-  // What a static build is given - the local tools - is fine; all of them would not be while one still needs the server.
+  assert.deepEqual(staticBuildProblems([{ slug: "a-tool-of-a-server", execution: "server" }]), ["a-tool-of-a-server still needs the server and must not be in a static build."]);
+  // What a static build is given - the local tools - is fine, and since step 4c that is every tool.
   assert.deepEqual(staticBuildProblems(ALL_TOOLS.filter((tool) => tool.execution === "local")), []);
-  assert.equal(staticBuildProblems(ALL_TOOLS).length, STILL_SERVER.length);
+  assert.deepEqual(staticBuildProblems(ALL_TOOLS), []);
+  assert.equal(STILL_SERVER.length, 0);
 });
 
 test("text recognition reads the languages of the build - English only - and the tool says so", () => {

@@ -9,7 +9,7 @@ import { ArrowRight, FileUp, Info, LockKeyhole, MonitorSmartphone, Server } from
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { assess, estimatePeakBytes, pictureKind, type JobFacts } from "@/engine/limits";
-import { isLocalTool, isOfficeTool, needsPages } from "@/engine/protocol";
+import { BOOK_TOOL, isLocalTool, isOfficeTool, needsPages } from "@/engine/protocol";
 import { STATIC_BUILD } from "@/lib/build-target";
 import { formatRetention, plural } from "@/lib/format";
 import { formatMegabytes } from "@/lib/limits";
@@ -67,8 +67,10 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   const isHtml = workspace.type === "html";
   /** The tool works on this device, with everything it offers. */
   const local = tool.execution === "local";
-  /** The tool converts Office documents: with a converter of its own, fetched with the first document. */
-  const office = local && isOfficeTool(tool.slug);
+  /** The tool converts e-books: the worker writes a book as a document, and the converter of the Office tools sets its pages. */
+  const book = local && tool.slug === BOOK_TOOL;
+  /** The tool converts Office documents - or books -: with a converter of its own, fetched with the first document. */
+  const office = local && (isOfficeTool(tool.slug) || book);
   const device = useDeviceProfile();
   const deviceLimits = useMemo(() => localLimits(tool.slug, device), [tool.slug, device]);
 
@@ -325,11 +327,13 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   const tooLarge = pagesAsPictures
     ? "Too large for this device: every page becomes a picture, and the result is held until the last one is drawn. Choose a lower resolution, or split the document first."
     : heaviest?.document?.holds
-      ? `Too large for this device: “${heaviest.name}” holds ${heaviest.document.holds}, and a document is converted whole. Make it smaller in the program it comes from, or use a device with more memory.`
+      ? book
+        ? `Too large for this device: “${heaviest.name}” holds ${heaviest.document.holds}, and a book is converted whole. Use a device with more memory.`
+        : `Too large for this device: “${heaviest.name}” holds ${heaviest.document.holds}, and a document is converted whole. Make it smaller in the program it comes from, or use a device with more memory.`
       : withPictures
         ? "Too large for this device. Use smaller pictures - a JPEG needs the least - or a smaller file."
         : "Too large for this device. Use fewer or smaller files.";
-  const sizeProblem = meter?.verdict === "refuse" ? (heaviest ? "A document is too large for this device." : pagesAsPictures || withPictures ? "This task is too large for this device." : "These files are too large for this device.") : null;
+  const sizeProblem = meter?.verdict === "refuse" ? (heaviest ? (book ? "A book is too large for this device." : "A document is too large for this device.") : pagesAsPictures || withPictures ? "This task is too large for this device." : "These files are too large for this device.") : null;
   const problem = fileProblem ?? sizeProblem ?? optionProblem ?? payloadProblem;
 
   const submit = () => {
@@ -409,7 +413,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
         <p className="mt-3 text-sm leading-6 text-slate-700">It may work. It may also fail, or slow the device down while it runs. Nothing happens to your files either way: they are only read.</p>
         {office ? (
           <p className="mt-3 text-sm leading-6 text-slate-700" data-testid="large-download">
-            The converter for Office documents is fetched first, unless your browser has it already: about {OFFICE_DOWNLOAD_MB} MB.
+            {book ? "The converter that sets the pages of a book" : "The converter for Office documents"} is fetched first, unless your browser has it already: about {OFFICE_DOWNLOAD_MB} MB.
           </p>
         ) : null}
       </Modal>
@@ -456,7 +460,8 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   // What a task of these tools fetches, said before it does: no other tool fetches anything of this size.
   const officeNote = office ? (
     <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600 ring-1 ring-slate-200" data-testid="office-download">
-      The converter for Office documents is fetched when the first document is converted: about <strong className="text-slate-900">{OFFICE_DOWNLOAD_MB} MB</strong>, once - your browser keeps it. Your documents stay on this device.
+      {book ? "The converter that sets the pages of a book - the one Word to PDF uses - is fetched when the first book is converted" : "The converter for Office documents is fetched when the first document is converted"}: about{" "}
+      <strong className="text-slate-900">{OFFICE_DOWNLOAD_MB} MB</strong>, once - your browser keeps it. Your {book ? "books" : "documents"} stay on this device.
     </p>
   ) : null;
   // What the visitor should know of a document before it is converted, said where the button is:

@@ -52,7 +52,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { BULK_THRESHOLD, CASES, EDIT_SAMPLES, OFFICE_SET, OFFICE_WRITTEN, OTHER_WRITERS, RENDER_SAMPLES, SAMPLES, SIGNING_SAMPLES, TEXT_SAMPLES, WEB_VIEW_SAMPLES } from "./engine-check-cases.mjs";
+import { BOOK_SAMPLES, BULK_THRESHOLD, CASES, EDIT_SAMPLES, OFFICE_SET, OFFICE_WRITTEN, OTHER_WRITERS, RENDER_SAMPLES, SAMPLES, SIGNING_SAMPLES, TEXT_SAMPLES, WEB_VIEW_SAMPLES } from "./engine-check-cases.mjs";
 import { BROTLI_SAMPLES, writeBrotliSamples } from "./make-brotli-samples.mjs";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -75,7 +75,7 @@ if (!binary) {
 mkdirSync(referenceFiles, { recursive: true });
 const python = join(projectRoot, "engine", ".venv", windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
 const UNICODE_SAMPLE = "locked-unicode.pdf";
-const ownScripts = new Set([...Object.keys(BROTLI_SAMPLES), UNICODE_SAMPLE, ...OTHER_WRITERS, ...Object.keys(RENDER_SAMPLES), ...EDIT_SAMPLES, ...Object.keys(TEXT_SAMPLES), ...OFFICE_SET, ...Object.keys(OFFICE_WRITTEN), ...WEB_VIEW_SAMPLES, ...SIGNING_SAMPLES]);
+const ownScripts = new Set([...Object.keys(BROTLI_SAMPLES), UNICODE_SAMPLE, ...OTHER_WRITERS, ...Object.keys(RENDER_SAMPLES), ...EDIT_SAMPLES, ...Object.keys(TEXT_SAMPLES), ...OFFICE_SET, ...Object.keys(OFFICE_WRITTEN), ...WEB_VIEW_SAMPLES, ...SIGNING_SAMPLES, ...BOOK_SAMPLES]);
 const missing = SAMPLES.filter((name) => !existsSync(join(referenceFiles, name)));
 if (missing.length > 0) {
   const fromSuite = missing.filter((name) => !ownScripts.has(name));
@@ -164,6 +164,11 @@ if (missing.length > 0) {
   // again when one is missing - and the reference of every case that uses one changes with them.
   if (missing.some((name) => SIGNING_SAMPLES.includes(name))) {
     execFileSync(python, [join(projectRoot, "scripts", "make-signing-samples.py"), referenceFiles], { stdio: "inherit" });
+  }
+  // For EPUB to PDF: e-books written for what they have to show.
+  const books = missing.filter((name) => BOOK_SAMPLES.includes(name));
+  if (books.length > 0) {
+    execFileSync(python, [join(projectRoot, "scripts", "make-book-samples.py"), referenceFiles, "--only", ...books], { stdio: "inherit" });
   }
   console.log(`[check:reference] new sample files: ${missing.join(", ")}`);
 }

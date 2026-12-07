@@ -233,7 +233,7 @@ One machine with `QUEUE_MODE=external` and several workers handles a substantial
 
 ## 8. The static build
 
-`npm run build:static` writes a site of plain files to `out/`. It needs no server, no database and no Python: any static host can serve it. It contains only the tools that process files in the browser - 42 of the 43 since step 4b of phase 4 (`docs/06-features-and-limitations.md`) - in 50 page files: the homepage, the list of tools, the 42 tool pages, privacy, security, terms, the engine check (`/engine-check`), and the not-found page in two files. No page of this build offers a tool that needs a server or speaks of one, and since step 3c no part of a local tool needs one: recognising the text of scanned pages in PDF to TXT and the eraser of Edit PDF work on the device like the rest.
+`npm run build:static` writes a site of plain files to `out/`. It needs no server, no database and no Python: any static host can serve it. It contains the tools that process files in the browser - all 43 since step 4c of phase 4 (`docs/06-features-and-limitations.md`) - in 51 page files: the homepage, the list of tools, the 43 tool pages, privacy, security, terms, the engine check (`/engine-check`), and the not-found page in two files. No page of this build speaks of a server, and since step 3c no part of a tool needs one: recognising the text of scanned pages in PDF to TXT and the eraser of Edit PDF work on the device like the rest.
 
 `APP_URL` is not needed for this build. Set it to the address the site will have - `APP_URL=https://pdf.example.org npm run build:static` - if the pages are to name their canonical address; without it they name none. An address of the build computer is refused.
 

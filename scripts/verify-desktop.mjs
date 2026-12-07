@@ -19,18 +19,18 @@
 //
 // Allowed is: GET, for a file of the build, without a body. Anything else fails the run, (c) has
 // to stay empty, and no marker may occur in any address, header or body. Before any browser runs,
-// the records are shown to see a leak: by requests the script sends itself, and by the same walk
-// on a tool that still uses the server (`npm run build` has to be the last server build for that;
-// --no-control leaves it out and says so in the report).
+// the records are shown to see a leak: by requests the script sends itself, and by a file that a
+// page of the site sends to the site on purpose, in the first browser of the run - what a tool
+// of a server did until step 4c of phase 4, when the last of them moved to the device
+// (--no-control leaves it out and says so in the report).
 //
 // The report of each browser is written to the folder of the step that is being verified,
-// docs/verification/phase-4b/ (--out for another folder). The folders of earlier steps are
+// docs/verification/phase-4c/ (--out for another folder). The folders of earlier steps are
 // their records and are not written to again.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { createServer, request as httpRequest } from "node:http";
-import { createServer as createNetServer } from "node:net";
+import { createServer } from "node:http";
 import { cpus, release, tmpdir, totalmem, version as osVersion } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -51,7 +51,7 @@ function option(name, fallback) {
 const flag = (name) => process.argv.includes(`--${name}`);
 
 const wanted = option("browsers", "chrome,edge,brave").split(",").filter(Boolean);
-const target = option("out", join(projectRoot, "docs", "verification", "phase-4b"));
+const target = option("out", join(projectRoot, "docs", "verification", "phase-4c"));
 const port = Number(option("port", "4173"));
 const sinkPort = Number(option("sink-port", "4174"));
 const heavy = !flag("light");
@@ -528,110 +528,70 @@ async function waitForCheck(page, minutes) {
 
 // --------------------------------------------------------------------------- the walk can see an upload
 
-function freePort() {
-  return new Promise((resolve, reject) => {
-    const probe = createNetServer();
-    probe.once("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const { port: found } = probe.address();
-      probe.close(() => resolve(found));
-    });
-  });
-}
-
 /**
  * The control of docs/09-phase-2-plan.md, section 7.3: a test that cannot see a leak proves nothing.
  *
- * The same walk and the same records are pointed at a tool that still uses the server - in the
- * build with a server, which runs behind a small forwarder that keeps the log the file server of
- * the static build keeps. The file carries markers like the files of the real walk. The records
- * have to report the upload, and the search has to find the markers in it.
+ * Until step 4c of phase 4 the walk was pointed at a tool that still used a server, and had to
+ * report its upload. No tool uploads any more, so the upload is made on purpose: a page of the
+ * site is opened in the first browser of the run, with the records of the walk, and a script
+ * sends the site a file the way a tool of a server sent it - its bytes as the body of a POST, its
+ * name in a header.
  *
- * Since step 4b of phase 4 one tool is left that does: EPUB to PDF. Its file is a book whose
- * title, author and one line are markers, stored in it without compression.
+ * Two things stand in the way of such a script, and the control has to get past both to have
+ * something to show. The page's own lock (src/engine/lockdown.ts) lets its `fetch` send nothing:
+ * the control takes the `fetch` of an empty frame it makes for the purpose, which nobody has
+ * closed - what a script that meant harm could do as well, and why the lock is called the second
+ * one. The policy of the site lets the request pass, because it goes to the site itself: this is
+ * the leak that no policy stops, and that only the records can show.
+ *
+ * The file is the book of the walk: its name, its title, its author and one line of it are
+ * markers, and it stores them without compression. The file server refuses the request and
+ * writes it down. The records have to report it - the browser's own record and the log of the
+ * server as a request that is no GET and has a body -, and the search has to find the markers.
  */
-async function controlOnAServerTool(browserId) {
-  const outcome = { tool: "epub-to-pdf", build: "the build with a server (npm run build), behind a forwarder that logs every request", browser: BROWSERS[browserId].name, ok: false };
-  const serverPort = await freePort();
-  const forwarderPort = await freePort();
-  const origin = `http://localhost:${forwarderPort}`;
-  const dataFolder = mkdtempSync(join(tmpdir(), "paperloom-control-"));
-  const child = spawn(process.execPath, ["server.mjs"], {
-    cwd: projectRoot,
-    env: {
-      ...process.env,
-      NODE_ENV: "production",
-      NEXT_TELEMETRY_DISABLED: "1",
-      PORT: String(serverPort),
-      HOST: "127.0.0.1",
-      APP_URL: origin,
-      DATA_DIR: dataFolder,
-      APP_SECRET: "control-test-secret-0123456789-abcdefghijklmnopqrstuvwxyz",
-      QUEUE_MODE: "inline",
-      TRUST_PROXY: "false",
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-    windowsHide: true,
-  });
-  let output = "";
-  child.stdout.on("data", (chunk) => (output += chunk));
-  child.stderr.on("data", (chunk) => (output += chunk));
-
-  // The forwarder: passes every request on unchanged and writes down what the file server writes down.
-  const log = [];
-  const forwarder = createServer((request, response) => {
-    const chunks = [];
-    request.on("data", (chunk) => chunks.push(chunk));
-    request.on("end", () => {
-      const body = Buffer.concat(chunks);
-      const url = new URL(request.url ?? "/", origin);
-      log.push({ time: new Date().toISOString(), method: request.method, path: url.pathname, query: url.search, bodyBytes: body.length, headers: request.headers, bodySample: body.subarray(0, 1024 * 1024).toString("base64") });
-      const passedOn = httpRequest({ host: "127.0.0.1", port: serverPort, method: request.method, path: request.url, headers: request.headers }, (answer) => {
-        response.writeHead(answer.statusCode ?? 502, answer.headers);
-        answer.pipe(response);
-      });
-      passedOn.on("error", () => {
-        response.writeHead(502);
-        response.end();
-      });
-      passedOn.end(body);
-    });
-  });
-  await new Promise((resolve) => forwarder.listen(forwarderPort, "127.0.0.1", resolve));
-
+async function controlOnAnUpload(browserId) {
+  const outcome = { what: "a book sent to the site on purpose by a script in one of its pages - through the fetch of an empty frame, since the page's own is closed -, as a tool of a server would send a file", browser: BROWSERS[browserId].name, ok: false };
+  const logStart = readServerLog().length;
   let driver = null;
   try {
-    const deadline = Date.now() + 60_000;
-    for (;;) {
-      if (child.exitCode !== null) {
-        throw new Error(`the build with a server did not start: ${output.trim().split("\n").pop() ?? ""} - run \`npm run build\` after \`npm run build:static\``);
-      }
-      if (await fetch(`http://127.0.0.1:${serverPort}/api/health`).then((answer) => answer.ok, () => false)) {
-        break;
-      }
-      if (Date.now() > deadline) {
-        throw new Error("the build with a server did not answer within a minute");
-      }
-      await sleep(200);
-    }
     driver = await launch(browserId);
     const record = newRecord();
     const page = await driver.newPage();
     observe(page, record);
-    const ui = new Ui(page, { kind: driver.kind, base: origin });
+    const ui = new Ui(page, { kind: driver.kind, base: site });
     await ui.open("/epub-to-pdf");
-    await ui.upload([marked.files.book]);
-    await ui.wait(() => document.querySelector('[data-testid="file-card"] [data-testid="file-ready"]')?.textContent.trim() === "Uploaded");
-    await ui.start();
-    outcome.taskEndedWith = (await ui.outcome()).state;
+    const file = { name: marked.files.book.split(/[\\/]/).pop(), bytes: readFileSync(marked.files.book).toString("base64") };
+    outcome.answer = await ui.evaluate(async (sent) => {
+      const body = Uint8Array.from(atob(sent.bytes), (letter) => letter.charCodeAt(0));
+      const request = { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(sent.name) }, body };
+      // The page's own fetch refuses, as it should; that is written down, and is not the control.
+      const refusedByThePage = await fetch("/control-upload?tool=epub-to-pdf", request).then(
+        () => "sent",
+        (error) => String(error?.message ?? error),
+      );
+      // The fetch of a frame that was just made: the same origin, the same policy, and no lock.
+      const frame = document.createElement("iframe");
+      frame.hidden = true;
+      document.body.append(frame);
+      try {
+        const answer = await frame.contentWindow.fetch("/control-upload?tool=epub-to-pdf", request).then(
+          (response) => response.status,
+          (error) => String(error?.message ?? error),
+        );
+        return { thePagesOwnFetch: refusedByThePage, theFetchOfAnEmptyFrame: answer };
+      } finally {
+        frame.remove();
+      }
+    }, file);
     await sleep(500);
     await page.close().catch(() => undefined);
 
-    outcome.browserRecordFlags = judgeRequests(record.requests, origin).filter((problem) => /not a plain GET/.test(problem));
+    const log = readServerLog().slice(logStart);
+    outcome.browserRecordFlags = judgeRequests(record.requests).filter((problem) => /not a plain GET/.test(problem));
     outcome.serverLogFlags = judgeServerLog(log).filter((problem) => /not a GET/.test(problem));
     outcome.markersFound = findMarkers([...record.requests.map(sentByBrowser), ...log.map(sentToServer)]);
-    const uploadSeenByBrowser = outcome.browserRecordFlags.some((problem) => /\/api\/uploads/.test(problem));
-    const uploadSeenByServer = outcome.serverLogFlags.some((problem) => /\/api\/uploads.*with a body of \d+ bytes/.test(problem));
+    const uploadSeenByBrowser = outcome.browserRecordFlags.some((problem) => /\/control-upload/.test(problem));
+    const uploadSeenByServer = outcome.serverLogFlags.some((problem) => /\/control-upload.*with a body of \d+ bytes/.test(problem));
     const nameFound = outcome.markersFound.some((found) => /the name of the file used as book/.test(found));
     const contentFound = outcome.markersFound.some((found) => /(the title|the author|a line of text).*the file used as book.*the server's log/.test(found));
     outcome.ok = uploadSeenByBrowser && uploadSeenByServer && nameFound && contentFound;
@@ -640,20 +600,6 @@ async function controlOnAServerTool(browserId) {
     outcome.error = String(error?.message ?? error).slice(0, 400);
   } finally {
     await driver?.close().catch(() => undefined);
-    forwarder.close();
-    await new Promise((resolve) => {
-      if (child.exitCode !== null) {
-        resolve();
-        return;
-      }
-      child.once("exit", resolve);
-      if (windows) {
-        spawnSync("taskkill", ["/T", "/F", "/PID", String(child.pid)], { windowsHide: true });
-      } else {
-        child.kill("SIGTERM");
-      }
-    });
-    rmSync(dataFolder, { recursive: true, force: true, maxRetries: 10, retryDelay: 250 });
   }
   return outcome;
 }
@@ -830,9 +776,9 @@ async function verify(id) {
     const linkedTools = [...links].map((href) => new URL(href, site).pathname.slice(1)).filter((slug) => /^[a-z0-9]+(-[a-z0-9]+)+$/.test(slug) && !["engine-check", "verification-build"].includes(slug));
     const foreignTools = [...new Set(linkedTools)].filter((slug) => !LOCAL_TOOL_SLUGS.includes(slug));
     const missingTools = LOCAL_TOOL_SLUGS.filter((slug) => !builtFiles.has(`/${slug}.html`) || !linkedTools.includes(slug));
-    // The three tools that left with step 4b of phase 4, and whatever still needs the server of a
-    // development build: none of them has a page in a static build.
-    const serverTools = ["pdf-to-word", "pdf-to-excel", "pdf-to-pdfa", "pdf-to-powerpoint", "epub-to-pdf", "html-to-pdf", "sign-pdf", "linearize-pdf"].filter((slug) => !LOCAL_TOOL_SLUGS.includes(slug) && builtFiles.has(`/${slug}.html`));
+    // The three tools that left with step 4b of phase 4 have no page in the build. (Nothing needs
+    // a server any more: since step 4c every tool that is left is a local one.)
+    const serverTools = ["pdf-to-word", "pdf-to-excel", "pdf-to-pdfa"].filter((slug) => builtFiles.has(`/${slug}.html`));
     step(`The build holds the ${LOCAL_TOOL_SLUGS.length} local tools and no other tool`, foreignTools.length === 0 && missingTools.length === 0 && serverTools.length === 0, `not local: ${[...foreignTools, ...serverTools].join(", ")}; missing: ${missingTools.join(", ")}`, { tools: LOCAL_TOOL_SLUGS });
     // PDF to TXT had a choice that needed a server until step 3c (recognising the text of scans). The
     // page says that this, too, happens on the device - and nothing on it speaks of a server.
@@ -1008,14 +954,15 @@ async function verify(id) {
         .map((outcome) => `${outcome.id}: fetched ${outcome.helpersFetched.join(", ") || "none"}, needs ${outcome.helpers.join(", ") || "none"}`);
       const helped = outcomes.filter((outcome) => outcome.helpers.length > 0);
       // The Office module is the largest file of the build by far: fetched by a task of the three
-      // tools that convert Office documents, with the decoder that unpacks it, and by no other.
+      // tools that convert Office documents and of the one that converts e-books - which writes a
+      // book as a document for it -, with the decoder that unpacks it, and by no other.
       const converting = outcomes.filter((outcome) => OFFICE_FILES.some((name) => outcome.helpers.includes(name)));
       const officeProblems = outcomes
         .filter((outcome) => OFFICE_FILES.some((name) => outcome.helpersFetched.includes(name) !== outcome.helpers.includes(name)))
         .map((outcome) => `${outcome.id}: fetched ${outcome.helpersFetched.join(", ") || "none"}, needs ${outcome.helpers.join(", ") || "none"}`);
       step(
-        "The Office module and its fonts are fetched by the tasks that convert a Word, an Excel and a PowerPoint document, and by no other",
-        officeProblems.length === 0 && ["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf"].every((tool) => converting.some((outcome) => outcome.tool === tool && outcome.status === "pass")),
+        "The Office module and its fonts are fetched by the tasks that convert a Word, an Excel and a PowerPoint document and an e-book, and by no other",
+        officeProblems.length === 0 && ["word-to-pdf", "excel-to-pdf", "powerpoint-to-pdf", "epub-to-pdf"].every((tool) => converting.some((outcome) => outcome.tool === tool && outcome.status === "pass")),
         officeProblems.join(" | ") || `runs that converted: ${converting.map((outcome) => `${outcome.id} (${outcome.status})`).join(", ") || "none"}`,
         { byScenario: Object.fromEntries(converting.map((outcome) => [outcome.id, { fetched: outcome.helpersFetched, modules: outcome.engineModules }])) },
       );
@@ -1284,25 +1231,25 @@ async function verify(id) {
 
 // --------------------------------------------------------------------------- run
 
-// Before any browser is judged: the walk and its records, on a tool that uses the server, see the upload.
+// Before any browser is judged: the records of the walk see an upload that a page of the site makes.
 if (walksTheTools && !flag("no-control")) {
   // In the first browser of the run that is there, so that its own record (a) is the one shown to see the upload.
   const controlBrowser = wanted.find((id) => BROWSERS[id] && (id === "webkit" ? option("playwright", "") !== "" : existsSync(BROWSERS[id].path)));
   if (!controlBrowser) {
-    control.serverTool = { ok: false, error: "none of the browsers of this run was found, so the control could not be made" };
+    control.upload = { ok: false, error: "none of the browsers of this run was found, so the control could not be made" };
   } else {
-    console.log(`[verify] control on a tool that uses the server, in ${BROWSERS[controlBrowser].name} ...`);
-    control.serverTool = await controlOnAServerTool(controlBrowser);
+    console.log(`[verify] control with an upload made on purpose, in ${BROWSERS[controlBrowser].name} ...`);
+    control.upload = await controlOnAnUpload(controlBrowser);
   }
-  console.log(`[verify] control: ${control.serverTool.ok ? `the walk sees the upload of a server tool (${control.serverTool.serverLogFlags.length} requests with a body in the server's log, ${control.serverTool.markersFound.length} marker hits)` : `THE WALK DID NOT REPORT THE UPLOAD OF A SERVER TOOL: ${JSON.stringify(control.serverTool).slice(0, 900)}`}`);
-  if (!control.serverTool.ok) {
+  console.log(`[verify] control: ${control.upload.ok ? `the records see a file that a page sends to the site (${control.upload.serverLogFlags.length} request with a body in the server's log, ${control.upload.markersFound.length} marker hits)` : `THE RECORDS DID NOT REPORT A FILE THAT A PAGE SENT TO THE SITE: ${JSON.stringify(control.upload).slice(0, 900)}`}`);
+  if (!control.upload.ok) {
     server.kill();
     sinkServer.close();
     process.exit(1);
   }
 } else if (walksTheTools) {
-  control.serverTool = { ok: null, skipped: "--no-control: the walk was not shown to see an upload on this run" };
-  console.log("[verify] control on a server tool: LEFT OUT (--no-control)");
+  control.upload = { ok: null, skipped: "--no-control: the records were not shown to see an upload on this run" };
+  console.log("[verify] control with an upload made on purpose: LEFT OUT (--no-control)");
 }
 
 const summary = [];

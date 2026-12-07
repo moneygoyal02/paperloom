@@ -162,6 +162,33 @@ export const SAMPLES = [
   // signed - which a second signature has to leave valid.
   ...Object.keys(SIGNERS),
   ...SIGNED_BY_ANOTHER,
+  // For EPUB to PDF (scripts/make-book-samples.py): e-books written for what they have to show -
+  // what a book can hold, the older format, East Asian text, a book without headings, one that
+  // hides its font, and the books that are refused. None of them is a real book.
+  "book-sampler.epub",
+  "book-older.epub",
+  "book-east-asian.epub",
+  "book-unmarked.epub",
+  "book-fonts-hidden.epub",
+  "book-protected.epub",
+  "book-damaged.epub",
+  "book-chapter-gone.epub",
+  "book-empty.epub",
+  "book-without-list.epub",
+];
+
+/** The samples that scripts/make-book-samples.py writes. */
+export const BOOK_SAMPLES = [
+  "book-sampler.epub",
+  "book-older.epub",
+  "book-east-asian.epub",
+  "book-unmarked.epub",
+  "book-fonts-hidden.epub",
+  "book-protected.epub",
+  "book-damaged.epub",
+  "book-chapter-gone.epub",
+  "book-empty.epub",
+  "book-without-list.epub",
 ];
 
 /** The samples that scripts/make-web-view-samples.py writes. */
@@ -1303,6 +1330,35 @@ const DESCRIBED = [
   { id: "powerpoint-an-archive-of-something-else", tool: "powerpoint-to-pdf", files: [file("an-archive.pptx")], options: {}, fails: "CORRUPT_FILE", ...FETCHES_NOTHING },
   { id: "powerpoint-in-the-format-before-2007", tool: "powerpoint-to-pdf", files: [file("old-format.doc")], options: {}, fails: "UNSUPPORTED_FILE", ...FETCHES_NOTHING },
 
+  // ------------------------------------------------------------------------- an e-book becomes a PDF
+  // The worker reads the book and writes it as a Word document (src/engine/book.ts); the Office
+  // module sets that on pages. Like the cases of the Office tools, these have no native program
+  // to agree with: what is expected is what the module as it is published gives, twice.
+  { id: "book-everything-a-book-holds", tool: "epub-to-pdf", files: [file("book-sampler.epub")], options: {}, ...FETCHES_OFFICE },
+  { id: "book-on-a4-with-large-letters", tool: "epub-to-pdf", files: [file("book-sampler.epub")], options: { pageSize: "a4", fontSize: 14, margin: 25 }, ...FETCHES_OFFICE },
+  { id: "book-on-letter-paper-turned", tool: "epub-to-pdf", files: [file("book-sampler.epub")], options: { pageSize: "letter", orientation: "landscape", fontSize: 9, margin: 0 }, ...FETCHES_OFFICE },
+  { id: "book-in-the-older-format", tool: "epub-to-pdf", files: [file("book-older.epub")], options: {}, ...FETCHES_OFFICE },
+  { id: "book-in-east-asian-scripts", tool: "epub-to-pdf", files: [file("book-east-asian.epub")], options: {}, ...FETCHES_OFFICE },
+  { id: "book-without-headings", tool: "epub-to-pdf", files: [file("book-unmarked.epub")], options: {}, ...FETCHES_OFFICE },
+  // A font the book brings and hides from other programs is no protection of the book.
+  { id: "book-that-hides-its-font", tool: "epub-to-pdf", files: [file("book-fonts-hidden.epub")], options: {}, ...FETCHES_OFFICE },
+  { id: "book-several-in-one-task", tool: "epub-to-pdf", files: [file("book-older.epub"), file("book-unmarked.epub"), file("book-older.epub")], options: { pageSize: "a4" }, ...FETCHES_OFFICE },
+  // What is turned away is turned away when the book is read: nothing is fetched for it.
+  { id: "book-protected-against-copying", tool: "epub-to-pdf", files: [file("book-protected.epub")], options: {}, fails: "UNSUPPORTED_FILE", ...FETCHES_NOTHING },
+  { id: "book-with-a-damaged-chapter", tool: "epub-to-pdf", files: [file("book-damaged.epub")], options: {}, fails: "CORRUPT_FILE", ...FETCHES_NOTHING },
+  { id: "book-that-lacks-a-chapter", tool: "epub-to-pdf", files: [file("book-chapter-gone.epub")], options: {}, fails: "CORRUPT_FILE", ...FETCHES_NOTHING },
+  { id: "book-that-shows-nothing", tool: "epub-to-pdf", files: [file("book-empty.epub")], options: {}, fails: "EMPTY_FILE", ...FETCHES_NOTHING },
+  { id: "book-an-archive-without-a-list", tool: "epub-to-pdf", files: [file("book-without-list.epub")], options: {}, fails: "CORRUPT_FILE", ...FETCHES_NOTHING },
+  { id: "book-a-word-document-under-its-name", tool: "epub-to-pdf", files: [file("word-tables.docx")], options: {}, fails: "CORRUPT_FILE", ...FETCHES_NOTHING },
+  { id: "book-text-under-its-name", tool: "epub-to-pdf", files: [file("renamed-text.pdf")], options: {}, fails: "CORRUPT_FILE", ...FETCHES_NOTHING },
+  // One book of a task that cannot be read ends the task, and names the book. It is the first
+  // of the two here, so the task ends before the module is fetched - as the page arranges it
+  // for every book, by reading each one through when it is chosen.
+  { id: "book-one-of-two-is-damaged", tool: "epub-to-pdf", files: [file("book-damaged.epub"), file("book-older.epub")], options: {}, fails: "CORRUPT_FILE", ...FETCHES_NOTHING },
+  { id: "book-a-paper-there-is-none-of", tool: "epub-to-pdf", files: [file("book-older.epub")], options: { pageSize: "a7" }, fails: "INVALID_OPTIONS", ...FETCHES_NOTHING },
+  { id: "book-letters-too-large", tool: "epub-to-pdf", files: [file("book-older.epub")], options: { fontSize: 72 }, fails: "INVALID_OPTIONS", ...FETCHES_NOTHING },
+  { id: "book-no-file", tool: "epub-to-pdf", files: [], options: {}, fails: "INVALID_OPTIONS", ...FETCHES_NOTHING },
+
   // ------------------------------------------------------------------------- questions
   { id: "describe-plain", tool: "describe-pdf", files: [file("large-600-pages.pdf")], options: {} },
   { id: "describe-protected", tool: "describe-pdf", files: [file("locked.pdf", OPEN_PASSWORD)], options: {} },
@@ -1339,6 +1395,10 @@ const DESCRIBED = [
   { id: "document-in-an-old-format", tool: "describe-document", files: [file("old-format.doc")], options: { tool: "word-to-pdf" }, fails: "UNSUPPORTED_FILE", ...FETCHES_NOTHING },
   { id: "document-with-a-damaged-part", tool: "describe-document", files: [file("damaged.docx")], options: { tool: "word-to-pdf" }, fails: "CORRUPT_FILE", ...FETCHES_NOTHING },
   { id: "document-asked-about-without-a-tool", tool: "describe-document", files: [file("word-tables.docx")], options: {}, fails: "INVALID_OPTIONS", ...FETCHES_NOTHING },
+  // The same question about an e-book: the book is read through, and nothing is fetched.
+  { id: "document-what-a-book-holds", tool: "describe-document", files: [file("book-sampler.epub")], options: { tool: "epub-to-pdf" }, ...FETCHES_NOTHING },
+  { id: "document-east-asian-text-in-a-book", tool: "describe-document", files: [file("book-east-asian.epub")], options: { tool: "epub-to-pdf" }, ...FETCHES_NOTHING },
+  { id: "document-a-protected-book", tool: "describe-document", files: [file("book-protected.epub")], options: { tool: "epub-to-pdf" }, fails: "UNSUPPORTED_FILE", ...FETCHES_NOTHING },
 ];
 
 /**

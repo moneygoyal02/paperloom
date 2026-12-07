@@ -66,6 +66,10 @@ function Summary({ tool, stats, outputs }: { tool: ToolDefinition; stats: Record
     // Word, Excel and PowerPoint documents: one PDF for each.
     cards.push(<Stat key="documents" label="Converted" value={`${plural(number("documents") as number, "document")}, ${plural(number("pages") as number, "page")}`} />);
   }
+  if (number("books") !== null && number("pages") !== null) {
+    // E-books: one PDF for each.
+    cards.push(<Stat key="books" label="Converted" value={`${plural(number("books") as number, "book")}, ${plural(number("pages") as number, "page")}`} />);
+  }
   if (number("removed") !== null) {
     cards.push(<Stat key="removed" label="Pages removed" value={`${number("removed")} of ${number("sourcePages")}`} />);
   }

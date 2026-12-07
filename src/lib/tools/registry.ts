@@ -1052,7 +1052,7 @@ const ENTRIES: ToolEntry[] = [
     category: "to-pdf",
     icon: "BookOpen",
     tagline: "Convert e-books to PDF.",
-    description: "Lay out an EPUB e-book on pages of the size you choose and save it as PDF, with its table of contents.",
+    description: "Set an EPUB e-book on pages of the size you choose, on your own device, and save it as a PDF with its headings as bookmarks.",
     accepts: ["epub"],
     minFiles: 1,
     maxFiles: 5,
@@ -1068,8 +1068,27 @@ const ENTRIES: ToolEntry[] = [
     actionLabel: "Convert to PDF",
     busyLabel: "Converting EPUB to PDF",
     doneTitle: "Your e-book has been converted to PDF",
-    steps: ["Select the EPUB file.", "Choose the page and font size.", "Press Convert to PDF and download the result."],
-    faq: [{ question: "Can protected e-books be converted?", answer: "No. Books with DRM copy protection cannot be read and are rejected." }],
+    steps: ["Select the EPUB file.", "Choose the page and font size, and press Convert to PDF. The converter is fetched the first time; after that your browser has it.", "Download the PDF, and read what the result says about the book."],
+    notes: [
+      "An e-book has no pages: its text is set anew for the paper you choose. All of the text is kept, in its order, with what the book says its parts are - headings, lists, tables, quotations, verse in fixed lines - and how it marks words: italics, bold, small capitals, raised and lowered letters, sizes. Paragraphs are centred, justified, indented and spaced as the book's style sheets say, and a new page begins where the book asks for one and with every chapter file.",
+      "The headings of the book become the bookmarks of the PDF. A link to the web works. A link inside the book - to a note, to a chapter - is plain text in the PDF, not a link, and the result says how many there were.",
+      "Not kept: the fonts and the colours of the book - the text is set in Liberation Serif, Sans and Mono -, text that flows around a picture, columns and backgrounds, and whatever a script would do. Space between lines is that of a printed book, whatever the style sheet says.",
+      "Pictures are placed in the PNG, JPEG, GIF and BMP formats. A picture in another format (WebP, SVG), a drawing written into the text, a formula, film and sound are left out; where the book says what a picture shows, those words stand in its place. The result names what a book had of these.",
+      "Where a book sets its text to both edges, words are divided at the ends of lines, as in a printed book.",
+      "A book that is protected against copying (DRM) cannot be read by anybody but the program of its shop, and is turned away.",
+      OFFICE_SCRIPTS_NOTE,
+    ],
+    faq: [
+      { question: "Can protected e-books be converted?", answer: "No. A book whose chapters are encrypted (DRM) can only be read by the program of the shop it came from. It is turned away when you choose it, with that reason. A book that only hides the fonts it brings is not protected in this sense, and is converted." },
+      {
+        question: "Will the PDF look like the book does in my reader?",
+        answer:
+          "It will read like it: the same text, headings, lists, tables and pictures, in the same order. It will not look the same: every reader sets a book in its own fonts and sizes, and this tool sets it in Liberation Serif on the paper you choose. Designed layouts - text around pictures, coloured boxes, fonts the book brings - are not kept.",
+      },
+      { question: "Do the links and the table of contents work?", answer: "The headings of the book are the bookmarks of the PDF, which every PDF reader shows as a list beside the pages. Links to the web work. Links inside the book - from a contents page to a chapter, from a number to its note - are plain text in the PDF." },
+      { question: "How long does it take, and how large a book can it be?", answer: "A novel of 400 pages takes about a quarter of a minute on a computer and some 350 MB of memory; a book with many pictures takes more. When you choose a book the tool reads it and says what converting it will take, and asks first where that is much for the device." },
+      { question: "Why is a converter fetched?", answer: `Setting text on pages needs far more program than the other tools: about ${OFFICE_DOWNLOAD_MB} MB, fetched when the first book is converted and kept by your browser after that - it is the converter of Word to PDF. Your book is not sent anywhere: the converter comes to your device, not the book to a server.` },
+    ],
     next: ["compress-pdf"],
   },
 
@@ -1740,8 +1759,9 @@ const ENTRIES: ToolEntry[] = [
  * Redact PDF -, the three of step 4a (docs/17-phase-4-plan.md) that convert Office
  * documents with a module of their own: Word to PDF, Excel to PDF and PowerPoint to PDF - and
  * the tools of step 4b, which are built around what was there: Linearize PDF, PDF to
- * PowerPoint, Sign PDF and HTML to PDF. The last one is no work of the engine at all
- * (`PRINTED_TOOLS`).
+ * PowerPoint, Sign PDF and HTML to PDF, which is no work of the engine at all
+ * (`PRINTED_TOOLS`) - and, since step 4c, EPUB to PDF: the worker writes a book as a Word
+ * document, and the module of the Office tools sets its pages. With it every tool is local.
  */
 export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([
   "merge-pdf",
@@ -1786,6 +1806,7 @@ export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([
   "pdf-to-powerpoint",
   "sign-pdf",
   "html-to-pdf",
+  "epub-to-pdf",
 ]);
 
 /**

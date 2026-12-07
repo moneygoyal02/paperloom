@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { DeviceProfile } from "@/engine/limits";
-import { EngineError, isOfficeTool } from "@/engine/protocol";
+import { EngineError, usesOfficeModule } from "@/engine/protocol";
 import { describeKinds, FILE_KINDS, kindForExtension, olderFormatOf, type FileKind } from "@/lib/file-kinds";
 import { fileExtension, plural } from "@/lib/format";
 import type { PublicLimits } from "@/lib/limits";
@@ -17,7 +17,7 @@ import type { ToolDefinition } from "@/lib/tools/types";
 import { ensureVisitor } from "../providers";
 import { engineClient, localLimits, roundedSize } from "./local-engine";
 
-/** What the engine found in an Office document when it was chosen (the question "describe-document"). */
+/** What the engine found in an Office document or an e-book when it was chosen (the question "describe-document"). */
 export interface DocumentFacts {
   /** What its conversion would take, in bytes of memory. */
   estimateBytes: number;
@@ -94,7 +94,8 @@ interface Transfer {
  * slides, its cells, the pixels of its pictures - and says what converting it would take. No
  * module is fetched for that, and the document goes nowhere. A file that is no such document -
  * one in an older format, under a password, of another kind - is refused here with the reason,
- * and not when the conversion is started.
+ * and not when the conversion is started. An e-book is asked about in the same way: the worker
+ * reads it through, and a book that is damaged or protected against copying is refused here.
  */
 async function lookInto(file: File, tool: string): Promise<DocumentFacts> {
   const client = await engineClient();
@@ -126,7 +127,7 @@ function checkFile(file: File, rules: UploadRules): Transfer {
         const expected = rules.kinds.map((candidate) => FILE_KINDS[candidate].label).join(" or ");
         throw new Error(`“${file.name}” does not contain a valid ${expected}. The file may be damaged or have the wrong extension.`);
       }
-      if (!isOfficeTool(rules.toolSlug) || rules.assetKey) {
+      if (!usesOfficeModule(rules.toolSlug) || rules.assetKey) {
         return { id: null, kind };
       }
       const document = await lookInto(file, rules.toolSlug).catch((error: Error) => {

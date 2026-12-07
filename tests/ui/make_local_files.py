@@ -67,8 +67,9 @@ CERTIFICATES = {
     "certificateEc": ("signer-p256.p12", "p256-pass", "Paperloom P-256 Signer", "p256"),
 }
 SIGNED_BY_ANOTHER = ("signed-by-another.pdf", "Paperloom P-256 Signer")
-# A book, for the one tool that still sends its file to the server of a development build.
+# A book, for EPUB to PDF: what it says of itself, and a line of its text.
 BOOK = "novella.epub"
+BOOK_SAYS = ("The Lighthouse", "Mara Voss", "The lighthouse keeper counted the ships each evening.")
 # Passwords of the generated samples (engine/tests/conftest.py).
 SAMPLE_PASSWORD = "s3cret!"
 # Pictures that take the engine a moment each: a task long enough to be cancelled by hand.
@@ -197,13 +198,16 @@ def signed_by_another(source: Path, target: Path, certificate: Path, password: s
             signers.sign_pdf(writer, metadata, signer=signer, output=out)
 
 
-def book_with_markers(source: Path, target: Path, markers: Markers, what: str) -> None:
-    """Writes the book with a title, an author and a line of text that occur nowhere else - not compressed, so that they could be found in a copy of the file."""
+def book_with_markers(source: Path, target: Path, markers: Markers, what: str) -> tuple[str, str, str]:
+    """Writes the book with a title, an author and a line of text that occur nowhere else - not compressed, so that they could be found in a copy of the file. Returns the three."""
     with zipfile.ZipFile(source) as archive:
         parts = [(info.filename, archive.read(info.filename)) for info in archive.infolist()]
+    title = markers.new(f"the title in the details of {what}")
+    author = markers.new(f"the author in the details of {what}")
+    line = markers.new(f"a line of text in {what}")
     changes = {
-        "OEBPS/content.opf": [("The Lighthouse", markers.new(f"the title in the details of {what}")), ("Mara Voss", markers.new(f"the author in the details of {what}"))],
-        "OEBPS/chapter1.xhtml": [("</body>", f"<p>{markers.new(f'a line of text in {what}')}</p></body>")],
+        "OEBPS/content.opf": [(BOOK_SAYS[0], title), (BOOK_SAYS[1], author)],
+        "OEBPS/chapter1.xhtml": [("</body>", f"<p>{line}</p></body>")],
     }
     with zipfile.ZipFile(target, "w", zipfile.ZIP_STORED) as archive:
         for name, data in parts:
@@ -213,6 +217,7 @@ def book_with_markers(source: Path, target: Path, markers: Markers, what: str) -
                     raise SystemExit(f"{source.name}: {name} does not hold what is to carry a marker exactly once")
                 data = text.replace(old, new).encode("utf-8")
             archive.writestr(name, data)
+    return title, author, line
 
 
 def jpeg_with_marker(source: Path, target: Path, marker: str) -> None:
@@ -362,13 +367,14 @@ def main() -> None:
         earlier.unlink()
     files["signedByAnother"] = str(destination)
 
-    # The book for the tool that still uses the server of a development build.
+    # The book for EPUB to PDF: what it says of itself goes into the details of the PDF, and a line of it onto a page.
     if not markers.wanted:
         destination = target / BOOK
         shutil.copyfile(samples / BOOK, destination)
+        secrets_typed["bookTitle"], secrets_typed["bookAuthor"], secrets_typed["bookLine"] = BOOK_SAYS
     else:
         destination = target / f"{markers.new('the name of the file used as book')}.epub"
-        book_with_markers(samples / BOOK, destination, markers, "the file used as book")
+        secrets_typed["bookTitle"], secrets_typed["bookAuthor"], secrets_typed["bookLine"] = book_with_markers(samples / BOOK, destination, markers, "the file used as book")
     files["book"] = str(destination)
 
     for index in range(SLOW_PICTURES):

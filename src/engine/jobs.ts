@@ -16,7 +16,7 @@ import { answerAboutDocument, runOfficeJob, type OfficeConverter } from "./offic
 import { CERTIFICATE, bringsCertificate, runMarkJob } from "./sign";
 import { runSlidesJob } from "./slides";
 import { runLinearizeJob } from "./web-view";
-import { EngineError, LOCAL_CODES, engineKindOf, isEngineQuestion, isOfficeTool, isSwitchedOn, type EngineKind, type JobAsset, type JobFile, type JobMetrics, type JobOutput, type JobRequest, type JobResult, type WantedModule } from "./protocol";
+import { BOOK_TOOL, EngineError, LOCAL_CODES, engineKindOf, isEngineQuestion, isOfficeTool, isSwitchedOn, type EngineKind, type JobAsset, type JobFile, type JobMetrics, type JobOutput, type JobRequest, type JobResult, type WantedModule } from "./protocol";
 
 /**
  * What a worker calls of the engine. The two modules that hold more tools than the core are
@@ -671,6 +671,12 @@ async function arrangeResult(outcome: { summary: Summary; blobs: Blob[] }, job: 
   host.progress(1, "Done");
 }
 
+/**
+ * The reader of e-books is a script of its own: it holds a reader of web pages, one of style
+ * sheets and a writer of Word documents, which no other tool needs. A task of EPUB to PDF fetches
+ * it, and the question about a book; nothing else does.
+ */
+const bookReader = (): Promise<typeof import("./book")> => import("./book");
 
 export async function runJob(job: JobRequest, host: JobHost, keeps?: Keeps): Promise<JobResult> {
   // Office documents are the work of a module of their own (office.ts). Nothing of the engine is
@@ -678,8 +684,12 @@ export async function runJob(job: JobRequest, host: JobHost, keeps?: Keeps): Pro
   if (isOfficeTool(job.tool)) {
     return runOfficeJob(job, host);
   }
+  // An e-book is read and written as a Word document here (book.ts); the same module sets its pages.
+  if (job.tool === BOOK_TOOL) {
+    return (await bookReader()).runBookJob(job, host);
+  }
   if (job.tool === "describe-document") {
-    return answerAboutDocument(job, host);
+    return job.options.tool === BOOK_TOOL ? answerAboutDocument(job, host, (await bookReader()).describeBook) : answerAboutDocument(job, host);
   }
   // Linearize PDF is the work of qpdf alone: no module of the engine is fetched for it.
   if (job.tool === "linearize-pdf") {

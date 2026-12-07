@@ -30,7 +30,7 @@ import { knownFailure } from "../../src/engine/failures";
 import { decodeBase64, mostPixels, runJob, takeInlinePictures } from "../../src/engine/jobs";
 import { ocrLanguageNames, ocrLanguages } from "../../src/engine/languages";
 import { ENGINE_MANIFEST } from "../../src/engine/generated/manifest";
-import { ENGINE_TOOLS, OFFICE_TOOLS, WORKER_TOOLS, engineKindOf, needsPages, type JobRequest, type JobResult } from "../../src/engine/protocol";
+import { ENGINE_TOOLS, WORKER_TOOLS, engineKindOf, needsPages, usesOfficeModule, type JobRequest, type JobResult } from "../../src/engine/protocol";
 import { nodeEngine, PROJECT_ROOT, readCheckManifest, sampleFile, sha256, type CheckCase } from "./node-host";
 
 const manifest = readCheckManifest();
@@ -179,7 +179,7 @@ test("the helpers from other authors are named by the cases that need them, and 
   assert.ok(manifest.cases.filter((entry) => entry.helpers?.length === 0).length >= 2);
 });
 
-test("the cases of the Office tools are those of the module that is published, and only they fetch it", () => {
+test("the cases of the Office tools and of EPUB to PDF are those of the module that is published, and only they fetch it", () => {
   const office = manifest.cases.filter((entry) => entry.office);
   assert.ok(office.length >= 30, `only ${office.length} cases of the Office tools`);
   // The reference says which module gave its files: the one this build ships.
@@ -190,7 +190,8 @@ test("the cases of the Office tools are those of the module that is published, a
     fonts: ENGINE_MANIFEST.office.fonts.file,
   });
   for (const entry of manifest.cases) {
-    const ofTheseTools = (OFFICE_TOOLS as readonly string[]).includes(entry.tool) || entry.tool === "describe-document";
+    // EPUB to PDF is one of them: its worker writes a Word document, and the same module sets it on pages.
+    const ofTheseTools = usesOfficeModule(entry.tool) || entry.tool === "describe-document";
     assert.equal(entry.office === true, ofTheseTools, `${entry.id}: marked wrongly`);
     if (entry.office) {
       // Every such case says what it fetches: the module with its fonts and the decoder that unpacks them, or nothing at all.

@@ -319,7 +319,7 @@ for (const [name, entry] of Object.entries({ module: ENGINE_MANIFEST.office.modu
   if (bytes.length !== entry.bytes || createHash("sha256").update(bytes).digest("hex") !== entry.sha256) {
     problems.push(`The file ${entry.file} of the Office module is not the file of the manifest.`);
   }
-  notes.push(`Office ${name}: ${(entry.bytes / 1_000_000).toFixed(2)} MB as it is fetched (${(entry.unpackedBytes / 1_000_000).toFixed(1)} MB unpacked), fetched only by a task that converts an Office document`);
+  notes.push(`Office ${name}: ${(entry.bytes / 1_000_000).toFixed(2)} MB as it is fetched (${(entry.unpackedBytes / 1_000_000).toFixed(1)} MB unpacked), fetched only by a task that converts an Office document or an e-book`);
 }
 if (ENGINE_MANIFEST.office.module.bytes > ENGINE_MANIFEST.office.module.budget.limitBytes) {
   problems.push(`The Office module is ${ENGINE_MANIFEST.office.module.bytes} bytes as it is fetched, above its limit of ${ENGINE_MANIFEST.office.module.budget.limitBytes}.`);
@@ -367,7 +367,8 @@ for (const page of pages) {
  */
 const KNOWN_TEXTS: Record<string, string> = {
   "www.w3.org": "names of the XML, SVG, MathML and XLink vocabularies (React, PDF.js): identifiers, never fetched",
-  "ns.adobe.com": "names of XML vocabularies that PDF.js compares with (forms in PDF files)",
+  "ns.adobe.com": "names of XML vocabularies that PDF.js compares with (forms in PDF files), and the name of one of the two ways an e-book hides the fonts it brings, which the engine compares with",
+  "www.idpf.org": "the name of the other way an e-book hides the fonts it brings: the engine compares with it to tell such a book from one that is protected against copying. An identifier, never fetched",
   "www.xfa.org": "names of XML vocabularies that PDF.js compares with (forms in PDF files)",
   "react.dev": "the link inside React's error messages",
   "nextjs.org": "links inside the error messages of Next.js",
@@ -382,8 +383,8 @@ const KNOWN_TEXTS: Record<string, string> = {
   "scripts.sil.org": "the address of the Open Font License, inside the licence text that accompanies the font files",
   "www.typoland.com": "the address in the copyright notice of the font Carlito, inside the licence text that accompanies the font files",
   "schemas.openxmlformats.org":
-    "names of the XML vocabularies of Office documents - in the workbook the engine writes for a table of text, in the presentation PDF to PowerPoint writes, and in what the engine looks for in a document: identifiers, never fetched",
-  "purl.org": "the name of the vocabulary a document's title is written in (Dublin Core), in the presentation PDF to PowerPoint writes: an identifier, never fetched",
+    "names of the XML vocabularies of Office documents - in the workbook the engine writes for a table of text, in the presentation PDF to PowerPoint writes, in the document EPUB to PDF writes of a book, and in what the engine looks for in a document: identifiers, never fetched",
+  "purl.org": "the name of the vocabulary a document's title is written in (Dublin Core), in the presentation PDF to PowerPoint writes and in the document EPUB to PDF writes of a book: an identifier, never fetched",
 };
 // The site's own address, where it was given when the build was made: the canonical links of its pages.
 const ownHost = process.env.APP_URL ? new URL(process.env.APP_URL).host.toLowerCase() : null;
@@ -425,6 +426,22 @@ notes.push(`addresses of other origins in the built files: ${foreign.size} hosts
 const serverPath = files.filter((file) => /\.js$/.test(file) && /\/api\/(uploads|jobs|inspect|session)/.test(readFileSync(file, "utf8"))).map(web);
 if (serverPath.length > 0) {
   notes.push(`scripts that still contain the code of the server path (no page of this build runs it, and the policy forbids its requests): ${serverPath.length}`);
+}
+
+// 5. The reader of e-books is a script of its own: the script of the engine's worker, which a
+// task of every tool fetches, does not hold it (src/engine/jobs.ts). Each is known here by a
+// sentence only it says.
+const scriptsThatSay = (sentence: string): string[] => files.filter((file) => /\.js$/.test(file) && readFileSync(file, "utf8").includes(sentence)).map(web);
+const bookScripts = scriptsThatSay("only the program of the shop it came from can read them");
+const workerScripts = scriptsThatSay("cannot be linearized as it is");
+if (TOOLS.some((tool) => tool.slug === "epub-to-pdf")) {
+  if (bookScripts.length !== 1 || workerScripts.length !== 1) {
+    problems.push(`The reader of e-books was expected in one script and the engine's worker in one: found ${bookScripts.length} and ${workerScripts.length}.`);
+  } else if (bookScripts[0] === workerScripts[0]) {
+    problems.push(`The script of the engine's worker (${workerScripts[0]}) holds the reader of e-books: every task would fetch it. It is to be imported when a book is converted (src/engine/jobs.ts).`);
+  } else {
+    notes.push(`the reader of e-books is a script of its own: ${(statSync(join(out, bookScripts[0])).size / 1000).toFixed(0)} kB, fetched only for a book; the script of the engine's worker has ${(statSync(join(out, workerScripts[0])).size / 1000).toFixed(0)} kB`);
+  }
 }
 
 writeFileSync(

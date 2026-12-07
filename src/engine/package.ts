@@ -42,6 +42,12 @@ export interface PackageFacts {
   /** The pictures whose size could be read, and their pixels together. */
   pictures: number;
   picturePixels: number;
+  /**
+   * Of those pictures, the bytes of the ones that are no JPEG files (PNG, GIF, BMP), as they
+   * are stored: such a picture is unpacked and packed anew for the PDF, and a photograph
+   * stored that way is a large file that is held several times over (limits.ts).
+   */
+  losslessPictureBytes: number;
   /** Bytes of the pictures whose size could not be read, as they are stored. */
   otherPictureBytes: number;
   /** Whether the text holds letters of Chinese, Japanese or Korean. */
@@ -199,6 +205,59 @@ async function through(bytes: Uint8Array, entry: Entry, take: (piece: Uint8Array
   return length === entry.bytes && checksum === entry.checksum;
 }
 
+/** A file of an archive, unpacked: its bytes, and whether they are what the archive says of them. */
+export interface ArchiveFile {
+  data: Uint8Array;
+  sound: boolean;
+}
+
+/** An archive that was opened: the names of its files in the order of its list, and each file when it is asked for. */
+export interface OpenArchive {
+  names: string[];
+  /** The size the archive records for a file, unpacked; null for a name it does not hold. */
+  sizeOf(name: string): number | null;
+  /** A file, unpacked. Null for a name the archive does not hold, and for a file that is packed in a way that is not read. */
+  read(name: string): Promise<ArchiveFile | null>;
+}
+
+/**
+ * Open an archive to read files from it by name - an e-book is one (book.ts). Null for what is
+ * no archive, or one of the large kind. Of two files of the same name the first counts.
+ */
+export function openArchive(bytes: Uint8Array): OpenArchive | null {
+  const entries = isZip(bytes) ? entriesOf(bytes) : null;
+  if (!entries) {
+    return null;
+  }
+  const byName = new Map<string, Entry>();
+  for (const entry of entries) {
+    if (!byName.has(entry.name)) {
+      byName.set(entry.name, entry);
+    }
+  }
+  return {
+    names: entries.map((entry) => entry.name),
+    sizeOf: (name) => byName.get(name)?.bytes ?? null,
+    async read(name) {
+      const entry = byName.get(name);
+      if (!entry) {
+        return null;
+      }
+      // No more is kept than the archive says the file has: one that unpacks to more is not what it says, however much more it is.
+      const data = new Uint8Array(entry.bytes);
+      let length = 0;
+      const sound = await through(bytes, entry, (piece) => {
+        const room = data.length - length;
+        if (room > 0) {
+          data.set(piece.length > room ? piece.subarray(0, room) : piece, length);
+        }
+        length += piece.length;
+      });
+      return sound === null ? null : { data, sound };
+    },
+  };
+}
+
 /**
  * How the parts of a Word document begin what is placed on a page: a shape or a text box, a
  * drawing of several shapes, a canvas, a table that stands where it was put, a paragraph in a
@@ -327,10 +386,11 @@ export function pixelsOf(head: Uint8Array): number | null {
 const PICTURE_HEAD = 256 * 1024;
 
 /** Finds the pixels of a picture in its beginning, from the pieces it arrives in. */
-function pictureSize(): { take(piece: Uint8Array): void; pixels(): number | null } {
+function pictureSize(): { take(piece: Uint8Array): void; pixels(): number | null; jpeg(): boolean } {
   let head = new Uint8Array(0);
   let pixels: number | null = null;
   return {
+    jpeg: () => head.length >= 2 && head[0] === 0xff && head[1] === 0xd8,
     take(piece) {
       if (pixels !== null || head.length >= PICTURE_HEAD) {
         return;
@@ -394,7 +454,7 @@ export async function readPackageFacts(bytes: Uint8Array): Promise<PackageFacts 
   }
   const names = new Set(entries.map((entry) => entry.name));
   const kind = (Object.keys(MAIN_PART) as PackageKind[]).find((candidate) => names.has(MAIN_PART[candidate])) ?? null;
-  const facts: PackageFacts = { kind, slides: 0, sheets: 0, effects: 0, cells: 0, textBytes: 0, pictures: 0, picturePixels: 0, otherPictureBytes: 0, wideText: false, placed: 0, damagedPart: null };
+  const facts: PackageFacts = { kind, slides: 0, sheets: 0, effects: 0, cells: 0, textBytes: 0, pictures: 0, picturePixels: 0, losslessPictureBytes: 0, otherPictureBytes: 0, wideText: false, placed: 0, damagedPart: null };
   if (!kind) {
     return facts;
   }
@@ -423,6 +483,9 @@ export async function readPackageFacts(bytes: Uint8Array): Promise<PackageFacts 
       } else {
         facts.pictures += 1;
         facts.picturePixels += pixels;
+        if (!size.jpeg()) {
+          facts.losslessPictureBytes += entry.bytes;
+        }
       }
     } else if (kind === "pptx" && /^ppt\/slides\/[^/]+\.xml$/.test(entry.name)) {
       facts.slides += 1;

@@ -256,7 +256,7 @@ test("a table that names no paper is printed on Letter where the browser's langu
 // --------------------------------------------------------------------------- what a conversion takes
 
 test("what a conversion takes follows from what the document holds, not from the size of its file", () => {
-  const nothing = { slides: 0, sheets: 0, effects: 0, cells: 0, textBytes: 0, picturePixels: 0, otherPictureBytes: 0 };
+  const nothing = { slides: 0, sheets: 0, effects: 0, cells: 0, textBytes: 0, picturePixels: 0, losslessPictureBytes: 0, otherPictureBytes: 0 };
   const smallest = officeBytes("docx", nothing, 0);
   assert.equal(smallest, OFFICE_MEMORY.fixedBytes + OFFICE_MEMORY.documentBytes);
   // A workbook of 64 kB with 8,000 cells: measured at 302 MB for the document, and never estimated below that.
@@ -268,6 +268,29 @@ test("what a conversion takes follows from what the document holds, not from the
   // 240 megapixels of photographs in a Word document of 124 MB: measured at 1,880 MB.
   const photographs = officeBytes("docx", { ...nothing, picturePixels: 240_000_000 }, 124_374_156) - OFFICE_MEMORY.fixedBytes;
   assert.ok(photographs >= 1880 * MB && photographs <= 1880 * MB * 1.5, `${Math.round(photographs / MB)} MB`);
+  // Those were JPEG files, which go into the PDF as they are. A picture in another format is unpacked and packed
+  // anew, and a photograph stored as PNG is a large file that is held several times over: found with step 4c,
+  // when such documents took up to 1.6 times what the pixels alone had said (docs/20-phase-4c-verification.md).
+  // Each line: the pixels, the bytes of the pictures as they are stored, the bytes of the document, and what the
+  // memory of the module grew by.
+  const packedAnew: Array<[string, number, number, number, number]> = [
+    ["12 photographs of 2 megapixels as PNG, smooth", 23040000, 35030185, 35051221, 552534016],
+    ["12 photographs of 2 megapixels as PNG, with much grain", 23040000, 55271094, 55292130, 681246720],
+    ["3 photographs of 8 megapixels as PNG", 23970816, 36417920, 36427592, 599064576],
+    ["12 photographs of 2 megapixels as PNG with transparency", 23040000, 41457954, 41478990, 619708416],
+    ["12 grey photographs of 2 megapixels as PNG", 23040000, 18421771, 18442807, 216334336],
+    ["12 drawings of 2 megapixels as PNG", 23040000, 972161, 993197, 87490560],
+    ["12 drawings of 2 megapixels as GIF", 23040000, 1385801, 1406837, 149749760],
+    ["6 photographs of 2 megapixels as BMP", 11520000, 34560324, 34573773, 321060864],
+  ];
+  for (const [what, picturePixels, losslessPictureBytes, fileBytes, grew] of packedAnew) {
+    const estimated = officeBytes("docx", { ...nothing, picturePixels, losslessPictureBytes }, fileBytes) - OFFICE_MEMORY.fixedBytes;
+    assert.ok(estimated >= grew * 1.1 && estimated <= grew * 3, `${what}: estimated ${Math.round(estimated / MB)} MB, took ${Math.round(grew / MB)} MB`);
+    // The pixels alone were not enough for the photographs among them.
+    const before = officeBytes("docx", { ...nothing, picturePixels }, fileBytes) - OFFICE_MEMORY.fixedBytes;
+    assert.equal(before < grew, /photographs of \d megapixels as (PNG|BMP)/.test(what) && !/grey/.test(what), what);
+  }
+  assert.equal(OFFICE_MEMORY.losslessPictureFactor, 9);
   // A table of text whose fields hold 1.4 MB of words: measured at 312 MB.
   const words = officeBytes("xlsx", { ...nothing, sheets: 1, cells: 484, textBytes: 1_455_493 }, 1_455_493) - OFFICE_MEMORY.fixedBytes;
   assert.ok(words >= 200 * MB && words <= 312 * MB * 1.25, `${Math.round(words / MB)} MB`);
@@ -293,7 +316,7 @@ test("the page judges a task of these tools by the document that takes most, onc
   // Other tools know nothing of documents.
   assert.equal(estimatePeakBytes("merge-pdf", [MB], {}, { documents: [900 * MB] }), estimatePeakBytes("merge-pdf", [MB]));
   // The smallest phone: every conversion is above half of what it gives a task, so the visitor is asked first.
-  assert.equal(assess(estimatePeakBytes("word-to-pdf", [50_000], {}, { documents: [officeBytes("docx", { slides: 0, sheets: 0, effects: 0, cells: 27, textBytes: 5763, picturePixels: 0, otherPictureBytes: 0 }, 37_152)] }), 256 * MB), "warn");
+  assert.equal(assess(estimatePeakBytes("word-to-pdf", [50_000], {}, { documents: [officeBytes("docx", { slides: 0, sheets: 0, effects: 0, cells: 27, textBytes: 5763, picturePixels: 0, losslessPictureBytes: 0, otherPictureBytes: 0 }, 37_152)] }), 256 * MB), "warn");
   // A computer runs it without a question.
   assert.equal(assess(estimatePeakBytes("word-to-pdf", [50_000], {}, { documents: [172 * MB] }), 1024 * MB), "run");
   assert.equal(inputLimits("excel-to-pdf", 1024 * MB).basis, "largest");
@@ -425,7 +448,7 @@ test("the question about a document needs no module, and says what converting it
   assert.deepEqual(fresh.loaded, [], "nothing was fetched for it");
   assert.equal(asked.stats.kind, "pptx");
   assert.equal(asked.stats.holds, "1 slide, pictures of 1 megapixel");
-  assert.equal(asked.stats.estimateBytes, officeBytes("pptx", { slides: 1, sheets: 0, effects: 0, cells: 0, textBytes: asked.stats.textBytes as number, picturePixels: 602_000, otherPictureBytes: 0 }, sampleFile("ppt-pictures.pptx").blob.size));
+  assert.equal(asked.stats.estimateBytes, officeBytes("pptx", { slides: 1, sheets: 0, effects: 0, cells: 0, textBytes: asked.stats.textBytes as number, picturePixels: 602_000, losslessPictureBytes: asked.stats.losslessPictureBytes as number, otherPictureBytes: 0 }, sampleFile("ppt-pictures.pptx").blob.size));
   assert.deepEqual(asked.outputs, []);
   // A table of text is described as the sheet it becomes.
   const table = await runJob({ tool: "describe-document", files: [sampleFile("table.csv")], options: { tool: "excel-to-pdf" }, memoryLimit: 0 }, fresh.host);

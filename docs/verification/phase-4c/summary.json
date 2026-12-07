@@ -1,0 +1,84 @@
+[
+  {
+    "id": "brave",
+    "browser": "Brave",
+    "engine": "Chromium (Blink, V8)",
+    "version": "Chrome/158.0.8127.108",
+    "ran": "2026-12-07T09:34:19.108Z",
+    "steps": 38,
+    "failedSteps": [],
+    "checksOfThePage": {
+      "pass": 740,
+      "fail": 0,
+      "skipped": 0,
+      "info": 21
+    },
+    "notTested": []
+  },
+  {
+    "id": "chrome",
+    "browser": "Google Chrome",
+    "engine": "Chromium (Blink, V8)",
+    "version": "Chrome/139.0.7258.139",
+    "ran": "2026-12-07T09:10:59.304Z",
+    "steps": 38,
+    "failedSteps": [],
+    "checksOfThePage": {
+      "pass": 740,
+      "fail": 0,
+      "skipped": 0,
+      "info": 21
+    },
+    "notTested": []
+  },
+  {
+    "id": "edge",
+    "browser": "Microsoft Edge",
+    "engine": "Chromium (Blink, V8)",
+    "version": "Edg/159.0.4402.43",
+    "ran": "2026-12-07T09:21:47.947Z",
+    "steps": 38,
+    "failedSteps": [],
+    "checksOfThePage": {
+      "pass": 740,
+      "fail": 0,
+      "skipped": 0,
+      "info": 21
+    },
+    "notTested": []
+  },
+  {
+    "id": "firefox",
+    "browser": "Mozilla Firefox (portable copy for tests)",
+    "engine": "Gecko (SpiderMonkey)",
+    "version": "firefox/161.0.1",
+    "ran": "2026-12-07T09:46:34.551Z",
+    "steps": 38,
+    "failedSteps": [],
+    "checksOfThePage": {
+      "pass": 740,
+      "fail": 0,
+      "skipped": 0,
+      "info": 21
+    },
+    "notTested": []
+  },
+  {
+    "id": "webkit",
+    "browser": "WebKit for Windows (Playwright build) - NOT Safari",
+    "engine": "WebKit (JavaScriptCore)",
+    "version": "WebKit 27.2 (Playwright build for Windows)",
+    "ran": "2026-12-07T09:58:19.109Z",
+    "steps": 38,
+    "failedSteps": [],
+    "checksOfThePage": {
+      "pass": 740,
+      "fail": 0,
+      "skipped": 0,
+      "info": 21
+    },
+    "notTested": [
+      "A task that ends with the page is noticed afterwards: not tested here: the test has no way to end this browser's page process from outside"
+    ]
+  }
+]
