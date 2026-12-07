@@ -9,11 +9,10 @@ import { acceptAttribute } from "@/lib/file-kinds";
 import { formatBytes } from "@/lib/format";
 import type { FieldCondition, OptionField, PasswordField, PositionField, ToolDefinition } from "@/lib/tools/types";
 
-import { ProgressBar } from "../ui";
-import type { UploadItem } from "./use-uploads";
+import type { ChosenFile } from "./use-chosen-files";
 
 export type FieldValues = Record<string, string | number | boolean>;
-export type AssetItems = Record<string, UploadItem | undefined>;
+export type AssetItems = Record<string, ChosenFile | undefined>;
 
 const CONFIRM_SUFFIX = "__confirm";
 
@@ -62,11 +61,11 @@ export function formProblem(tool: ToolDefinition, values: FieldValues, assets: A
       if (field.required && !asset) {
         return `Choose a file for “${field.label}”.`;
       }
-      if (asset && asset.status === "uploading") {
-        return `“${asset.name}” is still uploading.`;
+      if (asset && asset.status === "checking") {
+        return `“${asset.name}” is still being checked.`;
       }
       if (asset && asset.status === "error") {
-        return asset.error ?? `“${asset.name}” could not be uploaded.`;
+        return asset.error ?? `“${asset.name}” cannot be used.`;
       }
     } else if ((field.type === "text" || field.type === "textarea" || field.type === "pages") && field.required && !String(values[field.key] ?? "").trim()) {
       return `Fill in “${field.label}”.`;
@@ -191,13 +190,12 @@ interface OptionsFormProps {
   tool: ToolDefinition;
   values: FieldValues;
   assets: AssetItems;
-  capabilities: { ocr: boolean };
   disabled?: boolean;
   onChange: (key: string, value: string | number | boolean) => void;
   onAssetChange: (fieldKey: string, file: File | null) => void;
 }
 
-export function OptionsForm({ tool, values, assets, capabilities, disabled = false, onChange, onAssetChange }: OptionsFormProps) {
+export function OptionsForm({ tool, values, assets, disabled = false, onChange, onAssetChange }: OptionsFormProps) {
   const formId = useId();
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
   const visible = tool.fields.filter((field) => fieldVisible(field.showWhen, values, assets));
@@ -219,14 +217,11 @@ export function OptionsForm({ tool, values, assets, capabilities, disabled = fal
 
   const renderField = (field: OptionField) => {
     const id = `${formId}-${field.key}`;
-    // A tool that works on this device recognises text with its own helper; only a tool of the server depends on what the server has.
-    const unavailable = field.requires === "ocr" && !capabilities.ocr && tool.execution !== "local";
-    const isDisabled = disabled || unavailable;
     const value = values[field.key];
     switch (field.type) {
       case "segmented":
         return (
-          <fieldset key={field.key} disabled={isDisabled}>
+          <fieldset key={field.key} disabled={disabled}>
             <legend className="mb-1.5 text-sm font-medium text-slate-800">{field.label}</legend>
             <div className={clsx("grid gap-2", field.choices.some((choice) => choice.hint) ? "grid-cols-1" : field.choices.length > 3 ? "grid-cols-2" : "grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))]")}>
               {field.choices.map((choice) => {
@@ -249,7 +244,7 @@ export function OptionsForm({ tool, values, assets, capabilities, disabled = fal
         return (
           <div key={field.key}>
             <Label field={field} htmlFor={id} />
-            <select id={id} className="input" value={String(value)} disabled={isDisabled} onChange={(event) => onChange(field.key, event.target.value)}>
+            <select id={id} className="input" value={String(value)} disabled={disabled} onChange={(event) => onChange(field.key, event.target.value)}>
               {field.choices.map((choice) => (
                 <option key={choice.value} value={choice.value}>
                   {choice.label}
@@ -262,15 +257,15 @@ export function OptionsForm({ tool, values, assets, capabilities, disabled = fal
       case "toggle":
         return (
           <div key={field.key}>
-            <label className={clsx("flex items-start gap-3", isDisabled && "opacity-60")}>
+            <label className={clsx("flex items-start gap-3", disabled && "opacity-60")}>
               <span className="relative mt-0.5 inline-flex shrink-0">
-                <input type="checkbox" role="switch" className="peer sr-only" checked={Boolean(value) && !unavailable} disabled={isDisabled} onChange={(event) => onChange(field.key, event.target.checked)} />
+                <input type="checkbox" role="switch" className="peer sr-only" checked={Boolean(value)} disabled={disabled} onChange={(event) => onChange(field.key, event.target.checked)} />
                 <span className="h-5.5 w-10 rounded-full bg-slate-300 transition peer-checked:bg-brand-600 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-2" />
                 <span className="absolute left-0.5 top-0.5 size-4.5 rounded-full bg-white shadow transition peer-checked:translate-x-4.5" />
               </span>
               <span className="text-sm font-medium text-slate-800">{field.label}</span>
             </label>
-            <Help>{unavailable ? "Not available: OCR language data is not installed on this server." : field.help}</Help>
+            <Help>{field.help}</Help>
           </div>
         );
       case "number":
@@ -287,7 +282,7 @@ export function OptionsForm({ tool, values, assets, capabilities, disabled = fal
                 min={field.min}
                 max={field.max}
                 step={field.step ?? 1}
-                disabled={isDisabled}
+                disabled={disabled}
                 onChange={(event) => onChange(field.key, event.target.value === "" ? "" : Number(event.target.value))}
                 onBlur={(event) => {
                   const number = Number(event.target.value);
@@ -309,7 +304,7 @@ export function OptionsForm({ tool, values, assets, capabilities, disabled = fal
               </label>
               <span className="text-sm tabular-nums text-slate-600">{field.percent ? `${Math.round(number * 100)}%` : number}</span>
             </div>
-            <input id={id} type="range" className="w-full accent-brand-600" value={number} min={field.min} max={field.max} step={field.step ?? 1} disabled={isDisabled} onChange={(event) => onChange(field.key, Number(event.target.value))} />
+            <input id={id} type="range" className="w-full accent-brand-600" value={number} min={field.min} max={field.max} step={field.step ?? 1} disabled={disabled} onChange={(event) => onChange(field.key, Number(event.target.value))} />
             <Help>{field.help}</Help>
           </div>
         );
@@ -319,11 +314,11 @@ export function OptionsForm({ tool, values, assets, capabilities, disabled = fal
         return (
           <div key={field.key}>
             <Label field={field} htmlFor={id} />
-            <input id={id} type="text" className="input" value={String(value ?? "")} placeholder={field.placeholder} maxLength={field.type === "text" ? field.maxLength : 5000} disabled={isDisabled} onChange={(event) => onChange(field.key, event.target.value)} />
+            <input id={id} type="text" className="input" value={String(value ?? "")} placeholder={field.placeholder} maxLength={field.type === "text" ? field.maxLength : 5000} disabled={disabled} onChange={(event) => onChange(field.key, event.target.value)} />
             {field.type === "text" && field.suggestions ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {field.suggestions.map((suggestion) => (
-                  <button key={suggestion} type="button" disabled={isDisabled} onClick={() => onChange(field.key, suggestion)} className={clsx("rounded-full border px-2.5 py-1 text-xs font-medium transition", value === suggestion ? "border-brand-600 bg-brand-50 text-brand-800" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400")}>
+                  <button key={suggestion} type="button" disabled={disabled} onClick={() => onChange(field.key, suggestion)} className={clsx("rounded-full border px-2.5 py-1 text-xs font-medium transition", value === suggestion ? "border-brand-600 bg-brand-50 text-brand-800" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400")}>
                     {suggestion}
                   </button>
                 ))}
@@ -336,7 +331,7 @@ export function OptionsForm({ tool, values, assets, capabilities, disabled = fal
         return (
           <div key={field.key}>
             <Label field={field} htmlFor={id} />
-            <textarea id={id} className="input min-h-24" value={String(value ?? "")} placeholder={field.placeholder} maxLength={field.maxLength} disabled={isDisabled} onChange={(event) => onChange(field.key, event.target.value)} />
+            <textarea id={id} className="input min-h-24" value={String(value ?? "")} placeholder={field.placeholder} maxLength={field.maxLength} disabled={disabled} onChange={(event) => onChange(field.key, event.target.value)} />
             <Help>{field.help}</Help>
           </div>
         );
@@ -348,7 +343,7 @@ export function OptionsForm({ tool, values, assets, capabilities, disabled = fal
             </label>
             <span className="flex items-center gap-2">
               <span className="text-xs uppercase tabular-nums text-slate-500">{String(value)}</span>
-              <input id={id} type="color" className="h-9 w-12 cursor-pointer rounded-lg border border-slate-300 bg-white p-0.5" value={String(value)} disabled={isDisabled} onChange={(event) => onChange(field.key, event.target.value)} />
+              <input id={id} type="color" className="h-9 w-12 cursor-pointer rounded-lg border border-slate-300 bg-white p-0.5" value={String(value)} disabled={disabled} onChange={(event) => onChange(field.key, event.target.value)} />
             </span>
           </div>
         );
@@ -356,12 +351,12 @@ export function OptionsForm({ tool, values, assets, capabilities, disabled = fal
         return (
           <div key={field.key}>
             <p className="mb-1.5 text-sm font-medium text-slate-800">{field.label}</p>
-            <PositionGrid field={field} value={String(value)} disabled={isDisabled} onChange={(next) => onChange(field.key, next)} />
+            <PositionGrid field={field} value={String(value)} disabled={disabled} onChange={(next) => onChange(field.key, next)} />
             <Help>{field.help}</Help>
           </div>
         );
       case "password":
-        return <PasswordInput key={field.key} field={field} values={values} disabled={isDisabled} onChange={onChange} />;
+        return <PasswordInput key={field.key} field={field} values={values} disabled={disabled} onChange={onChange} />;
       case "asset": {
         const asset = assets[field.key];
         return (
@@ -388,19 +383,15 @@ export function OptionsForm({ tool, values, assets, capabilities, disabled = fal
                   <Paperclip className="size-4 shrink-0 text-slate-500" />
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800">{asset.name}</span>
                   <span className="shrink-0 text-xs text-slate-500">{formatBytes(asset.size)}</span>
-                  <button type="button" aria-label={`Remove ${asset.name}`} disabled={isDisabled} className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-red-600" onClick={() => onAssetChange(field.key, null)}>
+                  <button type="button" aria-label={`Remove ${asset.name}`} disabled={disabled} className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-red-600" onClick={() => onAssetChange(field.key, null)}>
                     <X className="size-4" />
                   </button>
                 </div>
-                {asset.status === "uploading" ? (
-                  <div className="mt-2">
-                    <ProgressBar value={asset.progress} />
-                  </div>
-                ) : null}
+                {asset.status === "checking" ? <p className="mt-2 text-xs text-slate-600">Checking…</p> : null}
                 {asset.status === "error" ? <p className="mt-2 text-xs font-medium text-red-600">{asset.error}</p> : null}
               </div>
             ) : (
-              <button type="button" disabled={isDisabled} onClick={() => fileInputs.current[field.key]?.click()} className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-400 bg-white px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-800">
+              <button type="button" disabled={disabled} onClick={() => fileInputs.current[field.key]?.click()} className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-400 bg-white px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-800">
                 <Paperclip className="size-4" /> {field.buttonLabel}
               </button>
             )}

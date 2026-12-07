@@ -1,10 +1,7 @@
 /**
- * What a file really is, judged by its first bytes - for the tools that work in the browser,
- * where no server looks at an upload. The rules are those of the server (src/server/sniff.ts)
- * for the kinds of file the local tools take: PDF files, pictures, plain text - with one
- * difference for text, which is said where it is made -, web pages, certificates with their keys
- * (by what such a file begins with, where the server also went by its name), and Office documents and e-books,
- * of which the first bytes say only that the file is packed the way such files are; what is in the
+ * What a file really is, judged by its first bytes, whatever its name says: PDF files, pictures,
+ * plain text, web pages, certificates with their keys, and Office documents and e-books - of
+ * which the first bytes say only that the file is packed the way such files are; what is in the
  * package is asked of the engine right after (src/engine/office.ts, src/engine/book.ts).
  */
 import type { FileKind } from "./file-kinds";
@@ -77,9 +74,7 @@ export function sniffHead(head: Uint8Array, candidates: FileKind[]): FileKind | 
   if (allows("html") && looksLikeText(head)) {
     return "html";
   }
-  // Text that holds the tags of a web page is still text here: TXT to PDF prints it as it
-  // stands. (The server turns such a file away, because there it could have been meant for the
-  // tool that converts web pages.)
+  // Text that holds the tags of a web page is still text here: TXT to PDF prints it as it stands.
   return allows("text") && looksLikeText(head) ? "text" : null;
 }
 

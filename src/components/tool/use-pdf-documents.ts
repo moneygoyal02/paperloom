@@ -1,11 +1,11 @@
 "use client";
 
-/** Opens every uploaded PDF with PDF.js for previews and detects password protection. */
+/** Opens every PDF that was chosen with PDF.js, for previews, and detects password protection. */
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useEffect, useRef, useState } from "react";
 
 import { closePdf, openPdf, PdfPasswordError } from "../pdf/pdfjs";
-import type { UploadItem } from "./use-uploads";
+import type { ChosenFile } from "./use-chosen-files";
 
 export interface PdfState {
   status: "loading" | "ready" | "locked" | "failed";
@@ -22,7 +22,7 @@ interface Opened {
   document: PDFDocumentProxy | null;
 }
 
-export function usePdfDocuments(items: UploadItem[], enabled = true): PdfStates {
+export function usePdfDocuments(items: ChosenFile[], enabled = true): PdfStates {
   const [states, setStates] = useState<PdfStates>({});
   const opened = useRef(new Map<string, Opened>());
 

@@ -3,11 +3,11 @@
 The local engine draws page numbers and watermarks with the fonts every PDF reader has built in
 (Helvetica, Times, Courier). To centre a line or to continue it in another font, the engine has to
 know how wide each character is. The widths are read from the metric-compatible fonts that ship
-with MuPDF, which the server engine draws with, so both engines place text the same way.
+with MuPDF - the reader the tests compare with -, so that text is placed where MuPDF would place it.
 
-Run it with the engine's Python:
+Run it with the Python of the checks (npm run setup:checks):
 
-    engine/.venv/Scripts/python scripts/make-font-metrics.py
+    tests/.venv/Scripts/python scripts/make-font-metrics.py
 """
 
 from __future__ import annotations

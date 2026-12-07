@@ -1,20 +1,24 @@
 /**
- * Where each tool runs (docs/09-phase-2-plan.md, section 3.3, docs/12-phase-3-plan.md and
- * docs/17-phase-4-plan.md): the registry says it in one place, a static build can only hold
- * local tools, the three tools that left with step 4b do not come back, and since step 4c no
- * tool is left that uses a server.
+ * What does the work of each tool (docs/09-phase-2-plan.md, section 3.3, docs/12-phase-3-plan.md
+ * and docs/17-phase-4-plan.md): the engine in the visitor's browser, for all tools but the one
+ * the browser prints itself. There is no server, so nothing else could; the three tools that left
+ * with step 4b do not come back.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { ENGINE_MANIFEST } from "../../src/engine/generated/manifest";
 import { ocrLanguageNames, ocrLanguageOf, ocrLanguages } from "../../src/engine/languages";
 import { estimatePeakBytes, MEMORY_MODELS, pageBytes, resultBytes } from "../../src/engine/limits";
 import { BOOK_PAPER } from "../../src/engine/book";
 import { BOOK_TOOL, EDITOR_TOOLS, EngineError, engineKindOf, ENGINE_QUESTIONS, ENGINE_TOOLS, LOCAL_TOOLS as ENGINE_LOCAL_TOOLS, needsPages, OFFICE_TOOLS as ENGINE_OFFICE_TOOLS, usesOfficeModule, WORKER_TOOLS } from "../../src/engine/protocol";
-import { ALL_TOOLS, LOCAL_TOOLS, PRINTED_TOOLS, registryProblems, REMOVED_TOOLS, staticBuildProblems, TOOLS } from "../../src/lib/tools/registry";
+import { CATEGORIES, getTool, PRINTED_TOOLS, registryProblems, REMOVED_TOOLS, TOOLS, toolsInCategory } from "../../src/lib/tools/registry";
+import type { ToolDefinition } from "../../src/lib/tools/types";
 
-/** The 16 tools of phase 2, in the order of the plan. They are local since step 2b. */
+/** The 16 tools of phase 2, in the order of the plan: the first the engine did. */
 const PHASE_2 = [
   "merge-pdf",
   "split-pdf",
@@ -65,13 +69,16 @@ const STEP_4C = ["epub-to-pdf"];
 /** The tools the engine works for. */
 const ENGINE_NOW = [...PHASE_2, ...STEP_3A, ...STEP_3B, ...STEP_3C, ...STEP_4A, ...STEP_4B, ...STEP_4C];
 
-/** Local as well since step 4b, and no work of the engine: the browser itself prints the document, through its print dialog. */
+/** No work of the engine: the browser itself prints the document, through its print dialog. */
 const PRINTED = ["html-to-pdf"];
 
-const LOCAL_NOW = [...ENGINE_NOW, ...PRINTED];
+const ALL_NOW = [...ENGINE_NOW, ...PRINTED];
 
-/** What still uses the server of a development build: nothing, since step 4c. */
-const STILL_SERVER: string[] = [];
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+/** Everything a visitor reads on the page of a tool. */
+const textsOf = (tool: ToolDefinition): string =>
+  [tool.title, tool.tagline, tool.description, tool.actionLabel, tool.doneTitle, ...tool.steps, ...(tool.notes ?? []), ...tool.faq.flatMap((entry) => [entry.question, entry.answer]), ...tool.fields.flatMap((field) => [field.label, field.help ?? ""])].join(" ");
 
 /** The kinds of element an editor places, and whether one has to see the page: to read its text, or to take something out of it. */
 const ELEMENT_KINDS: Array<[string, boolean]> = [
@@ -90,62 +97,94 @@ const ELEMENT_KINDS: Array<[string, boolean]> = [
   ["erase", true],
 ];
 
-test("every tool says where it runs, and the answer comes from one place", () => {
-  assert.equal(ALL_TOOLS.length, 43);
-  for (const tool of ALL_TOOLS) {
-    assert.equal(tool.execution, LOCAL_TOOLS.has(tool.slug) ? "local" : "server", tool.slug);
+test("the 43 tools, in six categories, each complete", () => {
+  assert.equal(TOOLS.length, 43);
+  assert.equal(new Set(TOOLS.map((tool) => tool.slug)).size, 43, "slugs are unique");
+  const counts = Object.fromEntries(CATEGORIES.map((category) => [category.id, toolsInCategory(category.id).length]));
+  assert.deepEqual(counts, { organize: 10, optimize: 5, "to-pdf": 8, "from-pdf": 5, edit: 9, security: 6 });
+  // The other addresses of the site, and one that only a server would have.
+  const reserved = new Set(["api", "tools", "security", "privacy", "terms", "pdfjs", "_next", "engine", "engine-check", "check-samples"]);
+  const icons = readFileSync(path.join(ROOT, "src", "components", "tool-icon.tsx"), "utf8");
+  for (const tool of TOOLS) {
+    assert.match(tool.slug, /^[a-z][a-z-]+[a-z]$/);
+    assert.ok(!reserved.has(tool.slug), `${tool.slug} collides with a page`);
+    assert.ok(tool.title && tool.tagline && tool.description.length > 30 && tool.actionLabel && tool.busyLabel && tool.doneTitle, tool.slug);
+    assert.equal(tool.steps.length, 3);
+    assert.ok(tool.faq.length >= 1, `${tool.slug} has no FAQ`);
+    assert.ok(tool.accepts.length >= 1 && tool.maxFiles >= Math.max(1, tool.minFiles));
+    assert.ok(new RegExp(`\\b${tool.icon === "Image" ? "ImageIcon" : tool.icon}\\b`).test(icons), `${tool.slug}: icon ${tool.icon} is not registered`);
+    for (const next of tool.next ?? []) {
+      assert.ok(getTool(next), `${tool.slug} suggests the unknown tool ${next}`);
+    }
+    const keys = tool.fields.map((field) => field.key);
+    assert.equal(new Set(keys).size, keys.length, `${tool.slug} has duplicate option keys`);
+    for (const field of tool.fields) {
+      if (field.showWhen) {
+        assert.ok(keys.includes(field.showWhen.field), `${tool.slug}.${field.key} depends on an unknown field`);
+      }
+    }
   }
+});
+
+test("every tool is the work of the engine or of the browser's printing: nothing else could do it", () => {
   assert.deepEqual(registryProblems(), []);
+  assert.deepEqual(TOOLS.map((tool) => tool.slug).sort(), [...ALL_NOW].sort());
+  // What the check is for: a tool that nothing does, an engine tool without a page, a tool listed twice.
+  assert.deepEqual(registryProblems([...TOOLS, { slug: "a-tool-of-a-server" }]), ["a-tool-of-a-server is neither a tool of the engine nor printed by the browser: nothing would do its work."]);
+  assert.deepEqual(registryProblems(TOOLS.filter((tool) => tool.slug !== "merge-pdf")), ["merge-pdf is the work of the engine or of the browser, but is not a tool of the registry."]);
+  assert.ok(registryProblems([...TOOLS, { slug: "merge-pdf" }]).includes("Two tools share an address."));
+  assert.ok(registryProblems([...TOOLS, { slug: "pdf-to-word" }]).includes("pdf-to-word was removed and is a tool again."));
 });
 
 test("PDF to Word, PDF to Excel and PDF to PDF/A left with step 4b and do not come back", () => {
   assert.deepEqual([...REMOVED_TOOLS].sort(), ["pdf-to-excel", "pdf-to-pdfa", "pdf-to-word"]);
   for (const slug of REMOVED_TOOLS) {
-    assert.equal(ALL_TOOLS.find((candidate) => candidate.slug === slug), undefined, `${slug} is a tool again`);
-    assert.ok(!LOCAL_TOOLS.has(slug));
+    assert.equal(getTool(slug), undefined, `${slug} is a tool again`);
     assert.ok(!(ENGINE_LOCAL_TOOLS as readonly string[]).includes(slug));
-    assert.ok(!LOCAL_NOW.includes(slug));
+    assert.ok(!ALL_NOW.includes(slug));
     // No other tool sends its visitor on to one of them.
-    for (const tool of ALL_TOOLS) {
+    for (const tool of TOOLS) {
       assert.ok(!(tool.next ?? []).includes(slug), `${tool.slug} still points at ${slug}`);
     }
   }
   // Nothing of them is left in what a visitor reads on a tool's page.
-  for (const tool of ALL_TOOLS) {
-    const texts = [tool.title, tool.tagline, tool.description, tool.actionLabel, tool.doneTitle, ...tool.steps, ...(tool.notes ?? []), ...tool.faq.flatMap((entry) => [entry.question, entry.answer])].join(" ");
-    assert.ok(!/PDF to Word|PDF to Excel|PDF\/A/i.test(texts), tool.slug);
+  for (const tool of TOOLS) {
+    assert.ok(!/PDF to Word|PDF to Excel|PDF\/A/i.test(textsOf(tool)), tool.slug);
   }
 });
 
-test("all 43 tools are local, none still uses the server, and the lists say so", () => {
-  assert.equal(new Set(LOCAL_NOW).size, LOCAL_NOW.length);
-  assert.equal(LOCAL_NOW.length + STILL_SERVER.length, 43);
-  assert.deepEqual([...LOCAL_TOOLS].sort(), [...LOCAL_NOW].sort());
-  assert.equal(TOOLS.length, 43, "the tests run as a build with a server");
-  assert.deepEqual(
-    TOOLS.filter((tool) => tool.execution === "local").map((tool) => tool.slug).sort(),
-    [...LOCAL_NOW].sort(),
-  );
-  // What still uses the server: nothing.
-  assert.deepEqual(
-    TOOLS.filter((tool) => tool.execution === "server").map((tool) => tool.slug).sort(),
-    [...STILL_SERVER].sort(),
-  );
-  // The three kinds of Office document are converted on the device, each by its own tool.
+test("no tool speaks of a server that takes files, of uploading, of a queue or of files that are kept", () => {
+  // The first version of the site sent files to a server. What a visitor reads on a tool's page
+  // must not say so any more - and where a tool does speak of a server or of uploading, it says
+  // that there is none.
+  const denies = /not (sent|uploaded)|never uploaded|nothing is (uploaded|asked)|not the \w+ to a server|from a web server/i;
+  for (const tool of TOOLS) {
+    for (const sentence of textsOf(tool).split(/(?<=[.?!])\s+/)) {
+      if (/\bupload|\bserver\b|\bqueue|deleted (automatically|after)|retention/i.test(sentence)) {
+        assert.match(sentence, denies, `${tool.slug}: “${sentence}”`);
+      }
+    }
+  }
+});
+
+test("the tools by kind: Office documents, the editors, and what a tool takes", () => {
+  assert.equal(new Set(ALL_NOW).size, ALL_NOW.length);
+  assert.equal(ALL_NOW.length, 43);
+  // The three kinds of Office document are converted each by its own tool.
   assert.deepEqual([...ENGINE_OFFICE_TOOLS].sort(), [...STEP_4A].sort());
   assert.deepEqual(
-    ALL_TOOLS.filter((tool) => tool.accepts.some((kind) => kind === "word" || kind === "excel" || kind === "powerpoint")).map((tool) => tool.slug).sort(),
+    TOOLS.filter((tool) => tool.accepts.some((kind) => kind === "word" || kind === "excel" || kind === "powerpoint")).map((tool) => tool.slug).sort(),
     [...STEP_4A].sort(),
   );
-  // The whole category "Edit PDF" is local.
-  const editing = ALL_TOOLS.filter((tool) => tool.category === "edit").map((tool) => tool.slug);
+  // The whole category "Edit PDF".
+  const editing = TOOLS.filter((tool) => tool.category === "edit").map((tool) => tool.slug);
   assert.deepEqual([...editing].sort(), [...EDITORS, "fill-pdf-forms"].sort());
   assert.deepEqual([...EDITOR_TOOLS].sort(), [...EDITORS].sort());
 });
 
-test("the registry and the engine name the same local tools - but for the one the browser prints -, and every one has a memory model", () => {
+test("the registry and the engine name the same tools - but for the one the browser prints -, and every one has a memory model", () => {
   assert.deepEqual([...PRINTED_TOOLS], PRINTED);
-  assert.deepEqual([...ENGINE_LOCAL_TOOLS, ...PRINTED_TOOLS].sort(), [...LOCAL_TOOLS].sort());
+  assert.deepEqual([...ENGINE_LOCAL_TOOLS, ...PRINTED_TOOLS].sort(), TOOLS.map((tool) => tool.slug).sort());
   assert.deepEqual([...ENGINE_LOCAL_TOOLS].sort(), [...ENGINE_NOW].sort());
   assert.deepEqual([...ENGINE_TOOLS].sort(), [...ENGINE_NOW, ...ENGINE_QUESTIONS].sort());
   for (const tool of ENGINE_TOOLS) {
@@ -158,8 +197,8 @@ test("Linearize PDF is the work of qpdf alone: a tool of the worker, counted lik
   assert.deepEqual([...WORKER_TOOLS], ["linearize-pdf", "pdf-to-powerpoint"]);
   // Three and a half times the largest file, and what qpdf itself takes: no module of the engine holds anything beside it.
   assert.deepEqual(MEMORY_MODELS["linearize-pdf"], { perTotal: 0, perLargest: 3.5, fixedBytes: 24 * 1024 * 1024 });
-  const tool = ALL_TOOLS.find((candidate) => candidate.slug === "linearize-pdf");
-  assert.ok(tool && tool.execution === "local" && tool.batch && tool.maxFiles === 20);
+  const tool = TOOLS.find((candidate) => candidate.slug === "linearize-pdf");
+  assert.ok(tool && tool.batch && tool.maxFiles === 20);
   // Nothing to choose: the file is arranged, and everything else about it stays.
   assert.deepEqual(tool.fields, []);
   assert.ok(tool.notes?.some((note) => /stays protected exactly as it was/.test(note)));
@@ -167,8 +206,8 @@ test("Linearize PDF is the work of qpdf alone: a tool of the worker, counted lik
 });
 
 test("Sign PDF signs on the device: a mark with the editor, a certificate with the module that signs", () => {
-  const tool = ALL_TOOLS.find((candidate) => candidate.slug === "sign-pdf");
-  assert.ok(tool && tool.execution === "local" && !tool.batch && tool.maxFiles === 1);
+  const tool = TOOLS.find((candidate) => candidate.slug === "sign-pdf");
+  assert.ok(tool && !tool.batch && tool.maxFiles === 1);
   // What a job of the tool takes: the editor's elements, a certificate with its password, what the signature says of itself, and whether it certifies.
   assert.deepEqual(tool.fields.map((field) => field.key), ["certificate", "certificatePassword", "signerName", "reason", "location", "lockDocument"]);
   const certificate = tool.fields[0];
@@ -196,8 +235,8 @@ test("Sign PDF signs on the device: a mark with the editor, a certificate with t
 });
 
 test("PDF to PowerPoint makes slides that are pictures of the pages, and has nothing to choose", () => {
-  const tool = ALL_TOOLS.find((candidate) => candidate.slug === "pdf-to-powerpoint");
-  assert.ok(tool && tool.execution === "local" && tool.batch && tool.maxFiles === 5);
+  const tool = TOOLS.find((candidate) => candidate.slug === "pdf-to-powerpoint");
+  assert.ok(tool && tool.batch && tool.maxFiles === 5);
   // The choice between text boxes and pictures is gone: text boxes made of a PDF are not the page.
   assert.deepEqual(tool.fields, []);
   assert.ok(!/editable/i.test(`${tool.tagline} ${tool.description}`));
@@ -214,8 +253,8 @@ test("PDF to PowerPoint makes slides that are pictures of the pages, and has not
 });
 
 test("EPUB to PDF is local since step 4c: the worker writes the book as a document, and the module of the Office tools sets it on pages", () => {
-  const tool = ALL_TOOLS.find((candidate) => candidate.slug === "epub-to-pdf");
-  assert.ok(tool && tool.execution === "local" && tool.batch && tool.maxFiles === 5);
+  const tool = TOOLS.find((candidate) => candidate.slug === "epub-to-pdf");
+  assert.ok(tool && tool.batch && tool.maxFiles === 5);
   assert.deepEqual(tool.accepts, ["epub"]);
   // What a task of the tool takes: the paper, how it is turned, the size of the letters, the margin.
   assert.deepEqual(tool.fields.map((field) => field.key), ["pageSize", "orientation", "fontSize", "margin"]);
@@ -233,10 +272,17 @@ test("EPUB to PDF is local since step 4c: the worker writes the book as a docume
   for (const slug of STEP_4A) {
     assert.ok(usesOfficeModule(slug), slug);
   }
-  assert.deepEqual(ALL_TOOLS.filter((candidate) => usesOfficeModule(candidate.slug)).map((candidate) => candidate.slug).sort(), [...STEP_4A, ...STEP_4C].sort());
+  assert.deepEqual(TOOLS.filter((candidate) => usesOfficeModule(candidate.slug)).map((candidate) => candidate.slug).sort(), [...STEP_4A, ...STEP_4C].sort());
   assert.deepEqual(MEMORY_MODELS["epub-to-pdf"], MEMORY_MODELS["word-to-pdf"]);
+  // The first thing the page says, in one sentence: links inside the book - those of its table
+  // of contents, those to its footnotes - are plain text in the PDF (decided for version 1,
+  // docs/08-local-processing-plan.md, section 10).
+  const first = tool.notes?.[0] ?? "";
+  assert.match(first, /^Links inside the book/);
+  assert.ok(/table of contents/.test(first) && /footnote/.test(first) && /are plain text in the PDF, not links\.$/.test(first), first);
+  assert.equal(first.split(/(?<=[.?!])\s+/).length, 1, "one sentence");
   // The page says what is kept and what is not, and that a protected book is turned away.
-  assert.ok(tool.notes?.some((note) => /headings of the book become the bookmarks/.test(note) && /plain text in the PDF, not a link/.test(note)));
+  assert.ok(tool.notes?.some((note) => /headings of the book become the bookmarks/.test(note) && /how many links inside the book became plain text/.test(note)));
   assert.ok(tool.notes?.some((note) => /^Not kept: the fonts and the colours/.test(note)));
   assert.ok(tool.notes?.some((note) => /WebP, SVG/.test(note) && /are left out/.test(note)));
   assert.ok(tool.notes?.some((note) => /protected against copying \(DRM\)/.test(note) && /turned away/.test(note)));
@@ -246,8 +292,8 @@ test("EPUB to PDF is local since step 4c: the worker writes the book as a docume
 });
 
 test("HTML to PDF is printed by the browser: no task of the engine, no web address, nothing fetched", () => {
-  const tool = ALL_TOOLS.find((candidate) => candidate.slug === "html-to-pdf");
-  assert.ok(tool && tool.execution === "local" && tool.workspace.type === "html");
+  const tool = TOOLS.find((candidate) => candidate.slug === "html-to-pdf");
+  assert.ok(tool && tool.workspace.type === "html");
   assert.ok(PRINTED_TOOLS.has("html-to-pdf") && !(ENGINE_LOCAL_TOOLS as readonly string[]).includes("html-to-pdf"));
   // What the print engine of a browser can be told: the paper, how it lies, its margins, and backgrounds.
   assert.deepEqual(tool.fields.map((field) => field.key), ["pageSize", "orientation", "margin", "printBackground"]);
@@ -321,8 +367,8 @@ test("only Highlight text looks for phrases, and only Flatten PDF turns pages in
   assert.equal(engineKindOf("fill-pdf-forms", { flatten: true, values: { name: "Ada" } }), "edit");
 });
 
-test("no task of a local tool goes to the server: recognising the text of scans is on the device", () => {
-  const toText = ALL_TOOLS.find((tool) => tool.slug === "pdf-to-txt");
+test("a tool works with everything it offers: recognising the text of scans is a choice of PDF to TXT", () => {
+  const toText = TOOLS.find((tool) => tool.slug === "pdf-to-txt");
   const switched = toText?.fields.find((field) => field.key === "ocr");
   assert.ok(switched && switched.type === "toggle" && switched.default === false, "the choice is offered, and off until it is asked for");
   // The same module reads the text of a page and draws the page for the reader of scans.
@@ -337,9 +383,9 @@ test("and so is the eraser of Edit PDF, which takes content out of a page", () =
   assert.equal(engineKindOf("edit-pdf", { elements: "erase" }), "edit");
   assert.equal(engineKindOf("edit-pdf", { elements: [null, "erase", ["erase"]] }), "edit");
   // Only Edit PDF has an eraser in its toolbar; the engine refuses the element everywhere else.
-  const editor = ALL_TOOLS.find((tool) => tool.slug === "edit-pdf");
+  const editor = TOOLS.find((tool) => tool.slug === "edit-pdf");
   assert.ok(editor?.workspace?.type === "editor" && editor.workspace.tools.includes("erase"));
-  for (const tool of ALL_TOOLS) {
+  for (const tool of TOOLS) {
     if (tool.slug !== "edit-pdf" && tool.workspace?.type === "editor") {
       assert.ok(!(tool.workspace.tools as readonly string[]).includes("erase"), tool.slug);
     }
@@ -347,7 +393,7 @@ test("and so is the eraser of Edit PDF, which takes content out of a page", () =
 });
 
 test("Optimize PDF offers only what the engine acts on", () => {
-  const optimize = ALL_TOOLS.find((tool) => tool.slug === "optimize-pdf");
+  const optimize = TOOLS.find((tool) => tool.slug === "optimize-pdf");
   const keys = optimize?.fields.map((field) => field.key) ?? [];
   // Fonts are not cut down, and unused objects and object streams are not a choice: see the entry.
   for (const gone of ["subsetFonts", "removeUnused", "objectStreams"]) {
@@ -358,20 +404,10 @@ test("Optimize PDF offers only what the engine acts on", () => {
 });
 
 test("trimming white margins automatically is local since step 3a", () => {
-  const crop = ALL_TOOLS.find((tool) => tool.slug === "crop-pdf");
+  const crop = TOOLS.find((tool) => tool.slug === "crop-pdf");
   const mode = crop?.fields.find((field) => field.key === "mode");
   assert.ok(mode && (mode.type === "segmented" || mode.type === "select"));
   assert.deepEqual(mode.choices.map((choice) => choice.value), ["box", "margins", "auto"]);
-});
-
-test("a static build refuses a tool that needs the server", () => {
-  assert.deepEqual(staticBuildProblems([]), []);
-  assert.deepEqual(staticBuildProblems([{ slug: "merge-pdf", execution: "local" }]), []);
-  assert.deepEqual(staticBuildProblems([{ slug: "a-tool-of-a-server", execution: "server" }]), ["a-tool-of-a-server still needs the server and must not be in a static build."]);
-  // What a static build is given - the local tools - is fine, and since step 4c that is every tool.
-  assert.deepEqual(staticBuildProblems(ALL_TOOLS.filter((tool) => tool.execution === "local")), []);
-  assert.deepEqual(staticBuildProblems(ALL_TOOLS), []);
-  assert.equal(STILL_SERVER.length, 0);
 });
 
 test("text recognition reads the languages of the build - English only - and the tool says so", () => {
@@ -386,7 +422,7 @@ test("text recognition reads the languages of the build - English only - and the
     assert.ok(entry.file.endsWith(".traineddata"), language.helper);
     assert.deepEqual(entry.language, { code: language.code, name: language.name });
   }
-  const toText = ALL_TOOLS.find((tool) => tool.slug === "pdf-to-txt");
+  const toText = TOOLS.find((tool) => tool.slug === "pdf-to-txt");
   assert.match(toText?.fields.find((field) => field.key === "ocr")?.help ?? "", /It reads English only,/);
   // With one language there is nothing to choose. A second one in the list of the build brings
   // the choice with it: nothing else has to be written for it.

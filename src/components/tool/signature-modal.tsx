@@ -2,7 +2,7 @@
 
 /** Create a signature by drawing, typing or choosing a picture of it. The result is a picture kept in the browser. */
 import clsx from "clsx";
-import { Eraser, Upload } from "lucide-react";
+import { Eraser, ImagePlus } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { Alert, Button, Modal } from "../ui";
@@ -58,11 +58,11 @@ function trimmedPng(source: HTMLCanvasElement): SignatureResult | null {
 }
 
 export function SignatureModal({ onDone, onCancel }: { onDone: (signature: SignatureResult) => void; onCancel: () => void }) {
-  const [tab, setTab] = useState<"draw" | "type" | "upload">("draw");
+  const [tab, setTab] = useState<"draw" | "type" | "picture">("draw");
   const [color, setColor] = useState(INK_COLORS[0]);
   const [typed, setTyped] = useState("");
   const [font, setFont] = useState(0);
-  const [uploaded, setUploaded] = useState<SignatureResult | null>(null);
+  const [chosenPicture, setChosenPicture] = useState<SignatureResult | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [hasInk, setHasInk] = useState(false);
   const pad = useRef<HTMLCanvasElement>(null);
@@ -131,7 +131,7 @@ export function SignatureModal({ onDone, onCancel }: { onDone: (signature: Signa
     return trimmedPng(canvas);
   };
 
-  const readUpload = (file: File) => {
+  const readPicture = (file: File) => {
     setProblem(null);
     if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) {
       setProblem("Choose a PNG, JPG, WebP or GIF image.");
@@ -144,7 +144,7 @@ export function SignatureModal({ onDone, onCancel }: { onDone: (signature: Signa
     const reader = new FileReader();
     reader.onload = () => {
       const image = new Image();
-      image.onload = () => setUploaded({ dataUrl: String(reader.result), aspect: image.naturalHeight / image.naturalWidth });
+      image.onload = () => setChosenPicture({ dataUrl: String(reader.result), aspect: image.naturalHeight / image.naturalWidth });
       image.onerror = () => setProblem("That image could not be read.");
       image.src = String(reader.result);
     };
@@ -152,7 +152,7 @@ export function SignatureModal({ onDone, onCancel }: { onDone: (signature: Signa
   };
 
   const finish = () => {
-    const result = tab === "draw" ? (pad.current ? trimmedPng(pad.current) : null) : tab === "type" ? typedSignature() : uploaded;
+    const result = tab === "draw" ? (pad.current ? trimmedPng(pad.current) : null) : tab === "type" ? typedSignature() : chosenPicture;
     if (!result) {
       setProblem(tab === "draw" ? "Draw your signature in the box first." : tab === "type" ? "Type your name first." : "Choose an image first.");
       return;
@@ -161,7 +161,7 @@ export function SignatureModal({ onDone, onCancel }: { onDone: (signature: Signa
   };
 
   const tabClass = (active: boolean) => clsx("flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition", active ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900");
-  const canFinish = tab === "draw" ? hasInk : tab === "type" ? typed.trim().length > 0 : uploaded !== null;
+  const canFinish = tab === "draw" ? hasInk : tab === "type" ? typed.trim().length > 0 : chosenPicture !== null;
 
   return (
     <Modal
@@ -180,14 +180,14 @@ export function SignatureModal({ onDone, onCancel }: { onDone: (signature: Signa
       }
     >
       <div className="flex gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
-        {(["draw", "type", "upload"] as const).map((name) => (
+        {(["draw", "type", "picture"] as const).map((name) => (
           <button key={name} type="button" role="tab" aria-selected={tab === name} className={tabClass(tab === name)} onClick={() => { setTab(name); setProblem(null); }}>
             {name === "draw" ? "Draw" : name === "type" ? "Type" : "Picture"}
           </button>
         ))}
       </div>
 
-      {tab !== "upload" ? (
+      {tab !== "picture" ? (
         <div className="mt-4 flex items-center gap-2">
           <span className="text-sm text-slate-600">Ink</span>
           {INK_COLORS.map((ink) => (
@@ -247,20 +247,20 @@ export function SignatureModal({ onDone, onCancel }: { onDone: (signature: Signa
         </div>
       ) : null}
 
-      {tab === "upload" ? (
+      {tab === "picture" ? (
         <div className="mt-4">
-          <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) { readUpload(file); } event.target.value = ""; }} />
-          {uploaded ? (
+          <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) { readPicture(file); } event.target.value = ""; }} />
+          {chosenPicture ? (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-slate-300 bg-[repeating-conic-gradient(#f1f5f9_0_25%,#fff_0_50%)] bg-[length:16px_16px] p-4">
               {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL */}
-              <img src={uploaded.dataUrl} alt="Your signature" className="max-h-36 max-w-full" />
+              <img src={chosenPicture.dataUrl} alt="Your signature" className="max-h-36 max-w-full" />
               <button type="button" onClick={() => fileInput.current?.click()} className="text-sm font-semibold text-brand-700 hover:underline">
                 Choose another image
               </button>
             </div>
           ) : (
             <button type="button" onClick={() => fileInput.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 px-4 py-10 text-slate-600 transition hover:border-brand-500 hover:bg-brand-50">
-              <Upload className="size-6" />
+              <ImagePlus className="size-6" />
               <span className="text-sm font-semibold">Choose a picture of your signature</span>
               <span className="text-xs text-slate-500">A PNG with a transparent background works best.</span>
             </button>

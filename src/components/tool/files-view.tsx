@@ -1,11 +1,11 @@
 "use client";
 
-/** The files of a task as cards: thumbnail, state (ready, or upload progress), preview, replace, remove and drag-to-reorder. */
+/** The files of a task as cards: thumbnail, state, preview, replace, remove and drag-to-reorder. */
 import { closestCenter, DndContext, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
-import { ArrowDownAZ, CircleAlert, CircleCheck, Eye, File as FileIcon, LockKeyhole, Plus, RefreshCw, Replace, X } from "lucide-react";
+import { ArrowDownAZ, CircleAlert, CircleCheck, Eye, File as FileIcon, LockKeyhole, Plus, Replace, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
@@ -13,9 +13,9 @@ import { acceptAttribute, type FileKind } from "@/lib/file-kinds";
 import { fileExtension, formatBytes, plural } from "@/lib/format";
 
 import { PageThumbnail } from "../pdf/page-thumbnail";
-import { ProgressBar, Spinner } from "../ui";
+import { Spinner } from "../ui";
 import type { PdfStates } from "./use-pdf-documents";
-import type { UploadItem, Uploads } from "./use-uploads";
+import type { ChosenFile, ChosenFiles } from "./use-chosen-files";
 
 const THUMBNAIL_WIDTH = 132;
 
@@ -44,23 +44,20 @@ function FileBadge({ extension }: { extension: string }) {
 }
 
 interface CardProps {
-  item: UploadItem;
+  item: ChosenFile;
   index: number;
   label?: string;
   sortable: boolean;
   pdf: PdfStates[string] | undefined;
   acceptKinds: FileKind[];
-  /** The files stay on this device: what is taken of a kind is what the tool itself reads. */
-  onDevice: boolean;
   busy: boolean;
   onRemove: () => void;
   onReplace: (file: File) => void;
-  onRetry: () => void;
   onPreview: () => void;
   onUnlock: () => void;
 }
 
-function FileCard({ item, index, label, sortable, pdf, acceptKinds, onDevice, busy, onRemove, onReplace, onRetry, onPreview, onUnlock }: CardProps) {
+function FileCard({ item, index, label, sortable, pdf, acceptKinds, busy, onRemove, onReplace, onPreview, onUnlock }: CardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.localId, disabled: !sortable || busy });
   const replaceInput = useRef<HTMLInputElement>(null);
 
@@ -129,7 +126,7 @@ function FileCard({ item, index, label, sortable, pdf, acceptKinds, onDevice, bu
         ref={replaceInput}
         type="file"
         className="hidden"
-        accept={acceptAttribute(acceptKinds, onDevice)}
+        accept={acceptAttribute(acceptKinds)}
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) {
@@ -152,29 +149,15 @@ function FileCard({ item, index, label, sortable, pdf, acceptKinds, onDevice, bu
         </p>
       ) : null}
       <div className="mt-2 min-h-5">
-        {item.status === "uploading" ? (
-          item.local ? (
-            // A file that stays on this device is only looked at: there is nothing to wait for.
-            <p className="text-xs text-slate-600">Checking…</p>
-          ) : (
-            <div className="flex items-center gap-2">
-              <ProgressBar value={item.progress} />
-              <span className="w-9 shrink-0 text-right text-xs tabular-nums text-slate-600">{Math.round(item.progress * 100)}%</span>
-            </div>
-          )
+        {item.status === "checking" ? (
+          // The file is only looked at where it is: there is next to nothing to wait for.
+          <p className="text-xs text-slate-600">Checking…</p>
         ) : item.status === "ready" ? (
           <p className="flex items-center gap-1 text-xs font-medium text-emerald-700" data-testid="file-ready">
-            <CircleCheck className="size-3.5" aria-hidden /> {item.local ? "Ready" : "Uploaded"}
+            <CircleCheck className="size-3.5" aria-hidden /> Ready
           </p>
         ) : (
-          <div>
-            <p className="text-xs font-medium leading-4 text-red-600">{item.error}</p>
-            {item.local ? null : (
-              <button type="button" onClick={onRetry} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline">
-                <RefreshCw className="size-3" /> Try again
-              </button>
-            )}
-          </div>
+          <p className="text-xs font-medium leading-4 text-red-600">{item.error}</p>
         )}
       </div>
     </li>
@@ -182,41 +165,39 @@ function FileCard({ item, index, label, sortable, pdf, acceptKinds, onDevice, bu
 }
 
 interface FilesViewProps {
-  uploads: Uploads;
+  chosenFiles: ChosenFiles;
   pdfStates: PdfStates;
   acceptKinds: FileKind[];
-  /** The files stay on this device: what is taken of a kind is what the tool itself reads. */
-  onDevice?: boolean;
   sortable: boolean;
   maxFiles: number;
   busy: boolean;
   labels?: string[];
-  onPreview: (item: UploadItem) => void;
-  onUnlock: (item: UploadItem) => void;
+  onPreview: (item: ChosenFile) => void;
+  onUnlock: (item: ChosenFile) => void;
 }
 
-export function FilesView({ uploads, pdfStates, acceptKinds, onDevice = false, sortable, maxFiles, busy, labels, onPreview, onUnlock }: FilesViewProps) {
+export function FilesView({ chosenFiles, pdfStates, acceptKinds, sortable, maxFiles, busy, labels, onPreview, onUnlock }: FilesViewProps) {
   const addInput = useRef<HTMLInputElement>(null);
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
-  const ids = useMemo(() => uploads.items.map((item) => item.localId), [uploads.items]);
-  const canAdd = uploads.items.length < maxFiles && !busy;
+  const ids = useMemo(() => chosenFiles.items.map((item) => item.localId), [chosenFiles.items]);
+  const canAdd = chosenFiles.items.length < maxFiles && !busy;
 
   const onDragEnd = (event: DragEndEvent) => {
     if (event.over && event.active.id !== event.over.id) {
-      uploads.move(ids.indexOf(String(event.active.id)), ids.indexOf(String(event.over.id)));
+      chosenFiles.move(ids.indexOf(String(event.active.id)), ids.indexOf(String(event.over.id)));
     }
   };
 
   return (
     <div>
-      {sortable && uploads.items.length > 1 ? (
+      {sortable && chosenFiles.items.length > 1 ? (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-slate-600">Drag the files into the order you want.</p>
-          <button type="button" disabled={busy} onClick={uploads.sortByName} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-200/70 disabled:opacity-40">
+          <button type="button" disabled={busy} onClick={chosenFiles.sortByName} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-200/70 disabled:opacity-40">
             <ArrowDownAZ className="size-4" /> Sort by name
           </button>
         </div>
@@ -224,20 +205,18 @@ export function FilesView({ uploads, pdfStates, acceptKinds, onDevice = false, s
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={ids} strategy={rectSortingStrategy}>
           <ul className="flex flex-wrap justify-center gap-4 sm:justify-start">
-            {uploads.items.map((item, index) => (
+            {chosenFiles.items.map((item, index) => (
               <FileCard
                 key={item.localId}
                 item={item}
                 index={index}
                 label={labels?.[index]}
-                sortable={sortable && uploads.items.length > 1}
+                sortable={sortable && chosenFiles.items.length > 1}
                 pdf={pdfStates[item.localId]}
                 acceptKinds={acceptKinds}
-                onDevice={onDevice}
                 busy={busy}
-                onRemove={() => uploads.remove(item.localId)}
-                onReplace={(file) => uploads.replace(item.localId, file)}
-                onRetry={() => uploads.retry(item.localId)}
+                onRemove={() => chosenFiles.remove(item.localId)}
+                onReplace={(file) => chosenFiles.replace(item.localId, file)}
                 onPreview={() => onPreview(item)}
                 onUnlock={() => onUnlock(item)}
               />
@@ -261,11 +240,11 @@ export function FilesView({ uploads, pdfStates, acceptKinds, onDevice = false, s
         type="file"
         className="hidden"
         multiple
-        accept={acceptAttribute(acceptKinds, onDevice)}
+        accept={acceptAttribute(acceptKinds)}
         onChange={(event) => {
           const files = [...(event.target.files ?? [])];
           if (files.length) {
-            uploads.add(files);
+            chosenFiles.add(files);
           }
           event.target.value = "";
         }}

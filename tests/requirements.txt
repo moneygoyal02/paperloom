@@ -1,0 +1,24 @@
+# The Python packages of the checks. Python is no part of the site: nothing here is in the build,
+# and the site never runs it. People who work on the site use it for
+#   - the tests of the engine as a native program (tests/native),
+#   - the second opinions of the browser tests about a result (tests/ui/*.py),
+#   - the scripts that make sample documents (scripts/make-*.py) and compare results (scripts/experiments).
+# `npm run setup:checks` installs them into tests/.venv. The versions are those the checks were run with.
+
+# Readers that are not the engine: MuPDF and qpdf.
+PyMuPDF==2.2
+pikepdf==10.18.3
+# Judges digital signatures, and signs the samples that "another program" signed.
+pyHanko==0.38.2
+cryptography==50.0.2
+# Pictures: compared pixel by pixel, and made as samples.
+Pillow==13.0.0
+numpy==2.5.5
+# Writers of the Office samples.
+python-docx==1.2.0
+python-pptx==1.0.2
+openpyxl==3.1.5
+# The Noto Sans files of the engine come out of this package (scripts/extract-engine-fonts.py).
+pymupdf-fonts==1.0.5
+
+pytest==9.2.0

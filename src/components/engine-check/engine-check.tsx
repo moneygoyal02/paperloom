@@ -12,9 +12,8 @@ import { CheckCircle2, CircleSlash, Download, Info, Loader2, Play, XCircle } fro
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { buttonClass } from "@/components/button-class";
-import { STATIC_BUILD } from "@/lib/build-target";
 
-import { runEngineCheck, SECTIONS, type CheckOutcome } from "./suite";
+import { BUILT_SITE, runEngineCheck, SECTIONS, type CheckOutcome } from "./suite";
 import type { CheckEntry, CheckReport, CheckStatus } from "./types";
 
 declare global {
@@ -138,9 +137,9 @@ export function EngineCheck() {
           cancelled or runs out of memory, and that nothing can leave the page. It works on sample files of this site, not on yours, and its report stays here
           until you save it.
         </p>
-        {!STATIC_BUILD ? (
+        {!BUILT_SITE ? (
           <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-950 ring-1 ring-amber-200">
-            This is a build with a server. The checks of the network policy only count in the static build (<code>npm run build:static</code>).
+            This is the development server. The checks of the network policy and of the lock-down only count on the built site (<code>npm run build</code>, then <code>npm run serve</code>).
           </p>
         ) : null}
         <div className="mt-6 flex flex-wrap items-center gap-4">

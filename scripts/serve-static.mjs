@@ -1,7 +1,7 @@
-// Serves the static build (out/) the way a static host does, for local checks and for the tests.
+// Serves the built site (out/) the way a static host does, for a look at it and for the tests.
 //
-//   npm run serve:static              http://localhost:4173
-//   node scripts/serve-static.mjs --port 4173 --log requests.jsonl [--no-headers]
+//   npm run serve                     http://localhost:4173
+//   node scripts/serve-static.mjs --port 4173 --host 127.0.0.1 --log requests.jsonl [--no-headers]
 //
 // - Sends the response headers of out/_headers, the file that Cloudflare Pages and Netlify read,
 //   so that what is tested locally is what such a host sends.
@@ -185,9 +185,9 @@ const server = createServer((request, response) => {
 });
 
 if (!existsSync(join(root, "index.html"))) {
-  console.error("[serve:static] There is no static build in out/. Run `npm run build:static` first.");
+  console.error("[serve] The built site was not found in out/. Run `npm run build` first.");
   process.exit(1);
 }
 server.listen(port, host, () => {
-  console.log(`[serve:static] http://${host === "127.0.0.1" ? "localhost" : host}:${port}  (${rules.length ? `headers of out/_headers: ${rules.length} rules` : "no response headers"})`);
+  console.log(`[serve] http://${host === "127.0.0.1" ? "localhost" : host}:${port}  (${rules.length ? `headers of out/_headers: ${rules.length} rules` : "no response headers"})`);
 });

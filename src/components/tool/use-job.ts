@@ -1,11 +1,9 @@
 "use client";
 
 /**
- * Starts a task and follows it until it has finished.
- *
- * A tool either works on this device, with the local engine (src/engine), or uses the server of a
- * development build; its entry in the registry says which. Both ways report the same states to
- * the page, so the screens for progress, results and errors do not have to know which it was.
+ * Starts a task and follows it until it has finished. A task is the work of the engine
+ * (src/engine): it runs in a worker of this page, on the visitor's device, and its result exists
+ * in this tab only.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -14,45 +12,36 @@ import { EngineError, isLocalTool, LOCAL_CODES } from "@/engine/protocol";
 import { pdfDate } from "@/lib/format";
 import type { ToolDefinition } from "@/lib/tools/types";
 
-import { api, RequestError } from "../providers";
 import { engineClient, roundedSize } from "./local-engine";
-import type { UploadItem } from "./use-uploads";
+import type { ChosenFile } from "./use-chosen-files";
 
 export interface JobOutput {
   index: number;
   name: string;
   size: number;
   mime: string;
+  /** An address of this tab for the file ("blob:..."): it is given back when the result goes. */
   url: string;
-  /** The file itself, for a result that was made on this device. */
-  blob?: Blob;
+  /** The file itself. */
+  blob: Blob;
   [extra: string]: unknown;
 }
 
+/** A task as the page shows it. */
 export interface JobView {
-  id: string;
   tool: string;
-  status: "queued" | "processing" | "done" | "failed";
+  status: "processing" | "done";
   progress: number;
   message: string | null;
-  queuePosition: number | null;
-  inputs: Array<{ name: string; size: number; kind: string }>;
-  createdAt: number;
-  startedAt: number | null;
-  finishedAt: number | null;
-  expiresAt: number;
-  filesAvailable: boolean;
-  /** True for a task that ran on this device: its files exist in this tab only. */
-  local?: boolean;
   result: {
     outputs: JobOutput[];
     stats: Record<string, unknown>;
     notes: string[];
+    /** What the large button downloads: the one file, or an archive of all of them. */
     downloadUrl: string | null;
-    /** The name the download gets, where the address does not carry one. */
+    /** The name the download gets: an address of this tab does not carry one. */
     downloadName?: string;
   } | null;
-  error: { code: string; message: string; detail: Record<string, unknown> } | null;
 }
 
 export interface JobFailure {
@@ -64,13 +53,11 @@ export interface JobFailure {
 export interface JobRequest {
   tool: ToolDefinition;
   /** The files to work on, in their order. */
-  files: UploadItem[];
-  /** Files that are used, not worked on, by the name the engine looks them up by: the picture of a watermark. */
-  assets: Record<string, UploadItem>;
-  /** Attachments a view has uploaded itself (server path only), by the name the engine looks them up by. */
-  uploadedAssets: Record<string, string>;
+  files: ChosenFile[];
+  /** Files that are used, not worked on, by the name the engine looks them up by: the picture of a watermark, the pictures placed on pages. */
+  assets: Record<string, ChosenFile>;
   options: Record<string, unknown>;
-  /** What the page knows besides the sizes of the files - their pages, the pixels of the pictures: for the estimate of a task on this device. */
+  /** What the page knows besides the sizes of the files - their pages, the pixels of the pictures: for the estimate of the task. */
   facts?: JobFacts;
   /** The visitor has confirmed a task that is large for this device. */
   accepted?: boolean;
@@ -85,25 +72,9 @@ export type JobState =
   | { phase: "done"; job: JobView }
   | { phase: "failed"; error: JobFailure };
 
-/** A task that runs on this device, as the page shows it. */
-function localView(tool: string, files: UploadItem[], began: number, progress: number, message: string | null): JobView {
-  return {
-    id: `local-${began}`,
-    tool,
-    status: "processing",
-    progress,
-    message,
-    queuePosition: null,
-    inputs: files.map((item) => ({ name: item.name, size: item.size, kind: item.kind ?? "" })),
-    createdAt: began,
-    startedAt: began,
-    finishedAt: null,
-    expiresAt: 0,
-    filesAvailable: true,
-    local: true,
-    result: null,
-    error: null,
-  };
+/** A task that is running, as the page shows it. */
+function inProgress(tool: string, progress: number, message: string | null): JobView {
+  return { tool, status: "processing", progress, message, result: null };
 }
 
 const failed = (code: string, message: string, detail: Record<string, unknown> = {}): JobState => ({ phase: "failed", error: { code, message, detail } });
@@ -118,8 +89,8 @@ const TELLS_THE_TIME: ReadonlySet<string> = new Set(["edit-pdf", "highlight-text
 export function useJob() {
   const [state, setState] = useState<JobState>({ phase: "idle" });
   const run = useRef(0);
-  /** Stops the task that runs on this device, by ending its worker. */
-  const cancelLocal = useRef<(() => void) | null>(null);
+  /** Stops the task that is running, by ending its worker. */
+  const cancelTask = useRef<(() => void) | null>(null);
   /** Addresses that were made for results in this tab; they are given back when the results go. */
   const addresses = useRef<string[]>([]);
 
@@ -133,16 +104,16 @@ export function useJob() {
   useEffect(
     () => () => {
       run.current += 1; // stop following the task when the page is left
-      cancelLocal.current?.();
-      cancelLocal.current = null;
+      cancelTask.current?.();
+      cancelTask.current = null;
       forgetResults();
     },
     [forgetResults],
   );
 
-  // ------------------------------------------------------------------------- on this device
+  // ------------------------------------------------------------------------- the work
 
-  const startLocal = useCallback(
+  const startTask = useCallback(
     async (request: JobRequest, token: number) => {
       const { tool, files } = request;
       const began = Date.now();
@@ -175,7 +146,7 @@ export function useJob() {
         return;
       }
 
-      setState({ phase: "running", job: localView(tool.slug, files, began, 0, "Starting") });
+      setState({ phase: "running", job: inProgress(tool.slug, 0, "Starting") });
       const options = TELLS_THE_TIME.has(tool.slug) ? { ...request.options, now: pdfDate(new Date(began)) } : request.options;
       const running = client.run(tool.slug, jobFiles, options, {
         assets,
@@ -183,11 +154,11 @@ export function useJob() {
         accepted: true,
         onProgress: (fraction, message) => {
           if (run.current === token) {
-            setState({ phase: "running", job: localView(tool.slug, files, began, fraction, message) });
+            setState({ phase: "running", job: inProgress(tool.slug, fraction, message) });
           }
         },
       });
-      cancelLocal.current = running.cancel;
+      cancelTask.current = running.cancel;
       try {
         const result = await running.done;
         if (run.current !== token) {
@@ -203,9 +174,9 @@ export function useJob() {
         if (outputs.length > 1) {
           // Several results travel as one archive. It is put together from the files as they
           // are, in the worker; nothing is compressed again and nothing is copied.
-          setState({ phase: "running", job: localView(tool.slug, files, began, 1, "Packing the files") });
+          setState({ phase: "running", job: inProgress(tool.slug, 1, "Packing the files") });
           const packing = client.zip(result.outputs.map((output) => ({ name: output.name, blob: output.blob })));
-          cancelLocal.current = packing.cancel;
+          cancelTask.current = packing.cancel;
           const archive = await packing.done;
           if (run.current !== token) {
             return;
@@ -216,7 +187,7 @@ export function useJob() {
         }
         setState({
           phase: "done",
-          job: { ...localView(tool.slug, files, began, 1, "Done"), status: "done", finishedAt: Date.now(), result: { outputs, stats: result.stats, notes: result.notes, downloadUrl, downloadName } },
+          job: { ...inProgress(tool.slug, 1, "Done"), status: "done", result: { outputs, stats: result.stats, notes: result.notes, downloadUrl, downloadName } },
         });
       } catch (error) {
         if (run.current !== token) {
@@ -232,78 +203,23 @@ export function useJob() {
           setState(failed("INTERNAL", "Something went wrong. Please try again.", { reason: error instanceof Error ? error.message : String(error) }));
         }
       } finally {
-        cancelLocal.current = null;
+        cancelTask.current = null;
       }
     },
     [],
   );
-
-  // ------------------------------------------------------------------------- on the server
-
-  const startOnServer = useCallback(async (request: JobRequest, token: number) => {
-    const { tool } = request;
-    try {
-      const files = request.files.flatMap((item) => (item.uploadId ? [{ id: item.uploadId, ...(item.password ? { password: item.password } : {}) }] : []));
-      const assets: Record<string, string> = { ...request.uploadedAssets };
-      for (const [key, item] of Object.entries(request.assets)) {
-        if (item.uploadId) {
-          assets[key] = item.uploadId;
-        }
-      }
-
-      let job = await api<JobView>("/api/jobs", { body: { tool: tool.slug, files, assets, options: request.options } });
-      const began = Date.now();
-      let failures = 0;
-      while (run.current === token) {
-        if (job.status === "done") {
-          setState({ phase: "done", job });
-          return;
-        }
-        if (job.status === "failed") {
-          setState({ phase: "failed", error: job.error ?? { code: "INTERNAL", message: "Processing failed.", detail: {} } });
-          return;
-        }
-        setState({ phase: "running", job });
-        // Poll quickly at first, then ease off for long conversions.
-        await new Promise((resolve) => setTimeout(resolve, Date.now() - began < 15_000 ? 500 : 1200));
-        try {
-          job = await api<JobView>(`/api/jobs/${job.id}`);
-          failures = 0;
-        } catch (error) {
-          failures += 1;
-          const status = error instanceof RequestError ? error.status : 0;
-          if (status === 404 || failures > 20) {
-            throw error;
-          }
-        }
-      }
-    } catch (error) {
-      if (run.current !== token) {
-        return;
-      }
-      if (error instanceof RequestError) {
-        setState({ phase: "failed", error: { code: error.code, message: error.message, detail: error.detail } });
-      } else if (error instanceof Error && error.message && error.message !== "aborted") {
-        // An upload that failed says why in its own words.
-        setState(failed("UPLOAD_FAILED", error.message));
-      } else {
-        setState(failed("INTERNAL", "Something went wrong. Please try again."));
-      }
-    }
-  }, []);
 
   // ------------------------------------------------------------------------- the task
 
   const start = useCallback(
     async (request: JobRequest) => {
       const token = (run.current += 1);
-      cancelLocal.current?.();
-      cancelLocal.current = null;
+      cancelTask.current?.();
+      cancelTask.current = null;
       forgetResults();
       setState({ phase: "starting" });
-      const local = request.tool.execution === "local";
       try {
-        await (local ? startLocal(request, token) : startOnServer(request, token));
+        await startTask(request, token);
       } catch (error) {
         if (run.current === token) {
           // The engine's own script could not be fetched, or a defect of this page.
@@ -311,21 +227,21 @@ export function useJob() {
         }
       }
     },
-    [forgetResults, startLocal, startOnServer],
+    [forgetResults, startTask],
   );
 
-  /** Stop a task that runs on this device. A task on the server runs to its end; the page only stops waiting. */
+  /** Stop the task that is running: its worker is ended, and what it held is given back. */
   const cancel = useCallback(() => {
     run.current += 1;
-    cancelLocal.current?.();
-    cancelLocal.current = null;
+    cancelTask.current?.();
+    cancelTask.current = null;
     setState({ phase: "idle" });
   }, []);
 
   const reset = useCallback(() => {
     run.current += 1;
-    cancelLocal.current?.();
-    cancelLocal.current = null;
+    cancelTask.current?.();
+    cancelTask.current = null;
     forgetResults();
     setState({ phase: "idle" });
   }, [forgetResults]);

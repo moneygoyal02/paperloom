@@ -2,7 +2,7 @@
 
     python tests/ui/make_local_files.py <samples folder> <target folder> [--markers]
 
-The files come from the generated samples (engine/tests/export_samples.py). Without ``--markers``
+The files come from the generated samples (tests/native/export_samples.py). Without ``--markers``
 they are copied under their own names. With it, every file gets a name that occurs nowhere else,
 and every PDF and picture that can carry one gets random strings in its text and in its details -
 the network test then looks for all of them in everything the browser sends
@@ -70,7 +70,7 @@ SIGNED_BY_ANOTHER = ("signed-by-another.pdf", "Paperloom P-256 Signer")
 # A book, for EPUB to PDF: what it says of itself, and a line of its text.
 BOOK = "novella.epub"
 BOOK_SAYS = ("The Lighthouse", "Mara Voss", "The lighthouse keeper counted the ships each evening.")
-# Passwords of the generated samples (engine/tests/conftest.py).
+# Passwords of the generated samples (tests/native/conftest.py).
 SAMPLE_PASSWORD = "s3cret!"
 # Pictures that take the engine a moment each: a task long enough to be cancelled by hand.
 SLOW_PICTURES = 12

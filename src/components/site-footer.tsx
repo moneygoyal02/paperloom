@@ -1,8 +1,8 @@
 import Link from "next/link";
 
-import { FOOTER_LINE } from "@/lib/build-texts";
+import { FOOTER_LINE } from "@/lib/site-texts";
 import { APP_NAME } from "@/lib/site";
-import { ACTIVE_CATEGORIES, toolsInCategory } from "@/lib/tools/registry";
+import { CATEGORIES, toolsInCategory } from "@/lib/tools/registry";
 
 import { Logo } from "./logo";
 
@@ -26,7 +26,7 @@ export function SiteFooter() {
             <Logo light />
             <p className="mt-4 max-w-xs text-sm leading-6 text-slate-400">{FOOTER_LINE}</p>
           </div>
-          {ACTIVE_CATEGORIES.map((category) => (
+          {CATEGORIES.map((category) => (
             <div key={category.id}>
               <p className="text-xs font-bold uppercase tracking-wider text-slate-200">{category.title}</p>
               <ul className="mt-3 space-y-2">

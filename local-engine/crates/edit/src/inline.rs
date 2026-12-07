@@ -94,7 +94,7 @@ pub fn take(options: &mut [(String, Value)]) -> Vec<Inline> {
                 taken_names.insert(key.clone());
                 let file = written_file(&address).unwrap_or_default();
                 let bytes = if file.len() > MAX_INLINE_BYTES * 4 / 3 + 16 {
-                    Err(EngineError::new("LIMIT_EXCEEDED", "An inline image is too large. Upload it as a file instead."))
+                    Err(EngineError::new("LIMIT_EXCEEDED", "An inline image is too large. Add it as a file instead."))
                 } else {
                     decode(file).ok_or_else(|| EngineError::invalid("An image element contains invalid image data."))
                 };

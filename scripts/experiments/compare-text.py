@@ -1,6 +1,6 @@
 """Compare the text the local engine reads from PDFs with the text MuPDF reads, page by page.
 
-    engine/.venv/Scripts/python scripts/experiments/compare-text.py [--json file] [--show] files or folders...
+    tests/.venv/Scripts/python scripts/experiments/compare-text.py [--json file] [--show] files or folders...
 
 For every page, in the order of the file ("raw") and in reading order, the words of both are
 compared: the same words in the same order is what counts. How alike the lines are is reported

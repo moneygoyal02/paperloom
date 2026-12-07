@@ -1,9 +1,9 @@
 /**
  * The engine as the interface uses it: run a tool on files, ask about a file, pack results, cancel.
  *
- * Its callers are the four seams of the interface (use-uploads, use-job, result-panel and the
- * document information of the workspace), which choose between this client and the server path
- * by the tool's entry in the registry, and the check page.
+ * Its callers are the places of the interface that have something to ask of it - what a chosen
+ * document holds (use-chosen-files), the task itself (use-job), the fields of a form, what a text
+ * search finds, what a file says about itself - and the check page.
  */
 import { applyLearnedLimit, assess, classifyDevice, estimatePeakBytes, noteTaskEnd, noteTaskStart, readDeviceHints, readLearnedLimit, type DeviceProfile, type JobFacts, type Verdict } from "./limits";
 import { EnginePool, type PoolSettings, type PoolSnapshot, type TaskHandle, type WorkerLike } from "./pool";

@@ -1,9 +1,9 @@
 """Sample files for the tools that put something on pages: forms and annotations as other
 programs write them.
 
-    engine/.venv/Scripts/python scripts/make-edit-samples.py <folder> [--only name ...]
+    tests/.venv/Scripts/python scripts/make-edit-samples.py <folder> [--only name ...]
 
-The sample files of the server engine's test suite hold one form and one page of annotations,
+The sample files of the tests of the native program hold one form and one page of annotations,
 both written by MuPDF, which gives every field and every annotation a picture of itself. Other
 programs do not: a form may leave drawing its fields to the reader, an annotation may say what
 it is and nothing about its look. These files are put together by hand, object by object, so

@@ -1,6 +1,6 @@
 """How far apart pairs of files are in what they show, pixel by pixel.
 
-    engine/.venv/Scripts/python scripts/compare-pictures.py pairs.json
+    tests/.venv/Scripts/python scripts/compare-pictures.py pairs.json
 
 `pairs.json` is a list of [first file, second file]. Prints one line of JSON: for every pair the
 size of the pictures, the largest difference of any colour of any pixel (of 255), the mean

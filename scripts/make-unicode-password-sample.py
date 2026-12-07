@@ -1,7 +1,7 @@
 """Writes locked-unicode.pdf for the engine check: a PDF that another program protected with a
 password that is not plain ASCII.
 
-    engine/.venv/Scripts/python scripts/make-unicode-password-sample.py <report.pdf> <target folder>
+    tests/.venv/Scripts/python scripts/make-unicode-password-sample.py <report.pdf> <target folder>
 
 The local engine prepares such a password with a module of its own (SASLprep, with the Unicode
 tables that needs). To check that it opens what other programs write, the sample is made by

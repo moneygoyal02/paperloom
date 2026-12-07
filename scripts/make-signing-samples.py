@@ -1,7 +1,7 @@
 """Writes the samples of Sign PDF for the engine check: certificates with their keys, and PDFs
 that another program has signed.
 
-    engine/.venv/Scripts/python scripts/make-signing-samples.py <reference files folder> [--openssl <program>]
+    tests/.venv/Scripts/python scripts/make-signing-samples.py <reference files folder> [--openssl <program>]
 
 A digital signature needs a certificate with its private key, which a visitor brings as a
 PKCS#12 file (.p12 / .pfx). Such files differ in the kind of key, in how they are protected and

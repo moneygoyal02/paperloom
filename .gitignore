@@ -1,8 +1,5 @@
 # dependencies
 node_modules/
-engine/.venv/
-engine/**/__pycache__/
-engine/.pytest_cache/
 
 # build output
 .next/
@@ -12,18 +9,18 @@ next-env.d.ts
 public/pdfjs/
 local-engine/target/
 local-engine/office/target/
+# language data for the reader of scans as it was downloaded; the copies that are used are in public/engine
+local-engine/tessdata/
 
-# runtime data: database, uploads, results
-data/
-
-# optional external converters fetched by scripts/setup-tools.ps1
-# (the leading slash matters: without it every folder called "tools" is ignored, src/lib/tools included)
-/tools/
-
-# local configuration and secrets
+# values for a build (.env.example lists them)
 .env
 .env.local
 .env.*.local
+
+# the Python environment of the checks (npm run setup:checks) and what Python leaves behind
+tests/.venv/
+__pycache__/
+.pytest_cache/
 
 # test artefacts
 tests/ui/screenshots/

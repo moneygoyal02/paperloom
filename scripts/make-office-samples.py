@@ -1,6 +1,6 @@
 """The documents the Office conversions are judged on (docs/17-phase-4-plan.md, section 5.1).
 
-    engine/.venv/Scripts/python scripts/make-office-samples.py <folder>
+    tests/.venv/Scripts/python scripts/make-office-samples.py <folder>
 
 Each document is there for one class of features and says so in `manifest.json`, which is written
 beside the documents. They are written by python-docx, openpyxl and python-pptx - development
@@ -10,8 +10,9 @@ defaults: A4 for the Word documents, and Letter for the workbooks but one (see S
 
 What those libraries cannot write - footnotes, a table of contents, a text box, a picture that
 text flows around, the values of formulas - is written by LibreOffice from a description in its
-own flat format, or by passing a workbook through it once. Where LibreOffice is not installed
-(tools/libreoffice, or --soffice <path>) these documents are left out, and the script says so.
+own flat format, or by passing a workbook through it once. LibreOffice is no part of the
+project: where it is not found (--soffice <path>, SOFFICE_PATH, or the PATH) these documents
+are left out, and the script says so.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ import base64
 import datetime
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -69,7 +71,6 @@ MANIFEST: list[dict] = []
 # converter writes them the way Excel does under the settings of the United States, as
 # LibreOffice was asked to; the differences below are those settings and nothing else.
 REGIONAL = "Excel wrote this with the regional settings of the development computer (India); under those of the United States it writes what the converter writes"
-PROJECT = Path(__file__).resolve().parents[1]
 SOFFICE: Path | None = None
 
 
@@ -1427,8 +1428,8 @@ def main() -> None:
         del arguments[at : at + 2]
     if len(arguments) != 1:
         raise SystemExit(__doc__)
-    bundled = PROJECT / "tools" / "libreoffice" / "program" / "soffice.exe"
-    for candidate in (chosen, bundled):
+    named = os.environ.get("SOFFICE_PATH") or shutil.which("soffice") or shutil.which("libreoffice")
+    for candidate in (chosen, Path(named) if named else None):
         if candidate is not None and candidate.exists():
             SOFFICE = candidate
             break

@@ -1,6 +1,6 @@
 """The Office conversions against their reference, by the measures of docs/17-phase-4-plan.md, section 5.3.
 
-    engine/.venv/Scripts/python scripts/experiments/compare-office.py <documents> <ours> <reference> [--json file] [--sheets folder]
+    tests/.venv/Scripts/python scripts/experiments/compare-office.py <documents> <ours> <reference> [--json file] [--sheets folder]
         [--reference-name "Microsoft Office 16.0"] [--reference-paper letter]
 
 `documents` holds the set with its `manifest.json` (scripts/make-office-samples.py), `ours` what

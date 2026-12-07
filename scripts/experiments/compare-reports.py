@@ -1,6 +1,6 @@
 """A second reader looks at the reports of Compare PDF.
 
-    engine/.venv/Scripts/python scripts/experiments/compare-reports.py [--json file] folders or files...
+    tests/.venv/Scripts/python scripts/experiments/compare-reports.py [--json file] folders or files...
 
 Two rounds, on every PDF that needs no password:
 

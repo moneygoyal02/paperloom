@@ -1,6 +1,6 @@
 """Large files for measuring what the tools that draw pages need.
 
-    engine/.venv/Scripts/python scripts/make-large-render-samples.py tests/.tmp/large-render
+    tests/.venv/Scripts/python scripts/make-large-render-samples.py tests/.tmp/large-render
 
 Used by scripts/measure-engine-memory.mjs, which runs this script when a file is missing. The
 sample files of the engine check are small, and the large files that script makes for the other

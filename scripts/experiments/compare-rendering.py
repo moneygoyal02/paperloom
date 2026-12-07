@@ -1,6 +1,6 @@
 """Compare what the local engine draws with what MuPDF draws, page by page.
 
-    engine/.venv/Scripts/python scripts/experiments/compare-rendering.py [--dpi 96] [--out folder] [--json file] files or folders...
+    tests/.venv/Scripts/python scripts/experiments/compare-rendering.py [--dpi 96] [--out folder] [--json file] files or folders...
 
 For every page of every PDF the native build of the Rust engine (PDF to PNG) and MuPDF draw the
 page at the same resolution. Two numbers say how far apart the pictures are:

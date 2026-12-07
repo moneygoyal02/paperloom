@@ -8,8 +8,6 @@ import { acceptAttribute, describeKinds, type FileKind } from "@/lib/file-kinds"
 
 interface DropzoneProps {
   kinds: FileKind[];
-  /** The files stay on this device: what is taken of a kind is what the tool itself reads. */
-  onDevice?: boolean;
   multiple: boolean;
   buttonLabel: string;
   hint: string;
@@ -25,7 +23,7 @@ interface DropzoneProps {
  * drop anywhere on the page. This box only shows that it is a target; if it added the
  * files as well, a file dropped on it would arrive twice.
  */
-export function Dropzone({ kinds, onDevice = false, multiple, buttonLabel, hint, limitsText, onFiles, children }: DropzoneProps) {
+export function Dropzone({ kinds, multiple, buttonLabel, hint, limitsText, onFiles, children }: DropzoneProps) {
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -60,7 +58,7 @@ export function Dropzone({ kinds, onDevice = false, multiple, buttonLabel, hint,
       </div>
       <p className="mt-4 text-slate-600">{hint}</p>
       <p className="mt-2 text-xs text-slate-500">
-        {describeKinds(kinds, onDevice)}
+        {describeKinds(kinds)}
         {limitsText ? ` · ${limitsText}` : ""}
       </p>
       {children}
@@ -69,7 +67,7 @@ export function Dropzone({ kinds, onDevice = false, multiple, buttonLabel, hint,
         type="file"
         className="hidden"
         data-testid="file-input"
-        accept={acceptAttribute(kinds, onDevice)}
+        accept={acceptAttribute(kinds)}
         multiple={multiple}
         onChange={(event) => {
           const files = [...(event.target.files ?? [])];

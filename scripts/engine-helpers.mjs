@@ -33,8 +33,9 @@ export const HELPER_PACKAGES = {
  * file of https://github.com/tesseract-ocr/tessdata_fast). The first of them is the language of
  * a job that names none. To add a language:
  *
- *   1. put its file on this computer: `scripts/setup-tools.ps1 -Tools tessdata -OcrLanguages deu`
- *      fetches tools/tessdata/deu.traineddata (any other place will do: `source` names it);
+ *   1. put its file on this computer, for German for example:
+ *      `curl -L -o local-engine/tessdata/deu.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/deu.traineddata`
+ *      (the folder is not committed; any other place will do: `source` names it);
  *   2. add an entry here - the name `tesseract-<code>`, the file, its SHA-256 checksum, the
  *      code Tesseract knows the language by and its name for a visitor;
  *   3. run `npm run build:helpers`, which copies the file to public/engine under a name that
@@ -66,8 +67,9 @@ export const HELPER_FILES = [
     name: "tesseract-eng",
     extension: "traineddata",
     // Not from a package: the file `eng.traineddata` of https://github.com/tesseract-ocr/tessdata_fast
-    // (Apache-2.0), which scripts/setup-tools.ps1 fetches for the server engine as well.
-    source: "tools/tessdata/eng.traineddata",
+    // (Apache-2.0), as it was downloaded. The copy under its checksum name is committed
+    // (public/engine), so this file only has to be here when that copy is to be written again.
+    source: "local-engine/tessdata/eng.traineddata",
     sha256: "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
     what: "what Tesseract has learned about English text (tessdata_fast)",
     language: { code: "eng", name: "English" },

@@ -28,8 +28,6 @@ interface FieldBase {
   /** Heading the field is grouped under in the options panel. */
   group?: string;
   showWhen?: FieldCondition;
-  /** Server capability the field needs, e.g. OCR language data. Disabled with an explanation when missing. */
-  requires?: "ocr";
 }
 
 export interface SelectField extends FieldBase {
@@ -160,10 +158,8 @@ export interface ToolDefinition {
   accepts: FileKind[];
   minFiles: number;
   maxFiles: number;
-  /** True when every file is processed on its own (the batch limit applies). */
+  /** True when every file is processed on its own and gives a result of its own. */
   batch: boolean;
-  /** Which size limit applies. */
-  sizeClass: "standard" | "office";
   workspace: WorkspaceConfig;
   fields: OptionField[];
   actionLabel: string;
@@ -180,15 +176,4 @@ export interface ToolDefinition {
   notes?: string[];
   /** Tools worth offering as a next step on the result screen. */
   next?: string[];
-  /**
-   * Where the tool processes files: "local" in the visitor's browser, with the local engine, or
-   * "server" on the server of a development build. Set in one place (registry.ts); pages, texts
-   * and the build checks are derived from it, so a tool that uses the server is never shown as local.
-   */
-  execution: ToolExecution;
 }
-
-export type ToolExecution = "local" | "server";
-
-/** A tool as it is written down in the registry, before where it runs is filled in. */
-export type ToolEntry = Omit<ToolDefinition, "execution">;

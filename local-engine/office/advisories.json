@@ -1,7 +1,29 @@
 {
   "about": "What the database of known faults (osv.dev, with the RustSec advisories) says of the packages of the Office module, looked at one by one (scripts/check-engine-advisories.mjs). The module is the work of other authors - a converter and a typesetter with some 350 packages - and a fault in one of them is mended where they mend it: until then it is written down here, with what it means in this application. `decision` is \"accepted\" where `here` says why the finding does not touch what a visitor can reach, and `decided` says who looked. The owner can set a decision to \"open\": the check fails for a finding whose decision is open, and for one that is not listed here at all.",
-  "looked": "2026-12-05",
+  "looked": "2026-12-07",
   "assessed": [
+    {
+      "id": "RUSTSEC-2026-0649",
+      "package": "serde_json",
+      "version": "1.0.154",
+      "kind": "vulnerability",
+      "fixedIn": "1.0.157",
+      "what": "Where a program reads a `RawValue` out of a map of JSON values, a map that was made from text of somebody else can give it a piece that is not one valid JSON value - with a comma in it, for example, that changes what the program then writes.",
+      "here": "The finding is about `RawValue`, a piece of JSON kept as text, and about the key \"$serde_json::private::RawValue\" by which the reader recognises one. Both exist only where serde_json is built with its feature \"raw_value\": in the source of 1.0.154 every line that handles the key stands behind that feature. Neither workspace asks for it - `cargo tree -e features -i serde_json` names \"default\" and \"std\" and nothing else, for the Office module and for the engine -, so the code is not compiled into anything of this project. The published module was searched for it (46,168,646 bytes unpacked, SHA-256 fd54ce88...c9f8, the file local-engine/office/published.json records): the key does not occur in it, while the messages of the JSON reader do. Apart from that, nothing in the module reads JSON text that comes out of a visitor's document: the converter makes JSON values out of what it has read from the XML of a document (`serde_json::to_value`), and the typesetter reads JSON text only where a text in its own language loads a data file or names a package, neither of which the converter writes. In the engine's own workspace (local-engine/Cargo.lock) the package is part of the native program for tests alone (paperloom-cli), which reads the job a test wrote, and of no module a browser fetches.",
+      "decision": "accepted",
+      "decided": "the assessment of 2026-12-07, reported to the owner with phase 5. The finding was published on 2026-12-06 and is mended in 1.0.157, which came out on 2026-12-07, hours before this was written: it is to be taken with the next build of the Office module (`cargo update -p serde_json --precise 1.0.157` in local-engine and in local-engine/office, `node scripts/build-office.mjs`, `npm run build:engine`, `npm run check:reference`, and the tests), and this entry then leaves the list"
+    },
+    {
+      "id": "RUSTSEC-2026-0650",
+      "package": "serde_json",
+      "version": "1.0.154",
+      "kind": "vulnerability",
+      "fixedIn": "1.0.157",
+      "what": "The reader stops at 128 levels of nesting, so that a text cannot use up the stack. A text that uses the key \"$serde_json::private::RawValue\" could start the count anew at every level, and end the program with a stack overflow.",
+      "here": "The finding is about `RawValue`, a piece of JSON kept as text, and about the key \"$serde_json::private::RawValue\" by which the reader recognises one. Both exist only where serde_json is built with its feature \"raw_value\": in the source of 1.0.154 every line that handles the key stands behind that feature. Neither workspace asks for it - `cargo tree -e features -i serde_json` names \"default\" and \"std\" and nothing else, for the Office module and for the engine -, so the code is not compiled into anything of this project. The published module was searched for it (46,168,646 bytes unpacked, SHA-256 fd54ce88...c9f8, the file local-engine/office/published.json records): the key does not occur in it, while the messages of the JSON reader do. Apart from that, nothing in the module reads JSON text that comes out of a visitor's document: the converter makes JSON values out of what it has read from the XML of a document (`serde_json::to_value`), and the typesetter reads JSON text only where a text in its own language loads a data file or names a package, neither of which the converter writes. In the engine's own workspace (local-engine/Cargo.lock) the package is part of the native program for tests alone (paperloom-cli), which reads the job a test wrote, and of no module a browser fetches.",
+      "decision": "accepted",
+      "decided": "the assessment of 2026-12-07, reported to the owner with phase 5. The finding was published on 2026-12-06 and is mended in 1.0.157, which came out on 2026-12-07, hours before this was written: it is to be taken with the next build of the Office module (`cargo update -p serde_json --precise 1.0.157` in local-engine and in local-engine/office, `node scripts/build-office.mjs`, `npm run build:engine`, `npm run check:reference`, and the tests), and this entry then leaves the list"
+    },
     {
       "id": "RUSTSEC-2026-0194",
       "package": "quick-xml",

@@ -39,9 +39,6 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules",
-    "engine",
-    "tools",
-    "data"
+    "node_modules"
   ]
 }

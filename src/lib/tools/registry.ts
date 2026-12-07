@@ -1,14 +1,13 @@
 /**
  * The tool registry: one declarative entry per tool.
  *
- * Pages, navigation, option forms, server-side option validation and the API
- * reference are all generated from this file. Field keys are the option names
- * the processing engine reads.
+ * Pages, navigation and option forms are all generated from this file. Field keys are the
+ * option names the engine reads (src/engine, local-engine).
  */
 import { ENGINE_MANIFEST } from "../../engine/generated/manifest";
 import { ocrLanguageNames, ocrLanguages } from "../../engine/languages";
-import { STATIC_BUILD } from "../build-target";
-import type { OptionField, ToolCategory, ToolCategoryId, ToolDefinition, ToolEntry } from "./types";
+import { LOCAL_TOOLS as ENGINE_TOOLS } from "../../engine/protocol";
+import type { OptionField, ToolCategory, ToolCategoryId, ToolDefinition } from "./types";
 
 export const CATEGORIES: ToolCategory[] = [
   { id: "organize", title: "Organize PDF", description: "Merge, split and rearrange pages." },
@@ -53,24 +52,18 @@ const textStyle = (group: string, defaults: { size: number; color: string }): Op
   { key: "color", type: "color", label: "Colour", default: defaults.color, group },
 ];
 
-const ocrField: OptionField = {
-  key: "ocr",
-  type: "toggle",
-  label: "Recognise text in scanned pages (OCR)",
-  help: "Use for scans and photos. Slower, and accuracy depends on scan quality.",
-  default: false,
-  requires: "ocr",
-};
-
 /**
- * The same switch for a tool that recognises text on the device: the reader is fetched once,
- * when the first page needs it, with what it has learned about one language. Which languages
- * there are is a list of the build (src/engine/languages.ts): English only today, and the
- * switch says so. With a second language in that list a choice appears below the switch.
+ * The switch of a tool that recognises text: the reader is fetched once, when the first page
+ * needs it, with what it has learned about one language. Which languages there are is a list of
+ * the build (src/engine/languages.ts): English only today, and the switch says so. With a second
+ * language in that list a choice appears below the switch.
  */
-const localOcrFields: OptionField[] = [
+const ocrFields: OptionField[] = [
   {
-    ...ocrField,
+    key: "ocr",
+    type: "toggle",
+    label: "Recognise text in scanned pages (OCR)",
+    default: false,
     help: `Use for scans and photos: pages without text of their own are read from their picture. It reads ${
       ocrLanguages.length === 1 ? `${ocrLanguageNames()} only` : "the language you choose"
     }, takes a few seconds a page, and fetches a few megabytes the first time. Accuracy depends on the scan.`,
@@ -141,6 +134,9 @@ export const OFFICE_DOWNLOAD_MB = Math.round((ENGINE_MANIFEST.office.module.byte
 /** What the three Office tools say about fonts: which are replaced by what, and what that means for the layout. */
 const OFFICE_FONTS_NOTE =
   "Fonts are replaced by free ones. Calibri, Cambria, Arial, Times New Roman and Courier New get stand-ins of the same widths (Carlito, Caladea and the Liberation fonts), so their lines break where they broke. Any other font is replaced by the one of its kind - with serifs, without, or typewriter type - that is nearest to it in width; lines can then break at other places, and the result names every font that was replaced.";
+
+/** What EPUB to PDF says first: the one thing of a book that does not work in its PDF. */
+const BOOK_LINKS_NOTE = "Links inside the book - from its table of contents to a chapter, from a number to its footnote - are plain text in the PDF, not links.";
 
 /**
  * What the three Office tools say about charts. Charts are drawn - from the numbers a document
@@ -222,7 +218,7 @@ const pdfToImageFields = (format: "jpg" | "png"): OptionField[] => [
 
 // --------------------------------------------------------------------------- tools
 
-const ENTRIES: ToolEntry[] = [
+export const TOOLS: ToolDefinition[] = [
   // ----------------------------------------------------------------- Organize
   {
     slug: "merge-pdf",
@@ -235,7 +231,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 2,
     maxFiles: 100,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "files", sortable: true },
     fields: [{ key: "fileBookmarks", type: "toggle", label: "Add a bookmark for each file", help: "Creates an outline entry named after every merged file.", default: false }],
     actionLabel: "Merge PDF",
@@ -260,7 +255,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: [
       {
@@ -314,7 +308,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "pages", mode: "remove" },
     fields: [],
     actionLabel: "Remove pages",
@@ -335,7 +328,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "pages", mode: "extract" },
     fields: [{ key: "separate", type: "toggle", label: "Save each page as its own PDF", default: false }],
     actionLabel: "Extract pages",
@@ -356,7 +348,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 10,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "pages", mode: "organize" },
     fields: [],
     actionLabel: "Organize PDF",
@@ -378,7 +369,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 20,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "pages", mode: "rotate" },
     fields: [],
     actionLabel: "Rotate PDF",
@@ -400,7 +390,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 20,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: [
       { key: "position", type: "position", label: "Position", default: "bottom-center", rows: ["top", "bottom"] },
@@ -444,7 +433,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 20,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: [
       {
@@ -513,7 +501,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "crop" },
     fields: [
       {
@@ -556,12 +543,11 @@ const ENTRIES: ToolEntry[] = [
     category: "organize",
     icon: "Wrench",
     tagline: "Recover a damaged or unreadable PDF.",
-    description: "Upload a PDF that will not open. The structure is rebuilt and every page that can be recovered is saved to a new file.",
+    description: "Choose a PDF that will not open. The structure is rebuilt and every page that can be recovered is saved to a new file.",
     accepts: ["pdf"],
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: [],
     actionLabel: "Repair PDF",
@@ -587,7 +573,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 20,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: [
       {
@@ -628,7 +613,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: [
       {
@@ -694,7 +678,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 20,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: [
       { key: "forms", type: "toggle", label: "Flatten form fields", default: true },
@@ -732,7 +715,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 20,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "files", showDocumentInfo: true },
     fields: [
       { key: "thumbnails", type: "toggle", label: "Also remove embedded thumbnails", default: true },
@@ -757,7 +739,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 20,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: [],
     actionLabel: "Linearize PDF",
@@ -791,7 +772,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 100,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "files", sortable: true },
     fields: imageToPdfFields,
     actionLabel: "Convert to PDF",
@@ -816,7 +796,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 100,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "files", sortable: true },
     fields: imageToPdfFields,
     actionLabel: "Convert to PDF",
@@ -837,7 +816,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 10,
     batch: true,
-    sizeClass: "office",
     workspace: { type: "files" },
     fields: [],
     actionLabel: "Convert to PDF",
@@ -874,7 +852,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 10,
     batch: true,
-    sizeClass: "office",
     workspace: { type: "files" },
     fields: [
       {
@@ -924,7 +901,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 10,
     batch: true,
-    sizeClass: "office",
     workspace: { type: "files" },
     fields: [{ key: "hiddenSlides", type: "toggle", label: "Include hidden slides", help: "A presentation can hide slides from its show. They are left out unless you switch this on.", default: false }],
     actionLabel: "Convert to PDF",
@@ -958,7 +934,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 0,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "html" },
     fields: [
       { key: "pageSize", type: "select", label: "Page size", choices: PAGE_SIZES, default: "a4" },
@@ -1017,7 +992,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 20,
     batch: true,
-    sizeClass: "office",
     workspace: { type: "files" },
     fields: [
       { key: "pageSize", type: "select", label: "Page size", choices: PAGE_SIZES, default: "a4" },
@@ -1057,7 +1031,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 5,
     batch: true,
-    sizeClass: "office",
     workspace: { type: "files" },
     fields: [
       { key: "pageSize", type: "select", label: "Page size", choices: [PAGE_SIZES[3], PAGE_SIZES[0], PAGE_SIZES[1]], default: "a5" },
@@ -1070,8 +1043,9 @@ const ENTRIES: ToolEntry[] = [
     doneTitle: "Your e-book has been converted to PDF",
     steps: ["Select the EPUB file.", "Choose the page and font size, and press Convert to PDF. The converter is fetched the first time; after that your browser has it.", "Download the PDF, and read what the result says about the book."],
     notes: [
+      BOOK_LINKS_NOTE,
       "An e-book has no pages: its text is set anew for the paper you choose. All of the text is kept, in its order, with what the book says its parts are - headings, lists, tables, quotations, verse in fixed lines - and how it marks words: italics, bold, small capitals, raised and lowered letters, sizes. Paragraphs are centred, justified, indented and spaced as the book's style sheets say, and a new page begins where the book asks for one and with every chapter file.",
-      "The headings of the book become the bookmarks of the PDF. A link to the web works. A link inside the book - to a note, to a chapter - is plain text in the PDF, not a link, and the result says how many there were.",
+      "The headings of the book become the bookmarks of the PDF, which lead to every chapter in place of the links of a contents page. A link to the web works. The result says how many links inside the book became plain text.",
       "Not kept: the fonts and the colours of the book - the text is set in Liberation Serif, Sans and Mono -, text that flows around a picture, columns and backgrounds, and whatever a script would do. Space between lines is that of a printed book, whatever the style sheet says.",
       "Pictures are placed in the PNG, JPEG, GIF and BMP formats. A picture in another format (WebP, SVG), a drawing written into the text, a formula, film and sound are left out; where the book says what a picture shows, those words stand in its place. The result names what a book had of these.",
       "Where a book sets its text to both edges, words are divided at the ends of lines, as in a printed book.",
@@ -1085,7 +1059,7 @@ const ENTRIES: ToolEntry[] = [
         answer:
           "It will read like it: the same text, headings, lists, tables and pictures, in the same order. It will not look the same: every reader sets a book in its own fonts and sizes, and this tool sets it in Liberation Serif on the paper you choose. Designed layouts - text around pictures, coloured boxes, fonts the book brings - are not kept.",
       },
-      { question: "Do the links and the table of contents work?", answer: "The headings of the book are the bookmarks of the PDF, which every PDF reader shows as a list beside the pages. Links to the web work. Links inside the book - from a contents page to a chapter, from a number to its note - are plain text in the PDF." },
+      { question: "Do the links and the table of contents work?", answer: "The headings of the book are the bookmarks of the PDF, which every PDF reader shows as a list beside the pages. Links to the web work. Links inside the book - from its table of contents to a chapter, from a number to its footnote - are plain text in the PDF, not links." },
       { question: "How long does it take, and how large a book can it be?", answer: "A novel of 400 pages takes about a quarter of a minute on a computer and some 350 MB of memory; a book with many pictures takes more. When you choose a book the tool reads it and says what converting it will take, and asks first where that is much for the device." },
       { question: "Why is a converter fetched?", answer: `Setting text on pages needs far more program than the other tools: about ${OFFICE_DOWNLOAD_MB} MB, fetched when the first book is converted and kept by your browser after that - it is the converter of Word to PDF. Your book is not sent anywhere: the converter comes to your device, not the book to a server.` },
     ],
@@ -1104,7 +1078,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 5,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: pdfToImageFields("jpg"),
     actionLabel: "Convert to JPG",
@@ -1136,7 +1109,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 5,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: pdfToImageFields("png"),
     actionLabel: "Convert to PNG",
@@ -1167,7 +1139,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 5,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: [],
     actionLabel: "Convert to PowerPoint",
@@ -1206,7 +1177,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 5,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: [
       {
@@ -1245,7 +1215,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 10,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: [
       {
@@ -1270,7 +1239,7 @@ const ENTRIES: ToolEntry[] = [
         default: "marker",
       },
       { key: "pages", type: "pages", label: "Pages", help: "Leave empty for all pages.", default: "", placeholder: "e.g. 1-3, 7" },
-      ...localOcrFields,
+      ...ocrFields,
     ],
     actionLabel: "Convert to TXT",
     busyLabel: "Extracting text",
@@ -1309,7 +1278,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "editor", tools: ["select", "text", "image", "rect", "ellipse", "line", "arrow", "ink", "highlight", "note", "erase"] },
     fields: [],
     actionLabel: "Save PDF",
@@ -1341,7 +1309,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "editor", tools: ["select", "text", "date"] },
     fields: [],
     actionLabel: "Save PDF",
@@ -1362,7 +1329,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "editor", tools: ["select", "image"] },
     fields: [],
     actionLabel: "Save PDF",
@@ -1383,7 +1349,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "editor", tools: ["select", "rect", "ellipse", "line", "arrow"] },
     fields: [],
     actionLabel: "Save PDF",
@@ -1404,7 +1369,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "editor", tools: ["select", "signature", "text", "date"] },
     fields: [],
     actionLabel: "Save PDF",
@@ -1425,7 +1389,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "editor", tools: ["select", "highlight", "underline", "strikeout"], search: "highlight" },
     fields: [flattenAnnotationsField],
     actionLabel: "Save PDF",
@@ -1446,7 +1409,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "editor", tools: ["select", "ink"] },
     fields: [],
     actionLabel: "Save PDF",
@@ -1467,7 +1429,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "editor", tools: ["select", "note", "comment", "highlight", "underline", "strikeout", "rect", "ellipse", "arrow", "ink"] },
     fields: [authorField, flattenAnnotationsField],
     actionLabel: "Save PDF",
@@ -1488,7 +1449,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "forms" },
     fields: [{ key: "flatten", type: "toggle", label: "Lock the form after filling", help: "Flattens the fields so the answers can no longer be changed.", default: false }],
     actionLabel: "Save form",
@@ -1511,7 +1471,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 20,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: [
       { key: "password", type: "password", label: "Password to open the file", required: true, create: true },
@@ -1542,7 +1501,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 20,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: [],
     actionLabel: "Unlock PDF",
@@ -1566,7 +1524,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "editor", tools: ["select", "signature", "text", "date"] },
     fields: [
       {
@@ -1629,7 +1586,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 1,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "editor", tools: ["select", "redact"], search: "redact" },
     fields: [
       {
@@ -1677,7 +1633,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 2,
     maxFiles: 2,
     batch: false,
-    sizeClass: "standard",
     workspace: { type: "compare" },
     fields: [
       {
@@ -1715,7 +1670,6 @@ const ENTRIES: ToolEntry[] = [
     minFiles: 1,
     maxFiles: 20,
     batch: true,
-    sizeClass: "standard",
     workspace: { type: "files" },
     fields: [
       { key: "ownerPassword", type: "password", label: "Permissions password", help: "Needed later to change these permissions.", required: true, create: true },
@@ -1745,137 +1699,58 @@ const ENTRIES: ToolEntry[] = [
   },
 ];
 
-// --------------------------------------------------------------------------- where each tool runs
+// --------------------------------------------------------------------------- where the work is done
 
 /**
- * The tools that process files in the visitor's browser, with the local engine (src/engine).
- * Every other tool uses the server of a development build until its phase has moved it.
+ * Every tool works on the visitor's device: the site is plain files, and there is no server that
+ * could take a document. The work of all tools but one is done by the engine (src/engine; the
+ * `LOCAL_TOOLS` of its protocol are these tools by name).
  *
- * These are the 16 tools of phase 2 of the local-processing plan (docs/09-phase-2-plan.md,
- * section 3.1) - everything that rearranges, marks or protects a PDF without having to draw it -,
- * the 19 tools of phase 3 (docs/12-phase-3-plan.md): those that draw pages and read their
- * text, those that put something on pages - the editor, the form filler and Flatten PDF - and
- * those of its last step: TXT to PDF, PDF to HTML, Compress PDF, Optimize PDF, Compare PDF and
- * Redact PDF -, the three of step 4a (docs/17-phase-4-plan.md) that convert Office
- * documents with a module of their own: Word to PDF, Excel to PDF and PowerPoint to PDF - and
- * the tools of step 4b, which are built around what was there: Linearize PDF, PDF to
- * PowerPoint, Sign PDF and HTML to PDF, which is no work of the engine at all
- * (`PRINTED_TOOLS`) - and, since step 4c, EPUB to PDF: the worker writes a book as a Word
- * document, and the module of the Office tools sets its pages. With it every tool is local.
- */
-export const LOCAL_TOOLS: ReadonlySet<string> = new Set<string>([
-  "merge-pdf",
-  "split-pdf",
-  "remove-pages",
-  "extract-pages",
-  "organize-pdf",
-  "rotate-pdf",
-  "add-page-numbers",
-  "add-watermark",
-  "crop-pdf",
-  "repair-pdf",
-  "remove-metadata",
-  "jpg-to-pdf",
-  "png-to-pdf",
-  "protect-pdf",
-  "unlock-pdf",
-  "change-permissions",
-  "pdf-to-jpg",
-  "pdf-to-png",
-  "pdf-to-txt",
-  "edit-pdf",
-  "add-text",
-  "add-images",
-  "add-shapes",
-  "add-signatures",
-  "highlight-text",
-  "draw-on-pdf",
-  "add-annotations",
-  "fill-pdf-forms",
-  "flatten-pdf",
-  "txt-to-pdf",
-  "pdf-to-html",
-  "compress-pdf",
-  "optimize-pdf",
-  "compare-pdf",
-  "redact-pdf",
-  "word-to-pdf",
-  "excel-to-pdf",
-  "powerpoint-to-pdf",
-  "linearize-pdf",
-  "pdf-to-powerpoint",
-  "sign-pdf",
-  "html-to-pdf",
-  "epub-to-pdf",
-]);
-
-/**
- * The local tools whose PDF the browser itself writes: the document is shown in a frame without
- * rights and printed through the browser's own print dialog (src/lib/html-print.ts). No task of
- * the engine is started for them and no result is handed back: the engine does not know them.
+ * The exception are the tools whose PDF the browser itself writes: the document is shown in a
+ * frame without rights and printed through the browser's own print dialog
+ * (src/lib/html-print.ts). No task of the engine is started for them and no result is handed
+ * back: the engine does not know them.
  */
 export const PRINTED_TOOLS: ReadonlySet<string> = new Set<string>(["html-to-pdf"]);
 
 /**
  * The tools that left with step 4b of phase 4: PDF to Word, PDF to Excel and PDF to PDF/A. What
- * they made was not good enough for version 1 of the local application
- * (docs/08-local-processing-plan.md, section 6), so they never became local; they kept the
- * server path of development builds until the other tools had moved, and are gone from the
- * registry, the pages and the server since. Their addresses answer "not found". The list is
- * kept so that a test can hold that none of them comes back by accident.
+ * they made was not good enough for version 1 of the application
+ * (docs/08-local-processing-plan.md, section 6), so they were never built for the browser, and
+ * went with the server that had done their work. Their addresses answer "not found". The list
+ * is kept so that a test can hold that none of them comes back by accident.
  */
 export const REMOVED_TOOLS: readonly string[] = ["pdf-to-word", "pdf-to-excel", "pdf-to-pdfa"];
 
-/** Every tool, whatever the build. */
-export const ALL_TOOLS: ToolDefinition[] = ENTRIES.map((entry) => ({
-  ...entry,
-  execution: LOCAL_TOOLS.has(entry.slug) ? "local" : "server",
-}));
-
 /**
- * What is wrong with a list of tools meant for a static build; empty when nothing is. A static
- * build has no server, so a tool that needs one must not be in it.
+ * What is wrong with the lists of tools; empty when nothing is. Every tool of the registry has
+ * to be the work of the engine or of the browser's printing - there is nothing else a tool
+ * could be -, and the engine holds no tool that has no page.
  */
-export function staticBuildProblems(tools: ReadonlyArray<Pick<ToolDefinition, "slug" | "execution">>): string[] {
+export function registryProblems(tools: ReadonlyArray<Pick<ToolDefinition, "slug">> = TOOLS): string[] {
+  const slugs = new Set(tools.map((tool) => tool.slug));
+  const ofTheEngine = new Set<string>(ENGINE_TOOLS);
   const problems: string[] = [];
-  for (const tool of tools) {
-    if (tool.execution !== "local") {
-      problems.push(`${tool.slug} still needs the server and must not be in a static build.`);
+  if (slugs.size !== tools.length) {
+    problems.push("Two tools share an address.");
+  }
+  for (const slug of slugs) {
+    if (ofTheEngine.has(slug) === PRINTED_TOOLS.has(slug)) {
+      problems.push(ofTheEngine.has(slug) ? `${slug} is listed as printed by the browser and is a tool of the engine as well.` : `${slug} is neither a tool of the engine nor printed by the browser: nothing would do its work.`);
     }
   }
-  return problems;
-}
-
-/** What is wrong with the lists above themselves; empty when nothing is. */
-export function registryProblems(): string[] {
-  const slugs = new Set(ENTRIES.map((entry) => entry.slug));
-  const problems: string[] = [];
-  for (const slug of LOCAL_TOOLS) {
+  for (const slug of [...ofTheEngine, ...PRINTED_TOOLS]) {
     if (!slugs.has(slug)) {
-      problems.push(`${slug} is listed as a place to run but is not a tool.`);
-    }
-  }
-  for (const slug of PRINTED_TOOLS) {
-    if (!LOCAL_TOOLS.has(slug)) {
-      problems.push(`${slug} is printed by the browser and is not listed as local.`);
+      problems.push(`${slug} is the work of the engine or of the browser, but is not a tool of the registry.`);
     }
   }
   for (const slug of REMOVED_TOOLS) {
-    if (slugs.has(slug)) {
+    if (slugs.has(slug) || ofTheEngine.has(slug)) {
       problems.push(`${slug} was removed and is a tool again.`);
     }
   }
   return problems;
 }
-
-/**
- * The tools of this build: all of them where there is a server, only the local ones in a static
- * build. Pages, menus, counts and searches all read this list.
- */
-export const TOOLS: ToolDefinition[] = STATIC_BUILD ? ALL_TOOLS.filter((tool) => tool.execution === "local") : ALL_TOOLS;
-
-/** The categories that have a tool in this build. A static build holds the local tools only, so some are empty there. */
-export const ACTIVE_CATEGORIES: ToolCategory[] = CATEGORIES.filter((category) => TOOLS.some((tool) => tool.category === category.id));
 
 // --------------------------------------------------------------------------- lookups
 

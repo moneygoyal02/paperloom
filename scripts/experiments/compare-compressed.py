@@ -1,6 +1,6 @@
 """A second reader looks at what Compress PDF and Optimize PDF give.
 
-    engine/.venv/Scripts/python scripts/experiments/compare-compressed.py [--json file] folders or files...
+    tests/.venv/Scripts/python scripts/experiments/compare-compressed.py [--json file] folders or files...
 
 Every PDF that needs no password is made smaller three times - Compress PDF at its strongest
 level, at the recommended one, and Optimize PDF with everything turned as far as it goes (72

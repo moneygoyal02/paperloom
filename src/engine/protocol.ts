@@ -6,12 +6,12 @@
  */
 
 /**
- * The tools that run on the visitor's device: the 16 of phase 2 (docs/09-phase-2-plan.md,
- * section 3.1), the 19 of phase 3 (docs/12-phase-3-plan.md), the three of step 4a that
- * convert Office documents, the tools of step 4b, which are built around what was there, and
- * the tool for e-books of step 4c (docs/17-phase-4-plan.md). HTML to PDF is local as well and
- * is not in this list: the visitor's browser prints the page itself, and no worker has any
- * part in it.
+ * The tools whose work the engine does, in a worker on the visitor's device - in the order they
+ * came: the 16 of phase 2 (docs/09-phase-2-plan.md, section 3.1), the 19 of phase 3
+ * (docs/12-phase-3-plan.md), the three of step 4a that convert Office documents, the tools of
+ * step 4b, which are built around what was there, and the tool for e-books of step 4c
+ * (docs/17-phase-4-plan.md). They are all the tools of the site but one: HTML to PDF is not in
+ * this list, because the visitor's browser prints the page itself and no worker has any part in it.
  */
 export const LOCAL_TOOLS = [
   "merge-pdf",
@@ -296,7 +296,7 @@ export interface JobResult {
   metrics: JobMetrics;
 }
 
-/** An error in the shape the interface already knows from the server path. */
+/** An error as the interface shows it: a code it can act on, a message for the visitor, and what the engine adds. */
 export interface EngineFailure {
   code: string;
   message: string;

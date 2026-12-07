@@ -325,7 +325,7 @@ impl Tool for Organize {
         }
         let files = self.names.len() as i64;
         if self.plan.iter().any(|entry| matches!(entry, Entry::Page { source, .. } if *source < 0 || *source >= files)) {
-            return Err(EngineError::invalid("The page order refers to a file that was not uploaded."));
+            return Err(EngineError::invalid("The page order refers to a file that is not part of the task."));
         }
         self.written = true;
         let document = if self.in_place { self.rearranged(cx)? } else { self.assembled(cx)? };

@@ -1,6 +1,6 @@
 """The reference of the Office conversions: every document of the set, converted by LibreOffice.
 
-    engine/.venv/Scripts/python scripts/experiments/office-reference.py <documents> <folder for the PDFs> [--soffice path]
+    tests/.venv/Scripts/python scripts/experiments/office-reference.py <documents> <folder for the PDFs> [--soffice path]
 
 LibreOffice runs with a profile of its own, made new for every run, whose language and
 formats are those of the United States: a workbook that says "thousands with a separator" is
@@ -12,6 +12,7 @@ LibreOffice is not part of the product.
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -19,7 +20,6 @@ import tempfile
 import time
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parents[2]
 SETTINGS = """<?xml version="1.0" encoding="UTF-8"?>
 <oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 <item oor:path="/org.openoffice.Setup/L10N"><prop oor:name="ooSetupSystemLocale" oor:op="fuse"><value>en-US</value></prop></item>
@@ -33,10 +33,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("documents", type=Path)
     parser.add_argument("target", type=Path)
-    parser.add_argument("--soffice", type=Path, default=PROJECT / "tools" / "libreoffice" / "program" / "soffice.exe")
+    # LibreOffice is no part of the project: it is taken from where SOFFICE_PATH or --soffice says, or from the PATH.
+    found = os.environ.get("SOFFICE_PATH") or shutil.which("soffice") or shutil.which("libreoffice")
+    parser.add_argument("--soffice", type=Path, default=Path(found) if found else None)
     arguments = parser.parse_args()
-    if not arguments.soffice.exists():
-        raise SystemExit(f"{arguments.soffice} is missing: scripts/setup-tools.ps1 -Tools libreoffice fetches it.")
+    if arguments.soffice is None or not arguments.soffice.exists():
+        raise SystemExit("LibreOffice was not found. Name its program with --soffice or SOFFICE_PATH (soffice.exe on Windows).")
 
     documents = sorted(path for path in arguments.documents.iterdir() if path.suffix.lower() in (".docx", ".xlsx", ".pptx", ".ppsx", ".csv"))
     arguments.target.mkdir(parents=True, exist_ok=True)

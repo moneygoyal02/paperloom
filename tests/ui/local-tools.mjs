@@ -1,13 +1,14 @@
 /**
- * The tools that work on the visitor's device, used the way a visitor uses them: files are added,
- * options are set, the task runs, and what comes out is looked at with qpdf and MuPDF in the test
- * process. There is no server that could look at it - and for these tools there must not be one.
+ * The tools, used the way a visitor uses them: files are added, options are set, the task runs,
+ * and what comes out is looked at with qpdf and MuPDF in the test process (the Python of the
+ * checks: npm run setup:checks). There is no server that could look at it - a result exists in
+ * the browser tab only.
  *
- * Two callers:
+ * Two callers, both on the built site (npm run build) behind scripts/serve-static.mjs:
  *
- *   tests/ui/smoke.mjs          the build with a server, in Chrome, at three screen sizes;
- *   scripts/verify-desktop.mjs  the static build, in every browser of the desktop verification,
- *                               with files that carry markers and with every request recorded.
+ *   tests/ui/smoke.mjs          in Chrome, at three screen sizes;
+ *   scripts/verify-desktop.mjs  in every browser of the desktop verification, with files that
+ *                               carry markers and with every request recorded.
  *
  * A scenario only uses the small `Ui` below, which is the same for Puppeteer (Chrome, Edge, Brave,
  * Firefox) and for Playwright (the WebKit build for Windows).
@@ -19,9 +20,10 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { exportSamples, requireChecksPython } from "../../scripts/checks-python.mjs";
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PYTHON = path.join(ROOT, "engine", ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
 const SAMPLES = path.join(ROOT, "tests", ".tmp", "samples");
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -31,7 +33,7 @@ const MB = 1024 * 1024;
 // --------------------------------------------------------------------------- the test process as inspector
 
 function python(parameters, input) {
-  const completed = spawnSync(PYTHON, ["-X", "utf8", ...parameters], { cwd: ROOT, encoding: "utf8", input, maxBuffer: 64 * MB });
+  const completed = spawnSync(requireChecksPython(), ["-X", "utf8", ...parameters], { cwd: ROOT, encoding: "utf8", input, maxBuffer: 64 * MB });
   if (completed.status !== 0) {
     throw new Error(`python ${parameters[0]} failed: ${(completed.stderr || completed.stdout || "").trim().split("\n").slice(-3).join(" | ")}`);
   }
@@ -45,6 +47,18 @@ function python(parameters, input) {
  */
 export function checkPdf(file, password = "", look = null) {
   return JSON.parse(python([path.join(HERE, "check_pdf.py"), file, password, ...(look ? [JSON.stringify(look)] : [])]));
+}
+
+/**
+ * What a second reader says about a PDF (tests/ui/inspect_pdf.py; MuPDF, which had no part in
+ * writing the file): `info` - its pages and their sizes, whether it is protected -, `search` -
+ * where phrases and patterns stand, given as `terms` and `patterns` -, and `form-fields`. A file
+ * it cannot read is answered with `{ error: { code } }`: PASSWORD_REQUIRED for one under a
+ * password that was not given.
+ */
+export function inspectPdf(file, ask, { password = null, ...options } = {}) {
+  const lines = python([path.join(HERE, "inspect_pdf.py")], JSON.stringify({ ask, path: file, password, options })).trim().split("\n");
+  return JSON.parse(lines[lines.length - 1]);
 }
 
 /**
@@ -89,10 +103,7 @@ export function checkPresentation(file, folder = null) {
  */
 export function prepareLocalFiles({ markers = false } = {}) {
   if (!existsSync(path.join(SAMPLES, "report.pdf"))) {
-    const made = spawnSync(PYTHON, ["-m", "pytest", "tests/export_samples.py", "-q"], { cwd: path.join(ROOT, "engine"), env: { ...process.env, SAMPLES_DIR: SAMPLES }, encoding: "utf8" });
-    if (made.status !== 0) {
-      throw new Error(`Could not generate the sample documents:\n${made.stdout}\n${made.stderr}`);
-    }
+    exportSamples(SAMPLES);
   }
   const target = path.join(ROOT, "tests", ".tmp", markers ? "local-files-marked" : "local-files");
   const described = JSON.parse(python([path.join(HERE, "make_local_files.py"), SAMPLES, target, ...(markers ? ["--markers"] : [])]));
@@ -2657,6 +2668,8 @@ export const SCENARIOS = [
     helpers: ["office", "office-fonts"],
     async run(ui, kit) {
       await ui.openTool("epub-to-pdf");
+      // The first thing the page says of the tool, in one sentence: what does not work in the PDF of a book.
+      assert.equal(await ui.text('[data-testid="tool-notes"] li'), "Links inside the book - from its table of contents to a chapter, from a number to its footnote - are plain text in the PDF, not links.");
       // Before anything is chosen the page says what a task of this tool fetches.
       assert.match(await ui.text('[data-testid="office-download"]'), /The converter that sets the pages of a book - the one Word to PDF uses - is fetched when the first book is converted: about \d+ MB, once/);
       await ui.addFiles([kit.files.book]);

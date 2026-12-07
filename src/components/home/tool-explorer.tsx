@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { ACTIVE_CATEGORIES, TOOLS } from "@/lib/tools/registry";
+import { CATEGORIES, TOOLS } from "@/lib/tools/registry";
 import type { ToolCategoryId } from "@/lib/tools/types";
 
 import { ToolCard } from "../tool-card";
@@ -35,7 +35,7 @@ export function ToolExplorer() {
           <button type="button" role="tab" aria-selected={category === "all"} className={tab(category === "all")} onClick={() => setCategory("all")}>
             All tools
           </button>
-          {ACTIVE_CATEGORIES.map((item) => (
+          {CATEGORIES.map((item) => (
             <button key={item.id} type="button" role="tab" aria-selected={category === item.id} className={tab(category === item.id)} onClick={() => setCategory(item.id)}>
               <span className={clsx("mr-2 inline-block size-2 rounded-full align-middle", CATEGORY_ACCENTS[item.id].dot)} />
               {item.title}

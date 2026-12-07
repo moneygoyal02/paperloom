@@ -27,7 +27,7 @@ export function OperatorNotice() {
   }
   return (
     <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 !text-amber-900">
-      The operator of this installation has not published a name and contact address yet (settings NEXT_PUBLIC_OPERATOR_NAME and NEXT_PUBLIC_CONTACT_EMAIL). Until then this page describes how the software handles data, but it is not a complete legal notice.
+      The operator of this copy of the site has not published a name and contact address yet (NEXT_PUBLIC_OPERATOR_NAME and NEXT_PUBLIC_CONTACT_EMAIL, given when the site is built). Until then this page describes how the software handles data, but it is not a complete legal notice.
     </p>
   );
 }

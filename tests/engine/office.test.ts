@@ -20,9 +20,9 @@ import { assess, estimatePeakBytes, inputLimits, MEMORY_MODELS, OFFICE_MEMORY, o
 import { OFFICE_DOCUMENTS, holdsInWords, paperHere, partDecoder, pdfName, placedInWords, remarkSentences, unpackParts, type PieceReader } from "../../src/engine/office";
 import { holdsEncryptedPackage, holdsWideLetters, isOldContainer, isZip, pixelsOf, readPackageFacts } from "../../src/engine/package";
 import { EngineError, EngineStopped, OFFICE_TOOLS, isOfficeTool, type JobFile, type JobResult } from "../../src/engine/protocol";
-import { FILE_KINDS, acceptAttribute, describeKinds, kindForExtension, olderFormatOf, takenOf } from "../../src/lib/file-kinds";
+import { FILE_KINDS, acceptAttribute, describeKinds, kindForExtension, olderFormatOf } from "../../src/lib/file-kinds";
 import { sniffHead } from "../../src/lib/sniff-content";
-import { ALL_TOOLS, OFFICE_DOWNLOAD_MB } from "../../src/lib/tools/registry";
+import { OFFICE_DOWNLOAD_MB, TOOLS } from "../../src/lib/tools/registry";
 import { nodeEngine, sampleFile } from "./node-host";
 
 const MB = 1024 * 1024;
@@ -700,6 +700,17 @@ test("several documents: a PDF for each, names that do not collide, and notes th
   // One document that cannot be used ends the task: nothing is handed out for the others.
   const mixed = await failure(runJob({ tool: "word-to-pdf", files: [sampleFile("word-tables.docx"), sampleFile("old-format.doc")], options: {}, memoryLimit: 0 }, engine.host));
   assert.equal(code(mixed), "UNSUPPORTED_FILE");
+
+  // Two presentations in a task, one of them saved as a show: a PDF for each, and each the file
+  // its presentation gives alone. (The tests of the server held this for its converter; they left
+  // with it, and no case of the reference gives this tool two files.)
+  const decks = await runJob({ tool: "powerpoint-to-pdf", files: [sampleFile("ppt-master-hidden.pptx"), sampleFile("ppt-show.ppsx")], options: {}, memoryLimit: 0 }, engine.host);
+  assert.deepEqual(decks.outputs.map((output) => output.name), ["ppt-master-hidden.pdf", "ppt-show.pdf"]);
+  assert.deepEqual(decks.stats, { documents: 2, pages: 4 });
+  for (const [index, name] of ["ppt-master-hidden.pptx", "ppt-show.ppsx"].entries()) {
+    const alone = await runJob({ tool: "powerpoint-to-pdf", files: [sampleFile(name)], options: {}, memoryLimit: 0 }, engine.host);
+    assert.deepEqual(new Uint8Array(await decks.outputs[index].blob.arrayBuffer()), new Uint8Array(await alone.outputs[0].blob.arrayBuffer()), name);
+  }
 });
 
 test("the module says that it is alive while it converts, and progress goes from document to document", async () => {
@@ -760,18 +771,16 @@ test("a job that stopped on a document says so of that document, and its worker 
 // --------------------------------------------------------------------------- the pages of the tools
 
 test("the pages of the three tools take what the converter reads, and say so", () => {
-  // What a tool on this device takes of a kind, and what the server of a development build took.
-  assert.deepEqual(takenOf("word", true).extensions, ["docx"]);
-  assert.deepEqual(takenOf("excel", true).extensions, ["xlsx", "csv"]);
-  assert.deepEqual(takenOf("powerpoint", true).extensions, ["pptx", "ppsx"]);
-  assert.deepEqual(takenOf("word").extensions, FILE_KINDS.word.extensions);
-  assert.deepEqual(takenOf("pdf", true), takenOf("pdf"), "a kind that is the same everywhere");
-  assert.equal(kindForExtension("docx", ["word"], true), "word");
-  assert.equal(kindForExtension("DOCX", ["word"], true), "word");
-  assert.equal(kindForExtension("doc", ["word"], true), null);
-  assert.equal(kindForExtension("doc", ["word"]), "word");
-  assert.equal(kindForExtension("csv", ["excel"], true), "excel");
-  assert.equal(kindForExtension("ppsx", ["powerpoint"], true), "powerpoint");
+  // What is taken of each kind of Office document: the formats written since 2007.
+  assert.deepEqual(FILE_KINDS.word.extensions, ["docx"]);
+  assert.deepEqual(FILE_KINDS.excel.extensions, ["xlsx", "csv"]);
+  assert.deepEqual(FILE_KINDS.powerpoint.extensions, ["pptx", "ppsx"]);
+  assert.equal(kindForExtension("docx", ["word"]), "word");
+  assert.equal(kindForExtension("DOCX", ["word"]), "word");
+  assert.equal(kindForExtension("doc", ["word"]), null);
+  assert.equal(kindForExtension("csv", ["excel"]), "excel");
+  assert.equal(kindForExtension("ppsx", ["powerpoint"]), "powerpoint");
+  assert.equal(kindForExtension("docx", ["excel", "powerpoint"]), null);
   // An older or a foreign format of the same kind: the visitor is told what to save it as.
   assert.deepEqual(olderFormatOf("doc", ["word"]), { kind: "word", saveAs: ".docx" });
   assert.deepEqual(olderFormatOf("ODS", ["excel"]), { kind: "excel", saveAs: ".xlsx" });
@@ -779,14 +788,18 @@ test("the pages of the three tools take what the converter reads, and say so", (
   assert.equal(olderFormatOf("docx", ["word"]), null);
   assert.equal(olderFormatOf("jpg", ["word"]), null);
   assert.equal(olderFormatOf("doc", ["pdf"]), null);
-  assert.equal(describeKinds(["excel"], true), "XLSX, CSV");
-  assert.ok(acceptAttribute(["word"], true).split(",").includes(".docx") && !acceptAttribute(["word"], true).includes(".doc,") && !acceptAttribute(["word"], true).includes("msword"));
+  // No ending is both read and not read, and only kinds of Office document have older formats.
+  for (const [kind, info] of Object.entries(FILE_KINDS)) {
+    assert.deepEqual((info.notRead ?? []).filter((ending) => info.extensions.includes(ending)), [], kind);
+    assert.equal(Boolean(info.notRead), ["word", "excel", "powerpoint"].includes(kind), kind);
+  }
+  assert.equal(describeKinds(["excel"]), "XLSX, CSV");
+  assert.ok(acceptAttribute(["word"]).split(",").includes(".docx") && !acceptAttribute(["word"]).includes(".doc,") && !acceptAttribute(["word"]).includes("msword"));
 
-  const tool = (slug: string) => ALL_TOOLS.find((candidate) => candidate.slug === slug);
+  const tool = (slug: string) => TOOLS.find((candidate) => candidate.slug === slug);
   for (const slug of OFFICE_TOOLS) {
     const entry = tool(slug);
     assert.ok(entry, slug);
-    assert.equal(entry.execution, "local");
     assert.equal(entry.maxFiles, 10);
     // What a visitor has to know stands on the page: the formats, the fonts, the charts, the scripts.
     const notes = (entry.notes ?? []).join(" ");

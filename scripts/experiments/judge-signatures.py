@@ -1,6 +1,6 @@
 """Signs with the engine's native program and lets programs that had no part in it judge the result.
 
-    engine/.venv/Scripts/python scripts/experiments/judge-signatures.py [--engine <program>] [--openssl <program>] [--keep <folder>]
+    tests/.venv/Scripts/python scripts/experiments/judge-signatures.py [--engine <program>] [--openssl <program>] [--keep <folder>]
 
 The engine's own tests say that a signature it made holds (local-engine/crates/sign/src/tests.rs),
 with the engine's own code. That proves little about what a PDF reader will make of the file. So

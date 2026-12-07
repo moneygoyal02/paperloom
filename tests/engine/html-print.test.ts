@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { decodeHtml, documentKey, FRAME_POLICY, FRAME_SANDBOX, leftOutInWords, MARGINS, PAPER, printRules, printSettings, withoutAddresses, withoutHandlers } from "../../src/lib/html-print";
-import { ALL_TOOLS } from "../../src/lib/tools/registry";
+import { TOOLS } from "../../src/lib/tools/registry";
 
 test("the frame may be read and printed, and nothing else; its document may hold what is written into it, and nothing else", () => {
   assert.deepEqual(FRAME_SANDBOX.split(" ").sort(), ["allow-modals", "allow-same-origin"]);
@@ -25,7 +25,7 @@ test("the frame may be read and printed, and nothing else; its document may hold
 });
 
 test("the options of the tool are the paper sizes and margins the rules know", () => {
-  const tool = ALL_TOOLS.find((candidate) => candidate.slug === "html-to-pdf");
+  const tool = TOOLS.find((candidate) => candidate.slug === "html-to-pdf");
   const choices = (key: string): string[] => {
     const field = tool?.fields.find((candidate) => candidate.key === key);
     return field && (field.type === "select" || field.type === "segmented") ? field.choices.map((choice) => choice.value) : [];

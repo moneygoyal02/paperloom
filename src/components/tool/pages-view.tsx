@@ -17,14 +17,14 @@ import { compactPageList, parsePageList, plural } from "@/lib/format";
 import { PageThumbnail } from "../pdf/page-thumbnail";
 import { Spinner } from "../ui";
 import type { PdfStates } from "./use-pdf-documents";
-import type { Uploads } from "./use-uploads";
+import type { ChosenFiles } from "./use-chosen-files";
 import { type WorkspacePayload } from "./workspace-types";
 
 type Mode = "remove" | "extract" | "organize" | "rotate";
 
 interface PageEntry {
   key: string;
-  /** Upload the page comes from; null for an inserted blank page. */
+  /** The file the page comes from; null for an inserted blank page. */
   localId: string | null;
   page: number;
   rotate: number;
@@ -134,7 +134,7 @@ function PageCard({ entry, position, document, mode, size, selected, fileIndex, 
 
 interface PagesViewProps {
   mode: Mode;
-  uploads: Uploads;
+  chosenFiles: ChosenFiles;
   pdfStates: PdfStates;
   maxFiles: number;
   busy: boolean;
@@ -142,7 +142,7 @@ interface PagesViewProps {
   onPreview: (localId: string, page: number, rotation: number) => void;
 }
 
-export function PagesView({ mode, uploads, pdfStates, maxFiles, busy, onPayload, onPreview }: PagesViewProps) {
+export function PagesView({ mode, chosenFiles, pdfStates, maxFiles, busy, onPayload, onPreview }: PagesViewProps) {
   const [entries, setEntries] = useState<PageEntry[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [size, setSize] = useState(132);
@@ -152,11 +152,11 @@ export function PagesView({ mode, uploads, pdfStates, maxFiles, busy, onPayload,
   const lastClicked = useRef<string | null>(null);
   const addInput = useRef<HTMLInputElement>(null);
 
-  const fileOrder = useMemo(() => uploads.items.map((item) => item.localId), [uploads.items]);
+  const fileOrder = useMemo(() => chosenFiles.items.map((item) => item.localId), [chosenFiles.items]);
   const singleFile = mode === "remove" || mode === "extract";
   const totalPages = entries.length;
 
-  // Keep the grid in step with the uploaded files: add the pages of new documents, drop those of removed ones.
+  // Keep the grid in step with the files that were chosen: add the pages of new documents, drop those of removed ones.
   useEffect(() => {
     const alive = new Set(fileOrder);
     const additions: PageEntry[] = [];
@@ -370,7 +370,7 @@ export function PagesView({ mode, uploads, pdfStates, maxFiles, busy, onPayload,
             <button type="button" className={toolbarButton} disabled={busy || selected.size === 0} onClick={() => removeEntries(selected)}>
               <Trash2 className="size-4" /> Delete
             </button>
-            {uploads.items.length < maxFiles ? (
+            {chosenFiles.items.length < maxFiles ? (
               <button type="button" className={toolbarButton} disabled={busy} onClick={() => addInput.current?.click()}>
                 <Plus className="size-4" /> Add PDF
               </button>
@@ -412,7 +412,7 @@ export function PagesView({ mode, uploads, pdfStates, maxFiles, busy, onPayload,
       ) : (
         <p className="mb-3 text-sm text-slate-600">
           {plural(totalPages, "page")}
-          {uploads.items.length > 1 ? ` from ${uploads.items.length} files` : ""}
+          {chosenFiles.items.length > 1 ? ` from ${chosenFiles.items.length} files` : ""}
           {selected.size ? ` · ${selected.size} selected` : ""}
         </p>
       )}
@@ -430,7 +430,7 @@ export function PagesView({ mode, uploads, pdfStates, maxFiles, busy, onPayload,
                 size={size}
                 selected={selected.has(entry.key)}
                 fileIndex={entry.localId ? fileOrder.indexOf(entry.localId) : 0}
-                showFileBadge={uploads.items.length > 1}
+                showFileBadge={chosenFiles.items.length > 1}
                 busy={busy}
                 onToggle={(shift) => toggle(entry.key, shift)}
                 onRotate={(delta) => rotate(new Set([entry.key]), delta)}
@@ -455,7 +455,7 @@ export function PagesView({ mode, uploads, pdfStates, maxFiles, busy, onPayload,
         onChange={(event) => {
           const files = [...(event.target.files ?? [])];
           if (files.length) {
-            uploads.add(files);
+            chosenFiles.add(files);
           }
           event.target.value = "";
         }}

@@ -199,7 +199,8 @@ fn text(found: der::Item) -> String {
 }
 
 /// A name as a reader is shown it: `Common Name: Dana Whitfield, Organization: Example, Country: NO`.
-/// (The way the library of today's server writes it, so that both say the same of a certificate.)
+/// (The way pyHanko writes it - the library the first version of the site signed with, and the one
+/// that judges signatures in the tests -, so that both say the same of a certificate.)
 pub fn friendly(name: &[u8]) -> String {
     let mut parts: Vec<(String, Vec<String>)> = Vec::new();
     let read = |parts: &mut Vec<(String, Vec<String>)>| -> Read<()> {

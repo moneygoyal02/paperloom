@@ -40,18 +40,16 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 
 import { pictureKind, type PictureFact } from "@/engine/limits";
 import type { EditorToolId, ToolDefinition } from "@/lib/tools/types";
-import { REDACTION_PATTERNS } from "@/lib/tools/validate";
 
 import { DraftNumberInput } from "../draft-number-input";
 import { renderPage } from "../pdf/pdfjs";
 import { useFitWidth } from "../pdf/use-fit-width";
-import { useLimits } from "../providers";
 import { Alert, Button, Spinner } from "../ui";
 import { engineClient } from "./local-engine";
 import { SignatureModal, type SignatureResult } from "./signature-modal";
+import { useChosenFiles, type ChosenFile } from "./use-chosen-files";
 import type { PdfState } from "./use-pdf-documents";
-import { useUploads, type UploadItem } from "./use-uploads";
-import { LOCAL_ASSET_BYTES, type WorkspacePayload } from "./workspace-types";
+import { ASSET_BYTES, type WorkspacePayload } from "./workspace-types";
 
 type ElementType = "text" | "image" | "rect" | "ellipse" | "line" | "arrow" | "ink" | "highlight" | "underline" | "strikeout" | "note" | "comment" | "erase" | "redact";
 
@@ -109,6 +107,8 @@ const TEXT_COLORS = ["#111827", "#dc2626", "#ea580c", "#16a34a", "#2563eb", "#7c
 const MARK_COLORS = ["#ffe94d", "#86efac", "#7dd3fc", "#f9a8d4", "#fdba74"];
 const FONT_CSS = { sans: "Helvetica, Arial, sans-serif", serif: '"Times New Roman", Times, serif', mono: '"Courier New", Courier, monospace' };
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
+/** The kinds of sensitive data the engine can look for on pages (the question "find-text"). */
+const REDACTION_PATTERNS = ["email", "phone", "card", "ssn", "date", "url", "iban"] as const;
 const PATTERN_LABELS: Record<(typeof REDACTION_PATTERNS)[number], string> = { email: "E-mail addresses", phone: "Phone numbers", card: "Card numbers", ssn: "US social security numbers", date: "Dates", url: "Web addresses", iban: "IBANs" };
 
 interface Style {
@@ -163,7 +163,7 @@ function describe(element: EditorElement): string {
 
 interface EditorViewProps {
   tool: ToolDefinition;
-  item: UploadItem;
+  item: ChosenFile;
   pdf: PdfState | undefined;
   busy: boolean;
   redactColor: string;
@@ -172,7 +172,6 @@ interface EditorViewProps {
 
 export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: EditorViewProps) {
   const config = tool.workspace.type === "editor" ? tool.workspace : { type: "editor" as const, tools: ["select"] as EditorToolId[], search: undefined };
-  const limits = useLimits();
   const document = pdf?.status === "ready" ? pdf.document : null;
   const pageCount = document?.numPages ?? 0;
 
@@ -205,14 +204,8 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
   /** Width times height of every picture file that was chosen, as the browser read it: what the picture needs unpacked. */
   const pixelsOf = useRef(new Map<string, number>());
 
-  /** The tool works on this device: its pictures stay here too, and go to the engine as they are. */
-  const local = tool.execution === "local";
-  const images = useUploads(
-    useMemo(
-      () => ({ toolSlug: tool.slug, kinds: ["image" as const], maxFiles: 100, maxBytes: local ? LOCAL_ASSET_BYTES : limits.maxFileMb * 1024 * 1024, assetKey: "img-0", local }),
-      [tool.slug, limits.maxFileMb, local],
-    ),
-  );
+  /** The pictures that are placed on pages: they stay on this device like the document, and go to the engine as the files they are. */
+  const images = useChosenFiles(useMemo(() => ({ toolSlug: tool.slug, kinds: ["image" as const], maxFiles: 100, maxBytes: ASSET_BYTES, assetKey: "img-0" }), [tool.slug]));
 
   // ------------------------------------------------------------------ history
 
@@ -292,8 +285,7 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
   // arrives outside any click or key - when the browser has read it - and a task that is started
   // in that same moment must not run without it.
   useLayoutEffect(() => {
-    const assets: Record<string, string> = {};
-    const localAssets: Record<string, UploadItem> = {};
+    const assets: Record<string, ChosenFile> = {};
     // What the task has to hold besides its file: every picture once, however often it is placed.
     const pictures: PictureFact[] = [];
     const drawn = new Set<string>();
@@ -315,22 +307,17 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
           }
         }
         if (assetLocalId) {
-          const upload = images.items.find((entry) => entry.localId === assetLocalId);
-          if (!upload || upload.status === "uploading") {
+          const picture = images.items.find((entry) => entry.localId === assetLocalId);
+          if (!picture || picture.status === "checking") {
             waiting = true;
-          } else if (upload.status === "error" || (!upload.local && !upload.uploadId)) {
-            failed = upload.error ?? (upload.local ? "An image could not be used." : "An image could not be uploaded.");
+          } else if (picture.status === "error") {
+            failed = picture.error ?? "An image could not be used.";
           } else {
             if (!keys.has(assetLocalId)) {
+              // The picture goes to the engine as the file it is, under a name the element refers to.
               keys.set(assetLocalId, `img-${keys.size + 1}`);
-              // A picture that stays on this device goes to the engine as the file it is; one that
-              // was uploaded is named by what the server calls it.
-              if (upload.local) {
-                localAssets[keys.get(assetLocalId) as string] = upload;
-                pictures.push({ bytes: upload.size, kind: pictureKind(upload.file), pixels: pixelsOf.current.get(assetLocalId) });
-              } else {
-                assets[keys.get(assetLocalId) as string] = upload.uploadId as string;
-              }
+              assets[keys.get(assetLocalId) as string] = picture;
+              pictures.push({ bytes: picture.size, kind: pictureKind(picture.file), pixels: pixelsOf.current.get(assetLocalId) });
             }
             output.asset = keys.get(assetLocalId);
           }
@@ -346,9 +333,9 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
       options.searches = searches;
     }
     const empty = serialized.length === 0 && searches.length === 0;
-    const hint = failed ?? (waiting ? (local ? "An image is still being checked." : "An image is still uploading.") : empty ? (config.search === "redact" ? "Mark at least one area to redact." : "Add something to the page first.") : null);
-    onPayload({ options, assets, localAssets, pictures: local ? pictures : undefined, ready: hint === null, hint });
-  }, [elements, searches, images.items, redactColor, config.search, local, onPayload]);
+    const hint = failed ?? (waiting ? "An image is still being checked." : empty ? (config.search === "redact" ? "Mark at least one area to redact." : "Add something to the page first.") : null);
+    onPayload({ options, assets, pictures, ready: hint === null, hint });
+  }, [elements, searches, images.items, redactColor, config.search, onPayload]);
 
   // ------------------------------------------------------------------ keyboard
 

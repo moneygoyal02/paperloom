@@ -47,7 +47,7 @@ function checksum(bytes) {
 function source(entry, what) {
   const path = join(projectRoot, entry.source);
   if (!existsSync(path)) {
-    throw new Error(`${entry.source} is missing (${what}). Run "npm install" - or, for language data, scripts/setup-tools.ps1 -Tools tessdata -OcrLanguages <code>.`);
+    throw new Error(`${entry.source} is missing (${what}). Run "npm install" - or, for language data, download the file of the language from https://github.com/tesseract-ocr/tessdata_fast to that place (scripts/engine-helpers.mjs says how).`);
   }
   const bytes = readFileSync(path);
   const found = checksum(bytes);

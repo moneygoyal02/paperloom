@@ -587,7 +587,7 @@ test("pictures stored without compression come out compressed, and no larger tha
   assert.ok(scan && scan.bytes > 11_000_000);
   const protectedScan = manifest.cases.find((candidate) => candidate.id === "protect-uncompressed-scan") as CheckCase;
   const size = protectedScan.expected.outputs?.[0].size ?? 0;
-  // Today's server engine writes 73,777 bytes for this file (measured on 2 December 2026).
+  // The engine of the server of the first version (MuPDF) wrote 73,777 bytes for this file (measured on 2 December 2026).
   assert.ok(size > 10_000 && size < 80_000, `the protected scan has ${size} bytes`);
   const merged = manifest.cases.find((candidate) => candidate.id === "merge-pictures") as CheckCase;
   const photos = manifest.samples.find((sample) => sample.name === "photos.pdf");

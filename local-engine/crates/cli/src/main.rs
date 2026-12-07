@@ -104,7 +104,7 @@ fn read_request(payload: &Json) -> Outcome<Request> {
 
 fn load(source: &Source) -> Outcome<InputFile> {
     let bytes = std::fs::read(&source.path)
-        .map_err(|_| EngineError::new("INTERNAL", "An uploaded file is no longer available. Please upload it again."))?;
+        .map_err(|_| EngineError::new("INTERNAL", "A file of the job could not be read."))?;
     Ok(InputFile { name: source.name.clone(), bytes, password: source.password.clone() })
 }
 
@@ -254,7 +254,7 @@ fn run(request: &Request) -> Outcome<(JobResult, Vec<Vec<u8>>)> {
 
     for source in &request.assets {
         let bytes = std::fs::read(&source.path)
-            .map_err(|_| EngineError::new("INTERNAL", "An uploaded file is no longer available. Please upload it again."))?;
+            .map_err(|_| EngineError::new("INTERNAL", "A file of the job could not be read."))?;
         let key = source.key.as_deref().unwrap_or_default();
         if key == paperloom_sign::CERTIFICATE {
             // A certificate is no picture: it goes in as the file it is.

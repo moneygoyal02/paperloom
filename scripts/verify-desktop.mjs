@@ -1,6 +1,6 @@
 // The desktop verification of the local engine (docs/09-phase-2-plan.md, section 9).
 //
-//   npm run check:prepare && npm run build:static
+//   npm run check:prepare && npm run build
 //   npm run verify:desktop                                  Chrome, Edge and Brave
 //   node scripts/verify-desktop.mjs --browsers firefox --firefox <path to firefox.exe>
 //   node scripts/verify-desktop.mjs --browsers webkit --playwright <folder with playwright-core> --webkit-cache <folder>
@@ -8,8 +8,8 @@
 // With arguments, call the script with node as above: the npm of Windows PowerShell drops the
 // "--" of `npm run verify:desktop -- --browsers ...`, and the default browsers would run instead.
 //
-// For every browser it serves the static build with the response headers a host would send
-// (out/_headers), opens the site's ordinary pages, runs the engine check, and then uses every local
+// For every browser it serves the built site with the response headers a host would send
+// (out/_headers), opens the site's ordinary pages, runs the engine check, and then uses every
 // tool the way a visitor does (tests/ui/local-tools.mjs), with files that carry markers. It keeps
 // three records of what the browser asked for:
 //
@@ -20,12 +20,12 @@
 // Allowed is: GET, for a file of the build, without a body. Anything else fails the run, (c) has
 // to stay empty, and no marker may occur in any address, header or body. Before any browser runs,
 // the records are shown to see a leak: by requests the script sends itself, and by a file that a
-// page of the site sends to the site on purpose, in the first browser of the run - what a tool
-// of a server did until step 4c of phase 4, when the last of them moved to the device
-// (--no-control leaves it out and says so in the report).
+// page of the site sends to the site on purpose, in the first browser of the run - what the
+// tools of the first version did, which sent their files to a server (--no-control leaves it
+// out and says so in the report).
 //
 // The report of each browser is written to the folder of the step that is being verified,
-// docs/verification/phase-4c/ (--out for another folder). The folders of earlier steps are
+// docs/verification/phase-5/ (--out for another folder). The folders of earlier steps are
 // their records and are not written to again.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -39,6 +39,7 @@ import puppeteer from "puppeteer-core";
 
 import { LOCAL_TOOL_SLUGS, prepareLocalFiles, resultFolders, SCENARIOS, Ui } from "../tests/ui/local-tools.mjs";
 import { removeNewTraces, tracesInWindows } from "./browser-traces.mjs";
+import { checksPython } from "./checks-python.mjs";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(projectRoot, "out");
@@ -51,7 +52,7 @@ function option(name, fallback) {
 const flag = (name) => process.argv.includes(`--${name}`);
 
 const wanted = option("browsers", "chrome,edge,brave").split(",").filter(Boolean);
-const target = option("out", join(projectRoot, "docs", "verification", "phase-4c"));
+const target = option("out", join(projectRoot, "docs", "verification", "phase-5"));
 const port = Number(option("port", "4173"));
 const sinkPort = Number(option("sink-port", "4174"));
 const heavy = !flag("light");
@@ -67,7 +68,7 @@ const BROWSERS = {
 };
 
 if (!existsSync(join(out, "_headers"))) {
-  console.error("[verify] There is no hardened static build in out/. Run `npm run build:static` first.");
+  console.error("[verify] There is no built site in out/. Run `npm run build` first.");
   process.exit(1);
 }
 mkdirSync(target, { recursive: true });
@@ -224,7 +225,7 @@ const sentToServer = (entry) => ({
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
-const python = join(projectRoot, "engine", ".venv", windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
+const python = checksPython;
 const checkManifest = JSON.parse(readFileSync(join(projectRoot, "public", "check-samples", "manifest.json"), "utf8"));
 
 /** Open a ZIP archive with Python's zipfile - an implementation that had no part in writing it. */
@@ -531,11 +532,10 @@ async function waitForCheck(page, minutes) {
 /**
  * The control of docs/09-phase-2-plan.md, section 7.3: a test that cannot see a leak proves nothing.
  *
- * Until step 4c of phase 4 the walk was pointed at a tool that still used a server, and had to
- * report its upload. No tool uploads any more, so the upload is made on purpose: a page of the
- * site is opened in the first browser of the run, with the records of the walk, and a script
- * sends the site a file the way a tool of a server sent it - its bytes as the body of a POST, its
- * name in a header.
+ * No tool sends a file anywhere, so a file is sent on purpose: a page of the site is opened in
+ * the first browser of the run, with the records of the walk, and a script sends the site a
+ * file the way the tools of the first version sent theirs to its server - its bytes as the body
+ * of a POST, its name in a header.
  *
  * Two things stand in the way of such a script, and the control has to get past both to have
  * something to show. The page's own lock (src/engine/lockdown.ts) lets its `fetch` send nothing:
@@ -550,7 +550,7 @@ async function waitForCheck(page, minutes) {
  * server as a request that is no GET and has a body -, and the search has to find the markers.
  */
 async function controlOnAnUpload(browserId) {
-  const outcome = { what: "a book sent to the site on purpose by a script in one of its pages - through the fetch of an empty frame, since the page's own is closed -, as a tool of a server would send a file", browser: BROWSERS[browserId].name, ok: false };
+  const outcome = { what: "a book sent to the site on purpose by a script in one of its pages - through the fetch of an empty frame, since the page's own is closed -, as the tools of the first version sent their files to a server", browser: BROWSERS[browserId].name, ok: false };
   const logStart = readServerLog().length;
   let driver = null;
   try {
@@ -763,7 +763,7 @@ async function verify(id) {
         links.add(href);
       }
     }
-    // A static build holds the local tools only; nothing in it may point at a page that is not there, or at another site.
+    // Nothing in the built site may point at a page that is not there, or at another site.
     const dead = [...links].filter((href) => {
       if (/^(mailto:|#)/.test(href)) {
         return false;
@@ -772,16 +772,15 @@ async function verify(id) {
       return url.origin !== site || !isBuiltFile(url.pathname);
     });
     step("No link of the site leads to a page that is not in the build, or to another site", dead.length === 0, dead.slice(0, 8).join(", "), { linksChecked: links.size });
-    // The build holds the local tools and no other: every tool the pages link to is one of them, and each of them has its page.
+    // The build holds the tools of the registry and no other: every tool the pages link to is one of them, and each of them has its page.
     const linkedTools = [...links].map((href) => new URL(href, site).pathname.slice(1)).filter((slug) => /^[a-z0-9]+(-[a-z0-9]+)+$/.test(slug) && !["engine-check", "verification-build"].includes(slug));
     const foreignTools = [...new Set(linkedTools)].filter((slug) => !LOCAL_TOOL_SLUGS.includes(slug));
     const missingTools = LOCAL_TOOL_SLUGS.filter((slug) => !builtFiles.has(`/${slug}.html`) || !linkedTools.includes(slug));
-    // The three tools that left with step 4b of phase 4 have no page in the build. (Nothing needs
-    // a server any more: since step 4c every tool that is left is a local one.)
+    // The three tools that left with step 4b of phase 4 have no page in the build.
     const serverTools = ["pdf-to-word", "pdf-to-excel", "pdf-to-pdfa"].filter((slug) => builtFiles.has(`/${slug}.html`));
-    step(`The build holds the ${LOCAL_TOOL_SLUGS.length} local tools and no other tool`, foreignTools.length === 0 && missingTools.length === 0 && serverTools.length === 0, `not local: ${[...foreignTools, ...serverTools].join(", ")}; missing: ${missingTools.join(", ")}`, { tools: LOCAL_TOOL_SLUGS });
-    // PDF to TXT had a choice that needed a server until step 3c (recognising the text of scans). The
-    // page says that this, too, happens on the device - and nothing on it speaks of a server.
+    step(`The build holds the ${LOCAL_TOOL_SLUGS.length} tools and no other tool`, foreignTools.length === 0 && missingTools.length === 0 && serverTools.length === 0, `not a tool: ${[...foreignTools, ...serverTools].join(", ")}; missing: ${missingTools.join(", ")}`, { tools: LOCAL_TOOL_SLUGS });
+    // PDF to TXT offers to recognise the text of scans. The page says that this, too, happens on
+    // the device - and nothing on it speaks of a server.
     await visitor.goto(`${site}/pdf-to-txt`, { waitUntil: driver.kind === "playwright" ? "networkidle" : "networkidle0", timeout: 60_000 });
     const toolPage = await visitor.evaluate(() => ({ text: document.body.textContent, placeNotes: document.querySelectorAll('[data-testid="place-note"]').length, privacy: document.querySelector('[data-testid="privacy-line"]')?.textContent.trim() ?? "" }));
     step(
@@ -901,7 +900,7 @@ async function verify(id) {
     }
     await page.close().catch(() => undefined);
 
-    // ----------------------------------------------------------------------- 3b. every local tool, used like a visitor
+    // ----------------------------------------------------------------------- 3b. every tool, used like a visitor
     if (walksTheTools) {
       const walkLogStart = readServerLog().length;
       const walkSinkStart = sinkHits.length;
@@ -912,7 +911,7 @@ async function verify(id) {
       // writes itself, with the document handed to the browser's print.
       const covered = new Set(outcomes.filter((outcome) => outcome.status === "pass" && ((outcome.told?.outputs?.length ?? 0) > 0 || outcome.told?.printed === true)).map((outcome) => outcome.tool));
       const withoutRun = LOCAL_TOOL_SLUGS.filter((slug) => !covered.has(slug));
-      step(`Each of the ${LOCAL_TOOL_SLUGS.length} local tools runs from choosing files to reading the result (HTML to PDF: to the browser's own print)`, withoutRun.length === 0, `no complete run for: ${withoutRun.join(", ")}`, {
+      step(`Each of the ${LOCAL_TOOL_SLUGS.length} tools runs from choosing files to reading the result (HTML to PDF: to the browser's own print)`, withoutRun.length === 0, `no complete run for: ${withoutRun.join(", ")}`, {
         window: `${WALK_WINDOW.width} x ${WALK_WINDOW.height}`,
         runs: outcomes.length,
         results: outcomes.reduce((sum, outcome) => sum + (outcome.told?.outputs?.length ?? 0), 0),
@@ -972,8 +971,7 @@ async function verify(id) {
         helperProblems.join(" | ") || "no run needed a helper",
         { helpersByScenario: Object.fromEntries(helped.map((outcome) => [outcome.id, outcome.helpersFetched])), tesseract: helped.map((outcome) => outcome.tesseractBuild).find(Boolean) ?? null },
       );
-      // What needed a server until step 3c is offered by this build, and done on the device: the
-      // eraser of the editor takes content out of a page. (Recognising the text of scans is a run of its own above.)
+      // The eraser of the editor takes content out of a page, on the device like everything else. (Recognising the text of scans is a run of its own above.)
       const editor = outcomes.find((outcome) => outcome.id === "edit-pdf");
       const eraser = outcomes.find((outcome) => outcome.id === "edit-pdf-eraser");
       step(
@@ -1013,7 +1011,7 @@ async function verify(id) {
       step("After the walk the browser keeps nothing: no stored note, cookie, database, cache or service worker, and no trace of a file", empty && keptMarkers.length === 0, keptText.slice(0, 300), kept);
       result.toolsNetwork = { serverRequests: readServerLog().length - walkLogStart, otherOrigin: elsewhere.length, markersFound: found.length };
     } else {
-      step("The walk through the local tools", null, "left out on this run (--no-tools)");
+      step("The walk through the tools", null, "left out on this run (--no-tools)");
     }
 
     // ----------------------------------------------------------------------- 3c. HTML to PDF: the frame keeps its document to itself

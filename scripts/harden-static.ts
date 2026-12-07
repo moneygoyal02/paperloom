@@ -1,6 +1,6 @@
 /**
- * Second half of `npm run build:static`: makes the exported site safe to put on any static host,
- * and refuses a build that breaks one of the rules of docs/09-phase-2-plan.md.
+ * Second half of `npm run build` (scripts/build.mjs): makes the exported site safe to put on any
+ * static host, and refuses a build that breaks one of the rules of docs/09-phase-2-plan.md.
  *
  * What it does to the files in out/:
  *
@@ -13,9 +13,11 @@
  *    in a <meta> element cannot do everything (it cannot forbid framing), and a worker takes its
  *    policy from the response that delivered its script, not from the page.
  *
- * What it checks: no tool that needs a server is in the build; no page asks for an engine file in
- * advance; the engine files are within their size limits and are the ones of the manifest; and no
- * address of another origin is in the built files, except the known texts listed below.
+ * What it checks: every tool has its page, and nothing else has one; no page asks for an engine
+ * file in advance; the engine files are within their size limits and are the ones of the manifest;
+ * no address of another origin is in the built files, except the known texts listed below; and
+ * no built script holds the address of a route of a server - the site has none, and nothing in
+ * it may ask for one.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -24,18 +26,15 @@ import { brotliCompressSync, constants as zlib } from "node:zlib";
 
 import { ENGINE_MANIFEST } from "../src/engine/generated/manifest";
 import { lockdown } from "../src/engine/lockdown";
-import { ALL_TOOLS, PRINTED_TOOLS, registryProblems, REMOVED_TOOLS, staticBuildProblems, TOOLS } from "../src/lib/tools/registry";
+import { PRINTED_TOOLS, registryProblems, REMOVED_TOOLS, TOOLS } from "../src/lib/tools/registry";
 
 const projectRoot = join(__dirname, "..");
 const out = join(projectRoot, "out");
 const problems: string[] = [];
 const notes: string[] = [];
 
-if (process.env.NEXT_PUBLIC_BUILD_TARGET !== "static") {
-  throw new Error("harden-static must run with NEXT_PUBLIC_BUILD_TARGET=static (use `npm run build:static`).");
-}
 if (!existsSync(join(out, "index.html"))) {
-  throw new Error("There is no exported site in out/. Run `npm run build:static`.");
+  throw new Error("There is no exported site in out/. Run `npm run build`.");
 }
 
 function walk(folder: string): string[] {
@@ -229,15 +228,12 @@ for (const [name, value] of HEADERS) {
 
 // --------------------------------------------------------------------------- the checks
 
-// 1. Which tools are in the build.
-problems.push(...registryProblems(), ...staticBuildProblems(TOOLS));
-for (const tool of ALL_TOOLS) {
-  const built = existsSync(join(out, `${tool.slug}.html`)) || existsSync(join(out, tool.slug, "index.html"));
-  if (built && tool.execution !== "local") {
-    problems.push(`The page of ${tool.slug} is in the build, but the tool still needs the server.`);
-  }
-  if (!built && tool.execution === "local") {
-    problems.push(`The page of the local tool ${tool.slug} is missing from the build.`);
+// 1. Which tools are in the build: every tool of the registry, each of them the work of the
+// engine or of the browser's own printing (there is nothing else that could do a tool's work).
+problems.push(...registryProblems());
+for (const tool of TOOLS) {
+  if (!existsSync(join(out, `${tool.slug}.html`)) && !existsSync(join(out, tool.slug, "index.html"))) {
+    problems.push(`The page of ${tool.slug} is missing from the build.`);
   }
 }
 // The tools that left the application must not have a page any more.
@@ -247,9 +243,9 @@ for (const slug of REMOVED_TOOLS) {
   }
 }
 if (existsSync(join(out, "api"))) {
-  problems.push("The build contains an /api folder; a static build has no server routes.");
+  problems.push("The build contains an /api folder; the site has no routes of a server.");
 }
-notes.push(`${TOOLS.length} of ${ALL_TOOLS.length} tools are local and in this build`);
+notes.push(`${TOOLS.length} tools, each with its page: ${TOOLS.length - PRINTED_TOOLS.size} are the work of the engine in the visitor's browser, ${PRINTED_TOOLS.size} is printed by the browser itself`);
 
 // 2. The engine files are the ones of the manifest, within their limits.
 for (const [name, entry] of Object.entries(ENGINE_MANIFEST.modules)) {
@@ -345,16 +341,14 @@ if (strangers.length > 0) {
   problems.push(`out/engine holds files that are not in the manifest: ${strangers.join(", ")}`);
 }
 
-// 2b. No page speaks of a server, or of something this build is said not to have.
+// 2b. No page says what was true of the version that had a server: that files are sent, kept
+// for a time or deleted. (The pages do say that nothing is uploaded; these are the sentences of
+// the other kind.)
 for (const page of pages) {
   const text = readFileSync(page, "utf8");
-  for (const [phrase, why] of [
-    ["still sends your files to the server", "the note of a tool that uses the server"],
-    ["still uses the server", "the note of a choice or a part of a tool that uses the server"],
-    ["is not part of this version", "the note of something a build without a server was said not to have"],
-  ] as const) {
-    if (text.includes(phrase)) {
-      problems.push(`${web(page)} contains “${phrase}” (${why}); a static build has no server, and every tool in it works with everything it offers.`);
+  for (const phrase of ["sends your files to the server", "still uses the server", "is not part of this version", "deleted automatically after", "Delete files now", "files are still uploading", "Uploaded files"]) {
+    if (text.toLowerCase().includes(phrase.toLowerCase())) {
+      problems.push(`${web(page)} contains “${phrase}”: a sentence of the version that had a server. The site has none, and every tool works on the visitor's device.`);
     }
   }
 }
@@ -422,11 +416,15 @@ for (const host of unknown) {
 }
 notes.push(`addresses of other origins in the built files: ${foreign.size} hosts, all known texts that nothing fetches (${[...foreign.keys()].sort().join(", ")})`);
 
-// 4. What is still in the bundle from the server path (it cannot be reached in a static build; it goes in phase 5).
-const serverPath = files.filter((file) => /\.js$/.test(file) && /\/api\/(uploads|jobs|inspect|session)/.test(readFileSync(file, "utf8"))).map(web);
-if (serverPath.length > 0) {
-  notes.push(`scripts that still contain the code of the server path (no page of this build runs it, and the policy forbids its requests): ${serverPath.length}`);
+// 4. Nothing of a server path. The first version of the site sent files to routes under /api and
+// asked them for results; that code is gone (docs/21-phase-5-verification.md). A script that
+// names one of those routes again fails the build, whatever it would do with it.
+const SERVER_ROUTE = /\/api\/(uploads|jobs|inspect|session|health)\b/;
+const serverPath = files.filter((file) => /\.(js|mjs|html)$/.test(file) && SERVER_ROUTE.test(readFileSync(file, "utf8"))).map(web);
+for (const path of serverPath) {
+  problems.push(`${path} names a route of the server of the first version (${SERVER_ROUTE.exec(readFileSync(join(out, path), "utf8"))?.[0]}). The site has no server: nothing may ask for one.`);
 }
+notes.push("no built script or page names a route of the server of the first version (/api/uploads, /api/jobs, /api/inspect, /api/session, /api/health)");
 
 // 5. The reader of e-books is a script of its own: the script of the engine's worker, which a
 // task of every tool fetches, does not hold it (src/engine/jobs.ts). Each is known here by a
@@ -434,7 +432,7 @@ if (serverPath.length > 0) {
 const scriptsThatSay = (sentence: string): string[] => files.filter((file) => /\.js$/.test(file) && readFileSync(file, "utf8").includes(sentence)).map(web);
 const bookScripts = scriptsThatSay("only the program of the shop it came from can read them");
 const workerScripts = scriptsThatSay("cannot be linearized as it is");
-if (TOOLS.some((tool) => tool.slug === "epub-to-pdf")) {
+{
   if (bookScripts.length !== 1 || workerScripts.length !== 1) {
     problems.push(`The reader of e-books was expected in one script and the engine's worker in one: found ${bookScripts.length} and ${workerScripts.length}.`);
   } else if (bookScripts[0] === workerScripts[0]) {

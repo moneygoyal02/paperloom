@@ -11,11 +11,10 @@ import { cn } from "@/lib/cn";
 
 import { renderPage } from "../pdf/pdfjs";
 import { useFitWidth } from "../pdf/use-fit-width";
-import { api, RequestError } from "../providers";
 import { Alert, IconButton, Spinner } from "../ui";
 import { engineClient } from "./local-engine";
+import type { ChosenFile } from "./use-chosen-files";
 import type { PdfState } from "./use-pdf-documents";
-import type { UploadItem } from "./use-uploads";
 import type { WorkspacePayload } from "./workspace-types";
 
 interface FormField {
@@ -37,7 +36,7 @@ interface FormField {
 
 type Values = Record<string, string | boolean>;
 
-export function FormsView({ item, pdf, local, busy, onPayload }: { item: UploadItem; pdf: PdfState | undefined; local: boolean; busy: boolean; onPayload: (payload: WorkspacePayload) => void }) {
+export function FormsView({ item, pdf, busy, onPayload }: { item: ChosenFile; pdf: PdfState | undefined; busy: boolean; onPayload: (payload: WorkspacePayload) => void }) {
   const document = pdf?.status === "ready" ? pdf.document : null;
   const [fields, setFields] = useState<FormField[] | null>(null);
   const [xfa, setXfa] = useState(false);
@@ -49,20 +48,17 @@ export function FormsView({ item, pdf, local, busy, onPayload }: { item: UploadI
   const [frame, fitWidth, measured] = useFitWidth({ minimum: 260, maximum: 900, initial: 720 });
   const canvas = useRef<HTMLCanvasElement>(null);
 
-  // Ask the engine which fields the document has. The same question either way: a tool that
-  // works on this device asks the local engine, and the file stays where it is.
+  // Ask the engine which fields the document has: the file stays where it is.
   const file = item.file;
   useEffect(() => {
-    if (pdf?.status !== "ready" || (!local && !item.uploadId)) {
+    if (pdf?.status !== "ready") {
       return;
     }
     let cancelled = false;
     setFields(null);
     setProblem(null);
-    const asked = local
-      ? engineClient().then((client) => client.ask("form-fields", { blob: file, name: file.name, password: item.password ?? undefined }).done as unknown as Promise<{ fields: FormField[]; xfa: boolean }>)
-      : api<{ fields: FormField[]; xfa: boolean }>("/api/inspect", { body: { uploadId: item.uploadId, password: item.password ?? undefined, action: "form-fields" } });
-    asked
+    engineClient()
+      .then((client) => client.ask("form-fields", { blob: file, name: file.name, password: item.password ?? undefined }).done as unknown as Promise<{ fields: FormField[]; xfa: boolean }>)
       .then((data) => {
         if (cancelled) {
           return;
@@ -90,13 +86,13 @@ export function FormsView({ item, pdf, local, busy, onPayload }: { item: UploadI
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          setProblem(error instanceof RequestError || error instanceof EngineError ? error.message : "The form could not be read.");
+          setProblem(error instanceof EngineError ? error.message : "The form could not be read.");
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [local, file, item.uploadId, item.password, pdf?.status]);
+  }, [file, item.password, pdf?.status]);
 
   useEffect(() => {
     if (!document || !canvas.current || !fields?.length || !measured) {

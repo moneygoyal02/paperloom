@@ -2,15 +2,15 @@
 
 /** The screen after a task: download, what happened, and what to do next. */
 import clsx from "clsx";
-import { ArrowRight, CircleCheck, Clock, Download, FileText, MonitorSmartphone, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowRight, CircleCheck, Download, FileText, MonitorSmartphone, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
-import { formatBytes, formatRetention, plural } from "@/lib/format";
+import { formatBytes, plural } from "@/lib/format";
 import { getTool } from "@/lib/tools/registry";
 import type { ToolDefinition } from "@/lib/tools/types";
 
-import { api, usePendingFiles } from "../providers";
+import { usePendingFiles } from "../providers";
 import { ToolIcon } from "../tool-icon";
 import { Alert, Badge, Button, ButtonLink } from "../ui";
 import type { JobOutput, JobView } from "./use-job";
@@ -115,10 +115,6 @@ function Summary({ tool, stats, outputs }: { tool: ToolDefinition; stats: Record
   }
   if (stats.digitalSignature && typeof stats.digitalSignature === "object") {
     cards.push(<Stat key="signature" label="Digital signature" value={stats.digitalSignature && (stats.digitalSignature as { locked?: boolean }).locked ? "Applied and certified" : "Applied"} />);
-  }
-  if (typeof stats.engine === "string" && tool.category === "to-pdf") {
-    const engines: Record<string, string> = { libreoffice: "LibreOffice", chromium: "Chromium", mupdf: "Built-in", builtin: "Built-in" };
-    cards.push(<Stat key="engine" label="Converted with" value={String(stats.engine).split(", ").map((name) => engines[name] ?? name).join(", ")} />);
   }
 
   const removed = stats.removed && typeof stats.removed === "object" ? Object.entries(stats.removed as Record<string, string>) : [];
@@ -239,16 +235,14 @@ function outputDetail(output: JobOutput): string {
 interface ResultPanelProps {
   tool: ToolDefinition;
   job: JobView;
-  retentionMinutes: number;
   onRestart: () => void;
 }
 
-export function ResultPanel({ tool, job, retentionMinutes, onRestart }: ResultPanelProps) {
+export function ResultPanel({ tool, job, onRestart }: ResultPanelProps) {
   const router = useRouter();
   const pending = usePendingFiles();
-  const [deleted, setDeleted] = useState(false);
+  /** The tool the result is being handed to, while the page changes. */
   const [working, setWorking] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
   const result = job.result;
   if (!result) {
     return null;
@@ -258,41 +252,14 @@ export function ResultPanel({ tool, job, retentionMinutes, onRestart }: ResultPa
   const firstPdf = outputs.find((output) => output.mime === "application/pdf");
   const nextTools = (tool.next ?? []).map((slug) => getTool(slug)).filter((candidate): candidate is ToolDefinition => Boolean(candidate));
 
-  const deleteNow = async () => {
-    setWorking("delete");
-    setProblem(null);
-    try {
-      await api(`/api/jobs/${job.id}`, { method: "DELETE" });
-      setDeleted(true);
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : "The files could not be deleted.");
-    } finally {
-      setWorking(null);
-    }
-  };
-
-  const continueWith = async (next: ToolDefinition) => {
+  /** Hand the result to another tool: it is at hand in this tab, and the next page takes it from there. */
+  const continueWith = (next: ToolDefinition) => {
     if (!firstPdf) {
       return;
     }
     setWorking(next.slug);
-    setProblem(null);
-    try {
-      // A result that was made on this device is at hand; one on the server is fetched.
-      let blob = firstPdf.blob;
-      if (!blob) {
-        const response = await fetch(firstPdf.url);
-        if (!response.ok) {
-          throw new Error("The file is no longer available.");
-        }
-        blob = await response.blob();
-      }
-      pending.put([new File([blob], firstPdf.name, { type: "application/pdf" })]);
-      router.push(`/${next.slug}`);
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : "The file could not be passed on.");
-      setWorking(null);
-    }
+    pending.put([new File([firstPdf.blob], firstPdf.name, { type: "application/pdf" })]);
+    router.push(`/${next.slug}`);
   };
 
   return (
@@ -303,25 +270,13 @@ export function ResultPanel({ tool, job, retentionMinutes, onRestart }: ResultPa
             <CircleCheck className="size-8" aria-hidden />
           </span>
           <h2 className="mt-4 text-2xl font-bold tracking-tight text-slate-950">{tool.doneTitle}</h2>
-          {deleted ? (
-            <p className="mt-2 text-slate-600">The uploaded files and the results have been deleted from the server.</p>
-          ) : (
-            <>
-              <ButtonLink href={result.downloadUrl ?? outputs[0].url} variant="primary" size="lg" className="mt-6 h-16 px-10 text-lg" download={result.downloadName ?? true} data-testid="download-all">
-                <Download className="size-5" aria-hidden />
-                {single ? `Download ${outputs[0].name.split(".").pop()?.toUpperCase() ?? "file"}` : `Download all (${outputs.length} files, ZIP)`}
-              </ButtonLink>
-              {job.local ? (
-                <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500" data-testid="result-place">
-                  <MonitorSmartphone className="size-3.5" aria-hidden /> Made on this device. The {single ? "file exists" : "files exist"} in this tab only: download {single ? "it" : "them"} before you close or reload the page.
-                </p>
-              ) : (
-                <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500" data-testid="result-place">
-                  <Clock className="size-3.5" aria-hidden /> Available for {formatRetention(retentionMinutes)}, then deleted automatically.
-                </p>
-              )}
-            </>
-          )}
+          <ButtonLink href={result.downloadUrl ?? outputs[0].url} variant="primary" size="lg" className="mt-6 h-16 px-10 text-lg" download={result.downloadName ?? true} data-testid="download-all">
+            <Download className="size-5" aria-hidden />
+            {single ? `Download ${outputs[0].name.split(".").pop()?.toUpperCase() ?? "file"}` : `Download all (${outputs.length} files, ZIP)`}
+          </ButtonLink>
+          <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500" data-testid="result-place">
+            <MonitorSmartphone className="size-3.5" aria-hidden /> Made on this device. The {single ? "file exists" : "files exist"} in this tab only: download {single ? "it" : "them"} before you close or reload the page.
+          </p>
         </div>
 
         {result.notes.length ? (
@@ -338,46 +293,33 @@ export function ResultPanel({ tool, job, retentionMinutes, onRestart }: ResultPa
           {tool.slug === "compare-pdf" ? <ChangeReport stats={result.stats} /> : <Summary tool={tool} stats={result.stats} outputs={outputs} />}
         </div>
 
-        {!deleted ? (
-          <div className="mt-6">
-            <p className="text-sm font-semibold text-slate-900">{single ? "File" : `Files (${outputs.length})`}</p>
-            <ul className="mt-2 max-h-72 divide-y divide-slate-200 overflow-auto rounded-xl ring-1 ring-slate-200">
-              {outputs.map((output) => (
-                <li key={output.index} className="flex items-center gap-3 bg-white px-3 py-2.5">
-                  <FileText className="size-5 shrink-0 text-slate-400" aria-hidden />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-slate-900">{output.name}</span>
-                    <span className="block text-xs text-slate-500">{outputDetail(output)}</span>
-                  </span>
-                  <a href={output.url} download={output.name} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50" data-testid="output-link">
-                    <Download className="size-4" aria-hidden /> Download
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+        <div className="mt-6">
+          <p className="text-sm font-semibold text-slate-900">{single ? "File" : `Files (${outputs.length})`}</p>
+          <ul className="mt-2 max-h-72 divide-y divide-slate-200 overflow-auto rounded-xl ring-1 ring-slate-200">
+            {outputs.map((output) => (
+              <li key={output.index} className="flex items-center gap-3 bg-white px-3 py-2.5">
+                <FileText className="size-5 shrink-0 text-slate-400" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-slate-900">{output.name}</span>
+                  <span className="block text-xs text-slate-500">{outputDetail(output)}</span>
+                </span>
+                <a href={output.url} download={output.name} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50" data-testid="output-link">
+                  <Download className="size-4" aria-hidden /> Download
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-        {problem ? (
-          <Alert tone="error" className="mt-4">
-            {problem}
-          </Alert>
-        ) : null}
-
+        {/* The result was never anywhere but in this tab: there is nothing to delete but this tab's copy, which goes with "Process another file". */}
         <div className="mt-6 flex flex-wrap justify-center gap-3 border-t border-slate-200 pt-6">
           <Button variant="secondary" onClick={onRestart} data-testid="restart">
             <RotateCcw className="size-4" aria-hidden /> Process another file
           </Button>
-          {/* A result that was made on this device was never anywhere else: there is nothing to delete but this tab's copy, which goes with "Process another file". */}
-          {!deleted && !job.local ? (
-            <Button variant="ghost" loading={working === "delete"} onClick={deleteNow} className="text-red-700 hover:bg-red-50">
-              <Trash2 className="size-4" aria-hidden /> Delete files now
-            </Button>
-          ) : null}
         </div>
       </div>
 
-      {!deleted && firstPdf && nextTools.length ? (
+      {firstPdf && nextTools.length ? (
         <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-card">
           <p className="text-sm font-semibold text-slate-900">Continue with this file</p>
           <div className="mt-3 grid gap-2 sm:grid-cols-3">

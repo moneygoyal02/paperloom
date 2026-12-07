@@ -11,7 +11,8 @@
 //   node scripts/build-office.mjs --inspect    build a second module for looking into a conversion: it can
 //                                              hand out the typesetter's source, and is never published
 //   node scripts/build-office.mjs --fonts <folder>   where the 20 font files are, when they have to be
-//                                              packed anew (default: tools/libreoffice/Fonts)
+//                                              packed anew: the Fonts folder of LibreOffice 26.8, which
+//                                              is no part of the project (the packed file is committed)
 //
 // The module is a workspace of its own, local-engine/office. Two crates of other authors are
 // built with corrections of ours (local-engine/office/patches/patches.json says which and why).
@@ -361,7 +362,7 @@ async function fonts(publicFolder, previous) {
     }
   }
   const at = process.argv.indexOf("--fonts");
-  const folder = at > 0 ? process.argv[at + 1] : join(projectRoot, "tools", "libreoffice", "Fonts");
+  const folder = at > 0 ? process.argv[at + 1] : "";
   if (!folder || !existsSync(folder)) {
     throw new Error("The font files have to be packed, and their folder was not found: name it with --fonts <folder> (the Fonts folder of LibreOffice 26.8 has them).");
   }

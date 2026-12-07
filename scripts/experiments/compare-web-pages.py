@@ -1,6 +1,6 @@
 """A second reader looks at the web pages PDF to HTML writes.
 
-    engine/.venv/Scripts/python scripts/experiments/compare-web-pages.py [--json file] folders or files...
+    tests/.venv/Scripts/python scripts/experiments/compare-web-pages.py [--json file] folders or files...
 
 For every PDF that needs no password, in both ways the tool offers ("layout" and "flow"):
 

@@ -1,6 +1,6 @@
 """Large documents for measuring what the Office module takes (docs/18-phase-4a-verification.md, "Memory").
 
-    engine/.venv/Scripts/python scripts/experiments/make-office-loads.py <folder>
+    tests/.venv/Scripts/python scripts/experiments/make-office-loads.py <folder>
 
 Not part of the document set: these are written for their size - long text, many rows, many
 slides, large photographs - and say nothing about how a page looks. They are written by

@@ -4,7 +4,7 @@
 //
 // The reference - the sample files, and what the NATIVE build of the engine made of every case -
 // is committed in tests/engine/reference/, so the tests without a browser need neither a Rust
-// toolchain nor the server's engine. The check page (/engine-check) fetches the same files from
+// toolchain nor Python. The check page (/engine-check) fetches the same files from
 // /check-samples/. This script fills that folder: public/check-samples/ is a copy, it is not
 // committed, and it is part of a build only when it exists (a build for visitors does not need it).
 //

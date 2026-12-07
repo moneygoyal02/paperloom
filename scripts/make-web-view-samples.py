@@ -1,6 +1,6 @@
 """Writes the samples of Linearize PDF for the engine check.
 
-    engine/.venv/Scripts/python scripts/make-web-view-samples.py <report.pdf> <target folder> [--only <name> ...]
+    tests/.venv/Scripts/python scripts/make-web-view-samples.py <report.pdf> <target folder> [--only <name> ...]
 
 Linearize PDF hands a file to qpdf as it came, and says of every file whether it was arranged
 for fast web view already. Three files show the three answers there are besides "no":

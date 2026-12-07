@@ -570,8 +570,8 @@ const SMALLEST_STREAM_TO_COMPRESS: usize = 512;
 ///
 /// Most files compress their streams; some do not - scans written by simple tools, for example -
 /// and for them this is the difference between a result of 12 MB and one of 74 kB. The content is
-/// not changed: a reader decompresses it again. Today's server engine does the same when it writes
-/// a file. Called right after a file has been read, so that the engine holds the small form from
+/// not changed: a reader decompresses it again. (MuPDF and qpdf do the same when they write a
+/// file.) Called right after a file has been read, so that the engine holds the small form from
 /// then on. Returns how many streams were compressed.
 pub fn compress_plain_streams(document: &mut Document) -> usize {
     use std::io::Write;

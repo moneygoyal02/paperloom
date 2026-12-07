@@ -94,7 +94,8 @@ export interface CheckReport {
   started: string;
   finished: string | null;
   address: string;
-  buildTarget: "static" | "server";
+  /** "static": the built site, as a host serves it. "development": the development server, where the page is not locked down. */
+  buildTarget: "static" | "development";
   /** What the browser says about itself and the device. */
   browser: Record<string, unknown>;
   /** The engine files of this build. */

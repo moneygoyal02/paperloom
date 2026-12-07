@@ -17,7 +17,7 @@
 //
 // The jobs that draw pages need large files with real pictures (`large:album-64.pdf`). They are
 // written by scripts/make-large-render-samples.py, which needs the Python environment of the
-// server engine, into tests/.tmp/large-render the first time they are asked for.
+// checks (npm run setup:checks), into tests/.tmp/large-render the first time they are asked for.
 //
 // A job may say what the page would know about it besides the sizes of its files, because the
 // estimate counts it: `pages`, the pages of its longest file, and the pixels of a picture it
@@ -26,6 +26,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { requireChecksPython } from "./checks-python.mjs";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const largeFiles = join(projectRoot, "tests", ".tmp", "large-render");
@@ -338,8 +340,7 @@ const ofStep = wanted === "3b" ? JOBS.filter((job) => (STEP_3B.has(job.tool) && 
 const chosen = only > 0 && process.argv[only + 1] ? ofStep.filter((job) => new RegExp(process.argv[only + 1]).test(job.label)) : ofStep;
 const namedBy = (job) => [...job.files.map(([name]) => name), ...(job.assets ?? []).map(([, name]) => name)];
 if (chosen.some((job) => namedBy(job).some((name) => name.startsWith("large:") && !existsSync(join(largeFiles, name.slice("large:".length)))))) {
-  const windows = process.platform === "win32";
-  const python = join(projectRoot, "engine", ".venv", windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
+  const python = requireChecksPython();
   console.log("writing the large files for the jobs that draw pages (about a minute)");
   execFileSync(python, ["-W", "ignore", join(projectRoot, "scripts", "make-large-render-samples.py"), largeFiles], { stdio: "inherit" });
 }

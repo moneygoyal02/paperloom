@@ -5,19 +5,21 @@ import type { NextConfig } from "next";
 const isDevelopment = process.env.NODE_ENV !== "production";
 
 /**
- * Two build targets (docs/09-phase-2-plan.md, section 4.2):
+ * The site is plain files. `npm run build` exports it to out/ (scripts/build.mjs), and any static
+ * host can serve that folder: there is no server of ours, no route that takes a request, and
+ * nothing that could take a file. Every tool works in the visitor's browser.
  *
- * - the development and server build (`npm run dev`, `npm run build`): every tool, with the
- *   server routes for the tools that still need them;
- * - the static build (`npm run build:static`): plain files for any static host, no server at all.
- *   It holds the local tools only. Its security headers and its Content-Security-Policy are not
- *   set here - a static export has no server to send them - but written by scripts/harden-static.ts.
+ * The response headers and the Content-Security-Policy of the built site are not set here - an
+ * export has no server to send them. scripts/harden-static.ts writes them: a policy into every
+ * page, and the header files that static hosts read (out/_headers, out/vercel.json).
  *
- * Both builds work in `.next`: Next.js keeps the working files of an export there too and only
- * writes the finished site to `out/`. Whichever was built last owns `.next`, so `npm start` needs
- * `npm run build` to have been the last one (server.mjs checks this and says so).
+ * `npm run dev` is the development server of Next.js, for working on the site. It serves the same
+ * pages, built as they are asked for, and sends a policy of its own (below): close to the one of
+ * the built site, and wider where hot reload needs it. What a visitor gets is the build, and the
+ * build is what the browser tests look at.
+ *
+ * Next.js keeps the working files of a build in .next and only writes the finished site to out/.
  */
-const isStatic = process.env.NEXT_PUBLIC_BUILD_TARGET === "static";
 
 /**
  * `next build` starts from the sources every time, not from what an earlier build left in
@@ -66,12 +68,16 @@ function developmentOrigins(): string[] {
   return [...hosts];
 }
 
-// PDF.js needs wasm for JPEG 2000 / JBIG2 images; React refresh needs eval in development only.
-const scriptSources = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", ...(isDevelopment ? ["'unsafe-eval'"] : [])];
-
-const contentSecurityPolicy = [
+/**
+ * The policy of the development server. Hot reload evaluates scripts and writes scripts and
+ * styles into the page, so those are allowed here; the built site allows neither
+ * (scripts/harden-static.ts). The rest says what the built site says: nothing is fetched from,
+ * and nothing is sent to, any address but the site's own.
+ */
+const developmentPolicy = [
   "default-src 'self'",
-  `script-src ${scriptSources.join(" ")}`,
+  // PDF.js and the engine are WebAssembly.
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
@@ -79,61 +85,32 @@ const contentSecurityPolicy = [
   "connect-src 'self' blob:",
   "worker-src 'self' blob:",
   "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
   "frame-ancestors 'none'",
 ].join("; ");
 
-const securityHeaders = [
-  { key: "Content-Security-Policy", value: contentSecurityPolicy },
+const developmentHeaders = [
+  { key: "Content-Security-Policy", value: developmentPolicy },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(self)" },
-  // Browsers apply this header on HTTPS and localhost only. On a plain HTTP network address, as
-  // used when a phone opens the development server, they ignore it and log an error for every page.
-  ...(isDevelopment ? [] : [{ key: "Cross-Origin-Opener-Policy", value: "same-origin" }]),
-  // Browsers ignore HSTS on plain HTTP, so it is safe to send always; it takes effect behind HTTPS.
-  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  { key: "Referrer-Policy", value: "no-referrer" },
 ];
 
-const downloadHeaders = [
-  { key: "Content-Security-Policy", value: "sandbox; default-src 'none'" },
-  { key: "Cache-Control", value: "private, no-store" },
-];
-
-const serverConfig: NextConfig = {
+const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   experimental: fromSources,
-  // Files that only exist where there is a server (the routes under src/app/api and
-  // src/instrumentation) end in ".server.ts". The static build does not look at them.
-  pageExtensions: ["server.ts", "tsx", "ts"],
-  ...(isDevelopment ? { allowedDevOrigins: developmentOrigins() } : {}),
-  // Native or dynamically loading server packages must not be bundled.
-  serverExternalPackages: ["better-sqlite3", "puppeteer-core", "yazl"],
-  async headers() {
-    return [
-      { source: "/:path*", headers: securityHeaders },
-      { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
-      // Results are user content. Later rules win, so downloads get a policy under which
-      // a browser would run nothing even if it displayed the file instead of saving it.
-      { source: "/api/jobs/:id/download", headers: downloadHeaders },
-      { source: "/api/jobs/:id/files/:index", headers: downloadHeaders },
-      { source: "/pdfjs/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
-    ];
-  },
-};
-
-const staticConfig: NextConfig = {
-  output: "export",
-  // Where the exported site is written. The working files of this build are in .next all the same.
-  distDir: "out",
-  poweredByHeader: false,
-  reactStrictMode: true,
-  experimental: fromSources,
-  pageExtensions: ["tsx", "ts"],
   images: { unoptimized: true },
+  ...(isDevelopment
+    ? {
+        allowedDevOrigins: developmentOrigins(),
+        async headers() {
+          return [{ source: "/:path*", headers: developmentHeaders }];
+        },
+      }
+    : // The build is an export: plain files in out/. A page or a route that needs a server fails it.
+      { output: "export" as const }),
 };
 
-export default isStatic ? staticConfig : serverConfig;
+export default config;

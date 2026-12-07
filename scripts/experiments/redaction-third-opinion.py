@@ -1,6 +1,6 @@
 """A third opinion on redacted files: MuPDF and qpdf read what the local engine wrote.
 
-    engine/.venv/Scripts/python scripts/experiments/redaction-third-opinion.py [--json file] folders or files...
+    tests/.venv/Scripts/python scripts/experiments/redaction-third-opinion.py [--json file] folders or files...
 
 The engine proves every page it redacts by reading its own result again
 (local-engine/crates/render/src/redact.rs). This script is the proof of that proof, by programs

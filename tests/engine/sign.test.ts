@@ -4,7 +4,7 @@
  * That the WebAssembly module signs exactly as the native program does is the business of the
  * engine check (conformance.test.ts): the same bytes, case by case. That those bytes are valid
  * signatures is judged by programs that had no part in making them - pyHanko, OpenSSL, qpdf and
- * MuPDF, in the engine's own test suite (engine/tests/test_security.py) and in
+ * MuPDF, in the engine's own test suite (tests/native/test_security.py) and in
  * docs/19-phase-4b-verification.md. What is looked at here is what only the worker does: which
  * module a task fetches, how the certificate reaches it, and what is said of a mark that comes
  * without a certificate.

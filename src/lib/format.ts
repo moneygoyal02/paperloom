@@ -1,4 +1,4 @@
-/** Small formatting helpers shared by the browser and the server. */
+/** Small formatting helpers. */
 
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) {
@@ -19,18 +19,6 @@ export function formatBytes(bytes: number): string {
 
 export function plural(count: number, noun: string, pluralForm?: string): string {
   return `${count} ${count === 1 ? noun : (pluralForm ?? `${noun}s`)}`;
-}
-
-export function formatDuration(seconds: number): string {
-  if (seconds < 60) {
-    return `${Math.max(1, Math.round(seconds))} s`;
-  }
-  const minutes = Math.floor(seconds / 60);
-  return `${minutes} min ${Math.round(seconds % 60)} s`;
-}
-
-export function formatDateTime(timestamp: number): string {
-  return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(timestamp));
 }
 
 export function fileExtension(name: string): string {
@@ -103,15 +91,4 @@ export function pdfDate(moment: Date, minutesAhead = -moment.getTimezoneOffset()
   const zone = minutesAhead === 0 ? "Z" : `${minutesAhead > 0 ? "+" : "-"}${two(minutesAhead / 60)}'${two(minutesAhead % 60)}'`;
   const year = String(shown.getUTCFullYear()).padStart(4, "0");
   return `D:${year}${two(shown.getUTCMonth() + 1)}${two(shown.getUTCDate())}${two(shown.getUTCHours())}${two(shown.getUTCMinutes())}${two(shown.getUTCSeconds())}${zone}`;
-}
-
-/** "2 hours", "45 minutes", "3 days": how long files are kept. */
-export function formatRetention(minutes: number): string {
-  if (minutes % 1440 === 0) {
-    return plural(minutes / 1440, "day");
-  }
-  if (minutes % 60 === 0) {
-    return plural(minutes / 60, "hour");
-  }
-  return plural(minutes, "minute");
 }

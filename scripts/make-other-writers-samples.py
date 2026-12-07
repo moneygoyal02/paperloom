@@ -1,6 +1,6 @@
 """Writes the sample files of the engine check that OTHER programs have protected.
 
-    engine/.venv/Scripts/python scripts/make-other-writers-samples.py <report.pdf> <target folder> \
+    tests/.venv/Scripts/python scripts/make-other-writers-samples.py <report.pdf> <target folder> \
         [--ghostscript <gs program>] [--libreoffice <soffice program>] [--only <name> ...]
 
 The local engine has to open what visitors bring, and visitors bring files from many programs.

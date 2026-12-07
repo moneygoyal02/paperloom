@@ -1,8 +1,9 @@
 # Local processing plan - no accounts, Rust/WebAssembly engine in the browser
 
-Status: the plan was approved on 1 December 2026 with the decisions recorded in section 10.
-Phase 1 (accounts out) is done; phases 2 to 5 follow. Sections 1 to 4 are the analysis and the
-measurements the plan rests on; they describe the application as it was before phase 1.
+Status: the plan was approved on 1 December 2026 with the decisions recorded in section 10, and
+**its five phases are carried out** (7 December 2026), on desktop browsers. Sections 1 to 4 are the
+analysis and the measurements the plan rests on; they describe the application as it was before
+phase 1, with accounts and a server, neither of which exists any more.
 
 The plan was reviewed on 2 December 2026. The seven clarifications of that review are recorded in
 section 10 and worked out for phase 2 in `docs/09-phase-2-plan.md`. Step 2a of phase 2 - the
@@ -21,8 +22,10 @@ TXT to PDF, the recognition of scanned text and the eraser of Edit PDF
 Sign PDF, while PDF to Word, PDF to Excel and PDF to PDF/A left the application
 (`docs/19-phase-4b-verification.md`) - and 4c - EPUB to PDF (`docs/20-phase-4c-verification.md`).
 What each step left for the owner to decide is at the end of section 10. **All 43 tools process
-files in the browser**; no page uses the server any more. Phones, Safari and the real host are
-deferred by decision and still open. What remains of the plan is phase 5: the server leaves.
+files in the browser, and since phase 5 (7 December 2026) the repository holds no server**: no
+route, no database, no Python engine - the site is the folder of files that `npm run build` writes
+(`docs/21-phase-5-verification.md`). Phones, Safari and the real host are deferred by decision and
+still open, and the offline mode that section 9 names as optional is not built.
 
 How to read the figures: everything in section 4 was measured with a throw-away **prototype**, in
 headless Chrome 139 on one Windows computer and in Node. None of it is a result of the production
@@ -499,7 +502,7 @@ keep using the server path in development builds, so nothing is ever half-broken
 | 2 - Foundation and 16 structural tools | Step 2a: Rust workspace, build script, adaptive worker pool, local engine client behind the four seams, loading rules, network restrictions, three operations, and their verification in Chrome, Firefox and Safari on a computer and on real phones. Step 2b: the 16 tools, the phone safeguards with measured thresholds, tests that inspect every request. Detailed in `docs/09-phase-2-plan.md` | The acceptance criteria of that page. Among them: these tools transmit nothing; results match today's engine on the sample set; the core download stays at about 0.3 MB; the checks are recorded for every browser and device | **Done on desktop browsers on 2 December 2026.** Step 2a: built, and verified in Chrome, Edge, Brave and Firefox on the development computer (`docs/10-phase-2-verification.md`). Step 2b: the 16 tools run locally, the static build holds exactly these, and the acceptance criteria are met in the same browsers (`docs/11-phase-2b-verification.md`). **Open by decision**: every check on a phone, in Safari and on the real host; the memory limits for phones stay provisional until then |
 | 3 - 19 rendering and text tools | Render module, text extraction with reading order, OCR through Tesseract, image pipeline, overlay writer, form appearances, redaction with proof. In three steps, detailed in `docs/12-phase-3-plan.md` | Same checks, plus redaction and extraction tests, and what the renderer draws and reads compared with a second renderer | **Done on desktop browsers on 3 and 4 December 2026.** 3a: PDF to JPG, PDF to PNG, PDF to TXT and the automatic margins of Crop PDF run locally; the renderer was compared with MuPDF page by page (`docs/13-phase-3a-verification.md`). 3b: the eight tools of the editor, Fill PDF forms and Flatten PDF run locally, in a module of their own; what they write was compared with the server engine page by page (`docs/14-phase-3b-verification.md`). 3c: Redact PDF, Compare PDF, Compress PDF, Optimize PDF, PDF to HTML and TXT to PDF run locally, and so do the recognition of scanned text - by Tesseract, compiled to WebAssembly - and the eraser of Edit PDF; a redaction is proven by reading its result again, and what the new tools write was judged by programs that had no part in it (`docs/15-phase-3c-verification.md`). The static build holds 35 tools. **Not built, though planned for this phase**: East Asian text in fonts that are not part of a file, other languages than English for the recognition of text, results that are written piece by piece, several workers for one file (`docs/12-phase-3-plan.md`, section 8). **Open by decision**, as for phase 2: phones, Safari, the real host. **Before phase 4**, on 4 December 2026, two faults that step 3c had found and left open were closed - hidden layers that showed after Merge, Split, Extract pages and Organize, and form fields and remarks without a picture of their own that pages as pictures and as text left out - with the core at 298,771 bytes of its 300,000 (`docs/16-two-faults-closed.md`) |
 | 4 - 8 conversion and signing tools | Office module and fonts, HTML through the print dialog, PDF to PowerPoint as pictures, signing, Linearize through qpdf; the tools of section 6 that are not in version 1 leave the interface | Same checks, plus the visual regression set for the Office conversions; a conversion that does not pass is held back | **Done on desktop browsers (5 to 7 December 2026).** The plan, with the steps, the acceptance criteria and the thresholds for the Office conversions fixed before the first run: `docs/17-phase-4-plan.md`. Step 4a: Word to PDF, Excel to PDF and PowerPoint to PDF convert on the device, with the Office module (`local-engine/office`, 12.8 MB as it is fetched, and its fonts) fetched by a task of these three tools; they pass the set they were measured with - Word 18 of 18, Excel 14 of 15, PowerPoint 9 of 10 against Microsoft Office -, and say for each document what they do not draw as Office does (`docs/18-phase-4a-verification.md`). Step 4b: Linearize PDF (qpdf), PDF to PowerPoint (slides as pictures of the pages), HTML to PDF (a file or pasted code, printed by the browser itself) and Sign PDF (the visible signature, and a digital signature made on the device in a module of its own) run locally; PDF to Word, PDF to Excel and PDF to PDF/A have left the application; and what the new tools write was judged by programs that had no part in it (`docs/19-phase-4b-verification.md`). Step 4c: EPUB to PDF - the page writes a book as a document, and the Office module sets its pages; the text whole and in order, headings as bookmarks, links inside a book as text. **All 43 tools are local, and the static build holds every one of them** (`docs/20-phase-4c-verification.md`). **Open by decision**, as before: phones, Safari, the real host |
-| 5 - Server removal | Delete the server, database, internal upload and task routes and the Python engine; static export; Content-Security-Policy; rewritten privacy, security and help texts; new deployment guide; optional offline mode | The site runs from static files only; the tests that inspect every request pass for all 43 tools on the chosen host | |
+| 5 - Server removal | Delete the server, database, internal upload and task routes and the Python engine; static export; Content-Security-Policy; rewritten privacy, security and help texts; new deployment guide; optional offline mode | The site runs from static files only; the tests that inspect every request pass for all 43 tools on the chosen host | **Done on desktop browsers on 7 December 2026.** The server, its nine routes, the database, the queue, the Python engine, the container files and the HTTP tests are deleted; the one build there is exports plain files and refuses to hold a trace of a route; the policy is written into every page and into the header files of static hosts, as since phase 2; the privacy, security and help texts describe a site without a server, and the security page says exactly what the policy holds and what the code holds; the deployment guide is written anew (`docs/04-deployment.md`). The tests that inspect every request pass for all 43 tools in five desktop browsers, on the files served on the development computer with the headers the build writes for a host. Python stays as a tool of the checks, and the tests that were written against the Python engine are the tests of the engine as a native program (`docs/21-phase-5-verification.md`). **Not built**: the offline mode, which was optional. **Open by decision**: the chosen host - none was chosen or used -, phones, Safari |
 
 Testing replaces the current suites tool by tool: Rust unit tests for the engine, validation of
 every produced file with qpdf and MuPDF as development-only checkers, comparison with today's
@@ -508,8 +511,8 @@ engine while it still exists, and the browser test adapted to run every tool end
 What each phase changed is recorded in `docs/07-phase-log.md`. Until step 4c of phase 4 one thing remained
 from the old design for the tools that were not local yet: their files were uploaded to the server
 for processing, owned by an anonymous browser cookie and deleted after the retention period. Since
-that step no tool is left that does: every tool page says that files stay on the device, and the
-routes of the server are called by its tests only, until phase 5 removes them.
+that step no tool is left that does: every tool page says that files stay on the device. Phase 5
+removed the routes, which only their tests still called, and everything behind them.
 
 ## 10. Decisions (confirmed on 1 December 2026)
 
@@ -587,6 +590,24 @@ What the second run made of them (`docs/17-phase-4-plan.md`, section 12): the nu
 | --- | --- | --- |
 | E1 | EPUB to PDF, and links inside a book | The tool passes the bar of the plan with the bookmarks of the PDF as its contents: the text of nine books whole and in order, every heading a bookmark that leads to its page, the pictures in their places. **A link inside a book - a contents page, the number of a note, an index - is text in the PDF, not a link**; the server's result had them. The tool says so on its page and with every result. **Does EPUB to PDF ship in version 1 with that limit said, or wait until such links are made?** The recommendation is to ship it; holding it back is one line of the registry, and making the links is work on the converter of the Office module and a new run of step 4a's verification. |
 | E2 | What a conversion takes where photographs are stored as PNG | Found with step 4c, also for Word, Excel and PowerPoint to PDF of step 4a: the estimate was down to half of what such a document took. Corrected for all four tools and held by tests; nothing to decide, only to know: on a device with a small limit such a document was converted or refused without the question the page promises. |
+
+**Answered on 7 December 2026**, with the word to go on to phase 5:
+
+| | Subject | Decision |
+| --- | --- | --- |
+| E1 | EPUB to PDF, and links inside a book | **Ships in version 1**, with one clear sentence on the tool page that links inside a book - those of a table of contents, those to footnotes - are plain text in the PDF. The sentence is the first note of the page (`docs/21-phase-5-verification.md`, section 4) |
+| | Phase 5 | **Follows at once**: the backend server, the Python engine and the routes of the first version are removed, and the application is a static one |
+| | Devices | Phones, Safari and the real host **stay deferred** |
+
+**Open, after phase 5** (7 December 2026, `docs/21-phase-5-verification.md`, section 9):
+
+| | Subject | What is asked |
+| --- | --- | --- |
+| L1 | The licence of the repository | It is marked AGPL-3.0-or-later. That followed from the first version, whose server ran MuPDF and could call Ghostscript; the site as it is contains neither - MuPDF is used by the checks alone. Nothing was changed. **Whether the project keeps the AGPL for its own code is a choice again**, and the owner's. |
+| A1 | Two notices of 6 December 2026 about the package that reads JSON (`serde_json` 1.0.154) | Both are about a part of the package that is not compiled into any module of this project; they are written down as looked at in `local-engine/office/advisories.json`. The mended version came out on 7 December and was not taken on the day: it would make the Office module another file than the one that was measured and verified. **Taken with the next build of that module, unless the owner wants it now** - which is that build, the reference, and the five browsers again. |
+| H1 | The host | Phase 5 is done by its own measure once the tests that inspect every request pass on the chosen host. No host was chosen or used. What to look at on the first deployment is in `docs/04-deployment.md`, section 6. |
+| F1 | The site without a connection | The plan named an offline mode as optional. It is not built: it needs a service worker, which the policy and the verification - "the browser keeps nothing" - would have to learn about. |
+| | Devices | Phones and Safari, as before; the limits for phones are still the cautious ones nobody has confirmed on a phone. |
 
 ## 11. The prototype
 

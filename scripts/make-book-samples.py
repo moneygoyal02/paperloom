@@ -1,6 +1,6 @@
 """Writes the e-books of the engine check: the samples of EPUB to PDF.
 
-    engine/.venv/Scripts/python scripts/make-book-samples.py <target folder> [--only <name> ...]
+    tests/.venv/Scripts/python scripts/make-book-samples.py <target folder> [--only <name> ...]
 
 EPUB to PDF reads a book, writes it as a Word document and has the Office module set that on
 pages (src/engine/book.ts). None of these books is a real one: each was written for what it has

@@ -42,8 +42,8 @@ export function ButtonLink({
   prefetch?: boolean;
   "data-testid"?: string;
 }) {
-  const external = href.startsWith("/api/") || rest.download !== undefined;
-  if (external) {
+  // A file to save - an address of this tab - is a plain link; a page of the site goes through the router.
+  if (rest.download !== undefined) {
     return (
       <a href={href} className={buttonClass(variant, size, className)} download={rest.download} data-testid={rest["data-testid"]}>
         {children}

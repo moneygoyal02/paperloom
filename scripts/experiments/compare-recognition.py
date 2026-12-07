@@ -1,6 +1,6 @@
 """How well the text of scanned pages is recognised (docs/15-phase-3c-verification.md, section 5.4).
 
-    engine/.venv/Scripts/python scripts/experiments/compare-recognition.py [--json file] [engine]
+    tests/.venv/Scripts/python scripts/experiments/compare-recognition.py [--json file] [engine]
 
 Pages of text are turned into scans - drawn by MuPDF at a resolution, stored as grey JPEG
 pictures, one a page, without any text - and given to PDF to TXT with text recognition. What

@@ -499,7 +499,7 @@ fn draw_image(document: &mut Document, names: &mut Names, states: &mut States, p
     if !element.truthy("asset") {
         return Err(EngineError::invalid("An image element has no image data."));
     }
-    let stored = pictures.get_mut(&element.text("asset")).ok_or_else(|| EngineError::invalid("An image element refers to a file that was not uploaded."))?;
+    let stored = pictures.get_mut(&element.text("asset")).ok_or_else(|| EngineError::invalid("An image element refers to a file that is not part of the task."))?;
     // A picture goes into the document once, however many elements show it.
     let (image, orientation) = match (stored.placed, stored.asset.take()) {
         (Some(placed), _) => placed,

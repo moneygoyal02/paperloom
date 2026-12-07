@@ -1,179 +1,199 @@
-# Phase 2 - Architecture
+# Architecture
 
-The workspace was empty (no existing repository or framework), so the recommended stack is used.
+Paperloom is a static site. It is built once into plain files (`out/`), any static host serves
+them, and every one of its 43 tools does its work in the visitor's browser, on the visitor's own
+device. There is no server of ours: no route that takes a request, no database, no queue, no
+storage, no account - and so no place a document could be sent to.
 
-> Sections 1 to 8 describe the server-side design as it stands after phase 1 of
-> `docs/08-local-processing-plan.md`: accounts, plans, billing, API keys and history are gone,
-> and every visitor is anonymous. The server is transitional - phases 2 to 5 of that plan move
-> the processing into the browser and remove it. Since phase 2, sixteen tools run in the browser
-> and no longer use the server, since the first step of phase 3 nineteen, since its second step
-> twenty-nine, and since its third thirty-five; that path is described in section 9. Since the
-> first step of phase 4 three more - Word, Excel and PowerPoint to PDF - are converted in the
-> browser by a module of other authors (section 9.10): thirty-eight. Its second step moved
-> Linearize PDF, PDF to PowerPoint, HTML to PDF and Sign PDF and took PDF to Word, PDF to Excel
-> and PDF to PDF/A out of the application (section 9.11): forty-two of forty-three. Its third
-> step moved the last one, EPUB to PDF (section 9.12). No tool uses the design of sections 1
-> to 8 any more: the server path is kept only as the yardstick of the tests, until phase 5.
+> **How it came to this.** The first version (the tag `v1-server`, and the archive
+> `paperloom-v1-server.zip`) was a classic design: a Next.js server with routes for uploads and
+> tasks, a queue in SQLite, and a Python engine that processed every file on the server. The
+> local-processing plan (`docs/08-local-processing-plan.md`) replaced it in five phases: accounts
+> and billing left (phase 1); an engine written in Rust and compiled to WebAssembly took over
+> tool by tool (phases 2 to 4, sections 9.1 to 9.12 below); and with phase 5 the server, its
+> database, its routes and the Python engine were deleted (`docs/21-phase-5-verification.md`).
+> What sections 1 to 8 of this document said about the server until then is in the history of
+> the repository: `git show phase-4c-epub:docs/02-architecture.md`.
 
 ## 1. Overview
 
 ```
-Browser (React 19, PDF.js previews)
-   |  1. POST /api/uploads        raw streamed body, one request per file (progress events)
-   |  2. POST /api/jobs           { tool, uploads, options }
-   |  3. GET  /api/jobs/:id       poll status + progress
-   |  4. GET  /api/jobs/:id/files/:n | /download   streamed download (owner only)
+A static host (any)                         serves out/: pages, scripts, style sheet, engine files
+   |   GET only. Nothing else is ever asked of it, and it is given nothing.
    v
-Next.js 16 server (Node 22, App Router route handlers)
-   |- anonymous visitor cookie, limits, rate limits, validation     src/server/*
-   |- SQLite (better-sqlite3, WAL)                                  db/migrations/*.sql
-   |- temp storage outside the web root                             DATA_DIR/storage
-   |- job queue (DB-backed, priority, bounded concurrency)
+The visitor's browser
+   |
+   |- Pages (React 19, built ahead of time)         src/app/*, src/components/*
+   |     the registry of tools                      src/lib/tools/registry.ts
+   |     previews, drawn by PDF.js                  src/components/pdf/*
+   |     the files a visitor chose: File objects,   src/components/tool/use-chosen-files.ts
+   |     checked by their first bytes, never copied
+   |
+   |- Engine client and worker pool (page)          src/engine/client.ts, pool.ts, limits.ts
+   |     small messages; File and Blob objects are handed over, not copied
    v
-Processing engine (one isolated child process per job, time-limited)
-   |- Python: PyMuPDF/MuPDF, pikepdf/qpdf, pdf2docx, python-docx, openpyxl, python-pptx, Pillow, pyHanko
-   |- LibreOffice headless (Office to PDF), Ghostscript (PDF/A), Tesseract data (OCR) when present
-   |- Node: headless Chromium via puppeteer-core (HTML to PDF)
+   Engine worker (one task at a time)               src/engine/worker.ts, jobs.ts, assets.ts
+   |     fetches a module when a task first needs it, checks its checksum, runs the task,
+   |     hands each result back as a Blob
+   v
+   WebAssembly modules, built from Rust             local-engine/ -> public/engine/<name>-<checksum>.wasm
+   and, for a few tasks, programs of other authors  qpdf, Tesseract, the converter for Office documents
 ```
+
+The one exception to "the engine does the work" is HTML to PDF: the document is shown in a frame
+without rights and printed through the browser's own print dialog (section 9.11).
 
 ## 2. Technology choices
 
 | Concern | Choice | Why |
 | --- | --- | --- |
-| Web framework | Next.js 16 App Router, React 19, TypeScript 5.9, Tailwind CSS 4 | Recommended stack; server components for content, route handlers for the API |
-| Database | SQLite through `better-sqlite3`, plain SQL migrations | Zero-ops for a single node, transactional job claiming, explicit indexes. The data layer is isolated in `src/server/db` so it can be ported to PostgreSQL for multi-node setups |
-| Page manipulation, rendering, redaction, text / table extraction | PyMuPDF (MuPDF 1.28) | Fast native engine; true content removal for redaction; repair on open; rendering without Poppler |
-| Encryption, permissions, linearization, structural repair | pikepdf (qpdf) | qpdf is the reference implementation for these operations; MuPDF no longer linearizes |
-| PDF to Word | pdf2docx, with a python-docx text-flow fallback | Layout-aware conversion with a safe fallback when a document defeats it |
-| PDF to Excel / PowerPoint | PyMuPDF table finder + openpyxl; python-pptx | Real cell data; editable text boxes over a text-free page background |
-| Office to PDF | LibreOffice headless; built-in converters (mammoth / openpyxl / python-pptx) when it is absent | LibreOffice gives full fidelity; the fallback keeps the tools working everywhere and says so in the result |
-| HTML to PDF | Headless Chromium via `puppeteer-core`; MuPDF Story fallback | A real browser engine is the only faithful HTML renderer |
-| PDF/A | Ghostscript `pdfwrite` with `-dPDFA` | Re-distils the document with embedded fonts and an output intent. No fallback: without Ghostscript the tool reports that it is unavailable instead of faking conformance |
-| Digital signatures | pyHanko (PKCS#12) | Standards-compliant CMS signatures |
-| Client previews | PDF.js (`pdfjs-dist`), lazily loaded | Thumbnails, zoom, page navigation, password prompts |
-| Drag and drop sorting | dnd-kit | Pointer, touch and keyboard support |
+| Pages | Next.js 16 (App Router) with `output: "export"`, React 19, TypeScript | Every page is known when the site is built - the homepage, the list of tools, one page per tool, three texts and the engine check -, so the whole site can be files. Next.js gives the routing between them and the split into scripts that are fetched when needed |
+| Styling | Tailwind CSS 4, one small design system in `src/app/globals.css` | No runtime, one style sheet |
+| Previews | PDF.js (legacy build), in the page | Thumbnails, the viewer, the pages the editor draws on. It reads the chosen file through a `blob:` address of the tab |
+| Processing | Rust, compiled to WebAssembly, in Web Workers | Fast and exact work on PDF structure, with a memory the engine controls; one code base for the browser and for a native program the tests judge it with (section 9.2) |
+| Scans and fast web view | Tesseract and qpdf, compiled to WebAssembly by their packagers | The two things the engine does not do itself (section 9.8). Approved as helpers; Ghostscript was ruled out |
+| Office documents and e-books | office2pdf with the Typst typesetter, one module of about 13 MB | Fetched only by the four tools that need it (sections 9.10 and 9.12) |
+| Hosting | Any static host | Files only. The build writes the response headers in the two forms static hosts read (`out/_headers`, `out/vercel.json`) |
 
-Poppler was evaluated and not adopted: MuPDF covers rendering and extraction with one less
-system dependency. `pdf-lib` was evaluated and not adopted for the server because it cannot
-redact, render, repair or compress images; using one engine per concern keeps behaviour
-consistent.
+What the site is built from is eleven packages (`dependencies` in `package.json`); everything
+else in that file builds and tests it.
 
-## 3. Request lifecycle
+## 3. What happens in a task
 
-1. **Upload** - the browser sends each file as the raw request body (`XMLHttpRequest`, so
-   progress is reported). The server streams it to disk, enforcing the size limit while
-   streaming, sniffs the real type from the first bytes, and stores an `uploads` row owned by the
-   visitor cookie.
-2. **Job** - the tool slug and options are validated against the tool registry, the
-   file-count and size limits are checked, and a `jobs` row is inserted with status
-   `queued`. Secrets (passwords) are encrypted at rest and erased when the job ends.
-3. **Queue** - a runner claims the job that has waited longest in one transaction, spawns the
-   engine, relays progress lines into the row, enforces a timeout and records outputs.
-4. **Result** - the browser polls the job. Outputs are streamed with `Content-Disposition:
-   attachment`; several outputs can be fetched as one ZIP that is streamed, not buffered.
-5. **Expiry** - a janitor deletes uploads and outputs after `FILE_RETENTION_MINUTES` (default
-   120). Users can delete immediately. The record of a task (metadata only) is removed a day
-   after its files.
+1. **A file is chosen.** The page keeps the `File` object. It reads the first bytes to see that
+   the file is what its name says (`src/lib/sniff-content.ts`); for an Office document or an
+   e-book the engine is asked what it holds and what converting it would take. PDF.js opens a
+   PDF for its preview.
+2. **The task is weighed.** `src/engine/limits.ts` estimates the memory the task would take from
+   the tool, the sizes of the files and what the page knows besides, and compares it with what
+   this device may give a task. Up to half of that budget the task runs; up to the whole the
+   visitor is asked first; above it the task is refused before anything is read.
+3. **A worker does it.** The client hands the files to a worker of the pool. The worker fetches
+   the module the task needs - under a name that carries its checksum, which the browser checks -
+   and runs the task. Progress comes back as small messages.
+4. **The result is a file of the tab.** Each result is a `Blob`; the page offers it under a
+   `blob:` address, and several results become one ZIP archive, put together in the worker. A
+   result can be handed to another tool without leaving the tab.
+5. **Nothing is left.** Closing or reloading the tab ends the worker and gives back everything.
+   Two small notes can remain in the browser's own storage (section 5).
 
-The queue runs inside the web server by default (`QUEUE_MODE=inline`). `npm run worker` runs
-the same runner as a separate process (`QUEUE_MODE=external`) for heavier deployments.
+A task can be cancelled at any time: its worker is ended and replaced.
 
 ## 4. Source layout
 
 ```
-db/migrations/           SQL migrations (applied automatically, or npm run db:migrate)
-docs/                    analysis, architecture, deployment, testing, limitations, local-processing plan
-engine/pdfengine/        Python engine: one module per tool family, `python -m pdfengine`
-engine/tests/            pytest suite (fixtures generated on the fly)
-local-engine/            Rust workspace of the local engine (section 9)
-public/engine/           its built modules and font files, with a manifest and the licences
-scripts/                 setup, worker and migration scripts; build and checks of the local engine
-src/lib/                 shared by client and server: tool registry, limits, formatting
-src/engine/              the local engine in the page: client, worker pool, worker, limits
-src/server/              db, visitor identity, storage, queue, engine runner, security
-src/app/                 routes: pages and /api handlers
-src/components/          UI: layout, upload, previews, workspaces, options, results
-tests/api/               HTTP integration tests (node:test)
-tests/engine/            tests of the local engine without a browser, and its reference results
-tests/ui/                browser smoke tests (puppeteer-core) and the walk through the local tools
+src/app/                 the pages: home, tools, [tool], privacy, security, terms, engine-check
+src/components/          the interface: layout, the box for files, previews, workspaces, options, results
+src/components/tool/     what every tool page shares: chosen files, the task, the result
+src/components/engine-check/   the check of the engine that a visitor - or a test - runs in a browser
+src/lib/                 the registry of tools, the kinds of file, the texts the site says in several places
+src/engine/              the engine in the page: client, worker pool, worker, limits, the lock-down
+src/engine/generated/    the JavaScript sides of the modules and the manifest (written by the build of the engine)
+local-engine/            the Rust workspace of the engine (section 9.2), and the workspace of the Office module
+public/engine/           the built modules, the font files, the helpers, the manifest and the licence texts
+scripts/                 the build (build.mjs, harden-static.ts), the file server for tests, the build and checks of the engine
+tests/engine/            tests without a browser (node:test), and the reference results of the engine
+tests/native/            tests of the engine as a native program (pytest), judged by MuPDF and qpdf
+tests/ui/                the browser test, the walk through all tools, and the second opinions it asks
+docs/                    plans, records of every phase, deployment, testing, limitations
 ```
 
 ### Reusable building blocks
 
-- **Tool registry** (`src/lib/tools`) - one declarative entry per tool: copy, category, accepted
-  types, file-count rules, workspace type, option fields, engine id. Pages, navigation, option
-  forms and server-side validation are all generated from it.
-- **Workspaces** - four interaction models cover all 43 tools: file list, page grid
-  (select / reorder / rotate / delete), visual editor (overlay elements on rendered pages) and
-  specialised panels (forms, compare, HTML source).
-- **Upload manager**, **PDF preview**, **options form**, **job runner hook**, **result panel** -
+- **Tool registry** (`src/lib/tools`) - one declarative entry per tool: its texts, category,
+  accepted kinds of file, how many files it takes, its workspace and its option fields. Pages,
+  navigation and option forms are all generated from it; the field keys are the option names the
+  engine reads.
+- **Workspaces** - four ways of working cover all 43 tools: a list of files, a grid of pages
+  (select, reorder, rotate, delete), a visual editor (elements laid over drawn pages) and special
+  panels (forms, compare, HTML source).
+- **Chosen files**, **PDF preview**, **options form**, **the task hook**, **result panel** -
   shared by every tool page.
 
 ## 5. Security model
 
-- Uploads and results live outside the web root under random 128-bit ids; filenames supplied by
-  users are never used as paths.
-- Every upload and job is bound to its owner, an anonymous HttpOnly visitor cookie. Downloads
-  check ownership, set `nosniff`, `no-store` and `attachment`.
-- File types are verified from content (magic bytes / container inspection), not from the
-  extension or the browser's MIME type.
-- Size limits are enforced while streaming; file-count limits per task.
-- Rate limiting per client and route class, kept in memory: client addresses are not stored.
-- There are no accounts and no personal data. The only cookie is the visitor identifier:
-  HttpOnly, SameSite=Lax, Secure behind HTTPS, seven days. State-changing requests are
-  origin-checked.
-- The engine runs in a separate process with a timeout and without shell interpolation.
-  LibreOffice runs with a throwaway profile; HTML to PDF blocks private and loopback addresses
-  (SSRF) for the page and its sub-resources.
-- Security headers (CSP, frame denial, referrer policy, HSTS when HTTPS) are set globally.
+What protects a document is, first of all, that it does not go anywhere. The rest makes that
+hard to break by accident, and visible if it breaks.
+
+- **No server path.** The site's own code makes requests in two places: `src/engine/assets.ts`
+  fetches the engine's own files, and the check page fetches its samples and tries the doors that
+  have to be shut. A lint rule forbids every other use of `fetch`, `XMLHttpRequest`, sockets and
+  beacons in `src/` (`eslint.config.mjs`), and the build fails if a built script names a route of
+  the server of the first version (`scripts/harden-static.ts`).
+- **A policy the browser keeps.** Every built page carries a Content-Security-Policy with
+  `default-src 'none'`, scripts allowed by checksum only, `connect-src 'self' blob:`, no frames,
+  no forms. The same policy is sent as a response header for workers, with
+  `Connection-Allowlist: (response-origin)` for browsers that know it. Nothing can be fetched
+  from, or sent to, another site.
+- **A lock-down inside the page.** The first script of every page, and of every worker, removes
+  the interfaces the site does not use (WebSocket, WebRTC, EventSource, beacons) and limits
+  `fetch` and `XMLHttpRequest` to GET requests without a body for the site's own files
+  (`src/engine/lockdown.ts`). It is the second lock: a dependency that misbehaves finds nothing
+  to send with.
+- **What neither can do.** A request to the site itself stays possible - it is how pages work -,
+  so that nothing of a document goes into one is a property of the code, not of the policy. It
+  is held by tests that record every request while every tool is used, with files that carry
+  markers (`scripts/verify-desktop.mjs`), and it is said in these words on the security page.
+  And whoever serves a changed copy of the site can change all of the above.
+- **The program is checked.** Engine modules are fetched under names that carry their checksums,
+  with the checksum given to the browser (`integrity`); a changed or cut file is refused.
+- **Files are data.** The kind of a file is judged by its content. The engine reads documents as
+  data: scripts in a PDF, macros in an Office document and scripts in an e-book are never run,
+  and a web page that HTML to PDF shows has no rights and fetches nothing.
+- **No identity.** No cookie, no account, no analytics. The browser may keep two notes that are
+  never sent: `paperloom.task` (session storage, while a task runs) and `paperloom.limit` (local
+  storage, after the browser ended a page for want of memory; 90 days).
 
 ## 6. Limits
 
-`src/lib/limits.ts` defines one set of limits - file size, Office file size, files per task and
-files per batch - that applies to every visitor. Each can be changed with a `MAX_*` environment
-variable (`docs/04-deployment.md`). There are no accounts, plans, daily quotas or payments, and
-the website's own HTTP routes (`/api/session`, `/api/uploads`, `/api/jobs`, `/api/inspect`,
-`/api/health`) are internal: they are not a public API and disappear with the server.
+There is no limit of a server. How large a file may be depends on the memory of the device
+(`src/engine/limits.ts`): the device is put into a class by what the browser says about it -
+cautiously where it says little, as on phones -, each tool has a model of what a task takes, and
+the tool page shows the resulting limit before a file is chosen. A device whose browser ended a
+page during a task gets a lower limit the next time. The limits for phones are provisional until
+they have been measured on real phones (`docs/06-features-and-limitations.md`).
 
 ## 7. Performance
 
-Streaming uploads and downloads, per-job processes (memory is returned to the OS after each
-job), lazy loading of PDF.js and the editors, lazy thumbnail rendering with an intersection
-observer, static generation of all marketing and tool pages, an indexed queue and bounded
-worker concurrency.
+- **Pages** are built ahead of time and served as files; a host can cache everything under
+  `/_next/static` and every engine file for good, because their names change with their content.
+- **Nothing of the engine is fetched until a task needs it**, and then only the module for that
+  task: 0.30 MB (compressed) for the tools that rearrange, mark or protect a PDF, 0.36 MB for the
+  editor, 1.59 MB for the tools that have to see pages. The parts few tasks need are modules of
+  their own: PNG and other picture formats, fonts for text outside the Latin alphabet, Brotli
+  streams, passwords beyond ASCII, signing with a certificate, Tesseract with its language data,
+  qpdf, and the converter for Office documents with its fonts (about 16 MB, once).
+- **Workers**: a small, adaptive pool; a task runs apart from the page, so the page stays
+  responsive, and memory goes back to the system when a worker ends.
+- **Previews** are drawn as they scroll into view.
 
 ## 8. Decisions that came out of testing
 
-The first design above was changed in these places after the test suites showed a problem.
-The tests behind each item are listed in `docs/05-testing.md`.
+Decisions that changed the design after a test showed a problem, as far as they concern the
+site as it is now. (Those that concerned the server went with it.) The tests behind each item
+are listed in `docs/05-testing.md`.
 
 | Area | Problem found | What the design does now |
 | --- | --- | --- |
-| Production entry point | Rate limits need the real client address, and a forwarded-address header can be forged | `server.mjs` starts Next.js itself and overwrites `X-Forwarded-For` with the socket address unless `TRUST_PROXY` says a proxy is in front; `TRUSTED_PROXY_HOPS` picks the entry written by the outermost trusted proxy (`src/server/http.ts`). `npm start` runs this file |
-| Visitor identity | Several files uploaded at once by a new visitor each received a different owner cookie, so the task could not see all of them | `POST /api/session` issues the cookie once; the upload manager awaits it before the first upload |
 | Previews | The current PDF.js build uses language features that browsers only a few versions old lack, and the page's Content-Security-Policy blocked its worker data | The legacy PDF.js build and worker are shipped (`scripts/copy-pdf-worker.mjs`); `connect-src` allows `blob:` |
-| Downloads | The site-wide policy header replaced the stricter one meant for downloads | `next.config.ts` has explicit header rules for download routes: sandboxed, `nosniff`, `no-store`, attachment |
-| Converters on Windows | LibreOffice failed silently when its profile directory sat below a long task path (path length limit), so conversions fell back to the basic converter without anyone noticing | LibreOffice and Chromium get a profile on a short temporary path (`Job.short_scratch()`), removed afterwards and swept by the janitor; every fallback is logged with its reason |
-| LibreOffice | Documents can carry macros and links to external content | A generated profile disables macros and external links for every conversion |
-| SSRF guard | An IPv4 address written as IPv6 in hexadecimal (`::ffff:7f00:1`) passed as public | Addresses are parsed to bytes and classified numerically, including mapped, compatible, 6to4, NAT64 and Teredo forms (`src/server/net-guard.ts`) |
 | Styling | Two utility classes for the same property on one element are resolved by stylesheet order, not by the order written, which broke the phone header | Class lists are merged with `tailwind-merge` in `src/lib/cn.ts` |
-| Editor state | Fast typing made the page grid and the workspace update each other until React stopped with "Maximum update depth exceeded" | Views report their state through a ref plus a transition; submitting reads the ref |
-| Compression | Saving a PDF stores a new random identifier whose length varies by a byte or two, so compressing an already compressed file was sometimes reported as "smaller" | A result counts as smaller only above a noise floor (64 bytes and 0.1 %); below it the tool says nothing can be gained |
-| Office batches | Every file of a task started LibreOffice with a new profile, and building the profile is most of the start-up time | The files of one task share a profile (`_OfficeProfile` in `engine/pdfengine/to_pdf.py`); it is still private to the task, removed afterwards, and replaced after a failed run |
+| Editor state | Fast typing made the page grid and the workspace update each other until React stopped with "Maximum update depth exceeded" | Views report their state through a ref plus a transition; starting a task reads the ref |
 | Page views on phones | The editor and the crop view measured their width once, before the page area was rendered, and so never fitted the screen; the editor toolbar scrolled sideways and hid controls | `useFitWidth` (`src/components/pdf/use-fit-width.ts`) measures through a ref callback when the area appears and on every resize; the editor toolbar wraps at every width |
 | Number fields | Fields bound directly to a clamped value fought the person typing ("24" became "44"; a page number could not be cleared) | `DraftNumberInput` (`src/components/draft-number-input.tsx`) keeps the typed text apart from the value |
-| Reading text | Pages often store fi, fl, ff, ffi, ffl as one ligature character; MuPDF passes them through, so a search or redaction of “office” missed the word | Every search and extraction in the engine expands ligatures (`SEARCH_FLAGS`, `reading_flags` in `engine/pdfengine/core.py`); redaction gives each letter of a ligature the box of the whole glyph |
-| Installation | With a lock file, npm compiled the database driver despite its bundled binaries, which fails without a C++ toolchain | Install scripts are off in `.npmrc`; `npm run dev` and `npm run build` copy the PDF.js files instead of a postinstall step |
+| Installation | Install scripts of packages run programs on the computer that installs them | Install scripts are off in `.npmrc`; `npm run dev` and `npm run build` copy the PDF.js files instead of a postinstall step |
 | Development from another device | Next.js gives its hot-reload connection only to pages on localhost, so a page opened from a phone through the computer's network address loaded but never became interactive | `next.config.ts` allows the computer's own addresses and name in development, plus the hosts in `DEV_ALLOWED_ORIGINS` |
-| Dropping files | The upload box and the page-wide handler both added dropped files | Only the page-wide handler in `src/components/tool/tool-workspace.tsx` takes drops; the box shows that it is a target |
+| Dropping files | The box for files and the page-wide handler both added dropped files | Only the page-wide handler in `src/components/tool/tool-workspace.tsx` takes drops; the box shows that it is a target |
+| Style sheet | Tailwind skips what `.gitignore` names, and an ignore rule matched a folder of sources by accident: the classes of one page were missing | Class names are looked for in `src/` only, and `tests/engine/site.test.ts` fails if a source file is ignored |
 
-## 9. The local engine (phases 2 and 3 of the local-processing plan)
+## 9. The engine, as it was built (phases 2 to 4 of the local-processing plan)
 
-Forty-two of the 43 tools no longer use anything of sections 1 to 7: they run in the
-visitor's browser - thirty-eight on the engine this section describes, with qpdf for one of
-them, Word, Excel and PowerPoint to PDF on a converter of other authors that is fetched for them
-(section 9.10), and HTML to PDF on the print of the browser itself (section 9.11).
-This section describes that path as it is built. The plans behind it are
+Forty-two of the 43 tools are the work of the engine this section describes - thirty-eight on
+its own modules, with qpdf for one of them, and Word, Excel, PowerPoint and EPUB to PDF on a
+converter of other authors that is fetched for them (sections 9.10 and 9.12); HTML to PDF is
+the print of the browser itself (section 9.11). The section follows the order in which the
+engine was built, and each part says what was decided then and why. Where a part compares the
+engine with "the server engine", that is the Python engine of the first version, which was the
+yardstick while the tools moved and left with phase 5. The plans behind it are
 `docs/09-phase-2-plan.md` and `docs/12-phase-3-plan.md`; what was measured is in
 `docs/10-phase-2-verification.md` (the foundation, step 2a), `docs/11-phase-2b-verification.md`
 (the 16 tools of phase 2, step 2b), `docs/13-phase-3a-verification.md` (pages as pictures and
@@ -186,11 +206,6 @@ older faults closed before phase 4, section 9.9).
 
 ```
 Tool page (React)                                  src/components/tool/*
-   |  the registry says where a tool runs          src/lib/tools/registry.ts  (execution: "local" | "server")
-   |
-   |-- server tools: sections 1 to 7, unchanged
-   |
-   `-- local tools
         |  File objects, options, passwords        nothing is uploaded; files are checked by content in the page
         v
    Engine client and worker pool (page)            src/engine/client.ts, pool.ts, limits.ts
@@ -220,9 +235,10 @@ Tool page (React)                                  src/components/tool/*
                                                    first page without text of its own that PDF to TXT reads
 ```
 
-The same Rust code is also built as a native program (`local-engine/crates/cli`). It takes the
-job format of the Python engine, so the existing engine tests run against it unchanged
-(`PAPERLOOM_ENGINE=rust`), and its results are the reference the WebAssembly build is compared
+The same Rust code is also built as a native program (`local-engine/crates/cli`). It took the
+job format of the Python engine of the first version, so that engine's tests ran against it
+unchanged while the tools moved; they are its tests now (`tests/native`, `npm run test:native`),
+with MuPDF and qpdf as judges. Its results are the reference the WebAssembly build is compared
 with, byte for byte (`tests/engine/reference/`).
 
 ### 9.2 The Rust workspace
@@ -297,10 +313,10 @@ next to them (`public/engine/FONT-LICENSES.txt`).
 
 ### 9.4 The page side
 
-- `src/lib/tools/registry.ts` gives every tool the field `execution`. Forty-two tools are
-  `local`, and no choice of any of them needs the server: the mark for such a choice
-  (`needsServer`) went with step 3c, when the recognition of scanned text and the eraser of
-  Edit PDF became local.
+- `src/lib/tools/registry.ts` lists the tools. While tools moved, each entry said where it ran
+  (`execution: "local" | "server"`); since phase 5 there is one answer, and the field is gone.
+  What is left is the check that every tool is the work of the engine or of the browser's
+  printing (`registryProblems`).
 - `src/engine/protocol.ts` says which module runs a job (`engineKindOf`): the one that draws
   pages for the three tools of step 3a, for Crop PDF when it has to find the margins itself,
   for the jobs of step 3b that have to see the pages (`needsPages`: a mark that follows
@@ -309,11 +325,10 @@ next to them (`public/engine/FONT-LICENSES.txt`).
   pages for every other job of theirs and for TXT to PDF; the core for everything else.
 - `src/engine/helpers.ts` starts the two programs from other authors inside the worker
   (section 9.8), and `src/engine/worker.ts` fetches them when a job turns out to need them.
-- `src/components/tool/use-uploads.ts`, `use-job.ts`, `result-panel.tsx` and
-  `tool-workspace.tsx` choose between the engine client and the server path by that field. For a
-  local tool a chosen file is checked by content in the page (`src/lib/sniff-content.ts`, the
-  rules of the server) and is ready at once; the task runs in the worker; the result is an
-  address of this tab (`blob:`) and several results become a ZIP archive in the worker.
+- `src/components/tool/use-chosen-files.ts`, `use-job.ts`, `result-panel.tsx` and
+  `tool-workspace.tsx` are the tool page. A chosen file is checked by content in the page
+  (`src/lib/sniff-content.ts`) and is ready at once; the task runs in the worker; the result is
+  an address of this tab (`blob:`) and several results become a ZIP archive in the worker.
 - `src/engine/limits.ts` estimates the memory a task will take from the tool, the sizes of its
   files, for a task that draws pages the resolution asked for, and from what else the page
   knows: the pixels of the pictures a visitor placed, and the number of pages where pages become
@@ -321,16 +336,18 @@ next to them (`public/engine/FONT-LICENSES.txt`).
   runs, up to the whole budget the visitor is asked first, above it the task is refused before it
   starts; the limit of the device is shown next to the file list. The engine's own limit is the
   second guard.
-- `src/lib/build-texts.ts` holds every sentence that differs between the two builds, so that no
-  page of a static build speaks of a server and no page of a server build promises that nothing
-  is uploaded by a tool that uploads.
+- `src/lib/site-texts.ts` holds the sentences the site says in several places - what it does,
+  which kinds of file it takes, that nothing is uploaded -, derived from the registry.
 
-### 9.5 Two builds
+### 9.5 The build
 
-| Build | Command | Contains |
+While tools moved there were two builds: one with the server, for the tools that still needed
+it, and a static one that held the local tools only. Since phase 5 there is one.
+
+| | Command | What it is |
 | --- | --- | --- |
-| Development and server | `npm run dev`, `npm run build` | All 43 tools, each on the device and marked so on its page. The routes of the server are part of the build and no page calls them (since step 4c of phase 4) |
-| Static | `npm run build:static` | The same 43 tools, as files for any static host. `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a server tool, a server text, an address of another origin or an engine file outside the manifest is in it |
+| The site | `npm run build` | All 43 tools, as files for any static host (`out/`). `scripts/harden-static.ts` writes the Content-Security-Policy of every page, the lock-down script and the header files, and fails the build if a page is missing, a script names a route of a server, an address of another origin is in the files, or an engine file is not the one of the manifest |
+| Development | `npm run dev` | The development server of Next.js, for working on the site: the same pages, built as they are asked for, without the lock-down and under a wider policy (hot reload needs both). `npm run serve` serves the built site the way a host does |
 
 The engine modules are committed under names that carry their checksums, with a manifest
 (`public/engine/manifest.json`), so installing and building need no Rust toolchain.
@@ -382,7 +399,7 @@ local-engine/crates/render/src
 
 ```
 local-engine/crates/edit/src
-  elements.rs     what a visitor placed, read with the rules and messages of the server engine
+  elements.rs     what a visitor placed, read with the rules and messages the server engine had
   paint.rs        what a page draws: text in lines, shapes, the head of an arrow, opacity
   letters.rs      text in several faces in one job; the fonts of other scripts (section 9.3)
   annotations.rs  remarks - notes, comments, marks, outlines, lines, drawings - each with a
@@ -576,7 +593,7 @@ local-engine/crates/wasm-sign/   the module `sign`: the core, the tools that put
 - **Four modules run tasks now, and a task still fetches at most one.** A task that brings a certificate fetches `sign` (0.46 MB) instead of the module of the editor; it holds that module, because a signature may come with a mark on a page. A task of Sign PDF without a certificate is a task of the editor and fetches what Add signatures fetches. Linearize PDF fetches qpdf and nothing of the engine; HTML to PDF fetches nothing at all.
 - **A signature is an addition to a file, not a new file.** `update.rs` writes what a signature needs - its field, the entry of the form, the page that lists it - behind the bytes that are there, in the manner the file itself uses for its table of objects, and encrypts its strings as the file encrypts its own. So a signature that was there stays valid, and the result of a certificate alone begins with the file that came. Only where something is placed on the pages, or a file had to be repaired, is the file written anew first.
 - **HTML to PDF has no task.** The browser prints a frame; the page makes the document for it and never holds a PDF. What keeps the document to itself is described where it is made (`src/lib/html-print.ts`): what is taken out, the policy the document begins with, and the frame without rights. For the styles written into a document to be allowed inside a frame at all, the response header allows them and every other page forbids them for itself (`FOR_A_FRAMED_DOCUMENT`, `scripts/harden-static.ts`).
-- **The registry knows three more kinds of tool** (`src/lib/tools/registry.ts`): `PRINTED_TOOLS`, whose result the browser writes; `WORKER_TOOLS` (`src/engine/protocol.ts`), whose files the worker makes itself and for which the reference has no native program to agree with; and `REMOVED_TOOLS`, which have no page, and which a static build is checked not to hold.
+- **The registry knows three more kinds of tool** (`src/lib/tools/registry.ts`): `PRINTED_TOOLS`, whose result the browser writes; `WORKER_TOOLS` (`src/engine/protocol.ts`), whose files the worker makes itself and for which the reference has no native program to agree with; and `REMOVED_TOOLS`, which have no page, and which the build is checked not to hold.
 
 ### 9.12 An e-book as a document (phase 4, step 4c)
 
@@ -596,12 +613,11 @@ document as it converts any other; it is the module of step 4a, unchanged.
 | Links | to the web only | the converter makes no link to a place inside a document: a link inside a book is text, and the result says how many there were |
 | Lengths of a style sheet | a pixel is a sixteenth of the size of ordinary text | a book that says "16px" for its text gets the size that was chosen for the PDF |
 | A line end between two letters of Chinese or Japanese | none, also across elements (`settleLineEnds`) | such text has no spaces; a file breaks its lines to be readable as a file |
-| The reader as a script of its own | `bookReader` in `jobs.ts`, a dynamic import | 55 kB that only a task of this tool needs; the static build is checked for it |
+| The reader as a script of its own | `bookReader` in `jobs.ts`, a dynamic import | 55 kB that only a task of this tool needs; the build is checked for it |
 | The question about a book | `describeBook`, asked when a book is chosen | a protected or damaged book is refused before a task, and the estimate is made from what the book holds |
 
 What a conversion takes is estimated from the letters, the paragraphs and the bytes of the
 document, and from the pictures three ways - unpacked, as they lie in the book, and the largest
 once more (`BOOK_MEMORY`, `bookBytes` in `limits.ts`); the measurements are in
-`docs/20-phase-4c-verification.md`, section 6. With this step no page of the application calls a
-route of the server, and the texts of the site, which follow from where the tools run
-(`src/lib/build-texts.ts`), say in both builds that nothing is uploaded.
+`docs/20-phase-4c-verification.md`, section 6. With this step no page of the application called a
+route of the server any more, and phase 5 could delete it (`docs/21-phase-5-verification.md`).

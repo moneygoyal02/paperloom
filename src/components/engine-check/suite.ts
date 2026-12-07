@@ -29,11 +29,18 @@ import {
   type JobFacts,
 } from "@/engine/limits";
 import { EngineError, LOCAL_CODES, type EngineModule, type EngineTool, type JobAsset, type JobFile, type JobResult } from "@/engine/protocol";
-import { STATIC_BUILD } from "@/lib/build-target";
 
 import { syntheticPdf } from "./big-file";
 import { sha256, sha256Plain } from "./sha256";
 import type { CheckCase, CheckEntry, CheckManifest, CheckReport, CheckSection, CheckStatus } from "./types";
+
+/**
+ * Whether this is the built site (`npm run build`): plain files, with the policy and the
+ * lock-down written into every page. The development server (`npm run dev`) serves the same
+ * pages without the lock-down and under a wider policy - hot reload needs both -, so what this
+ * check says about the page's policy and lock-down only counts on the built site.
+ */
+export const BUILT_SITE = process.env.NODE_ENV === "production";
 
 const MB = 1024 * 1024;
 
@@ -1334,7 +1341,7 @@ const network: SectionRun = async (context, record) => {
     worker.closed,
   );
 
-  if (STATIC_BUILD) {
+  if (BUILT_SITE) {
     const scripts =
       (policy ?? "")
         .split(";")
@@ -1348,12 +1355,12 @@ const network: SectionRun = async (context, record) => {
     );
     record.expect("The page has closed what it does not use, before any other script ran", closed !== null && ["WebSocket", "EventSource", "fetch", "XMLHttpRequest", "sendBeacon"].every((name) => closed.includes(name)), `closed in the page: ${(closed ?? []).join(", ")}`, closed);
   } else {
-    record.skip("Policy and lock-down of the page", "This is a build with a server: its pages upload files and are not locked down. The static build is the one to check here.");
+    record.skip("Policy and lock-down of the page", "This is the development server: its pages are not locked down, and their policy is wider than that of the built site. The built site is the one to check here (npm run build, npm run serve).");
   }
 
   const attempts = await probePage(context.settings.sink);
   await sleep(300);
-  const mustBeRefused = STATIC_BUILD ? Object.keys(attempts) : [];
+  const mustBeRefused = BUILT_SITE ? Object.keys(attempts) : [];
   for (const [name, outcome] of Object.entries(attempts)) {
     if (mustBeRefused.includes(name)) {
       record.expect(`From the page: ${name} is refused`, outcome.startsWith("refused"), outcome, outcome);
@@ -1367,7 +1374,7 @@ const network: SectionRun = async (context, record) => {
     record.expect(`From the worker: ${name} is refused`, outcome.startsWith("refused"), outcome, outcome);
   }
   record.note("Violations the policy reported for these attempts", { page: context.violations.length, worker: fromWorker.policyViolations, directives: [...new Set(context.violations.map((violation) => violation.directive))] });
-  if (STATIC_BUILD) {
+  if (BUILT_SITE) {
     record.expect("The policy itself stopped attempts (it is not only the lock-down that holds)", context.violations.length > 0, "no violation was reported for any attempt");
   }
   // The probes are over: what follows counts as normal use again.
@@ -1426,11 +1433,7 @@ const storage: SectionRun = async (context, record) => {
   if (foreign.length > 0) {
     record.note("Keys that are not this application's", foreign);
   }
-  if (STATIC_BUILD) {
-    record.expect("The site sets no cookie", document.cookie === "", document.cookie);
-  } else {
-    record.note("Cookies visible to the page", document.cookie || "none");
-  }
+  record.expect("The site sets no cookie", document.cookie === "", document.cookie);
   const databases = typeof indexedDB !== "undefined" && typeof indexedDB.databases === "function" ? (await indexedDB.databases()).map((database) => database.name ?? "") : null;
   if (databases) {
     record.expect("No database was created", databases.length === 0, databases.join(", "));
@@ -1541,7 +1544,7 @@ function emptyReport(): CheckReport {
     started: new Date().toISOString(),
     finished: null,
     address: window.location.href,
-    buildTarget: STATIC_BUILD ? "static" : "server",
+    buildTarget: BUILT_SITE ? "static" : "development",
     browser: {},
     engine: {},
     sections: [],

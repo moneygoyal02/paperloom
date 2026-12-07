@@ -1,6 +1,6 @@
 """Writes the documents the drawing and text tools of the local engine are checked on.
 
-    engine/.venv/Scripts/python scripts/make-render-samples.py [folder] [--only name ...]
+    tests/.venv/Scripts/python scripts/make-render-samples.py [folder] [--only name ...]
 
 The engine draws pages and reads their text with a young library, so what it makes is compared
 with MuPDF on PDFs from programs that write PDF in different ways:
@@ -27,6 +27,7 @@ import argparse
 import io
 import json
 import math
+import os
 import shutil
 import struct
 import subprocess
@@ -39,7 +40,34 @@ import pymupdf
 from PIL import Image, ImageDraw
 
 PROJECT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT / "engine" / "tests"))
+
+
+def other_programs() -> dict[str, str | None]:
+    """LibreOffice, a Chromium browser and Ghostscript, where this computer has them.
+
+    None of them is part of the project: more samples are written with those that are found -
+    on the PATH, in their usual places, or where SOFFICE_PATH, CHROME_PATH and GHOSTSCRIPT_PATH say.
+    """
+
+    def first(candidates: list[str | None]) -> str | None:
+        return next((candidate for candidate in candidates if candidate and Path(candidate).exists()), None)
+
+    return {
+        "soffice": first([os.environ.get("SOFFICE_PATH"), shutil.which("soffice"), shutil.which("libreoffice"), "C:/Program Files/LibreOffice/program/soffice.exe", "/usr/bin/soffice"]),
+        "chrome": first(
+            [
+                os.environ.get("CHROME_PATH"),
+                shutil.which("chromium"),
+                shutil.which("chromium-browser"),
+                shutil.which("google-chrome"),
+                "C:/Program Files/Google/Chrome/Application/chrome.exe",
+                "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+                "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            ]
+        ),
+        "ghostscript": first([os.environ.get("GHOSTSCRIPT_PATH"), shutil.which("gs"), shutil.which("gswin64c")]),
+    }
+
 
 A4 = pymupdf.paper_rect("a4")
 LOREM = (
@@ -940,7 +968,7 @@ def main() -> int:
             print(f"not written: {entry['file']} ({entry['writer']}): {entry['reason']}")
         return 1 if missed else 0
 
-    from conftest import HOST_ENV
+    HOST_ENV = other_programs()
 
     if folder.exists():
         shutil.rmtree(folder)

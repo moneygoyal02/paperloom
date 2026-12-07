@@ -1,8 +1,8 @@
 # Testing
 
-Four automated suites test the product, plus the type checker and the linter. Since phases 2 and 3 of `docs/08-local-processing-plan.md`, 35 of the then 46 tools process files in the browser; since step 4a the three that convert Office documents as well (section 15); since step 4b four more, while three tools left the application (section 17); and since step 4c the last one, EPUB to PDF (section 18). **All 43 tools work on the visitor's device now**, and no page uses the server. The suites test the tools where they run - the engine that does the work, and the pages in a browser. The server and its engine are still tested as well, because they are still there: the engine tests hold both engines to the same results, and the HTTP tests hold the routes, until phase 5 removes them. The table of section 1 holds the latest run of every suite; the numbers of sections 3 to 14 are those of the runs they describe; section 15 holds what was run for step 4a, section 17 what was run for step 4b, and section 18 what was run for step 4c.
+Three automated suites test the product, plus the type checker and the linter: the tools in Node (`npm run test:local`), the engine as a native program (`npm run test:native`), and the pages in a browser (`npm run test:ui`). The desktop verification repeats the tools in five browsers, with marked files and records of every request. **All 43 tools work on the visitor's device, and since phase 5 the site is plain files** (`docs/21-phase-5-verification.md`): the server, its Python engine and the tests of both - the HTTP tests, and the runs of the engine tests with the Python engine - left the repository with them, because nothing of what they tested is left. The table of section 1 holds the latest run of every suite, and section 12 says how to run them. Section 14 describes the tests of the local engine with the figures of phases 2 and 3; sections 15, 17, 18 and 19 hold what was run for steps 4a, 4b and 4c and for phase 5.
 
-Sections 3 to 11 were written on 1 and 2 December 2026 for the server-side application after phase 1 (accounts, plans and billing removed). What they say about the server stands; where a later step changed a suite, the section says so. Of the eleven tools that used the server then, none is left: step 4b removed PDF to Word, PDF to Excel and PDF to PDF/A with their tests, so what these sections say of those three describes tests that no longer exist, and the counts of tests in sections 3 to 5 are those of their time (the present ones are in sections 17 and 18); and with step 4c the browser test stopped testing a server through the interface, so what section 5 says of uploads, of results kept on the server and of deleting them describes checks that are gone. The table below shows the runs of 4 December 2026 on the code after two older faults were closed between phase 3 and phase 4 (`docs/16-two-faults-closed.md`), and section 14 describes the tests of the local engine. The full records are `docs/11-phase-2b-verification.md` (step 2b, the 16 tools of phase 2), `docs/13-phase-3a-verification.md` (step 3a, pages as pictures and as text), `docs/14-phase-3b-verification.md` (step 3b, the editor, forms and Flatten PDF) `docs/15-phase-3c-verification.md` (step 3c, redaction, comparison, smaller files, web pages, text as pages and the recognition of text) `docs/16-two-faults-closed.md` (hidden layers, fields and remarks without a picture of their own, the languages of the text recognition), `docs/18-phase-4a-verification.md` (step 4a, Word, Excel and PowerPoint to PDF) `docs/19-phase-4b-verification.md` (step 4b, Linearize PDF, PDF to PowerPoint, HTML to PDF and Sign PDF) and `docs/20-phase-4c-verification.md` (step 4c, EPUB to PDF). The results of the version with accounts are in this file at the git tag `v1-server`.
+**Sections 3 to 5 and 8 to 11 are history.** They were written on 1 and 2 December 2026 for the application with a server, after phase 1 (accounts, plans and billing removed), and they describe suites, files and commands that are gone or have another form now: `engine/tests` became `tests/native` (section 19), `tests/api` and the server it tested are deleted, `npm run setup:engine`, `test:engine` and `test:api` do not exist, and the browser test asks no server for anything. They stay as the record of what was tested of the first version, with the counts of their time; the tag `v1-server` holds that version, and the results of the version with accounts are in this file at that tag. The full records of the local engine are `docs/11-phase-2b-verification.md` (step 2b, the 16 tools of phase 2), `docs/13-phase-3a-verification.md` (step 3a, pages as pictures and as text), `docs/14-phase-3b-verification.md` (step 3b, the editor, forms and Flatten PDF), `docs/15-phase-3c-verification.md` (step 3c, redaction, comparison, smaller files, web pages, text as pages and the recognition of text), `docs/16-two-faults-closed.md` (hidden layers, fields and remarks without a picture of their own, the languages of the text recognition), `docs/18-phase-4a-verification.md` (step 4a, Word, Excel and PowerPoint to PDF), `docs/19-phase-4b-verification.md` (step 4b, Linearize PDF, PDF to PowerPoint, HTML to PDF and Sign PDF), `docs/20-phase-4c-verification.md` (step 4c, EPUB to PDF) and `docs/21-phase-5-verification.md` (phase 5, the server leaves).
 
 ## 1. Results
 
@@ -10,18 +10,17 @@ Sections 3 to 11 were written on 1 and 2 December 2026 for the server-side appli
 | --- | --- | --- | --- |
 | Type check | `npm run typecheck` | no errors | |
 | Lint | `npm run lint` | no errors, no warnings | |
-| Engine tests (pytest) | `npm run test:engine` | 323 passed, 0 failed; 24 that hold only for the engine on the device are skipped (section 17) | 6 min 59 s |
-| The same tests with the Rust engine for the local tools | `PAPERLOOM_ENGINE=rust npm run test:engine` | 347 passed, 0 failed; 442 jobs in 304 tests went through the Rust engine | 7 min 40 s |
-| Local engine tests (node:test) | `npm run test:local` | 690 of 690 passed | 1 min 13 s |
-| HTTP tests (node:test) | `npm run test:api` | 131 of 131 passed, in 32 groups; none skipped | 6 min 18 s, without the build |
-| Browser test (headless Chrome) | `npm run test:ui` | 108 of 108 checks passed | 13 min 19 s |
-| Desktop verification of the local tools | `npm run verify:desktop` | Chrome 38 of 38 steps; Edge 38 of 38; Brave 38 of 38; Firefox 38 of 38; WebKit (Windows) 37 of 38, and one that cannot be run there | 10 to 12 min per browser |
+| Tests of the tools (node:test) | `npm run test:local` | 696 of 696 passed | about 1 min |
+| Tests of the engine as a native program (pytest) | `npm run test:native` | 313 passed, 0 failed, none skipped; 442 jobs in 304 of the tests went through the program | 47 s, without building the program |
+| Rust tests of the engine | `cargo test --workspace` in `local-engine/` | 263 passed, 0 failed | 43 s, built already |
+| Browser test (headless Chrome) | `npm run test:ui` | 108 of 108 checks passed | 13 min 9 s |
+| Desktop verification of the tools | `npm run verify:desktop` | Chrome 38 of 38 steps; Edge 38 of 38; Brave 38 of 38; Firefox 38 of 38; WebKit (Windows) 37 of 38, and one that cannot be run there | 7 to 12 min per browser |
 
-Machine: Windows 11, Node.js 22.14, Python 3.13, Chrome 139, LibreOffice 26.8.3, Ghostscript 10.08.0, English OCR data. All four optional converters were present, so no test was skipped for want of one; the one test that needs a public web page is skipped when that page does not answer within six seconds, which happened in the run of step 3c and not in this one.
+Machine: Windows 11, Node.js 22.14, Python 3.13, Rust 1.100.1, Chrome 139. No test needs LibreOffice or Ghostscript any more. Where a computer has Ghostscript, the tests of the native program make one more sample with it, a file that Ghostscript protected; it was there for this run.
 
-These are the figures of 7 December 2026, after step 4c of phase 4 (section 18); the two runs of the engine tests are those of step 4b, since neither engine changed after them. The computer was in use by its owner while they were taken, with other programs building and testing beside these: the times are longer than those of 5 December for that reason too, and not only because the suites hold more. The Rust tests of the engine: 263 passed.
+These are the figures of 7 December 2026, after phase 5 (section 19), with the computer in use by its owner while they were taken. The first run of the browser test that day passed 107 of 108 checks; the one that failed had read a page before it was drawn, which was a fault of the check (section 19).
 
-After phase 1 the suites were also run on a fresh installation of the delivered source that has no LibreOffice, no Ghostscript and no OCR data (section 10), and the running development server was checked from outside (section 11). Section 14 says what of this was repeated for steps 2b, 3a, 3b and 3c and for the step after them.
+After phase 1 the suites of that time were also run on a fresh installation without LibreOffice, Ghostscript and OCR data (section 10), and the running development server was checked from outside (section 11); both sections are history. What is repeated for every step since - a fresh clone of the commit, built with nothing but Node, and a check of the development server - is in the section of each step.
 
 ## 2. What "passed" means
 
@@ -30,11 +29,13 @@ A status code is never accepted as proof. Every result is opened again and looke
 - PDFs are parsed strictly with qpdf (a file that only opens after repair fails the test) and then inspected: page count, page sizes and rotation, text and its position, bookmarks, metadata, form fields, annotations, encryption and permissions.
 - Visual effects are checked on pixels: the result is rendered and colours are counted where a watermark, a shape, a highlight, a signature or a black redaction bar has to be.
 - "Removed" is checked in the bytes: after redaction and metadata removal every stream of the file is decoded and searched for the removed strings.
-- Office results (DOCX, XLSX, PPTX) are unzipped and their XML is read: text, table cells as numbers, slide count.
+- The one Office result there is, the presentation of PDF to PowerPoint, is unzipped and read by python-pptx: a slide for every page, each a picture of its page. (PDF to Word and PDF to Excel, whose results were read as XML, left with step 4b.)
 - Digital signatures are validated cryptographically with the certificate.
 - Negative cases must fail with the right error code and a readable message, and a failed task must not offer any result.
 
 ## 3. Engine tests
+
+*History: the suite as it was while the application had a server. Its tests of the 36 tools the engine holds as a program are `tests/native` now, run with `npm run test:native`; the tests of the Python engine alone left with that engine (section 19).*
 
 `engine/tests`, 352 tests. They call the processing engine directly, so each option of each tool can be tried quickly. The sample documents are generated by the fixtures in `engine/tests/conftest.py`. The engine they call is the Python engine of the server; with `PAPERLOOM_ENGINE=rust` the 35 local tools are run by the native program of the local engine instead, and the tests assert the same (section 14).
 
@@ -54,6 +55,8 @@ A status code is never accepted as proof. Every result is opened again and looke
 
 ## 4. HTTP tests
 
+*History: this suite and the server it tested were deleted in phase 5. What it also said of parts that stayed - the registry, the page lists, the hosts of the development server, the ignore rules - is held by `tests/engine/registry.test.ts` and `tests/engine/site.test.ts` (section 19).*
+
 `tests/api`, 136 tests in 32 groups. Each file starts its own production server (`node server.mjs`) on a free port with a private data folder and talks to it over HTTP exactly like the website does: upload, start task, poll, download.
 
 | File | Tests | What it verifies |
@@ -65,6 +68,8 @@ A status code is never accepted as proof. Every result is opened again and looke
 | `tests/api/unit.test.ts` | 22 | Private address detection, client address selection, secret encryption and identifiers, content sniffing, the tool registry (46 tools, each with an engine handler), option validation with an example request for every tool, the single set of limits, the absence of account code (pages, routes, dependencies), the upgrade of a database that had accounts (anonymous work kept, account-owned files expired, account tables dropped), the hosts allowed to use the development server, and that no source file matches a rule of `.gitignore` (the rule `tools/` once hid four of them from git and from the style sheet; `docs/07-phase-log.md`) |
 
 ## 5. Browser test
+
+*History: the browser test as it was on 2 December 2026, with a server behind the pages, and its 97 checks of then. It has 108 checks now, serves the built files itself and asks no server for anything (sections 17 to 19).*
 
 `tests/ui/smoke.mjs` drives the built website in headless Chrome with a real server behind it, at 1440, 820 and 390 pixels width. Any console error, uncaught exception, 404 or 5xx during a check fails it.
 
@@ -172,18 +177,20 @@ It writes screenshots to `tests/ui/screenshots`; a selection is in `docs/screens
 
 ## 6. The checklist of the brief
 
+The ten points the brief asks to be verified for every operation, and where each is verified now that a file is chosen and not uploaded, and a result is made in the tab and not downloaded from a server.
+
 | Point | Where it is verified |
 | --- | --- |
-| 1. File uploads successfully | Every tool is uploaded to over HTTP in `tests/api/tools.test.ts`; through the interface in the browser test |
-| 2. Input validation works | Per tool: wrong file type, fake PDF, missing password, invalid option values (`*_validation` tests, the shared tests in `engine/tests/test_cli_and_robustness.py`, `tests/api/security.test.ts`) |
-| 3. Configuration options work | The option tests of each tool in `engine/tests`; an example request for every tool is validated in `tests/api/unit.test.ts` |
+| 1. File uploads successfully | No file is uploaded. Every tool is given its files as a visitor gives them - through the file box, by dropping, from the homepage - in the browser test and in the walk of the verification (`tests/ui`), and directly in `tests/engine` and `tests/native` |
+| 2. Input validation works | Per tool: wrong file type, fake PDF, missing password, invalid option values - the `*_validation` tests and the shared tests of `tests/native/test_program_and_robustness.py`, and the 155 of the 503 cases of the reference that must be refused with a given code; what the page itself turns away by the first bytes of a file, before the engine is asked, in the browser test |
+| 3. Configuration options work | The option tests of each tool in `tests/native`, and the cases of the reference, which give every tool the options that change what it writes |
 | 4. Actual processing takes place | Results are compared with the input and inspected (section 2); tools that have nothing to do must say so and return nothing |
 | 5. Output file is generated | Asserted for every run by the test harness |
 | 6. Output file is valid | Strict parse of every PDF; unzip of every Office file; image headers |
-| 7. Download works | Every result is downloaded over HTTP, with size and headers checked; ZIP downloads are unpacked |
+| 7. Download works | Every result is read out of the tab and inspected by the browser test; in the verification a result saved with a click arrives on disk unchanged, and the archive of several results opens in Python's `zipfile` and holds exactly the expected files (also `tests/engine/zip.test.ts`) |
 | 8. Invalid files give understandable errors | Fake, truncated, damaged, protected and wrong-type files for every tool family; the browser test checks the message a person sees |
-| 9. Multiple files work where supported | All 25 tools that take more than one file are run with at least two: 20 batch tools in "Several files in one task", plus merge, organize, images to PDF and compare (before step 4b: 28 and 23) |
-| 10. Mobile interface works | All 43 tool pages and every kind of workspace at phone size; four complete tasks on a phone, two of them driven by touch events and one through a network address over plain HTTP, as a phone on the same Wi-Fi reaches the server |
+| 9. Multiple files work where supported | All 25 tools that take more than one file are run with at least two that give a result: 23 of them in cases of the reference, which Node and every browser of the verification run; PDF to JPG in `tests/native/test_batches.py`, which holds twelve batch tools to a result of its own for each file; PowerPoint to PDF in `tests/engine/office.test.ts` (added with phase 5: the test that had held it was one of the server's) |
+| 10. Mobile interface works | All 43 tool pages and every kind of workspace at phone size; four complete tasks on a phone, two of them driven by touch events and one through a network address over plain HTTP, as a phone on the same Wi-Fi reaches the computer that hands out the files. In Chrome's device emulation: no real phone (section 13) |
 
 ## 7. Documents used
 
@@ -196,10 +203,12 @@ It writes screenshots to `tests/ui/screenshots`; a selection is in `docs/screens
 | Corrupted PDFs | `broken-xref.pdf`, `truncated.pdf`, `not-really.pdf` (random bytes with a PDF header), a text file renamed to `.pdf` | repair, automatic repair with a notice, clear refusal |
 | Multi-page and mixed sizes | `mixed-sizes.pdf` (12 pages: A4, Letter, landscape, A5) | page sizes kept by every page-preserving tool |
 | Rotated pages | `rotated.pdf` (pages stored at 90, 180 and 270 degrees) | positions of text, numbers, crop boxes, redactions |
-| Forms, annotations, tables, personal data | `form.pdf`, `annotated.pdf`, `invoice-table.pdf`, `customer-letter.pdf` | form filling, flattening, PDF to Excel, pattern redaction |
+| Forms, annotations, tables, personal data | `form.pdf`, `annotated.pdf`, `invoice-table.pdf`, `customer-letter.pdf` | form filling, flattening, pattern redaction |
 | Other formats | JPG (also with camera orientation), PNG, WebP, GIF, BMP, multi-page TIFF, DOCX, XLSX, CSV, PPTX, EPUB, TXT, HTML, a PKCS#12 certificate | conversions and signing |
 
 ## 8. Measurements
+
+*History: measured on the application with a server. What the tools take on the device is in the records of the steps (`docs/11-phase-2b-verification.md` to `docs/20-phase-4c-verification.md`, "Memory").*
 
 Taken on the development machine during the test run; they show orders of magnitude, not guarantees.
 
@@ -209,6 +218,8 @@ Taken on the development machine during the test run; they show orders of magnit
 - Word, Excel and PowerPoint to PDF are dominated by the start of LibreOffice: about 20 s for the first file of a task on this Windows machine, 7 to 9 s for each further file of the same task.
 
 ## 9. Defects found by the tests and fixed
+
+*History of the first version. The defects of the interface it lists stay corrected, and the checks that hold them are part of the browser test; those of the server left with it.*
 
 Numbers 1 to 15 and number 19 each have a test that fails without the fix. Number 16 is checked by installing from scratch (section 10), number 17 by opening the running development server through the network address.
 
@@ -236,6 +247,8 @@ Testing also showed that each Office file of a batch started LibreOffice with a 
 
 ## 10. Fresh installation without the optional converters
 
+*History: the installation of the application with a server, after phase 1. The fresh clone of every later step is in the section of that step; the one of phase 5 is in section 19.*
+
 The files of the hand-over, as they are after phase 1, were copied to an empty folder and installed from scratch (`npm ci`, `npm run setup:engine`), on the same machine but without the `tools` folder, so without LibreOffice, Ghostscript and OCR data. Chrome was present. This checks that nothing is missing from the hand-over, that the lock file matches the shortened list of packages, and that the fallback paths work. The same check on the version with accounts had found defects 15 and 16 of section 9; this run found nothing.
 
 | Check | Result |
@@ -252,6 +265,8 @@ Skipped tests are those that need LibreOffice, Ghostscript or OCR data. In this 
 In the same installation the navigation check of the browser test was run on a build without the fix of defect 19. It failed on the missing declaration and, with that assertion taken out, on the position of the new page.
 
 ## 11. The running development server after phase 1
+
+*History: the development server of the application with a server. The check of the development server of every later step is in the section of that step.*
 
 `npm run dev` was started in the working installation, whose data folder still held a database of the version with accounts (ten tables, 9 finished tasks, 22 uploads), and was checked from outside while it ran. The checks are one-off scripts built on the client of `tests/api/harness.ts`; they are not part of the suites. The browser test itself can be pointed at a running server with `PAPERLOOM_URL`.
 
@@ -272,32 +287,34 @@ A second observation could not be explained. After the stalled server had been s
 
 ```bash
 npm install
-npm run setup:engine
-npm test                 # all four suites
-npm run test:engine      # pytest; with arguments: node scripts/run-engine-tests.mjs -k compress
-npm run test:local       # the local engine without a browser; its reference files are in tests/engine/reference
-PAPERLOOM_ENGINE=rust npm run test:engine   # the tools of the Rust engine through its native program
-                         # (needs `cargo build --release` in local-engine/; in PowerShell: $env:PAPERLOOM_ENGINE = "rust")
-npm run test:api         # builds first
-npm run test:ui          # needs a build; ONLY=crop runs the checks whose name contains "crop"
+npm run test:local       # the tools without a browser: needs nothing but Node; its reference files are in tests/engine/reference
+npm run setup:checks     # once: the Python environment of the checks (tests/.venv), for the two suites below
+npm run test:native      # pytest on the engine as a native program; builds the program first, which needs a Rust toolchain
+                         # with arguments: node scripts/run-native-tests.mjs -k compress   (--no-build: the program that was built last)
+npm run build            # the site, in out/
+npm run test:ui          # the browser test, on that build; ONLY=crop runs the checks whose name contains "crop"
+npm test                 # test:local, the build, and test:ui
+npm run verify:desktop   # the tools in every desktop browser of this computer, with marked files and records of every request
 ```
 
 Scripts that take arguments are called with `node` here and elsewhere in these documents, not through `npm run ... -- arguments`: the `npm` of Windows PowerShell drops the `--`, and the script then runs with its defaults without saying so.
 
-The browser test needs Chrome, Chromium or Edge (`CHROME_PATH` to choose one). Tests that need LibreOffice, Ghostscript or OCR data are skipped when the program is missing, and the engine falls back as described in `docs/06-features-and-limitations.md`.
+The browser test needs Chrome, Chromium or Edge (`CHROME_PATH` to choose one) and the Python environment of the checks, which reads the results. A build that is to be verified needs the samples of the engine page: `npm run check:prepare` before `npm run build` (`docs/04-deployment.md`, section 2). No test needs LibreOffice, Ghostscript or language data from outside the repository: the text of scans is read with the data the site itself brings, and where a computer has Ghostscript (`GHOSTSCRIPT_PATH`, or on the path) the tests of the native program make one more sample with it and skip that one test where it is missing.
+
+The Rust tests of the engine (`cargo test --workspace` in `local-engine/`), `npm run check:reference`, which writes the reference again, and `npm run build:engine` need a Rust toolchain; nothing else does. `README.md` lists every command.
 
 ## 13. Not tested
 
 - Safari and real phones, for any part of the application. The phone checks of the browser test run in Chrome's device emulation with touch events.
-- A desktop browser other than the five of the verification: all 43 tools were run in Chrome, Edge, Brave, Firefox and a WebKit build for Windows (sections 14, 15, 17 and 18), and in no other.
+- A desktop browser other than the five of the verification: all 43 tools were run in Chrome, Edge, Brave, Firefox and a WebKit build for Windows (sections 14, 15 and 17 to 19), and in no other.
+- A real host over HTTPS: the files were served on the development computer, with the headers the build writes for a host (`docs/04-deployment.md`, section 6, says what to look at on the first deployment).
 - The print dialog of a browser, which HTML to PDF ends in: no test can press it. The print engines of Chromium and Firefox are asked through the driver instead (section 17).
 - A digital signature of Sign PDF in Adobe Acrobat: there is none on the development computer. Four other programs judge every signature (section 17).
 - Drawing, dragging and moving with a finger in the editor: every run that places something on a page, or marks something to be redacted or erased, uses the mouse.
-- A real host over HTTPS for the static build.
-- Through the server: files larger than about 12 MB, and many simultaneous users. For the local tools: files up to 128 MB and a merge of 386 MB, made of generated pictures; for the tools that draw pages albums of photographs and a scan of 64 MB, a sheet of A0 and 5,000 pages of text; for the tools that put something on pages the same files and photographs, drawings and screenshots of 8 and 12 megapixels; for the tools of step 3c the same albums and scans, an album of 128 MB and a fax of 400 sheets - all generated; nothing larger, and no large document from real life.
+- Files larger than those that were measured: files up to 128 MB and a merge of 386 MB, made of generated pictures; for the tools that draw pages albums of photographs and a scan of 64 MB, a sheet of A0 and 5,000 pages of text; for the tools that put something on pages the same files and photographs, drawings and screenshots of 8 and 12 megapixels; for the tools of step 3c the same albums and scans, an album of 128 MB and a fax of 400 sheets - all generated; nothing larger, and no large document from real life.
 - The recognition of text on anything but printed pages that were turned into pictures by a program: no handwriting, no photograph of a sheet, and no language but English read well (`docs/15-phase-3c-verification.md`, section 5.4).
-- Linux and Docker: the same code paths, but not executed (no Docker daemon on the development machine).
-- A formal accessibility audit. (PDF to PDF/A, whose output no independent validator had judged, left the application in step 4b.)
+- The commands of development on Linux and macOS: the scripts are written for them, and were run on Windows only.
+- A formal accessibility audit.
 
 ## 14. The local engine (phases 2 and 3)
 
@@ -458,3 +475,34 @@ The record is `docs/20-phase-4c-verification.md`. What was run for it, on 7 Dece
 **The development server** (`npm run dev`) was checked after step 4c with a one-off script, as after the steps before: its routes answer, the homepage says that nothing is uploaded and counts 43 tools, the pages of seven tools say that they work on this device, the three that left answer "not found", it serves the four modules that run tasks, the decoder, qpdf and the two files of the Office module with the bytes of the manifest, and nine runs go through it on the device, each fetching what it should and nothing else of the engine - EPUB to PDF the decoder, the converter and its fonts, with the reader of e-books as a script the development bundler loads when a book is chosen -; a Word document with a text box and two shapes is told so when it is chosen, and a book that is protected against copying is turned away when it is chosen, with nothing sent: 35 checks, and no warning or error in the server's log.
 
 **Not tested**: books of more than 930 pages or 25 MB; the tool on a phone, in Safari, on a live host; and what a PDF of a book looks like beside the book in a reader was looked at, not measured.
+
+## 19. The server leaves (phase 5): what became of the suites
+
+The record is `docs/21-phase-5-verification.md`. The server, its routes, its database and the Python engine left the repository on 7 December 2026, and with them the two suites that tested them. What was run on the tree of the commit:
+
+| What | With | Result |
+| --- | --- | --- |
+| The tools in Node | `npm run test:local` | 696 of 696 passed |
+| The engine as a native program | `npm run test:native` | 313 passed; 442 jobs of 38 kinds |
+| The engine, natively | `cargo test --workspace` in `local-engine/` | 263 passed |
+| The build | `npm run build` | 51 pages, 43 tools, 695 files; every check passes, among them that no built file names a route of the first server |
+| The pages in Chrome | `npm run test:ui` | 108 of 108 checks, on the second run |
+| The tools in browsers | The engine check and the walk of `npm run verify:desktop` | Chrome 139, Edge 159, Brave 158, Firefox 161.0.1 and a WebKit build for Windows: in each 740 checks of the engine page passed, and 66 runs through the 43 tools with 110 markers, none of which was found in a request; 38 steps in each, one of which cannot be run in the WebKit build |
+
+**What changed in the suites.**
+
+- **The HTTP tests are gone** (`tests/api`, 131 tests in 32 groups): every one of them spoke to a route, and there is none. What they also held of parts that stayed is held by tests in Node now: the registry of the 43 tools (`tests/engine/registry.test.ts`, 20 tests, of which six are new and five left: "where a tool runs" has one answer, so the tests ask what a tool is, that it is the engine's work or the browser's printing, and that it does not speak of a server, of uploading, of a queue or of files that are kept); and in `tests/engine/site.test.ts`, which is new (5 tests): that the site has pages and nothing else - no route, no server code, no database, none of the packages a server needed -, that a build is an export of plain files and the development server only a development server, what the site says of itself, how page lists and sizes are read and written, and that no source file matches a rule of `.gitignore`.
+- **The engine tests became the tests of the native program**: `engine/tests` is `tests/native`, and the Python engine they also ran is deleted. 347 tests before, 44 that only the Python engine could run left, 10 came: \( 347 - 44 + 10 = 313 \). The 304 tests and 442 jobs that went through the Rust engine before the phase are the 304 tests and 442 jobs of the native program now; `docs/21-phase-5-verification.md`, section 5, names every test that left or came. The seven tools that are not in the native program are tested where they work - in `tests/engine` and in the browsers.
+- **The second reader is a file of its own.** The browser test and the walk had asked the Python engine's inspector to read a result with MuPDF; `tests/ui/inspect_pdf.py` does that now, and needs nothing of the project. Before the old one was deleted both were asked the same 675 questions on 67 files, and gave the same answers.
+- **The tools in Node: 696 tests, before the phase 690** - the five of `site.test.ts` and one more of the registry. The 503 cases of the reference are unchanged; the engine's four modules that run tasks were built again for three sentences that spoke of uploading, and give the same bytes for every case.
+- **The browser test: 108 checks, as before.** It serves the build itself, as a host would (`scripts/serve-static.mjs`), where it used to start a server; what its checks are called follows what the pages say ("files are checked when they are chosen", not "upload validation"); and the run of EPUB to PDF reads the first note of the tool page: the sentence about links inside a book.
+- **Two files in a task for PowerPoint to PDF** had been held by a test of the server's converter. `tests/engine/office.test.ts` holds it for the converter of the device now: two presentations, one saved as a show, a PDF for each, and each the file its presentation gives alone. With it every one of the 25 tools that take more than one file is run with at least two (section 6).
+- **The desktop verification** is what it was in step 4c: 38 steps in a browser, on a build that has no other kind.
+
+**A check that read a page too early.** The first run of the browser test on the last build passed 107 of 108: the check of the full-size viewer had measured the canvas before the first page was drawn into it. The dialog shows an empty canvas for two or three frames, 300 by 150 pixels, and the check had taken "a canvas wider than 100 pixels" for a page. Measured over twelve openings of the viewer: of 735 frames the old way of waiting accepts all, 27 of them with the empty canvas; the new one - the page is there when the dialog's spinner is gone - accepts 694, none of them empty. The build was the same in both runs (`docs/21-phase-5-verification.md`, section 7.2).
+
+**Known faults.** `npm run check:advisories` found two notices of 6 December 2026 about a package that reads JSON. Both are about a part of it that is not compiled into any module of this project; they are written down as looked at, and the mended version is left for the next build of the Office module (`docs/21-phase-5-verification.md`, section 7.1).
+
+**The development server** (`npm run dev`) was checked after phase 5 with a one-off script, as after the steps before. It has no routes to answer any more: what they answered is "not found", asked six ways. It sends the policy of the development server; the homepage says that nothing is uploaded and counts 43 tools; the pages of seven tools say that the files stay on this device, and the page of EPUB to PDF says first that links inside a book are plain text in the PDF; the three tools that left with step 4b and a page of phase 1 answer "not found"; it serves the four modules that run tasks, the decoder, qpdf and the two files of the Office module with the bytes of the manifest; and nine runs go through it on the device, each fetching what it should and nothing else of the engine - Merge PDF the core, Optimize PDF the module that draws and qpdf, Word to PDF and EPUB to PDF the decoder, the converter and its fonts, Linearize PDF qpdf alone, PDF to PowerPoint the module that draws pages, Sign PDF the module that signs with a certificate and the editor's without one, HTML to PDF nothing at all. A Word document with a text box and two shapes is told so when it is chosen, and a book that is protected against copying is turned away: 40 checks, and no warning or error in the server's log.
+
+**Not tested**: a real host, phones and Safari, as before; the site without a connection, which is not built.

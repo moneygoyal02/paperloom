@@ -1,6 +1,6 @@
 """Readers that had no part in it look at what the tools make of a file with a hidden layer.
 
-    engine/.venv/Scripts/python scripts/experiments/layers-second-reader.py [--json file]
+    tests/.venv/Scripts/python scripts/experiments/layers-second-reader.py [--json file]
 
 The sample `layers.pdf` of the reference draws, on two of its three pages, a line on a layer the
 file shows and a red line on a layer it keeps switched off. Which layers a reader shows is said

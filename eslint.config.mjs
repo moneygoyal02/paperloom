@@ -9,15 +9,13 @@ export default defineConfig([
     ".next/**",
     "out/**",
     "node_modules/**",
-    "engine/**",
-    "tools/**",
-    "data/**",
     "local-engine/**",
     "public/pdfjs/**",
     "public/engine/**",
     "public/check-samples/**",
     "src/engine/generated/**",
     "tests/.tmp/**",
+    "tests/.venv/**",
     "tests/engine/reference/**",
     "tests/ui/screenshots/**",
     "next-env.d.ts",
@@ -32,30 +30,31 @@ export default defineConfig([
     },
   },
   {
-    // Tests read JSON answers from the server; typing every one of them would add nothing.
+    // Tests read what a worker or a page answers; typing every one of those answers would add nothing.
     files: ["tests/**"],
     rules: { "@typescript-eslint/no-explicit-any": "off" },
   },
   {
-    // The local engine has no path that sends data (docs/09-phase-2-plan.md, section 7.2). One
-    // module fetches the engine's own files; nothing else in src/engine may make a request or open
-    // a connection of any kind. lockdown.ts is where these interfaces are closed, so it names them.
-    files: ["src/engine/**"],
-    ignores: ["src/engine/assets.ts", "src/engine/lockdown.ts", "src/engine/generated/**"],
+    // The site has no path that sends data (docs/09-phase-2-plan.md, section 7.2). One module
+    // fetches the engine's own files, and the check page fetches its samples and tries the doors
+    // that have to be shut; nothing else in src may make a request or open a connection of any
+    // kind. lockdown.ts is where these interfaces are closed, so it names them.
+    files: ["src/**"],
+    ignores: ["src/engine/assets.ts", "src/engine/lockdown.ts", "src/engine/generated/**", "src/components/engine-check/suite.ts"],
     rules: {
       "no-restricted-globals": [
         "error",
         ...["fetch", "XMLHttpRequest", "WebSocket", "WebSocketStream", "EventSource", "WebTransport", "RTCPeerConnection", "RTCDataChannel", "importScripts"].map((name) => ({
           name,
-          message: "The local engine does not make requests. Only src/engine/assets.ts fetches, and only the engine's own files.",
+          message: "The site does not make requests. Only src/engine/assets.ts fetches, and only the engine's own files.",
         })),
       ],
       "no-restricted-properties": [
         "error",
         ...["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "WebTransport", "RTCPeerConnection"].flatMap((property) =>
-          ["window", "self", "globalThis"].map((object) => ({ object, property, message: "The local engine does not make requests." })),
+          ["window", "self", "globalThis"].map((object) => ({ object, property, message: "The site does not make requests." })),
         ),
-        { object: "navigator", property: "sendBeacon", message: "The local engine does not make requests." },
+        { object: "navigator", property: "sendBeacon", message: "The site does not make requests." },
       ],
     },
   },

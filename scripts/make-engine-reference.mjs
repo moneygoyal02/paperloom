@@ -38,10 +38,10 @@
 // public/check-samples/ like `npm run check:prepare`.
 //
 // A sample file the reference already holds is kept, so that results stay comparable from one
-// commit to the next. A new one is taken from the sample files of the server engine's test suite
-// (which needs that engine's Python environment); some are not from that suite and are written
-// by scripts of their own (see below). To replace a sample, delete it from
-// tests/engine/reference/files first.
+// commit to the next. A new one is taken from the sample files of the tests of the native program
+// (tests/native, which need the Python environment of the checks: npm run setup:checks); some are
+// not from those tests and are written by scripts of their own (see below). To replace a sample,
+// delete it from tests/engine/reference/files first.
 //
 // If the results are the committed ones, the manifest is left as it is: making the reference again
 // is then a check, not a change.
@@ -53,6 +53,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { BOOK_SAMPLES, BULK_THRESHOLD, CASES, EDIT_SAMPLES, OFFICE_SET, OFFICE_WRITTEN, OTHER_WRITERS, RENDER_SAMPLES, SAMPLES, SIGNING_SAMPLES, TEXT_SAMPLES, WEB_VIEW_SAMPLES } from "./engine-check-cases.mjs";
+import { checksPython, exportSamples } from "./checks-python.mjs";
 import { BROTLI_SAMPLES, writeBrotliSamples } from "./make-brotli-samples.mjs";
 
 const projectRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -73,15 +74,15 @@ if (!binary) {
 
 // The sample files: kept where the reference has them, taken from the test suite where it has not.
 mkdirSync(referenceFiles, { recursive: true });
-const python = join(projectRoot, "engine", ".venv", windows ? "Scripts" : "bin", windows ? "python.exe" : "python");
+const python = checksPython;
 const UNICODE_SAMPLE = "locked-unicode.pdf";
 const ownScripts = new Set([...Object.keys(BROTLI_SAMPLES), UNICODE_SAMPLE, ...OTHER_WRITERS, ...Object.keys(RENDER_SAMPLES), ...EDIT_SAMPLES, ...Object.keys(TEXT_SAMPLES), ...OFFICE_SET, ...Object.keys(OFFICE_WRITTEN), ...WEB_VIEW_SAMPLES, ...SIGNING_SAMPLES, ...BOOK_SAMPLES]);
 const missing = SAMPLES.filter((name) => !existsSync(join(referenceFiles, name)));
 if (missing.length > 0) {
   const fromSuite = missing.filter((name) => !ownScripts.has(name));
   if (fromSuite.some((name) => !existsSync(join(exportedSamples, name)))) {
-    console.log("[check:reference] writing sample files with the server engine's test suite");
-    execFileSync(python, ["-m", "pytest", "tests/export_samples.py", "-q"], { cwd: join(projectRoot, "engine"), stdio: "inherit", env: { ...process.env, SAMPLES_DIR: exportedSamples } });
+    console.log("[check:reference] writing sample files with the tests of the native program");
+    exportSamples(exportedSamples, "inherit");
   }
   for (const name of fromSuite) {
     copyFileSync(join(exportedSamples, name), join(referenceFiles, name));
@@ -92,12 +93,12 @@ if (missing.length > 0) {
   if (missing.includes(UNICODE_SAMPLE)) {
     execFileSync(python, [join(projectRoot, "scripts", "make-unicode-password-sample.py"), join(referenceFiles, "report.pdf"), referenceFiles], { stdio: "inherit" });
   }
-  // Files that other programs protected: MuPDF (in the server engine's Python environment), and
-  // Ghostscript and LibreOffice, taken from tools/ or from the PATH. They are only needed here,
-  // once: the samples are kept.
+  // Files that other programs protected: MuPDF (in the Python environment of the checks), and
+  // Ghostscript and LibreOffice, which are no part of the project: they are taken from the PATH,
+  // or from where GHOSTSCRIPT_PATH and SOFFICE_PATH say. They are only needed here, once: the
+  // samples are kept.
   const fromOthers = missing.filter((name) => OTHER_WRITERS.includes(name));
   if (fromOthers.length > 0) {
-    const tool = (inTools, onPath) => (existsSync(join(projectRoot, "tools", ...inTools)) ? join(projectRoot, "tools", ...inTools) : onPath);
     execFileSync(
       python,
       [
@@ -105,9 +106,9 @@ if (missing.length > 0) {
         join(referenceFiles, "report.pdf"),
         referenceFiles,
         "--ghostscript",
-        tool(["ghostscript", "bin", "gswin64c.exe"], "gs"),
+        process.env.GHOSTSCRIPT_PATH || (windows ? "gswin64c" : "gs"),
         "--libreoffice",
-        tool(["libreoffice", "program", "soffice.com"], "soffice"),
+        process.env.SOFFICE_PATH || "soffice",
         "--only",
         ...fromOthers,
       ],
@@ -141,8 +142,8 @@ if (missing.length > 0) {
     writeFileSync(join(referenceFiles, name), OFFICE_WRITTEN[name]());
   }
   // ... and those of the set the converter was measured with, written by python-docx, openpyxl,
-  // python-pptx and LibreOffice (scripts/make-office-samples.py; the server engine's Python
-  // environment has those libraries).
+  // python-pptx and LibreOffice (scripts/make-office-samples.py; the Python environment of the
+  // checks has those libraries).
   const fromOfficeSet = missing.filter((name) => OFFICE_SET.includes(name));
   if (fromOfficeSet.length > 0) {
     const written = join(projectRoot, "tests", ".tmp", "office", "samples");
@@ -153,8 +154,8 @@ if (missing.length > 0) {
       copyFileSync(join(written, name), join(referenceFiles, name));
     }
   }
-  // For Linearize PDF: the report as qpdf itself arranges it (through pikepdf, in the server
-  // engine's Python environment), and two files that follow from it and from the report.
+  // For Linearize PDF: the report as qpdf itself arranges it (through pikepdf, in the Python
+  // environment of the checks), and two files that follow from it and from the report.
   const forWebView = missing.filter((name) => WEB_VIEW_SAMPLES.includes(name));
   if (forWebView.length > 0) {
     execFileSync(python, [join(projectRoot, "scripts", "make-web-view-samples.py"), join(referenceFiles, "report.pdf"), referenceFiles, "--only", ...forWebView], { stdio: "inherit" });

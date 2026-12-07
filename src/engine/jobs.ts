@@ -455,7 +455,7 @@ export function takeInlinePictures(options: Record<string, unknown>): { options:
       names.add(`inline-${number}`);
       picture = { key: `inline-${number}`, bytes: null, failure: null };
       if (file.length > Math.floor((MAX_INLINE_BYTES * 4) / 3) + 16) {
-        picture.failure = new EngineError({ code: "LIMIT_EXCEEDED", message: "An inline image is too large. Upload it as a file instead.", detail: {} });
+        picture.failure = new EngineError({ code: "LIMIT_EXCEEDED", message: "An inline image is too large. Add it as a file instead.", detail: {} });
       } else {
         picture.bytes = decodeBase64(file);
         if (!picture.bytes) {

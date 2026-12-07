@@ -6,15 +6,15 @@ alphabets it needs real font files, which it cuts down to the characters a job u
     NotoSans-Regular, -Bold, -Italic, -BoldItalic   Latin, Greek, Cyrillic    SIL Open Font License 1.1
     DroidSansFallback                               Chinese, Japanese, Korean Apache License 2.0
 
-They are the fonts the server engine draws the same text with (PyMuPDF and the pymupdf-fonts
-package ship them), so both engines place such text alike. The files are committed; this script
+They are the fonts MuPDF draws the same text with (PyMuPDF and the pymupdf-fonts package ship
+them), so that what the tests compare with MuPDF is placed alike. The files are committed; this script
 is only needed to write them again, for example after one of those packages has been updated.
 Each file carries the first 16 digits of its SHA-256 checksum in its name, like the engine's
 modules, and `npm run build:engine` records it in the manifest.
 
-Run it with the engine's Python:
+Run it with the Python of the checks (npm run setup:checks):
 
-    engine/.venv/Scripts/python scripts/extract-engine-fonts.py
+    tests/.venv/Scripts/python scripts/extract-engine-fonts.py
 """
 
 from __future__ import annotations

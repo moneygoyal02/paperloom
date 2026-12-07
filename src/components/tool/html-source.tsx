@@ -13,7 +13,7 @@ import { formatBytes } from "@/lib/format";
 import { decodeHtml, documentKey, FRAME_SANDBOX, leftOutInWords, prepareForPrint, printSettings } from "@/lib/html-print";
 
 import { Alert } from "../ui";
-import type { Uploads } from "./use-uploads";
+import type { ChosenFiles } from "./use-chosen-files";
 import type { WorkspacePayload } from "./workspace-types";
 
 type SourceType = "file" | "code";
@@ -31,13 +31,13 @@ const PREVIEW_AFTER_MS = 300;
 export type PrintsDocument = () => boolean;
 
 export function HtmlSource({
-  uploads,
+  chosenFiles,
   busy,
   values,
   printRef,
   onPayload,
 }: {
-  uploads: Uploads;
+  chosenFiles: ChosenFiles;
   busy: boolean;
   /** The options of the tool: paper, orientation, margins, backgrounds. */
   values: Record<string, unknown>;
@@ -57,7 +57,7 @@ export function HtmlSource({
   const [extent, setExtent] = useState<{ of: string; width: number; height: number } | null>(null);
   /** The document the frame shows: the name of the one whose frame has said that it is there. */
   const [shownKey, setShownKey] = useState<string | null>(null);
-  const file = uploads.items[0];
+  const file = chosenFiles.items[0];
   const fileReady = file?.status === "ready";
 
   const tooLarge = file && file.size > MAX_DOCUMENT_BYTES ? `“${file.name}” is ${formatBytes(file.size)}: too large to be shown and printed here.` : null;
@@ -177,9 +177,9 @@ export function HtmlSource({
                 const chosen = event.target.files?.[0];
                 if (chosen) {
                   if (file) {
-                    uploads.replace(file.localId, chosen);
+                    chosenFiles.replace(file.localId, chosen);
                   } else {
-                    uploads.add([chosen]);
+                    chosenFiles.add([chosen]);
                   }
                 }
                 event.target.value = "";
@@ -196,7 +196,7 @@ export function HtmlSource({
                   <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className="text-sm font-semibold text-brand-700 hover:underline">
                     Replace
                   </button>
-                  <button type="button" disabled={busy} onClick={() => uploads.remove(file.localId)} className="text-sm font-semibold text-slate-600 hover:text-red-600">
+                  <button type="button" disabled={busy} onClick={() => chosenFiles.remove(file.localId)} className="text-sm font-semibold text-slate-600 hover:text-red-600">
                     Remove
                   </button>
                 </div>
@@ -210,9 +210,9 @@ export function HtmlSource({
                 <span className="max-w-md text-center text-xs text-slate-500">The file stays on this device. What it shows is what is written in it: pictures and styles that lie behind an address are not fetched.</span>
               </button>
             )}
-            {uploads.notice ? (
-              <Alert tone="error" className="mt-3" onClose={uploads.clearNotice}>
-                {uploads.notice}
+            {chosenFiles.notice ? (
+              <Alert tone="error" className="mt-3" onClose={chosenFiles.clearNotice}>
+                {chosenFiles.notice}
               </Alert>
             ) : null}
           </div>
