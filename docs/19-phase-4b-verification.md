@@ -236,6 +236,8 @@ The three older modules changed by the correction of section 8 only; before it t
 | HTTP tests of the server (`npm run test:api`) | 131 of 131, in 32 groups |
 | Browser test in Chrome at three screen sizes (`npm run test:ui`) | 108 of 108 checks |
 | Licences, known faults, the committed modules and helpers | pass (section 10) |
+| A fresh clone of the commit (`1e946b0`), installed and built with nothing but Node - no Rust toolchain, no Python environment | type check and lint clean; 647 of 647 tests; the engine files, the Office module and the helpers as they are recorded; the static build is the one that went through the browsers - 381 of its 677 files byte for byte, the others equal once the name of the build, the checksums of the inline scripts and one date are set aside; its server starts, serves the module that signs at its full length and answers "not found" for the three tools that left |
+| The development server (`npm run dev`), with a one-off script | 33 checks: the pages, the engine files with the bytes of the manifest, and eight runs on the device - the four tools of this step among them, each fetching what it should; no warning or error in its log |
 
 **Five browsers on one computer** (Windows 11 Pro 10.0.26300, Intel Core i5-12500H with 16 logical processors, 31.7 GB of memory, Node.js 22.14.0), each with a profile of its own, on the static build with the headers a host would send. `docs/verification/phase-4b/` holds the report of each.
 
