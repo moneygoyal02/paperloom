@@ -4,6 +4,7 @@ description = "The Paperloom engine: PDF operations without browser or file-syst
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 
 [features]
 # For looking into fragmentation: the allocator keeps a list of what is held, which the browser

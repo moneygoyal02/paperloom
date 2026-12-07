@@ -9,6 +9,7 @@ description = "Stand-in for brotli-decompressor: hands Brotli data to a decoder 
 version = "5.999.0"
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 
 [lib]
 name = "brotli_decompressor"

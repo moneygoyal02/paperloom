@@ -8,6 +8,7 @@ export default defineConfig([
   globalIgnores([
     ".next/**",
     "out/**",
+    "out-preview/**",
     "node_modules/**",
     "local-engine/**",
     "public/pdfjs/**",

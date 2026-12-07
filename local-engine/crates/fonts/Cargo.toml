@@ -4,6 +4,7 @@ description = "Cuts a font file down to the characters a job uses, for text outs
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 
 # A module of its own in the browser, fetched only when such text is put on a page.
 [lib]

@@ -121,6 +121,41 @@ test("what the site says about itself: every tool on the visitor's device, nothi
   }
 });
 
+test("the site's own licence is the MIT License, said in one text that travels with every build", () => {
+  // Decided on 7 December 2026 (docs/08-local-processing-plan.md, section 10): the first version
+  // was under the AGPL because its server ran MuPDF and could call Ghostscript; nothing a visitor
+  // fetches holds either any more.
+  const text = (file: string): string => readFileSync(path.join(ROOT, file), "utf8");
+  const licence = text("LICENSE");
+  assert.match(licence, /^MIT License\n\nCopyright \(c\) \d{4} .+\n\nPermission is hereby granted, free of charge/);
+  assert.match(licence, /The above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software\./);
+  assert.ok(!/Affero|General Public License/.test(licence));
+  // The licence asks that its text is part of every copy. A build is a copy: the text is a file of
+  // the site, the same file, and the terms page leads to it.
+  assert.equal(text("public/LICENSE.txt"), licence);
+  const terms = text("src/app/terms/page.tsx");
+  assert.match(terms, /under the MIT License/);
+  assert.match(terms, /href="\/LICENSE\.txt"/);
+
+  // What the package files say of it.
+  assert.equal(JSON.parse(text("package.json")).license, "MIT");
+  assert.equal(JSON.parse(text("package-lock.json")).packages[""].license, "MIT");
+  assert.match(text("local-engine/Cargo.toml"), /\[workspace\.package\][^[]*\nlicense = "MIT"\n/);
+  assert.match(text("local-engine/office/Cargo.toml"), /\[package\][^[]*\nlicense = "MIT"\n/);
+  // Every crate of the engine names a licence: the project's, or - the two that hold parts from
+  // elsewhere - the project's with the other, or the other alone.
+  const named = Object.fromEntries(
+    directories("local-engine/crates").map((crate) => {
+      const manifest = text(`local-engine/crates/${crate}/Cargo.toml`);
+      return [crate, /^license\.workspace = true$/m.test(manifest) ? "MIT" : (/^license = "([^"]+)"$/m.exec(manifest)?.[1] ?? null)];
+    }),
+  );
+  const { pixels, "stringprep-shim": stringprep, ...others } = named;
+  assert.equal(pixels, "MIT AND IJG");
+  assert.equal(stringprep, "MIT OR Apache-2.0");
+  assert.deepEqual([...new Set(Object.values(others))], ["MIT"], JSON.stringify(others));
+});
+
 test("page lists and sizes are read and written the way a visitor types and reads them", () => {
   assert.deepEqual(parsePageList("1-3, 7, 10-", 12), [1, 2, 3, 7, 10, 11, 12]);
   assert.deepEqual(parsePageList("3-1", 5), [3, 2, 1]);

@@ -4,6 +4,7 @@ description = "Prepares passwords that have characters beyond plain ASCII (SASLp
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 
 # A module of its own in the browser, fetched only when a password needs it.
 [lib]

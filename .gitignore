@@ -4,6 +4,8 @@ node_modules/
 # build output
 .next/
 out/
+# a build that is kept beside the next one (docs/04-deployment.md, section 2)
+/out-preview/
 next-env.d.ts
 *.tsbuildinfo
 public/pdfjs/

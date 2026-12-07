@@ -41,6 +41,12 @@ export default function TermsPage() {
         consequential loss.
       </p>
 
+      <h2>The software</h2>
+      <p>
+        The software of {APP_NAME} is open source, under the MIT License: anyone may use, copy and change it on the conditions that <a href="/LICENSE.txt">the licence</a> names. The licence is about the software; these terms are about
+        using this site.
+      </p>
+
       <h2>Software from other authors</h2>
       <p>
         {APP_NAME} is built with open-source software from other authors, which works in your browser like the rest of it. It brings font files for text outside the Latin alphabet and for Office documents; a converter that sets Office documents

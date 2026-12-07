@@ -33,7 +33,10 @@ import { COPIES, enginePackages, projectRoot } from "./engine-packages.mjs";
 import { OFFICE_LICENCES } from "./office-files.mjs";
 import { officePackages } from "./office-packages.mjs";
 
-/** Licences that allow the engine to be shipped inside an AGPL-licensed application, with what they ask for. */
+/**
+ * Licences under which a package may be compiled into the application, whose own code is under the
+ * MIT License: permissive ones, which ask that their text and their notices travel with every copy.
+ */
 const ACCEPTED = new Set([
   "MIT",
   "Apache-2.0",
@@ -65,7 +68,16 @@ const PACKAGE_TEXTS = "public/engine/THIRD-PARTY-LICENSES.txt";
  * Two licences that only packages of the Office module name. MIT-0 is MIT without the duty to
  * keep the notice. MPL-2.0 (one package, option-ext) keeps the files of that package under it and
  * asks that their source stays available: they are compiled in unchanged, their source is the
- * published package, and the licence allows them inside a larger work under the AGPL.
+ * published package, and the licence allows them inside a larger work under other terms.
+ *
+ * One file inside that module comes under none of the licences a package names: the font New
+ * Computer Modern 10 Regular, one of the fonts the typesetter brings (typst-assets, whose file
+ * NOTICE is printed in OFFICE-LICENSES.txt). It is under the GPL, version 3 or later, with two
+ * exceptions: a document that embeds the font is not covered by the GPL, and neither is a program
+ * that passes the font on unchanged, as long as the program's own licence is compatible with the
+ * GPL. The MIT License is; the font is compiled in as the file it is. Anyone who changes that
+ * font, or puts the application under terms that are not compatible with the GPL, has to take
+ * the font out first.
  */
 const OFFICE_ALSO_ACCEPTED = new Set(["MIT-0", "MPL-2.0"]);
 

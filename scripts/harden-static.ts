@@ -324,6 +324,16 @@ const OFFICE_LICENCES = "OFFICE-LICENSES.txt";
 if (!existsSync(join(out, "engine", OFFICE_LICENCES))) {
   problems.push(`The licences of the packages in the Office module (public/engine/${OFFICE_LICENCES}) are missing from the build; node scripts/build-office.mjs writes them.`);
 }
+// The site's own licence. It asks that its text travels with every copy of the software, and a
+// build is a copy: the terms page links to the text, which is the file LICENSE of the repository.
+const OWN_LICENCE = "LICENSE.txt";
+if (!existsSync(join(out, OWN_LICENCE))) {
+  problems.push(`The licence of the site itself (public/${OWN_LICENCE}) is missing from the build; the terms page links to it.`);
+} else if (readFileSync(join(out, OWN_LICENCE), "utf8") !== readFileSync(join(projectRoot, "LICENSE"), "utf8")) {
+  problems.push(`public/${OWN_LICENCE} is not the text of LICENSE at the top of the repository; the two have to be the same file.`);
+} else {
+  notes.push(`the licence of the site itself travels with the build: /${OWN_LICENCE}, the file LICENSE of the repository`);
+}
 const engineFiles = new Set([
   "manifest.json",
   FONT_LICENCES,

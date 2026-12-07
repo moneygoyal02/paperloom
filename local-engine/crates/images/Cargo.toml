@@ -4,6 +4,7 @@ description = "Decoders for the pictures that cannot go into a PDF as they are: 
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 
 # A module of its own in the browser, fetched only when such a picture is used.
 [lib]

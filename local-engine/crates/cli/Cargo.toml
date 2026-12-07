@@ -4,6 +4,7 @@ description = "Runs the Paperloom engine natively, for tests and for comparing w
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 
 [[bin]]
 name = "paperloom-engine"

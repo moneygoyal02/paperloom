@@ -4,5 +4,8 @@ description = "What the Paperloom engine does for every pixel of a picture: pack
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+# The crate is Paperloom's own code; two parts of src/jpeg.rs follow the software of the
+# Independent JPEG Group and keep its conditions as well (LICENSE-IJG beside this file).
+license = "MIT AND IJG"
 
 [dependencies]

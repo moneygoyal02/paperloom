@@ -38,6 +38,10 @@ default-members = [
 version = "0.1.0"
 edition = "2021"
 publish = false
+# Paperloom's own code is under the MIT License (LICENSE at the top of the repository). Two
+# crates hold parts that came under other conditions and name them themselves: pixels (the
+# arithmetic of the Independent JPEG Group's software) and stringprep-shim (a copy of stringprep).
+license = "MIT"
 
 # One set of versions for every crate. The cryptography crates are the ones lopdf itself uses, so
 # that nothing is compiled twice.

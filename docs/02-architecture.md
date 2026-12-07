@@ -91,6 +91,7 @@ src/engine/              the engine in the page: client, worker pool, worker, li
 src/engine/generated/    the JavaScript sides of the modules and the manifest (written by the build of the engine)
 local-engine/            the Rust workspace of the engine (section 9.2), and the workspace of the Office module
 public/engine/           the built modules, the font files, the helpers, the manifest and the licence texts
+LICENSE                  the MIT License; public/LICENSE.txt is the same text, as a file of every build
 scripts/                 the build (build.mjs, harden-static.ts), the file server for tests, the build and checks of the engine
 tests/engine/            tests without a browser (node:test), and the reference results of the engine
 tests/native/            tests of the engine as a native program (pytest), judged by MuPDF and qpdf

@@ -15,6 +15,9 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 description = "Paperloom's Office module: the browser interface of the office2pdf converter"
+# The interface is Paperloom's own code. The converter and the typesetter behind it keep the
+# licences of their authors (public/engine/OFFICE-LICENSES.txt).
+license = "MIT"
 
 [lib]
 crate-type = ["cdylib"]

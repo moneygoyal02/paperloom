@@ -20,8 +20,9 @@ secret to keep: the site has none of them.
 
 `npm run build` writes the site to `out/`: 51 pages - the homepage, the list of tools, the 43
 tool pages, privacy, security, terms, the engine check (`/engine-check`), and the not-found page
-in two files -, their scripts and style sheet, the PDF.js files for previews, and the files of
-the engine (`out/engine/`, section 5). Nothing else exists. A visitor's browser asks the host for
+in two files -, their scripts and style sheet, the PDF.js files for previews, the files of
+the engine (`out/engine/`, section 5), and the text of the site's own licence (`out/LICENSE.txt`,
+which the terms page links to). Nothing else exists. A visitor's browser asks the host for
 files with GET requests and does everything else itself.
 
 ## 2. Build
@@ -57,8 +58,9 @@ The build fails if the page of a tool is missing or a removed tool has one; if a
 names a route of the server of the first version, or a page says a sentence of it ("deleted
 automatically after ..."); if a page asks for an engine file before a task needs it; if an
 engine file, a font file or a file of a helper is not the one of its manifest, or a module is
-above its size limit; if the licence texts are missing; or if the built files contain an
-address of another origin that is not a known piece of text.
+above its size limit; if the licence texts are missing - those of the software from other
+authors, or the site's own, which has to be the file `LICENSE` of the repository -; or if the
+built files contain an address of another origin that is not a known piece of text.
 
 Two things to know when building:
 
@@ -71,6 +73,20 @@ Two things to know when building:
   `tests/engine/reference/`; a build that is to be verified needs it (`docs/05-testing.md`). A
   build for visitors does not: delete `public/check-samples/` before making one, and
   `/engine-check` then says that it has nothing to work on.
+- **Both builds side by side** - the one for visitors, and one with the samples for looking at a
+  host (section 6): make the one with the samples first and give its folder another name. The
+  name `out-preview` is kept out of git and out of the linter for this.
+
+  ```bash
+  npm run check:prepare             # the samples of the engine check
+  npm run build                     # out/ with them
+  mv out out-preview                # PowerShell: Rename-Item out out-preview
+  rm -r public/check-samples        # PowerShell: Remove-Item -Recurse public\check-samples
+  npm run build                     # out/ without them: the build for visitors
+  ```
+
+  The tests and `npm run serve` read `out/`: run them before the folder is renamed when the
+  build with the samples is the one to be tested.
 
 ### What can be set
 

@@ -4,6 +4,7 @@ description = "The Paperloom engine with the digital signature of Sign PDF, for 
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 
 [lib]
 crate-type = ["cdylib"]

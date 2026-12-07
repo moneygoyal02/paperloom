@@ -25,7 +25,9 @@ What each step left for the owner to decide is at the end of section 10. **All 4
 files in the browser, and since phase 5 (7 December 2026) the repository holds no server**: no
 route, no database, no Python engine - the site is the folder of files that `npm run build` writes
 (`docs/21-phase-5-verification.md`). Phones, Safari and the real host are deferred by decision and
-still open, and the offline mode that section 9 names as optional is not built.
+still open, and the offline mode that section 9 names as optional is not built. The decisions the
+owner took after phase 5 - the MIT License, the two notices about a package, a preview on a real
+host - are at the end of section 10.
 
 How to read the figures: everything in section 4 was measured with a throw-away **prototype**, in
 headless Chrome 139 on one Windows computer and in Node. None of it is a result of the production
@@ -609,10 +611,20 @@ What the second run made of them (`docs/17-phase-4-plan.md`, section 12): the nu
 | F1 | The site without a connection | The plan named an offline mode as optional. It is not built: it needs a service worker, which the policy and the verification - "the browser keeps nothing" - would have to learn about. |
 | | Devices | Phones and Safari, as before; the limits for phones are still the cautious ones nobody has confirmed on a phone. |
 
+**Answered on 7 December 2026**, after phase 5:
+
+| | Subject | Decision |
+| --- | --- | --- |
+| L1 | The licence of the repository | **The MIT License**, in place of AGPL-3.0-or-later: in `LICENSE`, in `package.json`, in the Cargo manifests, and on the terms page, which links to the text that travels with every build. MuPDF and Ghostscript are no part of what the site ships. What goes with the choice - the licences of the software from other authors, one font of the Office module that is under the GPL with an exception that the MIT License meets, and MuPDF in the checks - is in `README.md`, "Licence" |
+| A1 | The two notices about `serde_json` 1.0.154 | **They stay recorded as assessed**, and the mended version is taken with the next build of the Office module: the part of the package they are about is not compiled into any module that ships (`local-engine/office/advisories.json`) |
+| H1 | The host | The owner puts a build with the samples of the engine check on Cloudflare Pages, over HTTPS, for the checks that were deferred: the real host, an Android phone, an iPhone with Safari. `docs/04-deployment.md`, section 2, says how that build and the one for visitors are made side by side, and section 6 what to look at |
+
+Still open: F1, the site without a connection; and the results of H1, which decide the limits for phones.
+
 ## 11. The prototype
 
-The prototype's source, scripts and raw results are kept outside the application, in
-`local-engine-spike/` next to the project folder: `core/` (the Rust crate and its benchmark),
+The prototype's source, scripts and raw results are kept outside the repository, with the
+working files of the sessions in which this plan was made and carried out: `core/` (the Rust crate and its benchmark),
 `office/` (the Office converter build), `web/` (the Chrome and Web Worker run), the Node and Python
 scripts for the baselines and the comparison with LibreOffice, and `results/`. It is evidence, not
 product code: the engine is written properly, with tests, from phase 2 on.

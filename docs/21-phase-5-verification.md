@@ -202,3 +202,11 @@ What a run does is what it did in step 4c (`docs/20-phase-4c-verification.md`, s
 4. **The site without a connection** - opened once, used later offline - is not built. The plan named it as optional; it would need a service worker, which the policy and the verification ("the browser keeps nothing") would have to learn about.
 5. **Phones and Safari**: deferred as before. The limits for phones are still the cautious ones nobody has confirmed on a phone.
 6. As before: the print dialog of each browser used by a person; Adobe Acrobat's verdict on a signature; a warning in the other tools when a file they write anew carried a signature.
+
+**Decided by the owner on 7 December 2026**, after this page was written (`docs/08-local-processing-plan.md`, section 10):
+
+- **Point 1, the licence: the MIT License.** `LICENSE`, `package.json` and the Cargo manifests name it; the terms page says so and links to the text, which is a file of every build (`LICENSE.txt`), and the build refuses to be made without it. `README.md`, "Licence", says what goes with the choice: the licences of the software from other authors, which stay theirs; one font of the Office module that is under the GPL with an exception the MIT License meets; and MuPDF, which the checks still use.
+- **Point 2, the two notices about `serde_json`: they stay recorded as assessed**, and the mended version is taken with the next build of the Office module.
+- **Point 3, a host**: the owner puts a build with the samples of the engine check on Cloudflare Pages for the checks that were deferred - the real host, an Android phone, an iPhone with Safari. `docs/04-deployment.md`, section 2, says how that build and the one for visitors are made side by side.
+
+After these decisions the engine was built once more, from the sources as they are, in the folder the repository has now: its eight modules are the files that are committed, byte for byte, and so are the manifest and the texts of the licences (`npm run build:engine`, in another folder of the computer than the one it had been built in before): naming a licence in the Cargo manifests changes nothing in a module, and neither does the folder the engine is built in.

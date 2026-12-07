@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Paperloom - PDF tools that work in the visitor's browser: 43 tools, plain files, no server.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "engines": {
     "node": ">=22.13.0"
   },
