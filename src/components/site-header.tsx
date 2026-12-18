@@ -113,9 +113,6 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5">
-          <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 xl:inline-flex">
-            <BadgeCheck className="size-3.5" aria-hidden /> Free, no account needed
-          </span>
           <Link href="/security" className={cn(navButton, "hidden sm:inline-flex")}>
             Security and privacy
           </Link>
