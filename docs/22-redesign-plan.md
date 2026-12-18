@@ -91,7 +91,10 @@ hold (`src/lib/site-texts.ts`), the engine check page.
   homepage and of a tool page, the time to the first paint and to interaction on a throttled
   profile (a slow 4G connection, a four-times slower processor) in headless Chrome, before and
   after. The targets: a tool page under 150 kB of compressed script before a file is chosen; the
-  homepage under 120 kB; the HTML of the homepage under 60 kB.
+  homepage under 120 kB; the HTML of the homepage under 60 kB. (Measured at step R2: React and
+  the router of Next.js alone are 118 kB compressed on every page, and a polyfill script of
+  39 kB is listed but fetched by old browsers only. The targets are read against that floor at
+  step R4, where they are revised with the figures in hand.)
 - Processing stays in the worker as before: the interface does not freeze because the engine
   never runs on the page's thread.
 

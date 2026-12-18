@@ -590,3 +590,17 @@ On 18 December 2026 the owner asked for a complete redesign of the interface (`d
 | What a page loads | Homepage: 654 kB of script, 202 kB compressed, where there were 740 and 228; 114 kB of HTML, 18 kB compressed, where there were 157 and 23. A tool page (Merge PDF): 864 kB of script, 269 kB compressed, where there were 938 and 290; the HTML 71 kB, 13 compressed. What is gone from every page is the registry (90 kB, 25 compressed); what stays is React, the router and the workspace with all its views, which step R2 loads when a file is chosen |
 
 **Not in this step**: the workspace, the editor and the previews, which keep their classes under the new tokens; the screenshots in `docs/screenshots/`, which still show the pages before the redesign and are made again at step R4; the other four browsers and the phones; the measurements on a throttled profile (`docs/22-redesign-plan.md`, section 4).
+
+## 24. The interface made over, step R2: the workspace
+
+The same day, after R1. The workspace - the list of files, the options panel, the memory line, the notes, the progress panel, the result screen, the HTML source - was drawn with the tokens of R1, with every label and every data-testid as it was; and the views that only some tools need became scripts of their own, fetched when a tool needs one (`src/components/tool/tool-workspace.tsx`, `VIEW_LOADERS`).
+
+| What | Result |
+| --- | --- |
+| Type check and lint | clean |
+| The tools in Node (`npm run test:local`) | 700 of 700 |
+| The browser test (`npm run test:ui`) | 108 of 108 checks, in headless Chrome - with every kind of view run through: the page grid (Remove, Organize), the crop frame (both ways), the form filler (both ways), the editor (Edit, the eraser, Redact by search and by a box), the HTML source (a file, and code typed), the list of files (Merge from the homepage, Compare, Sign, PDF to TXT with recognition) |
+| What a tool page loads | 791 kB of script, 247 kB compressed, where there were 864 and 269 after R1 and 938 and 290 before the redesign - the polyfill script for old browsers (113 kB, 39 compressed) counted in each, though a current browser skips it. The views that are fetched when needed: the editor 41 kB, the page grid 13, the HTML source 15, the form filler 6, the crop frame 5 (as the build minifies them). What every tool page still loads: React and the router of Next.js (118 kB compressed), the icons of the 43 tools (19), the workspace with the list of files and the options (19), the thumbnails and their reader (16), the manifest of the engine files and the engine's limits (16) |
+| The homepage | as after R1: 654 kB of script, 202 compressed; 114 kB of HTML, 18 compressed |
+
+**Not in this step**: the editor, the page grid, the crop frame, the form filler and the viewer keep their own classes under the tokens of R1 (step R3); the screenshots of the documents (R4); the other browsers, the phones, the throttled profile.

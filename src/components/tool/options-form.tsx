@@ -102,7 +102,7 @@ function PositionGrid({ field, value, onChange, disabled }: { field: PositionFie
   const names: Record<string, string> = { top: "Top", middle: "Middle", bottom: "Bottom", left: "left", center: "centre", right: "right" };
   return (
     <div className="flex items-start gap-4">
-      <div className="grid w-28 grid-cols-3 gap-1.5 rounded-xl border border-slate-300 bg-white p-2" role="radiogroup" aria-label={field.label}>
+      <div className="grid w-28 grid-cols-3 gap-1.5 rounded-lg border border-slate-300 bg-white p-2" role="radiogroup" aria-label={field.label}>
         {field.rows.flatMap((row) =>
           ["left", "center", "right"].map((column) => {
             const key = `${row}-${column}`;
@@ -117,7 +117,7 @@ function PositionGrid({ field, value, onChange, disabled }: { field: PositionFie
                 title={`${names[row]} ${names[column]}`}
                 disabled={disabled}
                 onClick={() => onChange(key)}
-                className={clsx("flex aspect-square items-center justify-center rounded-md border transition", active ? "border-brand-600 bg-brand-600 text-white" : "border-slate-200 bg-slate-50 hover:border-brand-400 hover:bg-brand-50")}
+                className={clsx("flex aspect-square items-center justify-center rounded-md border transition-colors", active ? "border-brand-600 bg-brand-600 text-white" : "border-slate-200 bg-slate-50 hover:border-slate-400")}
               >
                 {active ? <Check className="size-3.5" /> : null}
               </button>
@@ -227,10 +227,10 @@ export function OptionsForm({ tool, values, assets, disabled = false, onChange, 
               {field.choices.map((choice) => {
                 const active = String(value) === choice.value;
                 return (
-                  <label key={choice.value} className={clsx("flex cursor-pointer rounded-xl border px-3 py-2.5 text-sm transition", active ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600" : "border-slate-300 bg-white hover:border-slate-400", choice.hint ? "items-start gap-3" : "items-center justify-center text-center")}>
+                  <label key={choice.value} className={clsx("flex cursor-pointer rounded-lg border px-3 py-2.5 text-sm transition-colors", active ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600" : "border-slate-300 bg-white hover:border-slate-400", choice.hint ? "items-start gap-3" : "items-center justify-center text-center")}>
                     <input type="radio" name={id} className={clsx(choice.hint ? "mt-1 size-4 accent-brand-600" : "sr-only")} checked={active} onChange={() => onChange(field.key, choice.value)} />
                     <span>
-                      <span className={clsx("block font-semibold", active ? "text-brand-800" : "text-slate-800")}>{choice.label}</span>
+                      <span className={clsx("block font-medium", active ? "text-brand-800" : "text-slate-800")}>{choice.label}</span>
                       {choice.hint ? <span className="mt-0.5 block text-xs leading-5 text-slate-600">{choice.hint}</span> : null}
                     </span>
                   </label>
@@ -318,7 +318,7 @@ export function OptionsForm({ tool, values, assets, disabled = false, onChange, 
             {field.type === "text" && field.suggestions ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {field.suggestions.map((suggestion) => (
-                  <button key={suggestion} type="button" disabled={disabled} onClick={() => onChange(field.key, suggestion)} className={clsx("rounded-full border px-2.5 py-1 text-xs font-medium transition", value === suggestion ? "border-brand-600 bg-brand-50 text-brand-800" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400")}>
+                  <button key={suggestion} type="button" disabled={disabled} onClick={() => onChange(field.key, suggestion)} className={clsx("rounded-full border px-2.5 py-1 text-xs font-medium transition-colors", value === suggestion ? "border-brand-600 bg-brand-50 text-brand-800" : "border-slate-300 bg-white text-slate-700 hover:border-slate-400")}>
                     {suggestion}
                   </button>
                 ))}
@@ -343,7 +343,7 @@ export function OptionsForm({ tool, values, assets, disabled = false, onChange, 
             </label>
             <span className="flex items-center gap-2">
               <span className="text-xs uppercase tabular-nums text-slate-500">{String(value)}</span>
-              <input id={id} type="color" className="h-9 w-12 cursor-pointer rounded-lg border border-slate-300 bg-white p-0.5" value={String(value)} disabled={disabled} onChange={(event) => onChange(field.key, event.target.value)} />
+              <input id={id} type="color" className="h-9 w-12 cursor-pointer rounded-md border border-slate-300 bg-white p-0.5" value={String(value)} disabled={disabled} onChange={(event) => onChange(field.key, event.target.value)} />
             </span>
           </div>
         );
@@ -378,7 +378,7 @@ export function OptionsForm({ tool, values, assets, disabled = false, onChange, 
               }}
             />
             {asset ? (
-              <div className="rounded-xl border border-slate-300 bg-white p-3">
+              <div className="rounded-lg border border-slate-300 bg-white p-3">
                 <div className="flex items-center gap-2">
                   <Paperclip className="size-4 shrink-0 text-slate-500" />
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800">{asset.name}</span>
@@ -391,7 +391,7 @@ export function OptionsForm({ tool, values, assets, disabled = false, onChange, 
                 {asset.status === "error" ? <p className="mt-2 text-xs font-medium text-red-600">{asset.error}</p> : null}
               </div>
             ) : (
-              <button type="button" disabled={disabled} onClick={() => fileInputs.current[field.key]?.click()} className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-400 bg-white px-3 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-800">
+              <button type="button" disabled={disabled} onClick={() => fileInputs.current[field.key]?.click()} className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-3 text-sm font-medium text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950">
                 <Paperclip className="size-4" /> {field.buttonLabel}
               </button>
             )}
@@ -408,7 +408,7 @@ export function OptionsForm({ tool, values, assets, disabled = false, onChange, 
     <div className="space-y-6">
       {sections.map((section, index) => (
         <div key={`${section.title ?? "main"}-${index}`} className="space-y-4">
-          {section.title ? <h3 className="border-t border-slate-200 pt-4 text-xs font-bold uppercase tracking-wider text-slate-500">{section.title}</h3> : null}
+          {section.title ? <h3 className="border-t border-slate-200 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">{section.title}</h3> : null}
           {section.fields.map(renderField)}
         </div>
       ))}

@@ -346,3 +346,12 @@ Begun on 4 December 2026, straight after the two faults were closed, as asked. T
 - **The registry leaves the browser**: the header, the footer, the homepage and the result screen are drawn from summaries that the server components hand over (`src/lib/tools/catalog.ts`); no script of the pages holds the registry, which the build refuses and a test holds. Scripts of a tool page: 269 kB compressed where there were 290; of the homepage 202 where there were 228; the HTML of the homepage 18 kB compressed where there were 23.
 - **The browser test** describes the new pages: the homepage's three sections and its height, the menu's search field, the rest as before.
 - **Not in this step**: the workspace (the list of files, the options, progress, the result), the editor and the previews, the measurements on a throttled profile - steps R2 to R4 of the plan.
+
+## The interface made over — step R2: the workspace
+
+18 December 2026, the same day, straight after R1.
+
+- **The workspace in the page's style**: the list of files, the options panel, the memory line, the notes, the progress panel and the result screen are drawn with the tokens of R1 - borders, no shadows, headings at weight 600, the violet for the one action - with every label and every data-testid as it was.
+- **The views load when they are needed.** The editor, the page grid, the crop frame, the form filler and the HTML source are scripts of their own (`next/dynamic`), fetched a quarter of a second after a tool page is shown - while the visitor looks for a file - and only the one that tool needs; a tool that lists files fetches none. Scripts of a tool page: 247 kB compressed where there were 269 after R1 and 290 before (the polyfill script for old browsers counted in each figure; without it, 208).
+- **Checked**: type check, lint, the tests in Node, the browser test entire - 108 checks, among them one run through every kind of view - and the sizes of the pages (`docs/05-testing.md`, section 24).
+- **Not in this step**: the editor, the page grid, the crop frame and the form filler keep their own classes, with the tokens of R1 under them - step R3.

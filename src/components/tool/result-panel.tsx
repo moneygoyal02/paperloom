@@ -25,9 +25,9 @@ interface Change {
 
 function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="rounded-xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200">
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-0.5 text-lg font-bold text-slate-900">{value}</p>
+    <div className="rounded-lg border border-slate-200 px-4 py-3">
+      <p className="text-xs font-medium text-slate-500">{label}</p>
+      <p className="mt-0.5 text-base font-semibold text-slate-900">{value}</p>
     </div>
   );
 }
@@ -131,7 +131,7 @@ function Summary({ tool, stats, outputs }: { tool: ToolDefinition; stats: Record
       {cards.length ? <div className="grid gap-3 sm:grid-cols-2">{cards}</div> : null}
       {signature?.subject ? <p className="text-sm text-slate-600">Signed by: {signature.subject}</p> : null}
       {removed.length ? (
-        <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
+        <div className="rounded-lg border border-slate-200 p-4">
           <p className="text-sm font-semibold text-slate-900">Metadata that was removed</p>
           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             {removed.map(([label, value]) => (
@@ -144,7 +144,7 @@ function Summary({ tool, stats, outputs }: { tool: ToolDefinition; stats: Record
         </div>
       ) : null}
       {permissions.length || actions.length || messages.length ? (
-        <ul className="list-disc space-y-1 rounded-xl bg-slate-50 py-3 pl-8 pr-4 text-sm text-slate-700 ring-1 ring-slate-200">
+        <ul className="list-disc space-y-1 rounded-lg border border-slate-200 py-3 pl-8 pr-4 text-sm text-slate-700">
           {[...permissions, ...actions, ...messages].map((line) => (
             <li key={line}>{line}</li>
           ))}
@@ -167,7 +167,7 @@ function ChangeReport({ stats }: { stats: Record<string, unknown> }) {
   }
   if (stats.mode === "overlay") {
     return (
-      <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
+      <div className="rounded-lg border border-slate-200 p-4">
         <p className="text-sm font-semibold text-slate-900">Pages with visual differences ({overlay.length})</p>
         <ul className="mt-2 flex flex-wrap gap-2">
           {overlay.map((entry) => (
@@ -189,9 +189,9 @@ function ChangeReport({ stats }: { stats: Record<string, unknown> }) {
         <Stat label="Added" value={totals.added ?? 0} />
         <Stat label="Removed" value={totals.removed ?? 0} />
       </div>
-      <div className="mt-4 max-h-96 overflow-auto rounded-xl ring-1 ring-slate-200">
+      <div className="mt-4 max-h-96 overflow-auto rounded-lg border border-slate-200">
         <table className="w-full text-left text-sm">
-          <thead className="sticky top-0 bg-slate-100 text-xs uppercase tracking-wide text-slate-600">
+          <thead className="sticky top-0 bg-slate-50 text-xs font-medium text-slate-600">
             <tr>
               <th className="px-3 py-2">Change</th>
               <th className="px-3 py-2">Page</th>
@@ -267,11 +267,11 @@ export function ResultPanel({ tool, nextTools, job, onRestart }: ResultPanelProp
     <div className="mx-auto max-w-3xl animate-rise" data-testid="result-panel">
       <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
         <div className="flex flex-col items-center text-center">
-          <span className="flex size-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-            <CircleCheck className="size-8" aria-hidden />
+          <span className="flex size-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+            <CircleCheck className="size-7" aria-hidden />
           </span>
-          <h2 className="mt-4 text-2xl font-bold tracking-tight text-slate-950">{tool.doneTitle}</h2>
-          <ButtonLink href={result.downloadUrl ?? outputs[0].url} variant="primary" size="lg" className="mt-6 h-16 px-10 text-lg" download={result.downloadName ?? true} data-testid="download-all">
+          <h2 className="mt-4 text-2xl font-semibold tracking-tight">{tool.doneTitle}</h2>
+          <ButtonLink href={result.downloadUrl ?? outputs[0].url} variant="primary" size="lg" className="mt-6 px-8" download={result.downloadName ?? true} data-testid="download-all">
             <Download className="size-5" aria-hidden />
             {single ? `Download ${outputs[0].name.split(".").pop()?.toUpperCase() ?? "file"}` : `Download all (${outputs.length} files, ZIP)`}
           </ButtonLink>
@@ -296,7 +296,7 @@ export function ResultPanel({ tool, nextTools, job, onRestart }: ResultPanelProp
 
         <div className="mt-6">
           <p className="text-sm font-semibold text-slate-900">{single ? "File" : `Files (${outputs.length})`}</p>
-          <ul className="mt-2 max-h-72 divide-y divide-slate-200 overflow-auto rounded-xl ring-1 ring-slate-200">
+          <ul className="mt-2 max-h-72 divide-y divide-slate-200 overflow-auto rounded-lg border border-slate-200">
             {outputs.map((output) => (
               <li key={output.index} className="flex items-center gap-3 bg-white px-3 py-2.5">
                 <FileText className="size-5 shrink-0 text-slate-400" aria-hidden />
@@ -304,7 +304,7 @@ export function ResultPanel({ tool, nextTools, job, onRestart }: ResultPanelProp
                   <span className="block truncate text-sm font-medium text-slate-900">{output.name}</span>
                   <span className="block text-xs text-slate-500">{outputDetail(output)}</span>
                 </span>
-                <a href={output.url} download={output.name} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50" data-testid="output-link">
+                <a href={output.url} download={output.name} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-50" data-testid="output-link">
                   <Download className="size-4" aria-hidden /> Download
                 </a>
               </li>

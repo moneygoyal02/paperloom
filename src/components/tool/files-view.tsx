@@ -38,7 +38,7 @@ function FileBadge({ extension }: { extension: string }) {
   return (
     <span className="flex flex-col items-center gap-2 text-slate-400">
       <FileIcon className="size-12" strokeWidth={1.25} aria-hidden />
-      <span className="rounded-md bg-slate-200 px-2 py-0.5 text-xs font-bold uppercase text-slate-600">{extension || "file"}</span>
+      <span className="rounded-md bg-slate-200 px-2 py-0.5 text-xs font-semibold uppercase text-slate-600">{extension || "file"}</span>
     </span>
   );
 }
@@ -67,7 +67,7 @@ function FileCard({ item, index, label, sortable, pdf, acceptKinds, busy, onRemo
       thumbnail = <PageThumbnail document={pdf.document} pageNumber={1} width={THUMBNAIL_WIDTH} />;
     } else if (pdf?.status === "locked") {
       thumbnail = (
-        <button type="button" onClick={onUnlock} className="flex flex-col items-center gap-2 rounded-xl px-3 py-4 text-amber-700 hover:bg-amber-50">
+        <button type="button" onClick={onUnlock} className="flex flex-col items-center gap-2 rounded-lg px-3 py-4 text-amber-700 hover:bg-amber-50">
           <LockKeyhole className="size-10" strokeWidth={1.5} aria-hidden />
           <span className="text-xs font-semibold underline">Enter password</span>
         </button>
@@ -101,24 +101,24 @@ function FileCard({ item, index, label, sortable, pdf, acceptKinds, busy, onRemo
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn("group relative flex w-44 flex-col rounded-2xl border bg-white p-3 shadow-card", isDragging ? "z-10 border-brand-400 shadow-lift" : "border-slate-200", item.status === "error" && "border-red-300")}
+      className={cn("group relative flex w-44 flex-col rounded-xl border bg-white p-2.5", isDragging ? "z-10 border-brand-400 shadow-lift" : "border-slate-200", item.status === "error" && "border-red-300")}
       data-testid="file-card"
     >
-      <div {...attributes} {...(sortable ? listeners : {})} className={clsx("flex h-44 items-center justify-center overflow-hidden rounded-xl bg-slate-100", sortable && !busy && "cursor-grab active:cursor-grabbing")} aria-label={sortable ? `${item.name}. Drag to reorder.` : item.name}>
+      <div {...attributes} {...(sortable ? listeners : {})} className={clsx("flex h-44 items-center justify-center overflow-hidden rounded-lg bg-slate-50", sortable && !busy && "cursor-grab active:cursor-grabbing")} aria-label={sortable ? `${item.name}. Drag to reorder.` : item.name}>
         {thumbnail}
       </div>
-      <span className="absolute left-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-slate-900/80 px-1.5 text-xs font-bold text-white">{label ?? index + 1}</span>
+      <span className="absolute left-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-md bg-slate-950/75 px-1.5 text-xs font-semibold text-white">{label ?? index + 1}</span>
 
       <div className="absolute right-2 top-2 flex gap-1 opacity-100 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
         {item.kind === "pdf" && pdf?.status === "ready" ? (
-          <button type="button" aria-label={`Preview ${item.name}`} title="Preview" onClick={onPreview} className="flex size-7 items-center justify-center rounded-full bg-white text-slate-700 shadow ring-1 ring-slate-200 hover:text-brand-700">
+          <button type="button" aria-label={`Preview ${item.name}`} title="Preview" onClick={onPreview} className="flex size-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:text-slate-950">
             <Eye className="size-4" />
           </button>
         ) : null}
-        <button type="button" aria-label={`Replace ${item.name}`} title="Replace file" disabled={busy} onClick={() => replaceInput.current?.click()} className="flex size-7 items-center justify-center rounded-full bg-white text-slate-700 shadow ring-1 ring-slate-200 hover:text-brand-700 disabled:opacity-40">
+        <button type="button" aria-label={`Replace ${item.name}`} title="Replace file" disabled={busy} onClick={() => replaceInput.current?.click()} className="flex size-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:text-slate-950 disabled:opacity-40">
           <Replace className="size-4" />
         </button>
-        <button type="button" aria-label={`Remove ${item.name}`} title="Remove file" disabled={busy} onClick={onRemove} className="flex size-7 items-center justify-center rounded-full bg-white text-slate-700 shadow ring-1 ring-slate-200 hover:text-red-600 disabled:opacity-40">
+        <button type="button" aria-label={`Remove ${item.name}`} title="Remove file" disabled={busy} onClick={onRemove} className="flex size-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:text-red-600 disabled:opacity-40">
           <X className="size-4" />
         </button>
       </div>
@@ -197,7 +197,7 @@ export function FilesView({ chosenFiles, pdfStates, acceptKinds, sortable, maxFi
       {sortable && chosenFiles.items.length > 1 ? (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-slate-600">Drag the files into the order you want.</p>
-          <button type="button" disabled={busy} onClick={chosenFiles.sortByName} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-200/70 disabled:opacity-40">
+          <button type="button" disabled={busy} onClick={chosenFiles.sortByName} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40">
             <ArrowDownAZ className="size-4" /> Sort by name
           </button>
         </div>
@@ -223,11 +223,11 @@ export function FilesView({ chosenFiles, pdfStates, acceptKinds, sortable, maxFi
             ))}
             {canAdd ? (
               <li>
-                <button type="button" onClick={() => addInput.current?.click()} className="flex h-full min-h-64 w-44 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white/60 text-slate-600 transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-800" data-testid="add-more">
-                  <span className="flex size-10 items-center justify-center rounded-full bg-brand-600 text-white">
+                <button type="button" onClick={() => addInput.current?.click()} className="flex h-full min-h-64 w-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950" data-testid="add-more">
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
                     <Plus className="size-5" />
                   </span>
-                  <span className="text-sm font-semibold">Add more files</span>
+                  <span className="text-sm font-medium">Add more files</span>
                   <span className="text-xs text-slate-500">or drop them anywhere</span>
                 </button>
               </li>

@@ -6,6 +6,7 @@
  */
 import clsx from "clsx";
 import { ArrowRight, FileUp, Info, LockKeyhole } from "lucide-react";
+import dynamic from "next/dynamic";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { assess, estimatePeakBytes, pictureKind, type JobFacts } from "@/engine/limits";
@@ -18,14 +19,10 @@ import type { AssetField, ToolDefinition } from "@/lib/tools/types";
 import { PdfViewerModal } from "../pdf/pdf-viewer-modal";
 import { usePendingFiles } from "../providers";
 import { Alert, Button, Modal, ProgressBar, Spinner } from "../ui";
-import { CropView } from "./crop-view";
 import { Dropzone } from "./dropzone";
-import { EditorView } from "./editor-view";
 import { FilesView } from "./files-view";
-import { FormsView } from "./forms-view";
-import { HtmlSource, type PrintsDocument } from "./html-source";
+import type { PrintsDocument } from "./html-source";
 import { defaultValues, formProblem, OptionsForm, submittedValues, type AssetItems, type FieldValues } from "./options-form";
-import { PagesView } from "./pages-view";
 import { engineClient, interruptedTask, localLimits, officeLimitsText, roundedSize, useDeviceProfile } from "./local-engine";
 import { PasswordPrompt } from "./password-prompt";
 import { ResultPanel } from "./result-panel";
@@ -33,6 +30,35 @@ import { fileRules, kindLabel, useChosenFiles } from "./use-chosen-files";
 import { useJob } from "./use-job";
 import { usePdfDocuments } from "./use-pdf-documents";
 import { ASSET_BYTES, EMPTY_PAYLOAD, samePayload, type WorkspacePayload } from "./workspace-types";
+
+/**
+ * The views that only some tools need - the editor, the page grid, the crop frame, the form filler,
+ * the HTML source - are scripts of their own, fetched when a tool needs one: a tool that lists
+ * files loads none of them (docs/22-redesign-plan.md, section 4). The script of this tool's view
+ * is fetched while the visitor looks for a file, so that nothing waits once it is chosen.
+ */
+const VIEW_LOADERS = {
+  editor: () => import("./editor-view"),
+  pages: () => import("./pages-view"),
+  crop: () => import("./crop-view"),
+  forms: () => import("./forms-view"),
+  html: () => import("./html-source"),
+} as const;
+
+function ViewLoading() {
+  return (
+    <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-24 text-sm text-slate-500" data-testid="view-loading">
+      <Spinner className="size-5 text-slate-400" /> Preparing the view…
+    </div>
+  );
+}
+
+const loading = () => <ViewLoading />;
+const EditorView = dynamic(() => VIEW_LOADERS.editor().then((module) => module.EditorView), { loading });
+const PagesView = dynamic(() => VIEW_LOADERS.pages().then((module) => module.PagesView), { loading });
+const CropView = dynamic(() => VIEW_LOADERS.crop().then((module) => module.CropView), { loading });
+const FormsView = dynamic(() => VIEW_LOADERS.forms().then((module) => module.FormsView), { loading });
+const HtmlSource = dynamic(() => VIEW_LOADERS.html().then((module) => module.HtmlSource), { loading });
 
 function selectLabel(tool: ToolDefinition, many: boolean): string {
   if (tool.accepts.length === 1 && tool.accepts[0] === "pdf") {
@@ -112,6 +138,16 @@ export function ToolWorkspace({ tool, nextTools }: ToolWorkspaceProps) {
       setInterrupted(true);
     }
   }, []);
+
+  // The script of this tool's view, fetched while the visitor looks for a file (VIEW_LOADERS).
+  useEffect(() => {
+    const load = workspace.type in VIEW_LOADERS ? VIEW_LOADERS[workspace.type as keyof typeof VIEW_LOADERS] : null;
+    if (!load) {
+      return;
+    }
+    const timer = window.setTimeout(() => void load(), 250);
+    return () => window.clearTimeout(timer);
+  }, [workspace.type]);
 
   const items = chosenFiles.items;
   const phase = job.state.phase;
@@ -399,8 +435,8 @@ export function ToolWorkspace({ tool, nextTools }: ToolWorkspaceProps) {
     const starting = job.state.phase === "starting" ? job.state.message : undefined;
     return (
       <div className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-8 text-center animate-rise" data-testid="progress-panel" aria-live="polite">
-        <Spinner className="mx-auto size-10 text-brand-600" />
-        <h2 className="mt-5 text-2xl font-bold tracking-tight text-slate-950">{tool.busyLabel}…</h2>
+        <Spinner className="mx-auto size-8 text-brand-600" />
+        <h2 className="mt-5 text-xl font-semibold tracking-tight">{tool.busyLabel}…</h2>
         <p className="mt-2 min-h-6 text-slate-600">{running?.message ?? starting ?? "Starting"}</p>
         <div className="mt-6">
           <ProgressBar value={running?.progress ?? 0} indeterminate={!running || running.progress <= 0.01} />
@@ -429,7 +465,7 @@ export function ToolWorkspace({ tool, nextTools }: ToolWorkspaceProps) {
       : `up to ${plural(rules.maxFiles, "file")}`;
   // What a task of these tools fetches, said before it does: no other tool fetches anything of this size.
   const officeNote = office ? (
-    <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600 ring-1 ring-slate-200" data-testid="office-download">
+    <p className="mt-3 rounded-lg border border-slate-200 p-3 text-xs leading-5 text-slate-600" data-testid="office-download">
       {book ? "The converter that sets the pages of a book - the one Word to PDF uses - is fetched when the first book is converted" : "The converter for Office documents is fetched when the first document is converted"}: about{" "}
       <strong className="text-slate-900">{OFFICE_DOWNLOAD_MB} MB</strong>, once - your browser keeps it. Your {book ? "books" : "documents"} stay on this device.
     </p>
@@ -439,7 +475,7 @@ export function ToolWorkspace({ tool, nextTools }: ToolWorkspaceProps) {
   const cautions = office ? items.flatMap((item) => (item.document?.caution ? [{ id: item.localId, name: item.name, caution: item.document.caution }] : [])) : [];
   const cautionNote =
     cautions.length > 0 ? (
-      <div className="mt-3 space-y-2 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900 ring-1 ring-amber-200" data-testid="document-caution">
+      <div className="mt-3 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900" data-testid="document-caution">
         {cautions.map((entry) => (
           <p key={entry.id}>
             {cautions.length > 1 ? <strong>{entry.name}: </strong> : null}
@@ -559,14 +595,14 @@ export function ToolWorkspace({ tool, nextTools }: ToolWorkspaceProps) {
               ) : singleItem.status === "error" ? (
                 <span className="font-medium text-red-600">
                   {singleItem.error}{" "}
-                  <button type="button" className="font-semibold text-brand-700 underline" onClick={() => chosenFiles.retry(singleItem.localId)}>
+                  <button type="button" className="font-medium text-brand-700 underline" onClick={() => chosenFiles.retry(singleItem.localId)}>
                     Try again
                   </button>
                 </span>
               ) : (
                 <span className="text-emerald-700">Ready</span>
               )}
-              <button type="button" disabled={busy} className="ml-auto font-semibold text-brand-700 hover:underline disabled:opacity-40" onClick={() => chosenFiles.remove(singleItem.localId)}>
+              <button type="button" disabled={busy} className="ml-auto font-medium text-brand-700 hover:underline disabled:opacity-40" onClick={() => chosenFiles.remove(singleItem.localId)}>
                 Choose another file
               </button>
             </div>
@@ -578,8 +614,8 @@ export function ToolWorkspace({ tool, nextTools }: ToolWorkspaceProps) {
           <div className="rounded-xl border border-slate-200 bg-white p-5">
             <h2 className="text-base font-semibold text-slate-950">{tool.title}</h2>
             {metadata ? (
-              <div className="mt-3 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+              <div className="mt-3 rounded-lg border border-slate-200 p-3">
+                <p className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
                   <Info className="size-4 text-slate-500" aria-hidden /> Metadata in this file
                 </p>
                 {Object.keys(metadata).length ? (
@@ -609,12 +645,12 @@ export function ToolWorkspace({ tool, nextTools }: ToolWorkspaceProps) {
               {problem ?? (lockedItems.length ? "A file still needs its password." : "")}
             </p>
             {isHtml ? (
-              <p className="mt-1 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600 ring-1 ring-slate-200" data-testid="print-hint">
+              <p className="mt-1 rounded-lg border border-slate-200 p-3 text-xs leading-5 text-slate-600" data-testid="print-hint">
                 The button opens the print dialog of your browser. Choose <strong className="text-slate-900">Save as PDF</strong> as the printer there: the browser writes the PDF, and asks you where to save it.
               </p>
             ) : null}
             {meter ? (
-              <div className="mt-3 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200" data-testid="device-meter" data-verdict={meter.verdict}>
+              <div className="mt-3 rounded-lg border border-slate-200 p-3" data-testid="device-meter" data-verdict={meter.verdict}>
                 <p className="text-xs leading-5 text-slate-600">
                   Memory for this task: about <strong className="text-slate-900">{roundedSize(meter.estimateBytes)}</strong> of the {roundedSize(meter.budgetBytes)} this device may give it{device?.provisional ? " (a cautious limit for phones)" : ""}.
                 </p>
@@ -631,7 +667,7 @@ export function ToolWorkspace({ tool, nextTools }: ToolWorkspaceProps) {
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 p-3 backdrop-blur lg:hidden">{actionButton}</div>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 p-3 backdrop-blur lg:hidden" data-testid="action-bar">{actionButton}</div>
 
       {dropOverlay}
 

@@ -154,7 +154,7 @@ export function HtmlSource({
   const notes = prepared ? leftOutInWords(prepared.leftOut) : [];
 
   return (
-    <div className="rounded-2xl bg-white p-5 shadow-card ring-1 ring-slate-200 sm:p-6">
+    <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
       <div className="flex gap-1 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="HTML source">
         {tabs.map((tab) => (
           <button key={tab.id} type="button" role="tab" aria-selected={type === tab.id} disabled={busy} onClick={() => setType(tab.id)} className={clsx("flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition", type === tab.id ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900")} data-testid={`html-tab-${tab.id}`}>
