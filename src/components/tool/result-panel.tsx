@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { formatBytes, plural } from "@/lib/format";
-import { getTool } from "@/lib/tools/registry";
+import type { ToolSummary } from "@/lib/tools/catalog";
 import type { ToolDefinition } from "@/lib/tools/types";
 
 import { usePendingFiles } from "../providers";
@@ -234,11 +234,13 @@ function outputDetail(output: JobOutput): string {
 
 interface ResultPanelProps {
   tool: ToolDefinition;
+  /** The tools the page offers as a next step, as it knows them (src/lib/tools/catalog.ts). */
+  nextTools: ToolSummary[];
   job: JobView;
   onRestart: () => void;
 }
 
-export function ResultPanel({ tool, job, onRestart }: ResultPanelProps) {
+export function ResultPanel({ tool, nextTools, job, onRestart }: ResultPanelProps) {
   const router = useRouter();
   const pending = usePendingFiles();
   /** The tool the result is being handed to, while the page changes. */
@@ -250,10 +252,9 @@ export function ResultPanel({ tool, job, onRestart }: ResultPanelProps) {
   const outputs = result.outputs;
   const single = outputs.length === 1;
   const firstPdf = outputs.find((output) => output.mime === "application/pdf");
-  const nextTools = (tool.next ?? []).map((slug) => getTool(slug)).filter((candidate): candidate is ToolDefinition => Boolean(candidate));
 
   /** Hand the result to another tool: it is at hand in this tab, and the next page takes it from there. */
-  const continueWith = (next: ToolDefinition) => {
+  const continueWith = (next: ToolSummary) => {
     if (!firstPdf) {
       return;
     }
@@ -264,7 +265,7 @@ export function ResultPanel({ tool, job, onRestart }: ResultPanelProps) {
 
   return (
     <div className="mx-auto max-w-3xl animate-rise" data-testid="result-panel">
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-card sm:p-8">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
         <div className="flex flex-col items-center text-center">
           <span className="flex size-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
             <CircleCheck className="size-8" aria-hidden />
@@ -320,13 +321,13 @@ export function ResultPanel({ tool, job, onRestart }: ResultPanelProps) {
       </div>
 
       {firstPdf && nextTools.length ? (
-        <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-card">
+        <div className="mt-6 rounded-xl border border-slate-200 bg-white p-6">
           <p className="text-sm font-semibold text-slate-900">Continue with this file</p>
           <div className="mt-3 grid gap-2 sm:grid-cols-3">
             {nextTools.map((next) => (
-              <button key={next.slug} type="button" disabled={working !== null} onClick={() => continueWith(next)} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-left transition hover:border-brand-400 hover:bg-brand-50 disabled:opacity-50">
-                <ToolIcon icon={next.icon} category={next.category} size="sm" />
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">{next.title}</span>
+              <button key={next.slug} type="button" disabled={working !== null} onClick={() => continueWith(next)} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-left transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:opacity-50">
+                <ToolIcon icon={next.icon} size="sm" />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{next.title}</span>
                 <ArrowRight className="size-4 shrink-0 text-slate-400" aria-hidden />
               </button>
             ))}

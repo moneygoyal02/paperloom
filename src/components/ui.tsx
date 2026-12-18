@@ -63,7 +63,7 @@ export function IconButton({ label, className, children, ...rest }: ButtonHTMLAt
       type="button"
       aria-label={label}
       title={label}
-      className={cn("inline-flex size-8 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40", className)}
+      className={cn("inline-flex size-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40", className)}
       {...rest}
     >
       {children}
@@ -87,7 +87,7 @@ const ALERT_STYLES: Record<AlertTone, { box: string; icon: ReactNode }> = {
 export function Alert({ tone = "info", title, children, onClose, className }: { tone?: AlertTone; title?: string; children?: ReactNode; onClose?: () => void; className?: string }) {
   const style = ALERT_STYLES[tone];
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={clsx("flex gap-2.5 rounded-xl border px-3.5 py-3 text-sm", style.box, className)}>
+    <div role={tone === "error" ? "alert" : "status"} className={clsx("flex gap-2.5 rounded-lg border px-3.5 py-3 text-sm", style.box, className)}>
       {style.icon}
       <div className="min-w-0 flex-1">
         {title ? <p className="font-semibold">{title}</p> : null}
@@ -158,7 +158,7 @@ export function Modal({ open, onClose, title, children, footer, wide = false }: 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={clsx("flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-lift outline-none animate-rise sm:rounded-2xl", wide ? "sm:max-w-5xl" : "sm:max-w-md")}
+        className={clsx("flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl bg-white shadow-lift outline-none animate-rise sm:rounded-xl", wide ? "sm:max-w-4xl" : "sm:max-w-md")}
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
           <h2 className="text-base font-semibold text-slate-900">{title}</h2>

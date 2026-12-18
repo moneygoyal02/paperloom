@@ -10,7 +10,7 @@ Three automated suites test the product, plus the type checker and the linter: t
 | --- | --- | --- | --- |
 | Type check | `npm run typecheck` | no errors | |
 | Lint | `npm run lint` | no errors, no warnings | |
-| Tests of the tools (node:test) | `npm run test:local` | 699 of 699 passed | about 1 min |
+| Tests of the tools (node:test) | `npm run test:local` | 700 of 700 passed | about 1 min |
 | Tests of the engine as a native program (pytest) | `npm run test:native` | 313 passed, 0 failed, none skipped; 442 jobs in 304 of the tests went through the program | 47 s, without building the program |
 | Rust tests of the engine | `cargo test --workspace` in `local-engine/` | 263 passed, 0 failed | 43 s, built already |
 | Browser test (headless Chrome) | `npm run test:ui` | 108 of 108 checks passed | 13 min 9 s |
@@ -576,3 +576,17 @@ On 18 December 2026 the owner began to import the repository into Vercel. Its wi
 | A `POST` to the homepage | 405 |
 
 **Not verified**: the site in a browser on that host - the engine check page run there, the tools used there, the records of every request - and phones and Safari, which are the owner's next step on that address. A Node.js version Vercel chose within `engines` built the site; which one was not read from here.
+
+## 23. The interface made over, step R1: the shell of the site
+
+On 18 December 2026 the owner asked for a complete redesign of the interface (`docs/22-redesign-plan.md`). Step R1 redrew what is around the tools: the tokens of the style sheet, the header and its menus, the footer, the homepage, the list of tools, the frame of a tool page and the small pages - and took the registry of tools out of the browser (`src/lib/tools/catalog.ts`). No engine file and no option of a tool changed.
+
+| What | Result |
+| --- | --- |
+| Type check and lint | clean |
+| The tools in Node (`npm run test:local`) | 700 of 700: one more - no file that runs in the browser imports the registry or the texts derived from it, and the summary of a tool holds what the lists show and nothing else |
+| The build | passes its checks, with one more: no script of the pages holds the registry (a sentence of the registry alone is looked for in every script) |
+| The browser test (`npm run test:ui`) | 108 of 108 checks, in headless Chrome. Three of its checks describe the new pages: the homepage has three sections under its headline - the 43 tools, how it works, the questions - and is under 4,200 pixels tall at 1440 wide (it was 6,567); the menu of all tools finds a tool by a word and opens it with Enter; the header shows a phone the logo and the menu button and nothing else. The 66 runs through the 43 tools and the rest are as before |
+| What a page loads | Homepage: 654 kB of script, 202 kB compressed, where there were 740 and 228; 114 kB of HTML, 18 kB compressed, where there were 157 and 23. A tool page (Merge PDF): 864 kB of script, 269 kB compressed, where there were 938 and 290; the HTML 71 kB, 13 compressed. What is gone from every page is the registry (90 kB, 25 compressed); what stays is React, the router and the workspace with all its views, which step R2 loads when a file is chosen |
+
+**Not in this step**: the workspace, the editor and the previews, which keep their classes under the new tokens; the screenshots in `docs/screenshots/`, which still show the pages before the redesign and are made again at step R4; the other four browsers and the phones; the measurements on a throttled profile (`docs/22-redesign-plan.md`, section 4).

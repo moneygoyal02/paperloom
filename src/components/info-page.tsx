@@ -7,9 +7,9 @@ export function InfoPage({ eyebrow, title, lead, children }: { eyebrow: string; 
   return (
     <div className="container-page pt-10 sm:pt-14">
       <article className="mx-auto max-w-3xl">
-        <p className="text-sm font-semibold uppercase tracking-wider text-brand-700">{eyebrow}</p>
-        <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-slate-950">{title}</h1>
-        <p className="mt-4 text-lg leading-8 text-slate-600">{lead}</p>
+        <p className="text-sm font-medium text-slate-500">{eyebrow}</p>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+        <p className="mt-3 text-lg leading-7 text-slate-600">{lead}</p>
         <div className="prose-plain mt-8">{children}</div>
       </article>
     </div>
@@ -26,7 +26,7 @@ export function OperatorNotice() {
     );
   }
   return (
-    <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 !text-amber-900">
+    <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 !text-amber-900">
       The operator of this copy of the site has not published a name and contact address yet (NEXT_PUBLIC_OPERATOR_NAME and NEXT_PUBLIC_CONTACT_EMAIL, given when the site is built). Until then this page describes how the software handles data, but it is not a complete legal notice.
     </p>
   );

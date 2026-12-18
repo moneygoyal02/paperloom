@@ -340,6 +340,15 @@ for (const path of serverPath) {
 }
 notes.push("no built script or page names a route of the server of the first version (/api/uploads, /api/jobs, /api/inspect, /api/session, /api/health)");
 
+// 4b. The registry of tools - the texts and the options of all 43 - is read when the pages are
+// built and handed to the browser as a summary (src/lib/tools/catalog.ts). A script that holds
+// it would be fetched by every visitor; this sentence is one of the registry alone.
+const registryScripts = files.filter((file) => /\.js$/.test(file) && readFileSync(file, "utf8").includes("Why is a converter fetched?")).map(web);
+for (const path of registryScripts) {
+  problems.push(`${path} holds the registry of tools; the pages are to hand the browser a summary of it (docs/22-redesign-plan.md, section 4).`);
+}
+notes.push("no script of the pages holds the registry of tools");
+
 // 5. The reader of e-books is a script of its own: the script of the engine's worker, which a
 // task of every tool fetches, does not hold it (src/engine/jobs.ts). Each is known here by a
 // sentence only it says.

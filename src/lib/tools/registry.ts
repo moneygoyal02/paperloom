@@ -3,11 +3,19 @@
  *
  * Pages, navigation and option forms are all generated from this file. Field keys are the
  * option names the engine reads (src/engine, local-engine).
+ *
+ * Read when the pages are built, and by the tests: a visitor's browser never fetches it. What
+ * the header, the footer, the homepage and the result screen show of the tools is a summary
+ * (./catalog.ts) that the server components hand over; the one tool a page is about reaches
+ * its workspace as a property of the page.
  */
-import { ENGINE_MANIFEST } from "../../engine/generated/manifest";
 import { ocrLanguageNames, ocrLanguages } from "../../engine/languages";
 import { LOCAL_TOOLS as ENGINE_TOOLS } from "../../engine/protocol";
+import { summarize, type ToolSummary } from "./catalog";
+import { OFFICE_DOWNLOAD_MB } from "./office-download";
 import type { OptionField, ToolCategory, ToolCategoryId, ToolDefinition } from "./types";
+
+export { OFFICE_DOWNLOAD_MB };
 
 export const CATEGORIES: ToolCategory[] = [
   { id: "organize", title: "Organize PDF", description: "Merge, split and rearrange pages." },
@@ -127,9 +135,8 @@ const authorField: OptionField = {
 /**
  * What a task of the three Office tools fetches before its first document: the converter and
  * the fonts that stand in for those of Office documents, in megabytes as they travel. The
- * numbers are those of the build (public/engine/manifest.json).
+ * number is that of the build (./office-download.ts; public/engine/manifest.json).
  */
-export const OFFICE_DOWNLOAD_MB = Math.round((ENGINE_MANIFEST.office.module.bytes + ENGINE_MANIFEST.office.fonts.bytes + ENGINE_MANIFEST.modules.brotli.brotliBytes) / 1_000_000);
 
 /** What the three Office tools say about fonts: which are replaced by what, and what that means for the layout. */
 const OFFICE_FONTS_NOTE =
@@ -1769,6 +1776,9 @@ export function getCategory(id: ToolCategoryId): ToolCategory {
 }
 
 export const POPULAR_TOOLS = TOOLS.filter((tool) => tool.popular);
+
+/** Every tool as the pages show it in menus, lists and chips (./catalog.ts): what a server component hands to the browser. */
+export const TOOL_CATALOG: readonly ToolSummary[] = TOOLS.map(summarize);
 
 /** Tools that can take a PDF as their only input: offered when a PDF is dropped on the homepage. */
 export const PDF_INPUT_TOOLS = TOOLS.filter((tool) => tool.accepts.includes("pdf") && tool.minFiles <= 1);

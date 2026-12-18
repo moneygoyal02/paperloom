@@ -18,6 +18,8 @@ import { fileURLToPath } from "node:url";
 import { HEADERS, headersFile, vercelProjectFile, vercelProjectFileProblem, vercelRouting } from "../../scripts/host-files";
 import { compactPageList, formatBytes, parsePageList } from "../../src/lib/format";
 import { ACCEPTED_KINDS, ACCEPTED_KINDS_SHORT, ACCEPTED_KINDS_TEXT, FILE_SAFETY_ANSWER, FOOTER_LINE, PRIVACY_BADGE, SITE_DESCRIPTION, WHAT_IT_DOES } from "../../src/lib/site-texts";
+import { summarize } from "../../src/lib/tools/catalog";
+import { TOOL_CATALOG, TOOLS } from "../../src/lib/tools/registry";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -113,6 +115,28 @@ test("vercel.json at the top of the repository: one static site, built by npm ru
   // The variable that makes a host build the preview with the samples of the engine check is documented.
   assert.match(readFileSync(path.join(ROOT, ".env.example"), "utf8"), /^# ENGINE_CHECK_SAMPLES=1$/m);
   assert.match(readFileSync(path.join(ROOT, "scripts", "build.mjs"), "utf8"), /ENGINE_CHECK_SAMPLES/);
+});
+
+test("the registry of tools is read when the pages are built, not in the browser", () => {
+  // What runs in a visitor's browser is what "use client" files import. None of them may reach
+  // the registry - the texts and the options of all 43 tools - or the texts derived from it:
+  // the server components hand over a summary instead (src/lib/tools/catalog.ts;
+  // docs/22-redesign-plan.md, section 4).
+  const sources = readdirSync(path.join(ROOT, "src"), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && /\.(ts|tsx)$/.test(entry.name))
+    .map((entry) => path.join(entry.parentPath, entry.name));
+  const clientFiles = sources.filter((file) => /^\s*["']use client["']/.test(readFileSync(file, "utf8")));
+  assert.ok(clientFiles.length >= 20, `${clientFiles.length} client files found`);
+  for (const file of clientFiles) {
+    const text = readFileSync(file, "utf8");
+    for (const forbidden of ["@/lib/tools/registry", "lib/tools/registry\"", "@/lib/site-texts", "lib/site-texts\""]) {
+      assert.ok(!text.includes(forbidden), `${path.relative(ROOT, file)} imports ${forbidden}: the registry would be fetched by every visitor`);
+    }
+  }
+  // The summary of a tool holds what the menus, the lists and the result screen show, and nothing of the texts.
+  const summary = Object.keys(summarize(TOOLS[0])).sort();
+  assert.deepEqual(summary, ["accepts", "category", "icon", "maxFiles", "minFiles", "popular", "slug", "tagline", "title", "workspace"]);
+  assert.equal(TOOL_CATALOG.length, TOOLS.length);
 });
 
 test("the build is an export of plain files, and the development server is only that", () => {

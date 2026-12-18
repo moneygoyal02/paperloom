@@ -9,6 +9,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { APP_NAME } from "@/lib/site";
 import { SITE_DESCRIPTION } from "@/lib/site-texts";
+import { CATEGORIES, TOOL_CATALOG } from "@/lib/tools/registry";
 
 const TITLE = `${APP_NAME} - PDF tools that work on your device`;
 
@@ -45,7 +46,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lift">
             Skip to content
           </a>
-          <SiteHeader />
+          <SiteHeader catalog={TOOL_CATALOG} categories={CATEGORIES} />
           <main id="main" className="flex-1">
             {children}
           </main>

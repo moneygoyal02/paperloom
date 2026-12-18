@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 
 import { Faq } from "@/components/faq";
 import { ToolCard } from "@/components/tool-card";
-import { CATEGORY_ACCENTS, ToolIcon } from "@/components/tool-icon";
 import { ToolWorkspace } from "@/components/tool/tool-workspace";
 import { APP_NAME } from "@/lib/site";
 import { FILE_SAFETY_ANSWER } from "@/lib/site-texts";
+import { summarize } from "@/lib/tools/catalog";
 import { getCategory, getTool, TOOLS, toolsInCategory } from "@/lib/tools/registry";
 
 type Params = { params: Promise<{ tool: string }> };
@@ -43,34 +43,34 @@ export default async function ToolPage({ params }: Params) {
   const category = getCategory(tool.category);
   const related = toolsInCategory(tool.category)
     .filter((candidate) => candidate.slug !== tool.slug)
-    .slice(0, 4);
+    .slice(0, 4)
+    .map(summarize);
+  // The tools the result screen offers as a next step: what the page knows of them, handed to the workspace.
+  const nextTools = (tool.next ?? []).map((next) => getTool(next)).filter((candidate) => candidate !== undefined).map(summarize);
   const faq = [...tool.faq, { question: "Are my files safe?", answer: FILE_SAFETY_ANSWER }];
 
   return (
     <>
-      <section className="container-page pt-8 sm:pt-12">
-        <div className="mx-auto max-w-3xl text-center">
-          <Link href={`/tools#${category.id}`} className={`inline-flex items-center gap-2 text-sm font-semibold ${CATEGORY_ACCENTS[tool.category].text} hover:underline`}>
+      <section className="container-page pt-8 sm:pt-10">
+        <div className="mx-auto max-w-2xl text-center">
+          <Link href={`/tools#${category.id}`} className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950">
             {category.title}
           </Link>
-          <div className="mt-3 flex items-center justify-center gap-3">
-            <ToolIcon icon={tool.icon} category={tool.category} size="lg" className="hidden sm:inline-flex" />
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">{tool.title}</h1>
-          </div>
-          <p className="mx-auto mt-3 max-w-2xl text-pretty text-lg leading-8 text-slate-600">{tool.description}</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{tool.title}</h1>
+          <p className="mx-auto mt-2 max-w-xl text-pretty leading-6 text-slate-600">{tool.description}</p>
         </div>
-        <div className="mt-8">
-          <ToolWorkspace key={tool.slug} tool={tool} />
+        <div className="mt-6">
+          <ToolWorkspace key={tool.slug} tool={tool} nextTools={nextTools} />
         </div>
       </section>
 
       {tool.notes?.length ? (
         <section className="container-page mt-10" aria-labelledby="notes-heading">
-          <div className="mx-auto max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 shadow-card" data-testid="tool-notes">
-            <h2 id="notes-heading" className="text-lg font-bold tracking-tight text-slate-950">
-              What {tool.title} does, and what it does not
+          <div className="mx-auto max-w-3xl rounded-xl border border-slate-200 p-5" data-testid="tool-notes">
+            <h2 id="notes-heading" className="text-sm font-semibold text-slate-900">
+              Good to know
             </h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
+            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-600">
               {tool.notes.map((note) => (
                 <li key={note}>{note}</li>
               ))}
@@ -79,44 +79,44 @@ export default async function ToolPage({ params }: Params) {
         </section>
       ) : null}
 
-      <section className="container-page mt-20" aria-labelledby="how-heading">
-        <div className="mx-auto max-w-4xl">
-          <h2 id="how-heading" className="text-2xl font-bold tracking-tight text-slate-950">
-            How to use {tool.title}
+      <section className="container-page mt-14" aria-labelledby="how-heading">
+        <div className="mx-auto max-w-3xl">
+          <h2 id="how-heading" className="text-sm font-semibold text-slate-900">
+            How it works
           </h2>
-          <ol className="mt-6 grid gap-4 md:grid-cols-3">
+          <ol className="mt-3 grid gap-3 sm:grid-cols-3">
             {tool.steps.map((step, index) => (
-              <li key={step} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-                <span className="flex size-9 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">{index + 1}</span>
-                <p className="mt-3 leading-7 text-slate-700">{step}</p>
+              <li key={step} className="flex gap-2.5 text-sm leading-6 text-slate-600">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-700">{index + 1}</span>
+                <span>{step}</span>
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      <section className="container-page mt-16" aria-labelledby="tool-faq-heading">
-        <div className="mx-auto max-w-4xl">
-          <h2 id="tool-faq-heading" className="text-2xl font-bold tracking-tight text-slate-950">
-            Questions about {tool.title}
+      <section className="container-page mt-10" aria-labelledby="tool-faq-heading">
+        <div className="mx-auto max-w-3xl">
+          <h2 id="tool-faq-heading" className="text-sm font-semibold text-slate-900">
+            Questions
           </h2>
-          <div className="mt-6">
+          <div className="mt-3">
             <Faq items={faq} />
           </div>
         </div>
       </section>
 
-      <section className="container-page mt-16" aria-labelledby="related-heading">
-        <div className="mx-auto max-w-4xl">
-          <div className="flex items-end justify-between gap-4">
-            <h2 id="related-heading" className="text-2xl font-bold tracking-tight text-slate-950">
+      <section className="container-page mt-10" aria-labelledby="related-heading">
+        <div className="mx-auto max-w-3xl">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id="related-heading" className="text-sm font-semibold text-slate-900">
               More {category.title.toLowerCase().replace("pdf", "PDF")} tools
             </h2>
-            <Link href="/tools" className="text-sm font-semibold text-brand-700 hover:underline">
+            <Link href="/tools" className="text-sm font-medium text-brand-700 hover:underline">
               All tools
             </Link>
           </div>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {related.map((candidate) => (
               <ToolCard key={candidate.slug} tool={candidate} compact />
             ))}

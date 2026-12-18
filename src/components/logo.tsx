@@ -23,7 +23,7 @@ export function Logo({ className, light = false }: { className?: string; light?:
   return (
     <span className={clsx("inline-flex items-center gap-2", className)}>
       <LogoMark />
-      <span className={clsx("text-xl font-bold tracking-tight", light ? "text-white" : "text-slate-900")}>{APP_NAME}</span>
+      <span className={clsx("text-lg font-semibold tracking-tight", light ? "text-white" : "text-slate-950")}>{APP_NAME}</span>
     </span>
   );
 }

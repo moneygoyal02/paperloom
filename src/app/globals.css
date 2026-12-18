@@ -12,8 +12,12 @@
 @import "tailwindcss" source("..");
 
 /*
- * Paperloom design system.
- * Brand: indigo-violet. Neutrals: Tailwind's slate. Each tool category has its own accent hue.
+ * Paperloom design system (docs/22-redesign-plan.md, section 2).
+ *
+ * A white page; neutrals (Tailwind's slate) for everything that is not an action; the violet
+ * for the one action of a screen, for links and for the focus ring. Cards and panels are drawn
+ * with a one-pixel border and no shadow - a shadow only under what floats (menus, dialogs).
+ * Each tool category keeps a colour, used for a small dot next to its name and nothing else.
  */
 @theme {
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -30,18 +34,20 @@
   --color-brand-900: #39218b;
   --color-brand-950: #221355;
 
-  --color-canvas: #f6f6fb;
+  --color-canvas: #ffffff;
 
-  --shadow-card: 0 1px 2px rgb(22 20 60 / 0.05), 0 4px 16px rgb(22 20 60 / 0.06);
-  --shadow-lift: 0 2px 4px rgb(22 20 60 / 0.06), 0 14px 32px rgb(22 20 60 / 0.12);
+  /* Cards carry a border, not a shadow; shadow-card is kept for the few places that still name it and is nearly nothing. */
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04);
+  /* What floats over the page: menus and dialogs. */
+  --shadow-lift: 0 1px 2px rgb(15 23 42 / 0.06), 0 12px 32px rgb(15 23 42 / 0.12);
 
-  --animate-rise: rise 0.35s ease-out both;
+  --animate-rise: rise 0.2s ease-out both;
   --animate-pulse-bar: pulse-bar 1.6s ease-in-out infinite;
 
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(8px);
+      transform: translateY(4px);
     }
     to {
       opacity: 1;
@@ -69,7 +75,18 @@
     background-color: var(--color-canvas);
     color: var(--color-slate-800);
     font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--color-slate-950);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
   }
 
   button:not(:disabled),
@@ -116,7 +133,7 @@
 
   .input {
     width: 100%;
-    border-radius: 0.625rem;
+    border-radius: 0.5rem;
     border: 1px solid var(--color-slate-300);
     background-color: white;
     padding: 0.5rem 0.75rem;
@@ -135,7 +152,14 @@
   .input:focus {
     outline: none;
     border-color: var(--color-brand-500);
-    box-shadow: 0 0 0 3px rgb(116 89 247 / 0.18);
+    box-shadow: 0 0 0 3px rgb(116 89 247 / 0.16);
+  }
+
+  /* A card or a panel: a border, no shadow. */
+  .panel {
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-slate-200);
+    background-color: white;
   }
 
   .input:disabled {
@@ -145,9 +169,9 @@
 
   .prose-plain h2 {
     margin-top: 2rem;
-    font-size: 1.25rem;
-    font-weight: 650;
-    color: var(--color-slate-900);
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--color-slate-950);
   }
 
   .prose-plain p,

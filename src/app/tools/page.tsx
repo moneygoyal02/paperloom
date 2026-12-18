@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { ToolCard } from "@/components/tool-card";
 import { CATEGORY_ACCENTS } from "@/components/tool-icon";
-import { plural } from "@/lib/format";
+import { summarize } from "@/lib/tools/catalog";
 import { CATEGORIES, TOOLS, toolsInCategory } from "@/lib/tools/registry";
 
 export const metadata: Metadata = {
@@ -10,34 +10,28 @@ export const metadata: Metadata = {
   description: `All ${TOOLS.length} PDF tools by category. Every one of them works in your browser, on your own device.`,
 };
 
-const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six"];
-
 export default function ToolsPage() {
   return (
     <div className="container-page pt-10 sm:pt-14">
-      <div className="max-w-2xl">
-        <h1 className="text-4xl font-extrabold tracking-tight text-slate-950">All PDF tools</h1>
-        <p className="mt-3 text-lg leading-8 text-slate-600">
-          {TOOLS.length} tools in {NUMBER_WORDS[CATEGORIES.length] ?? CATEGORIES.length} {plural(CATEGORIES.length, "group").replace(/^\d+ /, "")}. Every tool works without an account, and on your own device: nothing is uploaded.
-        </p>
-      </div>
-      <nav className="mt-6 flex flex-wrap gap-2" aria-label="Categories">
+      <h1 className="text-3xl font-semibold tracking-tight">All {TOOLS.length} tools</h1>
+      <p className="mt-2 text-slate-600">Every tool works in your browser, on your own device. Nothing is uploaded, and there is no account.</p>
+      <nav className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" aria-label="Categories">
         {CATEGORIES.map((category) => (
-          <a key={category.id} href={`#${category.id}`} className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-card ring-1 ring-slate-200 transition hover:bg-slate-100">
-            <span className={`mr-2 inline-block size-2 rounded-full align-middle ${CATEGORY_ACCENTS[category.id].dot}`} />
+          <a key={category.id} href={`#${category.id}`} className="inline-flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50">
+            <span className={`size-1.5 rounded-full ${CATEGORY_ACCENTS[category.id].dot}`} aria-hidden />
             {category.title}
           </a>
         ))}
       </nav>
       {CATEGORIES.map((category) => (
-        <section key={category.id} id={category.id} className="mt-14 scroll-mt-24" aria-labelledby={`${category.id}-heading`}>
-          <h2 id={`${category.id}-heading`} className="text-2xl font-bold tracking-tight text-slate-950">
+        <section key={category.id} id={category.id} className="mt-12 scroll-mt-20" aria-labelledby={`${category.id}-heading`}>
+          <h2 id={`${category.id}-heading`} className="text-xl font-semibold tracking-tight">
             {category.title}
           </h2>
-          <p className="mt-1 text-slate-600">{category.description}</p>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <p className="mt-1 text-sm text-slate-500">{category.description}</p>
+          <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-3 xl:grid-cols-4">
             {toolsInCategory(category.id).map((tool) => (
-              <ToolCard key={tool.slug} tool={tool} />
+              <ToolCard key={tool.slug} tool={summarize(tool)} />
             ))}
           </div>
         </section>

@@ -11,7 +11,8 @@ import { startTransition, useCallback, useEffect, useMemo, useRef, useState } fr
 import { assess, estimatePeakBytes, pictureKind, type JobFacts } from "@/engine/limits";
 import { BOOK_TOOL, isLocalTool, isOfficeTool, needsPages } from "@/engine/protocol";
 import { plural } from "@/lib/format";
-import { OFFICE_DOWNLOAD_MB } from "@/lib/tools/registry";
+import type { ToolSummary } from "@/lib/tools/catalog";
+import { OFFICE_DOWNLOAD_MB } from "@/lib/tools/office-download";
 import type { AssetField, ToolDefinition } from "@/lib/tools/types";
 
 import { PdfViewerModal } from "../pdf/pdf-viewer-modal";
@@ -41,7 +42,13 @@ function selectLabel(tool: ToolDefinition, many: boolean): string {
 }
 const GENTLE_CODES = new Set(["NOTHING_TO_DO", "NO_TEXT", "NO_FORM_FIELDS"]);
 
-export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
+interface ToolWorkspaceProps {
+  tool: ToolDefinition;
+  /** The tools the result screen offers as a next step, as the page knows them. */
+  nextTools: ToolSummary[];
+}
+
+export function ToolWorkspace({ tool, nextTools }: ToolWorkspaceProps) {
   const pending = usePendingFiles();
   const workspace = tool.workspace;
   const isHtml = workspace.type === "html";
@@ -352,7 +359,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   // ------------------------------------------------------------------ screens
 
   if (job.state.phase === "done") {
-    return <ResultPanel tool={tool} job={job.state.job} onRestart={restart} />;
+    return <ResultPanel tool={tool} nextTools={nextTools} job={job.state.job} onRestart={restart} />;
   }
 
   if (job.state.phase === "confirm") {
@@ -391,7 +398,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
     const running = job.state.phase === "running" ? job.state.job : null;
     const starting = job.state.phase === "starting" ? job.state.message : undefined;
     return (
-      <div className="mx-auto max-w-xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-card animate-rise" data-testid="progress-panel" aria-live="polite">
+      <div className="mx-auto max-w-xl rounded-xl border border-slate-200 bg-white p-8 text-center animate-rise" data-testid="progress-panel" aria-live="polite">
         <Spinner className="mx-auto size-10 text-brand-600" />
         <h2 className="mt-5 text-2xl font-bold tracking-tight text-slate-950">{tool.busyLabel}…</h2>
         <p className="mt-2 min-h-6 text-slate-600">{running?.message ?? starting ?? "Starting"}</p>
@@ -567,9 +574,9 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
           {view}
         </div>
 
-        <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
-            <h2 className="text-lg font-bold text-slate-950">{tool.title}</h2>
+        <aside className="lg:sticky lg:top-18 lg:max-h-[calc(100vh-5.5rem)] lg:self-start lg:overflow-y-auto">
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <h2 className="text-base font-semibold text-slate-950">{tool.title}</h2>
             {metadata ? (
               <div className="mt-3 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">

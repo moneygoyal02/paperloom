@@ -396,25 +396,29 @@ async function pagesAndLayout() {
     });
   }
 
-  await step("homepage has the box for files, popular tools, six categories, how-it-works and FAQ", async () => {
+  await step("homepage: the box for files, the 43 tools, how it works, the questions, and a footer that maps the site", async () => {
     const page = await newPage("desktop");
     await open(page, "/");
     const facts = await page.evaluate(() => ({
       title: document.title,
       h1: document.querySelector("h1")?.textContent ?? "",
       toolLinks: new Set([...document.querySelectorAll("main a[href^='/']")].map((link) => link.getAttribute("href")).filter((href) => /-pdf|-pages|-text|-images|-shapes|-signatures|-annotations|-forms|-metadata|-permissions|-numbers|-watermark|-to-/.test(href))).size,
-      headings: [...document.querySelectorAll("h2")].map((heading) => heading.textContent.trim()),
+      headings: [...document.querySelectorAll("main h2")].map((heading) => heading.textContent.trim()),
       faqItems: document.querySelectorAll("#faq details, #faq [aria-expanded]").length,
       footerLinks: document.querySelectorAll("footer a").length,
       heroButton: [...document.querySelectorAll("button")].some((button) => button.textContent.trim() === "Select files"),
+      // The page says once what it is; it does not repeat the tools in a second list.
+      height: document.documentElement.scrollHeight,
     }));
     assert.match(facts.title, /Paperloom/);
     assert.ok(facts.h1.length > 10);
     assert.equal(facts.toolLinks, 43, `the homepage links to ${facts.toolLinks} tools`);
     assert.ok(facts.heroButton, "the hero upload button is missing");
-    assert.ok(facts.headings.length >= 5, `sections found: ${facts.headings.join(" | ")}`);
-    assert.ok(facts.faqItems >= 4, "the FAQ is missing");
+    // Three sections under the headline: the tools, how it works, the questions (docs/22-redesign-plan.md, section 3).
+    assert.deepEqual(facts.headings, ["All 43 tools", "How it works", "Questions"], `sections found: ${facts.headings.join(" | ")}`);
+    assert.ok(facts.faqItems >= 4, "the questions are missing");
     assert.ok(facts.footerLinks >= 47, `the footer lists the 43 tools and the service pages (${facts.footerLinks} links)`);
+    assert.ok(facts.height < 4200, `the homepage is ${facts.height} px tall at 1440 wide; it was 6,567 before the redesign and is to stay short`);
     await page.close();
   });
 
@@ -437,12 +441,20 @@ async function pagesAndLayout() {
     await page.close();
   });
 
-  await step("desktop navigation: the mega menu lists every tool and navigates, and a new page starts at its top", async () => {
+  await step("desktop navigation: the menu of all tools lists every tool, finds one by a word, navigates, and a new page starts at its top", async () => {
     const page = await newPage("desktop");
     await open(page, "/");
     await clickText(page, "header nav button", "All tools");
     await page.waitForFunction(() => document.querySelectorAll("header a[href]").length > 43);
     await shot(page, "desktop-mega-menu");
+    // A word typed into the menu's search field narrows it to the matching tools; Enter opens the first.
+    await page.type('header input[type="search"]', "water");
+    await page.waitForFunction(() => [...document.querySelectorAll("header a[href]")].filter((link) => /^\/(add-watermark)$/.test(link.getAttribute("href"))).length === 1 && document.querySelectorAll("header a[href]").length < 10);
+    await Promise.all([page.waitForFunction(() => location.pathname === "/add-watermark"), page.keyboard.press("Enter")]);
+    await page.waitForSelector('[data-testid="file-input"]', { visible: false });
+    await open(page, "/");
+    await clickText(page, "header nav button", "All tools");
+    await page.waitForFunction(() => document.querySelectorAll("header a[href]").length > 43);
     await Promise.all([page.waitForNavigation(), clickText(page, "header a", "Compress PDF")]);
     assert.ok(page.url().endsWith("/compress-pdf"));
     await page.waitForSelector('[data-testid="file-input"]', { visible: false });

@@ -1,38 +1,35 @@
 import Link from "next/link";
 
-import { FOOTER_LINE } from "@/lib/site-texts";
 import { APP_NAME } from "@/lib/site";
+import { FOOTER_LINE } from "@/lib/site-texts";
 import { CATEGORIES, toolsInCategory } from "@/lib/tools/registry";
 
 import { Logo } from "./logo";
 
-const SITE_LINKS = [
+const PAGE_LINKS = [
   { href: "/tools", label: "All tools" },
   { href: "/security", label: "Security and privacy" },
-  { href: "/#faq", label: "FAQ" },
-];
-
-const LEGAL_LINKS = [
   { href: "/privacy", label: "Privacy policy" },
   { href: "/terms", label: "Terms of use" },
 ];
 
+/** A map of the site: every tool by category, in small type, and the four pages. A server component: it reads the registry. */
 export function SiteFooter() {
   return (
-    <footer className="mt-24 bg-slate-950 text-slate-300">
-      <div className="container-page py-14">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
-          <div className="sm:col-span-2 xl:col-span-2">
-            <Logo light />
-            <p className="mt-4 max-w-xs text-sm leading-6 text-slate-400">{FOOTER_LINE}</p>
-          </div>
+    <footer className="mt-20 border-t border-slate-200">
+      <div className="container-page py-12">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <Logo />
+          <p className="max-w-md text-sm leading-6 text-slate-500">{FOOTER_LINE}</p>
+        </div>
+        <div className="mt-10 grid gap-8 text-sm sm:grid-cols-3 lg:grid-cols-6">
           {CATEGORIES.map((category) => (
             <div key={category.id}>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-200">{category.title}</p>
-              <ul className="mt-3 space-y-2">
+              <p className="font-medium text-slate-900">{category.title}</p>
+              <ul className="mt-3 space-y-1.5">
                 {toolsInCategory(category.id).map((tool) => (
                   <li key={tool.slug}>
-                    <Link href={`/${tool.slug}`} className="text-sm text-slate-400 transition hover:text-white">
+                    <Link href={`/${tool.slug}`} className="text-slate-500 transition-colors hover:text-slate-950">
                       {tool.title}
                     </Link>
                   </li>
@@ -41,30 +38,20 @@ export function SiteFooter() {
             </div>
           ))}
         </div>
-
-        <div className="mt-12 grid gap-8 border-t border-slate-800 pt-8 sm:grid-cols-2">
-          <ul className="flex flex-wrap gap-x-6 gap-y-2">
-            {SITE_LINKS.map((link) => (
+        <div className="mt-10 flex flex-col gap-3 border-t border-slate-200 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <ul className="flex flex-wrap gap-x-5 gap-y-2">
+            {PAGE_LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="text-sm text-slate-400 transition hover:text-white">
+                <Link href={link.href} className="transition-colors hover:text-slate-950">
                   {link.label}
                 </Link>
               </li>
             ))}
           </ul>
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 sm:justify-end">
-            {LEGAL_LINKS.map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} className="text-sm text-slate-400 transition hover:text-white">
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <p>
+            © {new Date().getFullYear()} {APP_NAME}. An independent PDF toolkit.
+          </p>
         </div>
-        <p className="mt-8 text-xs text-slate-500">
-          © {new Date().getFullYear()} {APP_NAME}. An independent PDF toolkit.
-        </p>
       </div>
     </footer>
   );

@@ -39,25 +39,18 @@ export function Dropzone({ kinds, multiple, buttonLabel, hint, limitsText, onFil
         }
       }}
       onDrop={() => setDragging(false)}
-      className={cn(
-        "mx-auto max-w-2xl rounded-3xl border-2 border-dashed bg-white px-6 py-12 text-center shadow-card transition sm:py-14",
-        dragging ? "scale-[1.01] border-brand-500 bg-brand-50" : "border-slate-300 hover:border-brand-400",
-      )}
+      className={cn("mx-auto max-w-2xl rounded-2xl border border-dashed px-6 py-10 text-center transition-colors sm:py-12", dragging ? "border-brand-500 bg-brand-50" : "border-slate-300 bg-white hover:border-slate-400")}
     >
-      <span className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-brand-100 text-brand-700">
-        <FileUp className="size-8" aria-hidden />
+      <span className="mx-auto flex size-10 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+        <FileUp className="size-5" aria-hidden />
       </span>
-      <div className="mt-6">
-        <button
-          type="button"
-          onClick={() => input.current?.click()}
-          className="inline-flex h-16 items-center justify-center rounded-2xl bg-brand-600 px-10 text-xl font-bold text-white shadow-md transition hover:bg-brand-700 hover:shadow-lg active:scale-[0.98]"
-        >
+      <div className="mt-5">
+        <button type="button" onClick={() => input.current?.click()} className="inline-flex h-12 items-center justify-center rounded-lg bg-brand-600 px-7 text-base font-semibold text-white transition-colors hover:bg-brand-700">
           {buttonLabel}
         </button>
       </div>
-      <p className="mt-4 text-slate-600">{hint}</p>
-      <p className="mt-2 text-xs text-slate-500">
+      <p className="mt-3 text-sm text-slate-600">{hint}</p>
+      <p className="mt-1.5 text-xs text-slate-500">
         {describeKinds(kinds)}
         {limitsText ? ` · ${limitsText}` : ""}
       </p>
