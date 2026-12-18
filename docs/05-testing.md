@@ -615,3 +615,25 @@ The same day, after R2: the editor, the page grid, the crop frame, the form fill
 | The browser test (`npm run test:ui`) | 108 of 108 checks: among them every kind of workspace on a phone, pages removed and text added by touch, the viewer on a desktop and on a phone, the editor's toolbar without scrolling on three widths, and the runs through the editor, the page grid, the crop frame and the form filler |
 
 **Not in this step**: the screenshots of the documents and the measurements (R4); the other four browsers and the phones.
+
+## 26. The interface made over, step R4: the measurements, the verification, the documents
+
+The same day, after R3. What the brief asked for in speed, measured before and after; the desktop verification in Chrome on the build with the samples; the screenshots of the documents made again.
+
+**On a slow device and a slow connection** (`scripts/experiments/throttled-pages.mjs`: headless Chrome 139, the connection of a slow 4G network - 1.6 Mbit/s down, 750 kbit/s up, 150 ms of latency - and a processor four times slower than this computer's, each page three times from an empty cache, the median; "alive" is the moment the page's scripts have run and the box for files names the limit of the device). Before is the build of the commit before the redesign (`7b96ab4`), made in a folder of its own; after is the build of this step. Both were served by the file server of the project on this computer, one after the other.
+
+| Page | First paint | Alive | Transferred |
+| --- | --- | --- | --- |
+| The homepage | 1.6 s → 1.3 s | 2.8 s → 2.5 s | 273 kB → 243 kB |
+| Merge PDF (a tool that lists files) | 1.2 s → 1.1 s | 2.8 s → 2.6 s | 324 kB → 287 kB |
+| Edit PDF (the editor) | 1.3 s → 1.1 s | 2.8 s → 2.6 s | 325 kB → 287 kB |
+
+The floor under these figures is React and the router of Next.js, 118 kB compressed on every page, which the redesign did not touch. The targets of `docs/22-redesign-plan.md`, section 4, were written before that floor was measured: a tool page is at 247 kB of compressed script against a target of 150, the homepage at 202 against 120, the HTML of the homepage at 18 kB compressed against a target of 60 (met). What would take the scripts further down is named in the plan's section 6 for a later round: the icons of the 43 tools (19 kB) fetched with the menu instead of with every page, and the thumbnails' reader fetched with the first file.
+
+| What else | Result |
+| --- | --- |
+| The desktop verification (`npm run verify:desktop`, Chrome) | 38 of 38 steps in Chrome 139 on the build with the samples of the engine check: the 740 checks of the engine page, 66 runs through the 43 tools with marked files, no marker in any request, nothing to another origin, nothing kept by the browser |
+| The screenshots of the documents | the 43 pictures in `docs/screenshots/` that the browser test also takes were replaced by those of step R3's run; two overviews of the old interface that nothing referred to were removed |
+| The documents | `README.md`, `docs/06-features-and-limitations.md` ("Interface"), `docs/07-phase-log.md`, this section |
+
+**Not verified**: the other four browsers on the new pages (no file of the engine and no script of a tool's work changed; the pages did), the phones, Safari.

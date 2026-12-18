@@ -7,6 +7,8 @@ Paperloom is a **static site**: `npm run build` writes plain files to `out/`, an
 > **Where the project stands.** The local-processing plan (`docs/08-local-processing-plan.md`) is carried out: all 43 tools process files in the browser (phases 2 to 4), and the server of the first version, its database, its routes and its Python engine are removed (phase 5, `docs/21-phase-5-verification.md`). This was verified in Chrome, Edge, Brave and Firefox on one Windows computer, and in a WebKit build for Windows. **Not verified yet: real phones, Safari, and a real host**; the memory limits for phones are provisional (`docs/06-features-and-limitations.md`).
 >
 > The first version - a server with accounts, a queue and a Python engine - is the git tag `v1-server`.
+>
+> On 18 December 2026 the interface was made over on the owner's brief - a white page, less of everything, the file first; the registry of tools out of the browser, the views of the workspace fetched when a tool needs them (`docs/22-redesign-plan.md`; `docs/05-testing.md`, sections 23 to 26). The same day the site went up on its first real host, Vercel.
 
 Every tool processes real files. Nothing is simulated: when a tool cannot do its job (no smaller file possible, a wrong password, a document it cannot read) it says so instead of returning the input.
 
@@ -127,7 +129,8 @@ tests/native/            tests of the engine as a native program (pytest), and t
 tests/ui/                the browser test, the walk through all tools that it shares with the desktop
                          verification, and the second opinions it asks about results
 docs/                    analysis, architecture, deployment, testing, features and limitations,
-                         the local-processing plan and the record of each of its steps
+                         the local-processing plan and the record of each of its steps, the
+                         plan of the interface made over (22)
 ```
 
 ## Documentation

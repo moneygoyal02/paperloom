@@ -115,3 +115,8 @@ before the next step starts.
 No new tool, no change to what a tool does or to its options, no dark scheme, no new
 dependency, no analytics, no server. The texts of the privacy policy, the terms and the
 security page are not rewritten; they are set in the new type.
+
+Left for a later round, named at step R4 with the figures in hand (`docs/05-testing.md`,
+section 26): the icons of the 43 tools fetched with the menu instead of with every page
+(19 kB compressed), the thumbnails' reader fetched with the first file (16 kB), and the
+dark scheme.

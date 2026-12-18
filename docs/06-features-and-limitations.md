@@ -83,13 +83,15 @@ What a tool does was held to what its server version did while the tools moved: 
 
 ### Interface
 
-- Homepage with navigation and mega menu, a box for files with a tool chooser, popular tools, searchable tool directory in six categories, features, how it works, FAQ, footer.
-- A dedicated page per tool: title, description, a box to drop files on, file picker, previews, options, action button, progress, cancel, result with download, summary and notes, "process another file", "continue with" another tool. What the tool does not do, how-to steps, FAQ and related tools below.
+- Made over on 18 December 2026 (`docs/22-redesign-plan.md`): a white page, neutrals for everything that is not an action and the violet for the one action of a screen, borders instead of shadows, nothing that moves on hover; the file first on every page.
+- Homepage: the headline with a box for files and a tool chooser, the 43 tools searched and filtered in place by six categories, three steps, five questions; a footer that maps the site. The header holds three tools, a menu of all tools with a search field (Enter opens the first match) and the privacy page; on phones a drawer with the same search.
+- A dedicated page per tool: title and one line, a box to drop files on, file picker, previews, options, action button, progress, cancel, result with download, summary and notes, "process another file", "continue with" another tool. Under the tool: what it has to say about itself, three one-line steps, the questions folded, related tools.
 - Choosing files: drag and drop anywhere on the page, multiple files, checks of kind (by content) and size in the browser, remove, replace, reorder.
 - PDF previews with PDF.js: thumbnails, full-size viewer with page navigation and zoom, page selection (click, Shift-click, typed ranges), rotation, reordering, deletion, password prompt for protected files.
 - Responsive layout for phones, tablets and desktops; the action button is pinned to the bottom of the screen on small devices. The editor, the crop frame and form pages are fitted to the width of the screen, and the editor's toolbar wraps so that every control stays reachable.
 - Clear states for files that cannot be used, failed tasks ("nothing was changed" is shown differently from a real failure), tasks that are too large for the device.
 - Pages: all tools, security, privacy policy, terms, not found.
+- What a page loads: the registry of tools stays out of the browser (the pages hand over a summary), and the editor, the page grid, the crop frame, the form filler and the HTML source are fetched only by the tool that needs them. A tool page loads 247 kB of compressed script before a file is chosen (118 of them React and the router of Next.js), the homepage 202; on a slow 4G connection with a processor four times slower, a tool page paints in 1.1 s and is alive in 2.6 s (`docs/05-testing.md`, section 26).
 
 ### Tools that run in the browser
 
