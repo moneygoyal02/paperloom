@@ -1533,11 +1533,13 @@ async function noAccounts() {
       const found = await page.evaluate(() => ({
         controls: [...document.querySelectorAll("header a, header button, footer a")].map((element) => element.textContent.trim()).filter((label) => /^(Sign up|Log in|Log out|Pricing|API|History|Create account|Account and history)$/.test(label)),
         links: [...document.querySelectorAll("a[href]")].map((link) => link.getAttribute("href")).filter((href) => /^\/(login|register|account|pricing|api-docs|forgot-password|reset-password)(\?|$)/.test(href)),
-        badge: [...document.querySelectorAll("header span")].some((element) => element.textContent.trim() === "Free, no account needed" && element.offsetParent !== null),
+        // The header carried a badge "Free, no account needed" until 18 December 2026, when the owner took it
+        // out. What has to hold is that nothing asks for an account - not that the header says so.
+        asksForAccount: [...document.querySelectorAll("header, footer")].some((element) => /sign in|sign up|log in|create an account/i.test(element.textContent)),
       }));
       assert.deepEqual(found.controls, [], `${target} still shows account or pricing controls`);
       assert.deepEqual(found.links, [], `${target} still links to a removed page`);
-      assert.ok(found.badge, `${target}: the header says that the tools are free and need no account`);
+      assert.ok(!found.asksForAccount, `${target}: the header or the footer asks for an account`);
     }
 
     // A whole task without ever being asked to sign in, and without a quota line under the button.
