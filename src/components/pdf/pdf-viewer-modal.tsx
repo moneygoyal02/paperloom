@@ -92,7 +92,7 @@ export function PdfViewerModal({ document, title, initialPage = 1, rotation = 0,
         </div>
       }
     >
-      <div ref={frame} className="relative -mx-5 -my-4 min-h-[50vh] overflow-auto bg-slate-200 p-4">
+      <div ref={frame} className="relative -mx-5 -my-4 min-h-[50vh] overflow-auto bg-slate-100 p-4">
         <div className="mx-auto w-fit">
           <canvas ref={canvas} className="block bg-white page-shadow" />
         </div>

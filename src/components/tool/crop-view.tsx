@@ -128,7 +128,7 @@ export function CropView({ pdf, mode, busy, onPayload }: { pdf: PdfState | undef
   }
   if (!document) {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-2xl bg-white py-24 text-slate-500 shadow-card">
+      <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-24 text-slate-500">
         <Spinner /> Opening the document…
       </div>
     );
@@ -140,7 +140,7 @@ export function CropView({ pdf, mode, busy, onPayload }: { pdf: PdfState | undef
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 shadow-card ring-1 ring-slate-200">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
         <p className="text-sm text-slate-600">
           {mode === "box" ? "Drag the frame or its handles. Everything outside the frame is cropped away." : mode === "margins" ? "The margins you enter are cut from every edge of the page." : "White space around the content is trimmed automatically."}
         </p>
@@ -157,7 +157,7 @@ export function CropView({ pdf, mode, busy, onPayload }: { pdf: PdfState | undef
         </div>
       </div>
 
-      <div ref={frame} className="overflow-auto rounded-2xl bg-slate-200/70 p-3">
+      <div ref={frame} className="overflow-auto rounded-xl bg-slate-100 p-3">
         <div ref={surface} className="relative mx-auto w-fit touch-none select-none bg-white page-shadow" style={view ? { width: view.width, height: view.height } : undefined} onPointerMove={onMove} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
           <canvas ref={canvas} className="block" />
           {view && mode === "box" ? (

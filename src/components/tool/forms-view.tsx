@@ -148,7 +148,7 @@ export function FormsView({ item, pdf, busy, onPayload }: { item: ChosenFile; pd
   }
   if (!document || fields === null) {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-2xl bg-white py-24 text-slate-500 shadow-card">
+      <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-24 text-slate-500">
         <Spinner /> {pdf?.status === "locked" ? "Waiting for the password…" : "Reading the form fields…"}
       </div>
     );
@@ -177,7 +177,7 @@ export function FormsView({ item, pdf, busy, onPayload }: { item: ChosenFile; pd
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 shadow-card ring-1 ring-slate-200">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
         <p className="text-sm text-slate-600">
           {fillable.length} field{fillable.length === 1 ? "" : "s"} on {pagesWithFields.length === 1 ? `page ${pagesWithFields[0]}` : `pages ${pagesWithFields.join(", ")}`}. Type directly into the highlighted boxes.
         </p>
@@ -194,7 +194,7 @@ export function FormsView({ item, pdf, busy, onPayload }: { item: ChosenFile; pd
         </div>
       </div>
 
-      <div ref={frame} className="overflow-auto rounded-2xl bg-slate-200/70 p-3">
+      <div ref={frame} className="overflow-auto rounded-xl bg-slate-100 p-3">
         <div className="relative mx-auto w-fit bg-white page-shadow" style={view ? { width: view.width, height: view.height } : undefined}>
           <canvas ref={canvas} className="block" />
           {view

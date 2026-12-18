@@ -177,8 +177,8 @@ export function EngineCheck() {
 
       <div className="mt-8 max-w-4xl space-y-6">
         {(report?.sections ?? []).map((section) => (
-          <section key={section.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card" data-check-section={section.id}>
-            <h2 className="flex flex-wrap items-baseline justify-between gap-2 text-lg font-bold text-slate-950">
+          <section key={section.id} className="rounded-xl border border-slate-200 bg-white p-5" data-check-section={section.id}>
+            <h2 className="flex flex-wrap items-baseline justify-between gap-2 text-lg font-semibold text-slate-950">
               {section.title}
               <span className="text-xs font-normal text-slate-500">{section.milliseconds ? `${(section.milliseconds / 1000).toFixed(1)} s` : "running"}</span>
             </h2>

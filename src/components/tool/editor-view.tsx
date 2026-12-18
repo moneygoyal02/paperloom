@@ -774,14 +774,14 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
   }
   if (!document) {
     return (
-      <div className="flex items-center justify-center gap-2 rounded-2xl bg-white py-24 text-slate-500 shadow-card">
+      <div className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white py-24 text-slate-500">
         <Spinner /> {pdf?.status === "locked" ? "Waiting for the password…" : "Opening the document…"}
       </div>
     );
   }
 
   const onPage = elements.filter((element) => element.page === pageNumber);
-  const toolbarButton = (active: boolean) => clsx("flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium transition", active ? "bg-brand-600 text-white shadow-sm" : "text-slate-700 hover:bg-slate-100");
+  const toolbarButton = (active: boolean) => clsx("flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium transition", active ? "bg-brand-600 text-white" : "text-slate-700 hover:bg-slate-100");
   const handleClass = "absolute z-20 size-3.5 rounded-full border-2 border-white bg-brand-600 shadow touch-none";
   const swatch = (color: string, active: boolean, onPick: () => void) => (
     <button key={color} type="button" aria-label={`Colour ${color}`} onClick={onPick} className={clsx("size-6 shrink-0 rounded-full border border-slate-300 ring-offset-1 transition", active && "ring-2 ring-brand-600")} style={{ backgroundColor: color }} />
@@ -790,7 +790,7 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
   return (
     <div>
       {/* Stays in view while the page scrolls, unless the screen is too low for that (a phone held sideways). */}
-      <div className="z-20 rounded-xl bg-white shadow-card ring-1 ring-slate-200 [@media(min-height:640px)]:sticky [@media(min-height:640px)]:top-16">
+      <div className="z-20 rounded-xl border border-slate-200 bg-white [@media(min-height:640px)]:sticky [@media(min-height:640px)]:top-16">
         {/* The buttons wrap onto further rows when they do not fit, so that none of them is ever hidden. */}
         <div className="flex flex-wrap items-center gap-1 px-2 py-1.5" role="toolbar" aria-label="Editing tools">
           {config.tools.map((name) => {
@@ -901,7 +901,7 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
       </div>
 
       {config.search ? (
-        <div className="mt-3 rounded-xl bg-white p-3 shadow-card ring-1 ring-slate-200">
+        <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
           <form
             className="flex flex-wrap items-center gap-2"
             onSubmit={(event) => {
@@ -962,7 +962,7 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
         </Alert>
       ) : null}
 
-      <div ref={frame} className="mt-3 overflow-auto rounded-2xl bg-slate-200/70 p-3">
+      <div ref={frame} className="mt-3 overflow-auto rounded-xl bg-slate-100 p-3">
         <div className="relative mx-auto w-fit bg-white page-shadow" style={view ? { width: view.width, height: view.height } : undefined}>
           <canvas ref={canvas} className="block" />
           {view ? (
@@ -1159,7 +1159,7 @@ export function EditorView({ tool, item, pdf, busy, redactColor, onPayload }: Ed
       </div>
 
       {elements.length ? (
-        <details className="mt-3 rounded-xl bg-white shadow-card ring-1 ring-slate-200" open={elements.length <= 8}>
+        <details className="mt-3 rounded-xl border border-slate-200 bg-white" open={elements.length <= 8}>
           <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-2.5 text-sm font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
             <span>
               {elements.length} element{elements.length === 1 ? "" : "s"} in this document

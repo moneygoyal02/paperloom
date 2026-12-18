@@ -259,7 +259,7 @@ export function SignatureModal({ onDone, onCancel }: { onDone: (signature: Signa
               </button>
             </div>
           ) : (
-            <button type="button" onClick={() => fileInput.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 px-4 py-10 text-slate-600 transition hover:border-brand-500 hover:bg-brand-50">
+            <button type="button" onClick={() => fileInput.current?.click()} className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 px-4 py-10 text-slate-600 transition-colors hover:border-slate-400 hover:bg-slate-50">
               <ImagePlus className="size-6" />
               <span className="text-sm font-semibold">Choose a picture of your signature</span>
               <span className="text-xs text-slate-500">A PNG with a transparent background works best.</span>

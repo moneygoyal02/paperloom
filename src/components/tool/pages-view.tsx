@@ -101,22 +101,22 @@ function PageCard({ entry, position, document, mode, size, selected, fileIndex, 
 
       <div className="absolute right-1 top-1 flex flex-col gap-1 opacity-100 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
         {entry.localId !== null && document ? (
-          <button type="button" aria-label={`Preview page ${entry.page}`} title="Preview" onClick={onPreview} className="flex size-7 items-center justify-center rounded-full bg-white text-slate-700 shadow ring-1 ring-slate-200 hover:text-brand-700">
+          <button type="button" aria-label={`Preview page ${entry.page}`} title="Preview" onClick={onPreview} className="flex size-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:text-slate-950">
             <Eye className="size-4" />
           </button>
         ) : null}
         {mode === "organize" || mode === "rotate" ? (
           <>
-            <button type="button" aria-label="Rotate right" title="Rotate right" disabled={busy} onClick={() => onRotate(90)} className="flex size-7 items-center justify-center rounded-full bg-white text-slate-700 shadow ring-1 ring-slate-200 hover:text-brand-700">
+            <button type="button" aria-label="Rotate right" title="Rotate right" disabled={busy} onClick={() => onRotate(90)} className="flex size-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:text-slate-950">
               <RotateCw className="size-4" />
             </button>
-            <button type="button" aria-label="Rotate left" title="Rotate left" disabled={busy} onClick={() => onRotate(-90)} className="flex size-7 items-center justify-center rounded-full bg-white text-slate-700 shadow ring-1 ring-slate-200 hover:text-brand-700">
+            <button type="button" aria-label="Rotate left" title="Rotate left" disabled={busy} onClick={() => onRotate(-90)} className="flex size-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:text-slate-950">
               <RotateCcw className="size-4" />
             </button>
           </>
         ) : null}
         {mode === "organize" ? (
-          <button type="button" aria-label="Delete page" title="Delete page" disabled={busy} onClick={onDelete} className="flex size-7 items-center justify-center rounded-full bg-white text-slate-700 shadow ring-1 ring-slate-200 hover:text-red-600">
+          <button type="button" aria-label="Delete page" title="Delete page" disabled={busy} onClick={onDelete} className="flex size-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:text-red-600">
             <Trash2 className="size-4" />
           </button>
         ) : null}
@@ -126,7 +126,7 @@ function PageCard({ entry, position, document, mode, size, selected, fileIndex, 
         {showFileBadge && entry.localId !== null ? <span className={clsx("size-2 rounded-full", FILE_COLORS[fileIndex % FILE_COLORS.length])} title={`File ${fileIndex + 1}`} /> : null}
         {mode === "organize" ? <span className="tabular-nums text-slate-400">{position + 1}.</span> : null}
         <span className="tabular-nums">{entry.localId === null ? "Blank" : entry.page}</span>
-        {entry.rotate && mode === "rotate" ? <span className="rounded bg-brand-100 px-1 text-[10px] font-bold text-brand-800">{entry.rotate}°</span> : null}
+        {entry.rotate && mode === "rotate" ? <span className="rounded bg-brand-100 px-1 text-[10px] font-semibold text-brand-800">{entry.rotate}°</span> : null}
       </p>
     </li>
   );
@@ -337,7 +337,7 @@ export function PagesView({ mode, chosenFiles, pdfStates, maxFiles, busy, onPayl
     }
   };
 
-  const toolbarButton = "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-200/70 disabled:cursor-not-allowed disabled:opacity-40";
+  const toolbarButton = "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40";
   const instructions: Record<Mode, string> = {
     remove: "Click the pages to remove. Hold Shift to select a range.",
     extract: "Click the pages to extract. Hold Shift to select a range.",
@@ -347,7 +347,7 @@ export function PagesView({ mode, chosenFiles, pdfStates, maxFiles, busy, onPayl
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-2 rounded-xl bg-white px-3 py-2 shadow-card ring-1 ring-slate-200">
+      <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
         <p className="mr-auto text-sm text-slate-600">{instructions[mode]}</p>
         {mode === "rotate" ? (
           <>
@@ -419,7 +419,7 @@ export function PagesView({ mode, chosenFiles, pdfStates, maxFiles, busy, onPayl
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={entries.map((entry) => entry.key)} strategy={rectSortingStrategy}>
-          <ul className="flex flex-wrap justify-center gap-x-2 gap-y-4 rounded-2xl bg-slate-200/50 p-4 sm:justify-start">
+          <ul className="flex flex-wrap justify-center gap-x-2 gap-y-4 rounded-xl bg-slate-100 p-4 sm:justify-start">
             {entries.map((entry, index) => (
               <PageCard
                 key={entry.key}

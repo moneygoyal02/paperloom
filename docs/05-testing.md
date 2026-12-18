@@ -604,3 +604,14 @@ The same day, after R1. The workspace - the list of files, the options panel, th
 | The homepage | as after R1: 654 kB of script, 202 compressed; 114 kB of HTML, 18 compressed |
 
 **Not in this step**: the editor, the page grid, the crop frame, the form filler and the viewer keep their own classes under the tokens of R1 (step R3); the screenshots of the documents (R4); the other browsers, the phones, the throttled profile.
+
+## 25. The interface made over, step R3: the views
+
+The same day, after R2: the editor, the page grid, the crop frame, the form filler, the signature dialog and the viewer, drawn with the tokens of R1 - toolbars and panels with a border and no shadow, the page area a quiet grey, small bordered buttons on a page card, the active tool in the violet - with every control, label and data-testid as it was.
+
+| What | Result |
+| --- | --- |
+| Type check and lint | clean |
+| The browser test (`npm run test:ui`) | 108 of 108 checks: among them every kind of workspace on a phone, pages removed and text added by touch, the viewer on a desktop and on a phone, the editor's toolbar without scrolling on three widths, and the runs through the editor, the page grid, the crop frame and the form filler |
+
+**Not in this step**: the screenshots of the documents and the measurements (R4); the other four browsers and the phones.
