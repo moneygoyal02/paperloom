@@ -11,13 +11,15 @@
  *    them nonces without a server; with checksums the policy needs no 'unsafe-inline'.
  * 3. `_headers` (Cloudflare Pages, Netlify) and `vercel.json` carry the response headers. A policy
  *    in a <meta> element cannot do everything (it cannot forbid framing), and a worker takes its
- *    policy from the response that delivered its script, not from the page.
+ *    policy from the response that delivered its script, not from the page. The headers, and the
+ *    file for Vercel at the top of the repository, come from scripts/host-files.ts.
  *
  * What it checks: every tool has its page, and nothing else has one; no page asks for an engine
  * file in advance; the engine files are within their size limits and are the ones of the manifest;
  * no address of another origin is in the built files, except the known texts listed below; and
  * no built script holds the address of a route of a server - the site has none, and nothing in
- * it may ask for one.
+ * it may ask for one; and `vercel.json` at the top of the repository is the file the build
+ * expects, so that a host that builds the repository sends the same headers as every other.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -27,6 +29,7 @@ import { brotliCompressSync, constants as zlib } from "node:zlib";
 import { ENGINE_MANIFEST } from "../src/engine/generated/manifest";
 import { lockdown } from "../src/engine/lockdown";
 import { PRINTED_TOOLS, registryProblems, REMOVED_TOOLS, TOOLS } from "../src/lib/tools/registry";
+import { FOR_A_FRAMED_DOCUMENT, HEADER_POLICY, HEADERS, headersFile, policy, VERCEL_PROJECT_FILE, vercelProjectFileProblem, vercelRoutingFile } from "./host-files";
 
 const projectRoot = join(__dirname, "..");
 const out = join(projectRoot, "out");
@@ -47,84 +50,10 @@ const web = (file: string): string => `/${relative(out, file).replaceAll("\\", "
 
 // --------------------------------------------------------------------------- the policy
 
-/** The parts of the policy that are the same for every page, for workers and for the header. */
-const COMMON: Array<[string, string]> = [
-  ["default-src", "'none'"],
-  ["script-src-attr", "'none'"],
-  // Style sheets of this site only; style attributes are allowed (they cannot make a request with data in it:
-  // images and fonts are limited below).
-  ["style-src", "'self'"],
-  ["style-src-attr", "'unsafe-inline'"],
-  ["img-src", "'self' blob: data:"],
-  ["font-src", "'self'"],
-  // fetch, XMLHttpRequest, WebSocket, EventSource, beacons: this site, and data the page already holds.
-  ["connect-src", "'self' blob:"],
-  ["worker-src", "'self' blob:"],
-  // Older Safari versions take the rule for workers from child-src. Frames stay closed by frame-src.
-  ["child-src", "'self' blob:"],
-  ["frame-src", "'none'"],
-  ["object-src", "'none'"],
-  ["media-src", "'none'"],
-  ["manifest-src", "'self'"],
-  ["form-action", "'none'"],
-  ["base-uri", "'none'"],
-  // Not here: `webrtc 'block'`. No browser implements that directive, and Chromium prints an error
-  // for it on every page. WebRTC is closed by the lock-down (the interface is removed) and, in
-  // Chromium 152 and later, by the Connection-Allowlist header below.
-];
-
-/**
- * What a page needs that shows a visitor's own document in a frame, to print it (HTML to PDF;
- * src/lib/html-print.ts). A frame takes over the policy of the page around it and can only
- * narrow it: so the page has to allow what the document may use - the styles written into it,
- * and fonts written into it as `data:` - and the document's own policy, first thing in it,
- * forbids everything else: no script, nothing of this site, nothing of any other. Neither of the
- * two can fetch anything. Measured in three browsers (docs/19-phase-4b-verification.md): without
- * them a document comes out without its styles; with them, and with the policy of the frame,
- * not one request is made.
- */
-const FOR_A_FRAMED_DOCUMENT: Array<[string, string]> = [
-  ["style-src", "'self' 'unsafe-inline'"],
-  ["font-src", "'self' data:"],
-];
+// The policy, the headers and the files that carry them are in scripts/host-files.ts.
 
 /** The pages that show a document in a frame: those of the tools the browser itself prints. */
 const FRAMING_PAGES = new Set([...PRINTED_TOOLS].map((slug) => `/${slug}.html`));
-
-function policy(scriptSources: string, extra: Array<[string, string]> = [], replaced: Array<[string, string]> = []): string {
-  const common = COMMON.slice(1).map(([name, value]): [string, string] => [name, replaced.find(([other]) => other === name)?.[1] ?? value]);
-  return [["default-src", "'none'"], ["script-src", scriptSources], ...common, ...extra].map(([name, value]) => `${name} ${value}`).join("; ");
-}
-
-/**
- * The policy sent as a response header. It holds for every file, also for worker scripts, which
- * take their policy from their own response. It cannot list the checksums of every page's inline
- * scripts (hosts limit the length of a header rule), so for inline scripts it defers to the
- * stricter policy inside each page: both apply, and a script has to pass both.
- *
- * The same holds for styles and fonts. One header goes with every file - a rule for one address
- * means something else on every host -, and a frame is held to the header of its page as well
- * as to the page's own policy. So the header allows what the one page that frames a document
- * needs (`FOR_A_FRAMED_DOCUMENT`), and every other page forbids it for itself, in the policy it
- * carries: what is allowed on a page is what both allow.
- */
-const HEADER_POLICY = policy("'self' 'wasm-unsafe-eval' 'unsafe-inline'", [["frame-ancestors", "'none'"]], FOR_A_FRAMED_DOCUMENT);
-
-const HEADERS: Array<[string, string]> = [
-  ["Content-Security-Policy", HEADER_POLICY],
-  // Chromium 152 and later: no connection to another origin at all - fetch, sockets, WebRTC and
-  // navigations included. Other browsers ignore the header.
-  ["Connection-Allowlist", "(response-origin)"],
-  ["X-Content-Type-Options", "nosniff"],
-  ["X-Frame-Options", "DENY"],
-  ["Referrer-Policy", "no-referrer"],
-  [
-    "Permissions-Policy",
-    ["accelerometer", "autoplay", "bluetooth", "camera", "display-capture", "geolocation", "gyroscope", "hid", "magnetometer", "microphone", "midi", "payment", "serial", "usb", "xr-spatial-tracking"].map((feature) => `${feature}=()`).join(", "),
-  ],
-  ["Cross-Origin-Opener-Policy", "same-origin"],
-  ["Cross-Origin-Resource-Policy", "same-origin"],
-];
 
 // --------------------------------------------------------------------------- the pages
 
@@ -183,46 +112,21 @@ notes.push(`${framingPages} of them shows a visitor's document in a frame, and a
 
 // --------------------------------------------------------------------------- the header files
 
-writeFileSync(
-  join(out, "_headers"),
-  [
-    "# Response headers for hosts that read this file (Cloudflare Pages, Netlify).",
-    "# Written by scripts/harden-static.ts; scripts/serve-static.mjs reads it too, so that local tests see the same headers.",
-    "/*",
-    ...HEADERS.map(([name, value]) => `  ${name}: ${value}`),
-    "",
-    "# Files under /_next/static, and the modules and fonts under /engine, have their content in their name and never change.",
-    "# (The manifest and the licence texts under /engine keep their names from build to build, so they are not in this list.)",
-    "/_next/static/*",
-    "  Cache-Control: public, max-age=31536000, immutable",
-    "/engine/*.wasm",
-    "  Cache-Control: public, max-age=31536000, immutable",
-    "/engine/*.ttf",
-    "  Cache-Control: public, max-age=31536000, immutable",
-    "",
-  ].join("\n"),
-);
-writeFileSync(
-  join(out, "vercel.json"),
-  `${JSON.stringify(
-    {
-      cleanUrls: true,
-      trailingSlash: false,
-      headers: [
-        { source: "/(.*)", headers: HEADERS.map(([key, value]) => ({ key, value })) },
-        { source: "/_next/static/(.*)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
-        { source: "/engine/(.*)\\.wasm", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
-        { source: "/engine/(.*)\\.ttf", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
-      ],
-    },
-    null,
-    2,
-  )}\n`,
-);
+writeFileSync(join(out, "_headers"), headersFile());
+writeFileSync(join(out, "vercel.json"), vercelRoutingFile());
 for (const [name, value] of HEADERS) {
   // Cloudflare Pages cuts a rule off after 2,000 characters.
   if (name.length + value.length + 4 > 2000) {
     problems.push(`The header ${name} is too long for a _headers file.`);
+  }
+}
+// The file Vercel reads when it builds the repository itself has to carry the same headers.
+{
+  const problem = vercelProjectFileProblem(projectRoot);
+  if (problem) {
+    problems.push(problem);
+  } else {
+    notes.push(`${VERCEL_PROJECT_FILE} at the top of the repository carries the headers and the rules of this build, for a host that builds the repository itself`);
   }
 }
 

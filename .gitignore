@@ -18,6 +18,8 @@ local-engine/tessdata/
 .env
 .env.local
 .env.*.local
+# what the Vercel command keeps about a linked project (the committed vercel.json is the configuration)
+.vercel/
 
 # the Python environment of the checks (npm run setup:checks) and what Python leaves behind
 tests/.venv/

@@ -53,7 +53,7 @@ without rights and printed through the browser's own print dialog (section 9.11)
 | Processing | Rust, compiled to WebAssembly, in Web Workers | Fast and exact work on PDF structure, with a memory the engine controls; one code base for the browser and for a native program the tests judge it with (section 9.2) |
 | Scans and fast web view | Tesseract and qpdf, compiled to WebAssembly by their packagers | The two things the engine does not do itself (section 9.8). Approved as helpers; Ghostscript was ruled out |
 | Office documents and e-books | office2pdf with the Typst typesetter, one module of about 13 MB | Fetched only by the four tools that need it (sections 9.10 and 9.12) |
-| Hosting | Any static host | Files only. The build writes the response headers in the two forms static hosts read (`out/_headers`, `out/vercel.json`) |
+| Hosting | Any static host | Files only. The build writes the response headers in the two forms static hosts read (`out/_headers`, `out/vercel.json`); `vercel.json` at the top of the repository, from the same source (`scripts/host-files.ts`), lets Vercel build the repository itself |
 
 What the site is built from is eleven packages (`dependencies` in `package.json`); everything
 else in that file builds and tests it.

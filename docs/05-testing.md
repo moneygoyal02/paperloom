@@ -10,7 +10,7 @@ Three automated suites test the product, plus the type checker and the linter: t
 | --- | --- | --- | --- |
 | Type check | `npm run typecheck` | no errors | |
 | Lint | `npm run lint` | no errors, no warnings | |
-| Tests of the tools (node:test) | `npm run test:local` | 698 of 698 passed | about 1 min |
+| Tests of the tools (node:test) | `npm run test:local` | 699 of 699 passed | about 1 min |
 | Tests of the engine as a native program (pytest) | `npm run test:native` | 313 passed, 0 failed, none skipped; 442 jobs in 304 of the tests went through the program | 47 s, without building the program |
 | Rust tests of the engine | `cargo test --workspace` in `local-engine/` | 263 passed, 0 failed | 43 s, built already |
 | Browser test (headless Chrome) | `npm run test:ui` | 108 of 108 checks passed | 13 min 9 s |
@@ -18,7 +18,7 @@ Three automated suites test the product, plus the type checker and the linter: t
 
 Machine: Windows 11, Node.js 22.14, Python 3.13, Rust 1.100.1, Chrome 139. No test needs LibreOffice or Ghostscript any more. Where a computer has Ghostscript, the tests of the native program make one more sample with it, a file that Ghostscript protected; it was there for this run.
 
-These are the figures of 7 December 2026, after phase 5 (section 19) and after the owner's decisions that followed it (section 20, which added one test to the tests of the tools: the licence), with the computer in use by its owner while they were taken. The tests of the tools were run again the day after, with the one test more of section 21. The first run of the browser test that day passed 107 of 108 checks; the one that failed had read a page before it was drawn, which was a fault of the check (section 19).
+These are the figures of 7 December 2026, after phase 5 (section 19) and after the owner's decisions that followed it (section 20, which added one test to the tests of the tools: the licence), with the computer in use by its owner while they were taken. The tests of the tools were run again the day after, with the one test more of section 21, and on 18 December with the one more of section 22. The first run of the browser test that day passed 107 of 108 checks; the one that failed had read a page before it was drawn, which was a fault of the check (section 19).
 
 After phase 1 the suites of that time were also run on a fresh installation without LibreOffice, Ghostscript and OCR data (section 10), and the running development server was checked from outside (section 11); both sections are history. What is repeated for every step since - a fresh clone of the commit, built with nothing but Node, and a check of the development server - is in the section of each step.
 
@@ -545,3 +545,19 @@ On 8 December 2026 the owner asked for `npm run serve:static` and was told that 
 | The browser test, which starts this server itself (`ONLY=...`, four of its checks, on `out/`) | 4 of 4: the pages on a desktop, the 43 tool pages, Merge PDF from the files to the download, and that there are no accounts |
 
 The first three rows are 25 checks made with requests from a script, not kept in the repository. Nothing else was run again: no source of the site, no file of the engine and no other script changed.
+
+## 22. The repository on Vercel: the file it reads, and a build that copies the samples itself
+
+On 18 December 2026 the owner began to import the repository into Vercel. Its wizard found "multiple applications" - the site, and the Rust crate of the native program for the tests (`local-engine/crates/cli`) - and asked for a `vercel.json` that declares services. The site is one thing, and files; what changed in the sources: `vercel.json` at the top of the repository, which says so (no framework, `npm ci`, `npm run build`, the folder `out`, the headers and the rules of every build, no service); `scripts/host-files.ts`, which gives that file, the `_headers` and `vercel.json` of a build, and the policy and the headers that `scripts/harden-static.ts` held until then - one source for all of them; the build, which refuses to be made when the committed file is not the one it expects; `ENGINE_CHECK_SAMPLES=1`, with which a build copies the samples of the engine check itself (`scripts/build.mjs`; a host that builds the repository cannot be told to run `npm run check:prepare` first); and one test in `tests/engine/site.test.ts`. No file of the site changed. `docs/04-deployment.md`, sections 2, 3 and 6, say how the project on Vercel is set up and what is to be looked at on it.
+
+| What | Result |
+| --- | --- |
+| The tools in Node (`npm run test:local`) | 699 of 699: one more - the committed `vercel.json` is the file `scripts/host-files.ts` gives, describes one static site built by `npm run build` into `out/`, names no service and no function, and carries every header of a build in the same order; the `_headers` text carries them too; the variable is documented |
+| Type check and lint | clean |
+| `npm run build` with `ENGINE_CHECK_SAMPLES=1`, in a copy without `public/check-samples/` | the build copies the 115 sample files itself and gives the build of section 20 with the samples: the same 696 files, 393 byte for byte, the rest equal apart from the name of the build and the checksums of the inline scripts that carry it - but for one comment line of `_headers`, which now names its source, and the build report with its date |
+| `npm run build` with `ENGINE_CHECK_SAMPLES=yes` | stops before the export, with one sentence: the value is 1 or nothing |
+| `npm run build` without the variable | the build for visitors of section 21, 580 files, equal in the same way |
+| `npm run build` with a `vercel.json` edited by hand (`trailingSlash` true) | the hardening step refuses: "vercel.json at the top of the repository is not the file scripts/host-files.ts gives ... Run `npx tsx scripts/host-files.ts --write` and commit the file" - and the file put back, the build goes through again |
+| The browser test, four of its checks on that build | 4 of 4: the pages on a desktop, the 43 tool pages, Merge PDF from the files to the download, no accounts |
+
+**Not verified**: the build on Vercel's own machines (Linux, and a Node.js version Vercel chooses within `engines`), and the site on Vercel - its headers, its compression, the not-found page, addresses without `.html` - which is the first deployment itself, with the checks of `docs/04-deployment.md`, section 6. The build scripts contain nothing that is Windows only (`scripts/build.mjs` runs its steps through a shell on Windows alone), and a fresh clone of the repository built with nothing but Node was checked for every step since phase 2; it was not repeated here.

@@ -117,6 +117,8 @@ local-engine/            the engine itself: a Rust workspace (core, the tools th
                          local-engine/office, the Office module
 public/engine/           the built WebAssembly modules, the font files, their manifest and the licences
 LICENSE                  the MIT License; public/LICENSE.txt is the same text, as a file of every build
+vercel.json              what Vercel is told when it builds the repository: files, not an application; the
+                         headers of the build (scripts/host-files.ts writes it; docs/04-deployment.md)
 scripts/                 the build and its hardening step, the file server for tests, the build and
                          the checks of the engine, the makers of sample documents
 tests/engine/            tests without a browser, and their reference: sample files and what the

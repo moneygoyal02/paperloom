@@ -43,15 +43,17 @@ What the build does (`scripts/build.mjs`):
 
 1. copies the PDF.js files into `public/pdfjs/`;
 2. checks the committed engine files against their manifest and their size limits;
-3. exports the pages with Next.js (`output: "export"`);
-4. hardens the export and checks it (`scripts/harden-static.ts`), below.
+3. when `ENGINE_CHECK_SAMPLES=1` is set, copies the samples of the engine check into the build
+   (what `npm run check:prepare` does by hand; below);
+4. exports the pages with Next.js (`output: "export"`);
+5. hardens the export and checks it (`scripts/harden-static.ts`), below.
 
 | | |
 | --- | --- |
 | A policy in every page | A `Content-Security-Policy` in a `<meta>` element with the checksum of each inline script of that page: nothing by default, scripts and styles of the site only, no inline script, no code from text, no connection to another origin. One page differs in one point: `/html-to-pdf` shows a visitor's own document in a frame, and allows the styles and the fonts that are written into such a document - which the document's own policy then narrows to nothing from anywhere (`docs/19-phase-4b-verification.md`, section 6) |
 | The lock-down | The first script of every page removes the interfaces the site does not use and limits `fetch` to GET requests for the site's own files (`src/engine/lockdown.ts`) |
 | `out/_headers` | Response headers for Cloudflare Pages and Netlify: the policy for every file (workers take theirs from here), `Connection-Allowlist`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, and long cache times for files that carry their content in their name |
-| `out/vercel.json` | The same headers for Vercel, with addresses that need no `.html` |
+| `out/vercel.json` | The same headers for Vercel, with addresses that need no `.html`, for a build that is deployed as it is. `vercel.json` at the top of the repository is the same with the build command and the folder, for Vercel building the repository itself (section 3); the build refuses to be made if it is not the file it expects (`scripts/host-files.ts` gives both) |
 | `out/build-report.json` | What the build checked and found |
 
 The build fails if the page of a tool is missing or a removed tool has one; if a built script
@@ -72,7 +74,10 @@ Two things to know when building:
   `public/check-samples/` exists. `npm run check:prepare` creates that folder from
   `tests/engine/reference/`; a build that is to be verified needs it (`docs/05-testing.md`). A
   build for visitors does not: delete `public/check-samples/` before making one, and
-  `/engine-check` then says that it has nothing to work on.
+  `/engine-check` then says that it has nothing to work on. A host that builds the repository
+  itself cannot run `npm run check:prepare` first: give its build `ENGINE_CHECK_SAMPLES=1` and
+  the build copies the samples itself (section 3). Without the variable it is the build for
+  visitors.
 - **Both builds side by side** - the one for visitors, and one with the samples for looking at a
   host (section 6): make the one with the samples first and give its folder another name. The
   name `out-preview` is kept out of git and out of the linter for this.
@@ -106,6 +111,7 @@ lists them).
 | `NEXT_PUBLIC_APP_NAME` | The name in the header and in page titles | `Paperloom` |
 | `NEXT_PUBLIC_OPERATOR_NAME`, `NEXT_PUBLIC_CONTACT_EMAIL` | Who puts this copy on the web. Shown on the privacy policy and the terms of use; until both are set, those pages say that the details are missing | unset |
 | `DEV_ALLOWED_ORIGINS` | `npm run dev` only: further host names whose pages may use hot reload (the domain of a tunnel, for example) | this computer's own addresses and name |
+| `ENGINE_CHECK_SAMPLES` | `1`: the build holds the sample files of the engine check, so that `/engine-check` can run on the host - a preview for the checks of section 6, 23 MB larger, not a site for visitors. Any other value stops the build | unset: the samples are in the build only while `public/check-samples/` exists |
 
 There are no limits to configure: how large a file may be depends on the visitor's device
 (`docs/02-architecture.md`, section 6).
@@ -120,8 +126,21 @@ table are those the hosts document; none of them was run for this project yet.
 | --- | --- | --- |
 | Cloudflare Pages | A project that builds from the repository: build command `npm run build`, build output directory `out`, no framework preset (the site is not to be run as a Next.js application: it is files). Or upload the folder: `npx wrangler pages deploy out` | reads `out/_headers` |
 | Netlify | Build command `npm run build`, publish directory `out`, no framework plug-in. Or `npx netlify deploy --dir out --prod` | reads `out/_headers` |
-| Vercel | Build the folder yourself and deploy it as it is: `npx vercel deploy out --prod`. Do not let Vercel build the repository as a Next.js application: it would then serve its own build of the pages, without the policy and the lock-down that the hardening step writes | reads `out/vercel.json` |
+| Vercel | A project imported from the repository: the committed `vercel.json` tells it everything - `npm ci`, `npm run build`, the folder `out`, no framework preset (the site is files; Vercel must not build it as a Next.js application and serve its own pages, which would lack the policy and the lock-down the hardening step writes), the headers, addresses without `.html`. Nothing is set in the dashboard but the variables of the build. Or build the folder yourself and deploy it as it is: `npx vercel deploy out --prod` | reads `vercel.json` at the top of the repository; a folder deployed as it is, `out/vercel.json` |
 | A web server of your own (nginx, Caddy, Apache) | Serve `out/` as files. Send the headers of `out/_headers` with every response - the file is short and its rules are plain: a path, then `Name: value` lines. Answer `/tools` with `tools.html`, and an address that has no file with `404.html` and status 404 | to be written into the server's configuration |
+
+**Vercel's import wizard** looks through the repository for applications and finds two: the site,
+and the Rust crate `local-engine/crates/cli`, which it offers to deploy as a second "service"
+with a `vercel.json` of its own making. That crate is the native build of the engine for the
+tests (`docs/05-testing.md`, section 19): nothing in it answers a request, nothing in the site
+calls it, and it is not deployed. Import the site alone, with the root directory `./`, and do not
+use services; the committed `vercel.json` has none, and a test holds that it never gets one.
+What a project on Vercel is given beyond that file: a Node.js version of 22 or later, and for a
+preview with the engine check the variable `ENGINE_CHECK_SAMPLES=1` (section 2). The production
+address of the project is public; the other addresses of a deployment are behind Vercel's
+login unless that protection is switched off, and the toolbar Vercel shows its own users on
+preview deployments is a script the policy of the pages refuses - look at the site on its
+production address.
 
 For nginx, the part that is not obvious:
 
@@ -190,11 +209,15 @@ Do once, on the real address, what the tests do on this project's file server
    run it: it compares the results of the engine with the reference, and tries the doors that
    have to be shut. Its section "Network" only passes where the host sends the headers.
 2. Look at the response headers of a page, of a script under `/_next/static/`, and of a
-   `.wasm` file: the policy, the content type `application/wasm`, the compression.
+   `.wasm` file: the policy, the content type `application/wasm`, the compression. Then of the
+   language data of the text recognition (`/engine/tesseract-eng-….traineddata`, 4.11 MB): a
+   host that compresses it sends 1.63 MB, one that does not sends it whole (section 4).
 3. Use one tool of each kind on a phone and on a computer: Merge PDF, Edit PDF, PDF to JPG,
    Word to PDF, PDF to TXT with text recognition.
 4. In the browser's developer tools, watch the network while a tool works: requests for files
    of the site, and nothing else.
+5. Open `/tools` (the page without `.html`), `/tools.html` (on Vercel a redirect to the former),
+   and an address that has no file: the not-found page, with status 404 and not 200.
 
 `node scripts/verify-desktop.mjs` does all of this for a build on this computer, in five
 browsers; pointing it at a live address is not built.

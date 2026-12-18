@@ -15,6 +15,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { HEADERS, headersFile, vercelProjectFile, vercelProjectFileProblem, vercelRouting } from "../../scripts/host-files";
 import { compactPageList, formatBytes, parsePageList } from "../../src/lib/format";
 import { ACCEPTED_KINDS, ACCEPTED_KINDS_SHORT, ACCEPTED_KINDS_TEXT, FILE_SAFETY_ANSWER, FOOTER_LINE, PRIVACY_BADGE, SITE_DESCRIPTION, WHAT_IT_DOES } from "../../src/lib/site-texts";
 
@@ -77,6 +78,41 @@ test("the instructions name commands that exist, and the file server says which 
   const unnamed = serve("--dir");
   assert.equal(unnamed.status, 1, unnamed.stderr);
   assert.match(unnamed.stderr, /^\[serve\] --dir needs a value\./);
+});
+
+test("vercel.json at the top of the repository: one static site, built by npm run build, with the headers of the build", () => {
+  // The committed file is the one scripts/host-files.ts gives; the build checks the same.
+  assert.equal(vercelProjectFileProblem(ROOT), null);
+  const file = JSON.parse(readFileSync(path.join(ROOT, "vercel.json"), "utf8")) as Record<string, unknown>;
+  assert.deepEqual(file, vercelProjectFile());
+  // Files, not an application of a framework: Vercel runs the build of the project and serves out/.
+  assert.equal(file.framework, null);
+  assert.equal(file.installCommand, "npm ci");
+  assert.equal(file.buildCommand, "npm run build");
+  assert.equal(file.outputDirectory, "out");
+  assert.equal(file.cleanUrls, true);
+  assert.equal(file.trailingSlash, false);
+  // One site and nothing that answers a request: no service, no function, no route to one.
+  for (const key of ["services", "daemons", "functions", "builds", "routes", "rewrites", "redirects", "crons", "regions"]) {
+    assert.ok(!(key in file), `vercel.json has "${key}": the site is files, and the repository holds no service`);
+  }
+  // The headers of the file are those of every build: the same list, in the same order, for every address.
+  const rules = file.headers as Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
+  assert.equal(rules[0].source, "/(.*)");
+  assert.deepEqual(rules[0].headers.map((header) => [header.key, header.value]), HEADERS);
+  assert.deepEqual(rules.slice(1).map((rule) => rule.source), ["/_next/static/(.*)", "/engine/(.*)\\.wasm", "/engine/(.*)\\.ttf"]);
+  // What a build writes into out/vercel.json is the same without the three build keys.
+  const { $schema, framework, installCommand, buildCommand, outputDirectory, ...routing } = file;
+  assert.ok($schema && framework === null && installCommand && buildCommand && outputDirectory);
+  assert.deepEqual(routing, vercelRouting());
+  // And the _headers file, for the hosts that read one, carries every header the same way.
+  for (const [name, value] of HEADERS) {
+    assert.ok(headersFile().includes(`\n  ${name}: ${value}\n`), `${name} is in _headers`);
+  }
+  assert.match(headersFile(), /\n\/engine\/\*\.wasm\n  Cache-Control: public, max-age=31536000, immutable\n/);
+  // The variable that makes a host build the preview with the samples of the engine check is documented.
+  assert.match(readFileSync(path.join(ROOT, ".env.example"), "utf8"), /^# ENGINE_CHECK_SAMPLES=1$/m);
+  assert.match(readFileSync(path.join(ROOT, "scripts", "build.mjs"), "utf8"), /ENGINE_CHECK_SAMPLES/);
 });
 
 test("the build is an export of plain files, and the development server is only that", () => {
