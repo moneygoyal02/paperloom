@@ -10,11 +10,16 @@ secret to keep: the site has none of them.
 > installation is the tag `v1-server`; its instructions are in the history of the repository
 > (`git show v1-server:docs/04-deployment.md`).
 >
-> **Not yet checked on a real host.** Everything in sections 3 and 4 was verified with the file
+> **On a real host since 18 December 2026.** Sections 3 and 4 were written against the file
 > server of this project, which reads the header file the build writes and behaves the way the
-> hosts are documented to. The site has not been put on a real host yet: that test - HTTPS, the
-> host's own headers and compression, real phones - is deferred, and is the first thing to do
-> with a deployment (section 6).
+> hosts are documented to. That day the owner put the repository on Vercel, with the samples of
+> the engine check, under a domain of their own, and the site was looked at from a computer
+> (`docs/05-testing.md`, section 22): every header of the build is sent, over HTTPS; `.wasm`
+> files come as `application/wasm`, compressed and immutable; an address without `.html` is
+> served and one with it is redirected; an address without a file is the not-found page with
+> status 404; the language data of the text recognition is compressed on the way (1.93 MB);
+> the Office module is compressed on the way too, without gain and without harm. Phones and
+> Safari on that host are still to be looked at (section 6).
 
 ## 1. What is deployed
 
@@ -172,8 +177,8 @@ What a host must not do:
 - Label `.wasm` files as `application/wasm`. Without it the engine still loads, more slowly.
 - Serve `.ttf` files. Their label does not matter: the worker reads them as bytes and compares them with their checksum.
 - Compress, `.wasm` and `.ttf` included. The core module is 0.299 MB at the highest Brotli setting; the test server, which compresses while it serves as hosts do (Brotli setting 9), sends 0.333 MB. For the module of the tools that put something on pages the two figures are 0.359 and 0.403 MB, for the module that draws pages 1.59 and 1.80 MB - and 5.7 MB from a host that does not compress `.wasm` files, or leaves large files as they are. The font files are 0.46 MB each and 3.56 MB as they are; a host that compresses them sends 0.19 MB and 1.32 MB.
-- **Compress the language data of the text recognition, `.traineddata`.** It is 4.11 MB as it is and 1.63 MB compressed, and it is the largest file a visitor can be made to fetch. Hosts decide what they compress by the kind of a file, and this ending has no kind that a host knows: the test server of this project sends it whole, and so will a host that is not told otherwise. Where the host lets a file be given a content type that it compresses, give it one - the worker reads the file as bytes and compares it with its checksum, so its label does not matter. Where it does not, the file can be shipped compressed and unpacked in the worker; that is not built (`docs/15-phase-3c-verification.md`, section 11). The tool tells a visitor that it fetches "a few megabytes" the first time, which is true either way.
-- **Serve the two `.bin` files of the Office module as they are.** Each holds its parts compressed already - compressing them again gains nothing, and a host need not know the ending. Their label does not matter: the worker reads them as bytes and compares them with their checksum. The larger one is 12.78 MB: within the 25 MiB a file may have on Cloudflare Pages, the smallest limit of the three hosts that are thought of.
+- **Compress the language data of the text recognition, `.traineddata`.** It is 4.11 MB as it is and 1.63 MB compressed, and it is the largest file a visitor can be made to fetch. Hosts decide what they compress by the kind of a file, and this ending has no kind that a host knows: the test server of this project sends it whole, and so may a host that is not told otherwise. Vercel compresses it (as `application/octet-stream`, which its published list does not name): 1.93 MB on the wire, measured on 18 December 2026. Where another host lets a file be given a content type that it compresses, give it one - the worker reads the file as bytes and compares it with its checksum, so its label does not matter. Where it does not, the file can be shipped compressed and unpacked in the worker; that is not built (`docs/15-phase-3c-verification.md`, section 11). The tool tells a visitor that it fetches "a few megabytes" the first time, which is true either way.
+- **Serve the two `.bin` files of the Office module as they are.** Each holds its parts compressed already - compressing them again gains nothing, and a host need not know the ending. Their label does not matter: the worker reads them as bytes and compares them with their checksum. The larger one is 12.78 MB: within the 25 MiB a file may have on Cloudflare Pages, the smallest limit of the three hosts that are thought of. Vercel compresses it on the way all the same, to 12.77 MB: no gain, and no harm.
 - Serve `/tools` for `tools.html`. Cloudflare Pages and Netlify do; `vercel.json` asks Vercel to.
 - `Connection-Allowlist: (response-origin)` makes Chromium 152 and later refuse every connection to another origin, links included. The site has no such link. If one is ever added, it has to be allowed in that header (`scripts/harden-static.ts`).
 

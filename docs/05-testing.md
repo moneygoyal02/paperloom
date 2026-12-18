@@ -560,4 +560,19 @@ On 18 December 2026 the owner began to import the repository into Vercel. Its wi
 | `npm run build` with a `vercel.json` edited by hand (`trailingSlash` true) | the hardening step refuses: "vercel.json at the top of the repository is not the file scripts/host-files.ts gives ... Run `npx tsx scripts/host-files.ts --write` and commit the file" - and the file put back, the build goes through again |
 | The browser test, four of its checks on that build | 4 of 4: the pages on a desktop, the 43 tool pages, Merge PDF from the files to the download, no accounts |
 
-**Not verified**: the build on Vercel's own machines (Linux, and a Node.js version Vercel chooses within `engines`), and the site on Vercel - its headers, its compression, the not-found page, addresses without `.html` - which is the first deployment itself, with the checks of `docs/04-deployment.md`, section 6. The build scripts contain nothing that is Windows only (`scripts/build.mjs` runs its steps through a shell on Windows alone), and a fresh clone of the repository built with nothing but Node was checked for every step since phase 2; it was not repeated here.
+**The first deployment, the same day.** The owner imported the repository into Vercel with `ENGINE_CHECK_SAMPLES=1` and gave the project a domain of their own, `paperloom.moneygoyal.in`, through a CNAME record at the registrar. Vercel built the repository on its own machines (Linux; the build was not watched from here) and the site was looked at from the development computer with requests from a script - the checks of `docs/04-deployment.md`, section 6, as far as they can be made without a browser:
+
+| What | Result |
+| --- | --- |
+| The domain | a CNAME to the name Vercel gave the project, answered over HTTPS, with `Strict-Transport-Security` from the host |
+| The homepage, a tool page, the engine check, the not-found page | each 200 but the last, which is 404 with the not-found page; the homepage carries its policy in a `<meta>` element and the lock-down as its first script, and says that nothing is uploaded and counts 43 tools |
+| The headers of the build | every one of them on every response: the policy, `Connection-Allowlist`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy` |
+| Addresses | `/tools` is the page, `/tools.html`, `/index.html` and `/merge-pdf.html` are redirected (308) to the address without `.html` |
+| The core module | `application/wasm`, Brotli, `Cache-Control: public, max-age=31536000, immutable` |
+| A font file | `font/ttf`, Brotli, immutable |
+| The language data of the text recognition | Brotli: 1.93 MB on the wire for the file of 4.11 MB (1.63 MB at the highest setting), in half a second - Vercel compresses `application/octet-stream`, which its published list of compressed types does not name |
+| The Office module | Brotli as well, 12.77 MB on the wire for 12.78 MB: no gain, no harm |
+| The samples of the engine check | there (`/check-samples/manifest.json`); the licence text there |
+| A `POST` to the homepage | 405 |
+
+**Not verified**: the site in a browser on that host - the engine check page run there, the tools used there, the records of every request - and phones and Safari, which are the owner's next step on that address. A Node.js version Vercel chose within `engines` built the site; which one was not read from here.
