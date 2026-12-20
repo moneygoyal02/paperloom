@@ -47,7 +47,9 @@ export default async function ToolPage({ params }: Params) {
     .map(summarize);
   // The tools the result screen offers as a next step: what the page knows of them, handed to the workspace.
   const nextTools = (tool.next ?? []).map((next) => getTool(next)).filter((candidate) => candidate !== undefined).map(summarize);
-  const faq = [...tool.faq, { question: "Are my files safe?", answer: FILE_SAFETY_ANSWER }];
+  // The three questions most worth answering, and the one every tool page answers. The rest of
+  // what a tool knows stays in the registry for the tests and for a later page, not on this one.
+  const faq = [...tool.faq.slice(0, 3), { question: "Are my files safe?", answer: FILE_SAFETY_ANSWER }];
 
   return (
     <>
@@ -79,23 +81,8 @@ export default async function ToolPage({ params }: Params) {
         </section>
       ) : null}
 
-      <section className="container-page mt-14" aria-labelledby="how-heading">
-        <div className="mx-auto max-w-3xl">
-          <h2 id="how-heading" className="text-sm font-semibold text-slate-900">
-            How it works
-          </h2>
-          <ol className="mt-3 grid gap-3 sm:grid-cols-3">
-            {tool.steps.map((step, index) => (
-              <li key={step} className="flex gap-2.5 text-sm leading-6 text-slate-600">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-slate-100 text-xs font-semibold text-slate-700">{index + 1}</span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="container-page mt-10" aria-labelledby="tool-faq-heading">
+      {/* No "how it works" under the tool: the box for files is the instruction (docs/22-redesign-plan.md). */}
+      <section className="container-page mt-14" aria-labelledby="tool-faq-heading">
         <div className="mx-auto max-w-3xl">
           <h2 id="tool-faq-heading" className="text-sm font-semibold text-slate-900">
             Questions
